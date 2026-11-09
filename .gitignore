@@ -13,3 +13,8 @@ build/
 
 # docx4j-fo-renderer: flatten-maven-plugin output, regenerated every build
 .flattened-pom.xml
+
+# Claude Code: personal, machine-specific and runtime state (by name, never .claude/ whole)
+.claude/settings.local.json
+.claude/worktrees/
+.claude/scheduled_tasks.lock
