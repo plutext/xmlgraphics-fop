@@ -37,7 +37,9 @@
  * the gap before an offset float's anchor is read, so that a bordered anchor's space-before counts (fop/CR-023 §10);
  * and a list beside a float started at the space its first block keeps (fop/CR-023 §11); and the edge taken before a
  * box beside a float that would cross the page's foot (fop/CR-036); and a side float's end edge taken at a keep of
- * class line, and before an anchored box's empty holder, which goes with what follows it (fop/CR-038).
+ * class line, and before an anchored box's empty holder, which goes with what follows it (fop/CR-038); and the content
+ * read again after a float's foot counts only the footnotes of the float's page, not those of the pages before it
+ * since the element list began (fop/CR-040).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -214,6 +216,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private int previousFootnoteListIndex = -2;
     private int previousFootnoteElementIndex = -2;
     private boolean relayingFootnotes;
+    /**
+     * The length of the footnotes inserted before the page the relayed footnotes are on began, from the start of the
+     * element list they were counted in: what is left of insertedFootnotesLength is that page's own (fop/CR-040).
+     */
+    private int pageFootnoteBase;
     private LayoutContext childLC;
 
     /**
@@ -358,6 +365,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     protected void initialize() {
         super.initialize();
         insertedFootnotesLength = 0;
+        pageFootnoteBase = 0;
         footnoteListIndex = 0;
         footnoteElementIndex = -1;
         if (topLevelLM instanceof PageSequenceLayoutManager) {
@@ -386,7 +394,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 }
             }
             if (pslm.handlingEndOfFloat()) {
-                totalWidth += pslm.getOffsetDueToFloat() + insertedFootnotesLength;
+                // the footnotes on the float's page lie below it: the relayed length less what the pages before
+                // it hold, which counted from the start of the list the footnotes were relayed from, pages earlier
+                // where that list began on an earlier page (fop/CR-040; Apache counted the whole length, and the
+                // page ended early by the earlier pages' footnotes: corpus 2451 at gate b422, Enterprise CR-001
+                // §6.6 item 67)
+                totalWidth += pslm.getOffsetDueToFloat() + insertedFootnotesLength - pageFootnoteBase;
                 // this list starts at the float's foot, where its width count begins (fop/CR-024)
                 listStartFlowY = totalWidth;
                 listInFlowCoordinates = true;
@@ -2990,7 +3003,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     public void loadFootnotes(List fl, List<Integer> ll, int tfl, int ifl, boolean fp, boolean nf, int fnfi, int fli,
-            int fei, MinOptMax fsl, int pfli, int pfei) {
+            int fei, MinOptMax fsl, int pfli, int pfei, int pfb) {
         footnotesList = fl;
         lengthList = ll;
         totalFootnotesLength = tfl;
@@ -3004,16 +3017,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         previousFootnoteListIndex = pfli;
         previousFootnoteElementIndex = pfei;
         relayingFootnotes = !(previousFootnoteListIndex == -2 && previousFootnoteElementIndex == -2);
+        pageFootnoteBase = pfb; // fop/CR-040
     }
 
     public void relayFootnotes(PageSequenceLayoutManager pslm) {
         if (!relayingFootnotes && bestFloatEdgeNode != null) {
             previousFootnoteListIndex = ((KnuthPageNode) bestFloatEdgeNode.previous).footnoteListIndex;
             previousFootnoteElementIndex = ((KnuthPageNode) bestFloatEdgeNode.previous).footnoteElementIndex;
+            // the footnotes inserted before the float's page began; a list that is itself relaying is on the page
+            // its relay began, and keeps the length it was given (fop/CR-040)
+            pageFootnoteBase = ((KnuthPageNode) bestFloatEdgeNode.previous).insertedFootnotes;
         }
         pslm.holdFootnotes(footnotesList, lengthList, totalFootnotesLength, insertedFootnotesLength,
                 footnotesPending, newFootnotes, firstNewFootnoteIndex, footnoteListIndex,
                 footnoteElementIndex, footnoteSeparatorLength, previousFootnoteListIndex,
-                previousFootnoteElementIndex);
+                previousFootnoteElementIndex, pageFootnoteBase);
     }
 }

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- $Id$ -->
+<!-- Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
+     from Apache FOP 2.11: the content read again after a float's foot counts the footnotes of the float's page only
+     (fop/CR-040, Enterprise CR-001 §6.6 item 67). -->
+<testcase>
+  <info>
+    <p>
+      Footnotes on an earlier page of the element list, then a side float whose foot is on a later page. The body is
+      240pt tall and every line 12pt, so a page holds 20 lines less the footnotes on it. First sequence: a footnote
+      of three lines on page 1, then on page 2 a float 48pt tall beside four lines. Page 2 has no footnote and holds
+      20 lines; Apache FOP counted page 1's footnote again after the float's foot, and page 2 held 17. Second: a
+      footnote of three lines on page 1 and one of two on page 2 before the float: page 2 holds 18 lines (Apache
+      FOP: 15). Third, the control: the footnote on the float's own page, which holds 17 lines with or without the
+      fix.
+    </p>
+  </info>
+  <fo>
+    <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="p" page-width="300pt" page-height="240pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="p">
+        <fo:flow flow-name="xsl-region-body" font-family="sans-serif" font-size="10pt" line-height="12pt"
+            orphans="1" widows="1">
+          <fo:block>one a1<fo:footnote><fo:inline>1</fo:inline><fo:footnote-body>
+            <fo:block>note one, line 1</fo:block><fo:block>note one, line 2</fo:block>
+            <fo:block>note one, line 3</fo:block></fo:footnote-body></fo:footnote></fo:block>
+          <fo:block>one a2</fo:block><fo:block>one a3</fo:block><fo:block>one a4</fo:block>
+          <fo:block>one a5</fo:block><fo:block>one a6</fo:block><fo:block>one a7</fo:block>
+          <fo:block>one a8</fo:block><fo:block>one a9</fo:block><fo:block>one a10</fo:block>
+          <fo:block>one a11</fo:block><fo:block>one a12</fo:block><fo:block>one a13</fo:block>
+          <fo:block>one a14</fo:block><fo:block>one a15</fo:block><fo:block>one a16</fo:block>
+          <fo:block>one a17</fo:block>
+          <fo:block>one b1</fo:block><fo:block>one b2</fo:block>
+          <fo:block><fo:float float="left"><fo:block-container width="100pt" height="48pt"><fo:block/>
+            </fo:block-container></fo:float>beside the float one beside the float two beside the float three
+            beside the float four</fo:block>
+          <fo:block>one c1</fo:block><fo:block>one c2</fo:block><fo:block>one c3</fo:block>
+          <fo:block>one c4</fo:block><fo:block>one c5</fo:block><fo:block>one c6</fo:block>
+          <fo:block>one c7</fo:block><fo:block>one c8</fo:block><fo:block>one c9</fo:block>
+          <fo:block>one c10</fo:block><fo:block>one c11</fo:block><fo:block>one c12</fo:block>
+          <fo:block>one c13</fo:block><fo:block>one c14</fo:block><fo:block>one c15</fo:block>
+          <fo:block>one c16</fo:block><fo:block>one c17</fo:block><fo:block>one c18</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="p">
+        <fo:flow flow-name="xsl-region-body" font-family="sans-serif" font-size="10pt" line-height="12pt"
+            orphans="1" widows="1">
+          <fo:block>two a1<fo:footnote><fo:inline>1</fo:inline><fo:footnote-body>
+            <fo:block>note one, line 1</fo:block><fo:block>note one, line 2</fo:block>
+            <fo:block>note one, line 3</fo:block></fo:footnote-body></fo:footnote></fo:block>
+          <fo:block>two a2</fo:block><fo:block>two a3</fo:block><fo:block>two a4</fo:block>
+          <fo:block>two a5</fo:block><fo:block>two a6</fo:block><fo:block>two a7</fo:block>
+          <fo:block>two a8</fo:block><fo:block>two a9</fo:block><fo:block>two a10</fo:block>
+          <fo:block>two a11</fo:block><fo:block>two a12</fo:block><fo:block>two a13</fo:block>
+          <fo:block>two a14</fo:block><fo:block>two a15</fo:block><fo:block>two a16</fo:block>
+          <fo:block>two a17</fo:block>
+          <fo:block>two b1<fo:footnote><fo:inline>2</fo:inline><fo:footnote-body>
+            <fo:block>note two, line 1</fo:block><fo:block>note two, line 2</fo:block></fo:footnote-body>
+            </fo:footnote></fo:block>
+          <fo:block><fo:float float="left"><fo:block-container width="100pt" height="48pt"><fo:block/>
+            </fo:block-container></fo:float>beside the float one beside the float two beside the float three
+            beside the float four</fo:block>
+          <fo:block>two c1</fo:block><fo:block>two c2</fo:block><fo:block>two c3</fo:block>
+          <fo:block>two c4</fo:block><fo:block>two c5</fo:block><fo:block>two c6</fo:block>
+          <fo:block>two c7</fo:block><fo:block>two c8</fo:block><fo:block>two c9</fo:block>
+          <fo:block>two c10</fo:block><fo:block>two c11</fo:block><fo:block>two c12</fo:block>
+          <fo:block>two c13</fo:block><fo:block>two c14</fo:block><fo:block>two c15</fo:block>
+          <fo:block>two c16</fo:block><fo:block>two c17</fo:block><fo:block>two c18</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="p">
+        <fo:flow flow-name="xsl-region-body" font-family="sans-serif" font-size="10pt" line-height="12pt"
+            orphans="1" widows="1">
+          <fo:block>three a1<fo:footnote><fo:inline>1</fo:inline><fo:footnote-body>
+            <fo:block>note one, line 1</fo:block><fo:block>note one, line 2</fo:block>
+            <fo:block>note one, line 3</fo:block></fo:footnote-body></fo:footnote></fo:block>
+          <fo:block>three a2</fo:block>
+          <fo:block><fo:float float="left"><fo:block-container width="100pt" height="48pt"><fo:block/>
+            </fo:block-container></fo:float>beside the float one beside the float two beside the float three
+            beside the float four</fo:block>
+          <fo:block>three c1</fo:block><fo:block>three c2</fo:block><fo:block>three c3</fo:block>
+          <fo:block>three c4</fo:block><fo:block>three c5</fo:block><fo:block>three c6</fo:block>
+          <fo:block>three c7</fo:block><fo:block>three c8</fo:block><fo:block>three c9</fo:block>
+          <fo:block>three c10</fo:block><fo:block>three c11</fo:block><fo:block>three c12</fo:block>
+          <fo:block>three c13</fo:block><fo:block>three c14</fo:block><fo:block>three c15</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
+  </fo>
+  <checks>
+    <!-- first sequence: page 1 holds its footnote and 17 lines; page 2, with no footnote, 20 -->
+    <eval expected="17" xpath="count((//pageViewport)[1]//flow//lineArea)"/>
+    <eval expected="20" xpath="count((//pageViewport)[2]//flow//lineArea)"/>
+    <eval expected="0" xpath="count((//pageViewport)[2]//footnote//lineArea)"/>
+    <!-- second sequence: page 2 holds its own footnote of two lines and 18 lines -->
+    <eval expected="17" xpath="count((//pageViewport)[4]//flow//lineArea)"/>
+    <eval expected="18" xpath="count((//pageViewport)[5]//flow//lineArea)"/>
+    <eval expected="2" xpath="count((//pageViewport)[5]//footnote//lineArea)"/>
+    <!-- third sequence, the control: the footnote on the float's own page, 17 lines -->
+    <eval expected="17" xpath="count((//pageViewport)[7]//flow//lineArea)"/>
+    <eval expected="3" xpath="count((//pageViewport)[7]//footnote//lineArea)"/>
+  </checks>
+</testcase>

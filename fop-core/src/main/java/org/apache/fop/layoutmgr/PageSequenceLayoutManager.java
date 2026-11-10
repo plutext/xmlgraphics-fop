@@ -20,7 +20,8 @@
  * prints (fop/CR-017.2); and hook measured-region-extents, a master's header and footer measured from the
  * page-sequence's static content (fop/CR-018); and hook obstacles-in-the-line, the page-sequence's obstacle
  * registry and the geometry of a part's column in its page (fop/CR-024 phase A); and the space-before a block keeps
- * at a float's start edge passed to the page breaker (fop/CR-023 §11).
+ * at a float's start edge passed to the page breaker (fop/CR-023 §11); and the length of the footnotes before a float's
+ * page relayed to the page breaker (fop/CR-040).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -589,9 +590,9 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
     }
 
     public void holdFootnotes(List fl, List<Integer> ll, int tfl, int ifl, boolean fp, boolean nf, int fnfi, int fli,
-                              int fei, MinOptMax fsl, int pfli, int pfei) {
+                              int fei, MinOptMax fsl, int pfli, int pfei, int pfb) {
         if (fl != null && fl.size() > 0) {
-            pageBreaker.holdFootnotes(fl, ll, tfl, ifl, fp, nf, fnfi, fli, fei, fsl, pfli, pfei);
+            pageBreaker.holdFootnotes(fl, ll, tfl, ifl, fp, nf, fnfi, fli, fei, fsl, pfli, pfei, pfb);
         }
     }
 

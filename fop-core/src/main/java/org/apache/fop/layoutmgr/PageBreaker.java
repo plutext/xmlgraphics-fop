@@ -28,7 +28,8 @@
  * float-table-split, a floating table too tall for the page below its anchor drawn in parts page by page with
  * nothing beside them, the anchor's block read again on the page where the table ends (fop/CR-034); and the
  * space-before a block keeps at a float's start edge counted in the list beside the float (fop/CR-023 §11); and an
- * edge before a box that would cross the page's foot taken as a break in the flow (fop/CR-036).
+ * edge before a box that would cross the page's foot taken as a break in the flow (fop/CR-036); and the length of the
+ * footnotes before a float's page relayed with the rest of the footnotes (fop/CR-040).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -117,6 +118,8 @@ public class PageBreaker extends AbstractBreaker {
     private MinOptMax relayedFootnoteSeparatorLength;
     private int previousFootnoteListIndex = -2;
     private int previousFootnoteElementIndex = -2;
+    /** the footnotes inserted before the relayed footnotes' page began (fop/CR-040) */
+    private int relayedPageFootnoteBase;
     private int prevousColumnCount;
 
     /**
@@ -1693,7 +1696,7 @@ public class PageBreaker extends AbstractBreaker {
     }
 
     public void holdFootnotes(List fl, List<Integer> ll, int tfl, int ifl, boolean fp, boolean nf, int fnfi, int fli,
-                              int fei, MinOptMax fsl, int pfli, int pfei) {
+                              int fei, MinOptMax fsl, int pfli, int pfei, int pfb) {
         relayedFootnotesList = fl;
         relayedLengthList = ll;
         relayedTotalFootnotesLength = tfl;
@@ -1706,6 +1709,7 @@ public class PageBreaker extends AbstractBreaker {
         relayedFootnoteSeparatorLength = fsl;
         previousFootnoteListIndex = pfli;
         previousFootnoteElementIndex = pfei;
+        relayedPageFootnoteBase = pfb;
     }
 
     public void retrieveFootones(PageBreakingAlgorithm alg) {
@@ -1714,7 +1718,7 @@ public class PageBreaker extends AbstractBreaker {
                     relayedInsertedFootnotesLength, relayedFootnotesPending, relayedNewFootnotes,
                     relayedFirstNewFootnoteIndex, relayedFootnoteListIndex, relayedFootnoteElementIndex,
                     relayedFootnoteSeparatorLength, previousFootnoteListIndex,
-                    previousFootnoteElementIndex);
+                    previousFootnoteElementIndex, relayedPageFootnoteBase);
             if (alg.handlingFloat()) {
                 relayedFootnotesList = null;
                 relayedLengthList = null;
@@ -1726,6 +1730,7 @@ public class PageBreaker extends AbstractBreaker {
                 relayedFootnoteListIndex = 0;
                 relayedFootnoteElementIndex = -1;
                 relayedFootnoteSeparatorLength = null;
+                relayedPageFootnoteBase = 0;
             }
         }
     }
