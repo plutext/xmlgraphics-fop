@@ -2,7 +2,9 @@
 
 - **Status:** BUILT 2026-11-11 on branch `CR-041-word-restart-leading`, cut from `2.12-docx4j.2` at 939647748, code
   58eaaa4e8, drop r73 at `~/fop-renderers/r73-CR-041-58eaaa4e8/` (§5). Handed to docx4j-cc 2026-11-11 for the gate
-  against b423. Not gated, not merged.
+  against b423.
+  **Gated PASS 2026-11-11 by docx4j-cc (b424 on r73 against b423, §6.1) and MERGED to `2.12-docx4j.2` by fast-forward;
+  unreleased, local.** b424 on r73 is the fork's baseline for later gates.
 - **Ordered:** 2026-11-11 by Jason in this session ("Item 68's fix: trace why the caption fits once the line spacing
   moves, then build and test against b423").
 - **Serves:** Enterprise CR-001 §6.6 item 68 (Word mode, a list read again after a restart misses the flow's
@@ -93,6 +95,21 @@ Baseline: b423 on r72 (docx4j-cc). Pass looks like this:
 
 Part 1 reaches every Word-mode document with a float, an obstacle's band or a change of width followed by a page within
 one leading of full; part 2, every page with footnotes before a float's foot and a separator.
+
+### 6.1 Result: PASS, b424 on r73 against b423 (docx4j-cc, 2026-11-11)
+
+Five movers, all up. Nothing went down, events are equal, and the probes are unmoved.
+- **2451:** +37 in real3 (0.9635 to 0.9811) and +42 in real-c2 (0.9631 to 0.9829), at Word's 71 pages. It is now 4
+  lines short of b421 in each corpus (b421 0.9829 and 0.9848).
+- **8985** (real3): +19, 66 pages to Word's 65 (0.9603 to 0.9712).
+- **4025** (real2): +4, 35 pages to b421's 34 (Word 33). So its -4 at b422, untraced then, was this.
+- **2189** (real2): +2, at Word's 3 pages (0.8333 to 0.8704).
+
+Against b421 (the hoist in place, the pictures dropped), over b422 to b424:
+- 2451 -4 in each corpus;
+- 8985 +18, 11741 +21, 11490 +7, 2189 +2, 5604 +1;
+- 4025 0, 2823 -1;
+- the pictures of six documents drawn again.
 
 ## 7. Upstream
 

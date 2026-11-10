@@ -208,6 +208,25 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11, latest. **`fop/CR-041` (Enterprise §6.6 item 68, and the rest of item 67) is DONE.**
+- **Ordered by Jason in this session** ("Item 68's fix: trace why the caption fits once the line spacing moves, then
+  build and test against b423").
+- **The trace:** after a float's foot, Apache's setup counted the float's page's footnotes but not their separator
+  (2451: 13.4pt), which on page 14 nearly cancelled Word mode's extra leading.
+- **The fix**, two parts:
+  - Word mode: `WordFlowLayoutManager` now post-processes (the leading moved behind the break, the keep chains
+    bounded) in `FlowLayoutManager`'s four-argument `getNextKnuthElements`, which fresh and restarted lists both go
+    through;
+  - `PageBreakingAlgorithm` adds the separator on a re-read list's first page.
+- **Built and merged:** code 58eaaa4e8, drop r73; gated PASS (b424 on r73 against b423: 2451 +37 and +42, 8985 +19 to
+  Word's pages, 4025 +4, 2189 +2, nothing down, events equal); MERGED to `2.12-docx4j.2` by fast-forward; unreleased,
+  local. **b424 on r73 is the fork's baseline.**
+- **Open for Jason:** the push of `2.12-docx4j.2` (CR-039 to CR-041) and a `.2` release; the upstream report for the
+  float-foot footnotes (CR-040 and CR-041's separator, Apache's, reproducer `min/p2-float.fo`); CR-024 phase B and item
+  63, not ordered.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11, later. **`fop/CR-040` (Enterprise §6.6 item 67) is DONE.** At a side float's foot, FOP counted
 every footnote placed since the element list began, not just the float's page's own. Apache's defect, found once docx4j
 removed its float hoist (docx4j 543601b4d; items 36 closed and 66 added).
