@@ -208,6 +208,16 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11. **`fop/CR-039` (Enterprise §6.6 item 64: an offset float's start edge held a line late by orphans) is DONE:
+ordered by Jason through docx4j-cc ("yes, ask the fork session to build item 64 on its branch and send a jar drop for the gate"), built
+on branch `CR-039-offset-float-orphan-edge` (code e7e5b7bb7, drop r71 at `~/fop-renderers/r71-CR-039-e7e5b7bb7/`, core sha256
+111c65af...), gated PASS by docx4j-cc (b412 on r71 against b411: 0 movers, events equal; CR-080 phase 4's fw12 square pages within 0.22pt
+of Word's) and MERGED to `2.12-docx4j.2` by fast-forward; unreleased, local, the push Jason's. b412 on r71 is the fork's baseline for later
+gates. A float with `fox:float-offset` above 0 marks its page-sequence as an obstacle does (`PageSequence.noteOffsetFloat`), so the
+boundaries orphans and widows keep get CR-024 §11.4's break element; no capability. The `.2` release note is
+`docs/release-notes/2.12-docx4j.2.md` (draft). Item 63 (two `both` obstacles on opposite sides clear a band) is traced and sized in its
+§6.6 entry, NOT ordered; docx4j's workaround holds. The paragraph that follows is the state before it, kept.**
+
 Last updated 2026-11-07, later. **`2.12-docx4j.1` is RELEASED: on Maven Central since 2026-11-07, Jason's deploy from the pushed branch at the version
 commit c69e89ffb, verified from Central (68 files, 17 signatures by C641C2A9AFA87A3B, 34 capabilities; core sha256 979ce48e...; the published classes
 byte for byte r70's, the gated jar), tagged `v2.12-docx4j.1` there (made here, pushed by name by Jason). Registry `fop/release-2.12-docx4j.1` done

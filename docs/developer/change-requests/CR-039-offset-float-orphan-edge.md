@@ -4,7 +4,9 @@
   code of `2.12-docx4j.1`, released at c69e89ffb, plus the version and `.gitignore` commits), code e7e5b7bb7, drop r71
   at `~/fop-renderers/r71-CR-039-e7e5b7bb7/` (core sha256 111c65af...; util and events alongside, unchanged in code;
   version `2.12-docx4j.2-SNAPSHOT`, line 2.12, 34 capabilities). Against c69e89ffb its Java differs in CR-039's three
-  files only, and its pom in the revision. Handed to docx4j-cc 2026-11-11 for the gate. Not gated, not merged.
+  files only, and its pom in the revision. Handed to docx4j-cc 2026-11-11 for the gate.
+  **Gated PASS 2026-11-11 by docx4j-cc (b412 on r71 against b411, §6) and MERGED to `2.12-docx4j.2` by fast-forward;
+  unreleased, local.** b412 on r71 is the fork's baseline for later gates.
   Ordered 2026-11-10 by Jason through docx4j-cc ("yes, ask the fork session to build item 64 on its branch and send a jar
   drop for the gate").
 - **Serves:** Enterprise CR-001 §6.6 item 64: an offset float's start edge waits for a break the page may take, so
@@ -92,3 +94,16 @@ beside the picture.
 A pass: fw12's square pages at Word's lines; every other mover read as toward Word, or explained; event counts equal
 or explained. On a pass: merge to `2.12-docx4j.2` by fast-forward, item 64 closed in Enterprise CR-001 with the
 merge commit, and the registry to done through docx4j-portfolio.
+
+### 6.1 Result: PASS (2026-11-11)
+
+Gate b412 (docx4j-cc): b411's jars with r71's core, util and events swapped, the sha256s matching, the aggregate jar
+off the classpath; the renderer line `2.12-docx4j.2-SNAPSHOT`, 34 hooks. Against b411: 0 movers on the four corpora
+and the probes; every event count equal (linebig 111, line 8527, clip 1551, bcov 1380, bcovi 660, region 73, body 18,
+glyph 63, font 8, other 87).
+
+Acceptance, CR-080 phase 4's three wrap files on b411's jars and b412's (docx4j's `read_wrap.py`): fw12-01 to 05, 08
+and 10 had their second line full width, 153 to 159pt out, and are each within 0.22pt of Word's. Pages that miss went
+from 24 to 17. fw10 and fw11 are unchanged, as expected: each already carries an obstacle. The fw12 pages still
+missing have other causes: fw12-06 and 07, lines with no height above a top-and-bottom band; fw12-09, text on both
+sides of a centred object (Enterprise items 10 and 11). Recorded by docx4j-cc in Enterprise a593428.
