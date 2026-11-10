@@ -843,7 +843,9 @@ segments in column coordinates on the page-sequence layout manager, beside the i
 intrusions it takes the widest segment the side rules allow, which is phase A's one-piece line.
 - A line manager that reads segments lays its lines across them.
 - A table, container or other block in the band is narrowed to the widest segment as now, or goes below by §11.20's
-  rule.
+  rule. Word does this (§12.3, 7): a table after the anchor goes in the left gap at the margin, with nothing set in
+  the right gap beside it. The gaps were equal, so a tie goes to the first segment. With unequal gaps, whether Word
+  takes the first or the wider is unmeasured.
 - The page breaker sees the same element list (one box per visual line) and the same intrusions. The edge rules of
   CR-020 to CR-039 therefore stand unchanged, and none of the 56 reads is touched.
 
@@ -867,6 +869,13 @@ Two limits:
 - `BidiResolver.reorder` works on the whole line. A right-to-left paragraph therefore keeps phase A's one-piece
   line, documented, unless Word's behaviour is measured.
 
+Word's right-to-left rule is now measured (§12.3, 10): each band line fills its right segment first, and each
+segment aligns at its own start. So this limit can go. The line is laid in logical order, so the first segment
+filled takes the right segment's width, and the segment's slack goes into the space area after it. The whole-line
+reversal then puts each segment's content in its place, with the gap between. This is not yet tried. A run of the
+other direction that spans the segment boundary is a limit, and Word's behaviour there is unmeasured. Right to left
+is a separate row in §12.4, for Jason to take or leave.
+
 **(c) The element list per visual line.** `postProcessLineBreaks` (shared) merges a visual line's segments into one
 box, as tall as the taller segment, with one position holding both ranges. Widows, orphans and keeps then count
 visual lines with nothing further. §4.3's line-count map through `LineLayoutPossibilities` is not needed; the merge
@@ -875,11 +884,30 @@ holds it.
 The same merge is needed in `getChangedKnuthElements`, and in the restart positions between a paragraph's sequences
 (`fop/CR-037`).
 
+Word's readings (§12.3, 1 and 2) settle what a visual line holds:
+- **A paragraph that ends in a segment ends its visual line.** The next block starts on the next line, so a visual
+  line never spans two line managers.
+- **A `w:br` goes on to the next segment.** docx4j writes each `w:br` as a zero-height nested block, which divides
+  the line manager's paragraph into sequences (CR-037 §1). So the merge must span those sequences: the breaker
+  carries its segment across an empty block's sequence, and CR-037's restart positions between sequences must also
+  hold the middle of a visual line. A nested block with content is not a `w:br`, and still starts a new line.
+
 **(d) The breaking: Word mode only.**
 - **Word mode** (`WordLineLayoutManager`'s greedy `findBreakingPoints`, which is docx4j's path: `WordLayoutCustomizer`,
   on by default with `word-layout`) fills segment by segment. It skips a segment its next word does not fit, Word's
   rule (item 10; CR-032 §3, "any room at all"). Tab stops, the emergency break and CR-023's mark then measure against
   the segment.
+
+  Word's readings (§12.3, 4 and 6) refine this:
+  - **Tab stops** keep Word mode's measure from the margin. What is new: the stops the object covers are skipped,
+    and a tab whose stop lies in a later segment takes the text there, at the stop. A dotted leader across the object
+    is unmeasured.
+  - **The skip rule** holds line by line. A word that doesn't fit the left segment goes to the same line's right
+    segment, and the next line's left segment is tried again.
+  - **A minimum segment width.** A segment narrower than Word's minimum is no segment at all. The minimum is between
+    15 and 30pt; its value is still to be read.
+  - Phase A's `MIN_ROOM` (1pt, §11.20) is a different case: a sliver that is a line's only room. Whether Word's
+    segment minimum also applies there is unmeasured.
 - **FOP's own Knuth breaker** would take per-line widths easily. `computeDifference` uses the constant
   `getLineWidth()`, but `BreakingAlgorithm` already keys its active nodes by line (`activeLines`), as
   `PageBreakingAlgorithm` does for pages of different heights. However, a segment narrower than the word total-fit
@@ -893,6 +921,17 @@ the flow shifted the block by. XSL makes those indents relative to the column fo
 item bodies. Lines in table cells and block-containers are not segmented: their table or container is narrowed or
 cleared whole, as now.
 
+Word's rule is the intersection of the line's own range with the free gaps (§12.3, 3 and 8):
+- the left segment starts at the block's start indent, plus the first line's text-indent, and ends at the gap;
+- the right segment starts at the gap and ends at the block's end indent;
+- an indent never moves a segment's edge at the object.
+
+A list label is in the left segment, at the label's own indent.
+
+FOP's `fo:float` works differently: it adds the indent to the intrusion. docx4j's render of 3a, beside a left
+`fo:float`, starts at 441.65, the gap plus both indents. Whether Word adds the indent beside a one-sided object is
+not in this probe. That is a phase A question, not B's.
+
 **(f) Which objects: obstacles only.**
 - **What docx4j writes today** (`WordLayoutFixups`):
   - a picture anchored to its paragraph with square wrap: an `fo:float`, left or right by its centre (`x + w / 2 >
@@ -905,6 +944,8 @@ cleared whole, as now.
   `fox:wrap-sides` on `fo:float` are withdrawn.
 - **The corpus has never exercised the anchor-relative obstacle**, since docx4j writes only fixed ones today, so its
   first gate is part of B.
+- **The same lines either way.** The same object positioned on the page gives exactly the lines of the one anchored
+  in its paragraph (§12.3, 9). How docx4j anchors the obstacle doesn't change the segments.
 
 **(g) Item 63 is subsumed.** The free segments are computed from the obstacles' rooms: the page's obstacle set
 carries each obstacle's room start and end beside its intrusions (`armObstacleHeldBy`). The widest permitted segment
@@ -914,8 +955,77 @@ is phase A's intrusions, so a negative room cannot arise. Item 63's interim fix 
 segments from the page-sequence layout manager. §10.3's fixed point is not needed either: as in phase A, the band's
 lines are real lines in the element list, which the page breaker measures.
 
-### 12.3 Word's rules not measured (a probe before the build; docx4j cuts it)
+### 12.3 Word's rules, measured 2026-11-11
 
+docx4j-cc cut a probe on Jason's word ("let's measure those word rules"): 22 cases, read from Word 16.0.20326's PDF
+on 2026-11-11.
+- **Its readings** are in docx4j `docs/developer/change-requests/CR-080-notes/bothsides-findings.md`, uncommitted
+  there when read. The builder (`build_bothsides.py`) and the case list (`probes-bothsides.tsv`) are beside it.
+- **Word's PDF** is bridge set `fop-cr024-bothsides`, file `fb10-bothsides`.
+- **The geometry**: A4 with 1in margins (column x 72 to 523.3), Arial 10pt single. The object is 150 by 120pt at
+  x 222.65 to 372.65, square on both sides, with distances of 9pt. So each gap is 141.65pt: x 72 to 213.65, and
+  381.65 to 523.3.
+
+The answers, with what each means for §12.2:
+1. **A paragraph ending in the left segment** leaves that line's right segment empty. The next paragraph starts on
+   the next visual line. For §12.2 (c): a visual line belongs to one line manager.
+2. **A `w:br` goes to the next segment, not the next line.**
+   - From the left gap, the next word starts the same line's right segment (x 381.74).
+   - From the right gap, it starts the next line's left segment.
+   - For §12.2 (c): the merge must span a line manager's sequences.
+3. **Indents.** The left and first-line indents apply to the left segment only, and the right indent to the right
+   segment only.
+   - With left 36 and first line 24, the first line starts at 132.05 and later left segments at 108.05. The left
+     segments run to the gap.
+   - The right segments start at the gap (381.74) and end at 486.25, inside the right indent.
+   - A hanging indent puts the first line at the margin.
+   - For §12.2 (e): a segment is the intersection of the line's own range with the gap.
+4. **Tab stops** are measured from the margin, as on any line, and run across the object.
+   - A tab whose stop is in the right gap takes the text there, at the stop (x 402.17), not at the segment's start.
+   - Default stops under the object are skipped. The next one is the first in the right gap, 396.
+   - A tab whose text doesn't fit the right segment starts the next line, at that line's first stop (108.05).
+   - For §12.2 (d): tabs keep their measure; the skip and the move to the next segment are new.
+5. **Justification is per segment, and a paragraph's last line is its last segment.**
+   - On the visual line holding the last word, the left segment is stretched to the gap (213.52) and the right
+     segment is set at its natural width.
+   - Centred and right-aligned text aligns within its own segment. This was seen only on one-word paragraphs.
+   - For §12.2 (b): holds as designed.
+6. **A segment has a minimum width, between 15 and 30pt.**
+   - A 15pt gap is left empty, even for "a" (5.56pt), "to" and "the" (13.9pt), which fit.
+   - Gaps of 30 and 60pt take any word that fits ("the a", 22.24pt; ab006, 27.81pt).
+   - A word that doesn't fit goes to the same line's right segment, and the next line's left segment takes the word
+     after it.
+   - For §12.2 (d): the skip rule holds, plus a minimum.
+7. **A table after the anchor paragraph** (auto at 118pt; fixed at 100pt) goes in the band, in the left gap at the
+   margin. Its top is just under the anchor's last line.
+   - Nothing is set in the right gap beside it.
+   - The next paragraph starts below the table, in both segments.
+   - For §12.2 (a): holds, with a tie going to the first segment.
+8. **A list label** (left 36, hanging 18) is in the left segment at 90.05, with its text at 108.05. The right
+   segments start at the gap, with no indent. For §12.2 (e): holds for list item bodies.
+9. **The same object positioned on the page** gives exactly the lines of 1a. For §12.2 (f): the anchoring doesn't
+   matter.
+10. **Right to left** (`w:bidi`, Hebrew, aligned at the start). Each band line fills its right segment first, then
+    its left. Each segment aligns at its own start: the right edges are at 523.53 and 213.81. For §12.2 (b): the
+    right-to-left limit can go.
+
+Not measured:
+- **The minimum's exact value**, and whether it follows the font size. docx4j-cc offers a round for it: gaps of 16
+  to 29pt, with 10pt and 20pt text.
+- **A table wider than a gap**, and, with unequal gaps, whether Word takes the first or the wider.
+- **Alignment on a line that uses both segments.** Justification of a segment that is not the last was seen in one
+  case only (5b). Centring and right alignment were seen only on one-word paragraphs.
+- **A dotted tab leader across the object.**
+
+docx4j's render of the probe (b412 on r71; b420's jars give the same text positions):
+- **3a onwards** are one piece, on the right of the object. docx4j writes the picture as a left `fo:float`: its
+  centre is the column's, so `x + w / 2 > col / 2` is false. The left gap therefore stays empty, and 3a's first line
+  starts at 441.65. 6a matches Word only because of this.
+- **1a to 2b draw no object.** The anchor paragraph's `fo:float` is set in the flow and never drawn, and the lines
+  run at full width. This loses a picture, and it is a defect whether or not B is built. It is not traced yet:
+  whether it is the fork's or docx4j's writer is open.
+
+The eight questions as first asked, kept:
 1. A paragraph ending in the left segment: does the next one start in the right segment of the same visual line,
    or on the next line?
 2. The same for a line break, `w:br` (a nested block in docx4j's FO, a new sequence here).
@@ -931,14 +1041,17 @@ lines are real lines in the element list, which the page breaker measures.
 | piece | days |
 |---|---|
 | page breaker: rooms in the page's obstacle set, free segments per band, the widest as the intrusions (item 63), segments published and cleared at the same events | 1.5 to 2 |
-| element list: the visual-line merge in `postProcessLineBreaks` and `getChangedKnuthElements`; segmented positions; widows, orphans and keeps per visual line; the restart positions between sequences | 2 to 3 |
+| element list: the visual-line merge in `postProcessLineBreaks` and `getChangedKnuthElements`; segmented positions; widows, orphans and keeps per visual line; the restart positions between sequences; a `w:br`'s next segment, the merge across a line manager's sequences (§12.3, 2) | 3 to 4.5 |
 | areas: `addInlineArea` per segment with the space area; alignment, justification, first-line indent and last line per segment; change bars | 2 to 3 |
-| Word mode's breaker: the segment widths in the greedy loop and `computeDifference`; tab stops, the emergency break, CR-023's mark and the skip rule per segment | 2 to 3 |
-| a line manager's x-range; right-to-left left at phase A | 0.5 to 1 |
+| Word mode's breaker: the segment widths in the greedy loop and `computeDifference`; tab stops from the margin, with the object's stops skipped and the move to the next segment; the emergency break, CR-023's mark, the skip rule and Word's minimum per segment | 2 to 3 |
+| a line manager's x-range, the intersection of §12.3's 3 and 8 | 0.5 to 1 |
+| right to left, segments in reverse order (§12.3, 10); optional | 0.5 to 1 |
 | tests: layout tests (both sides, a sliver, two obstacles, a paragraph across the band's foot, widows at a page's foot), Word-mode tests, the full suite, the Word probe read | 2 to 3 |
 | gate rounds with docx4j | 3 to 5 |
 
-That is 13 to 20 working days, against §6's and §10.6's 2 to 3 weeks. The increase is §12.1's: the segments must be
+That is 14 to 21.5 working days, plus 0.5 to 1 for right to left, against §6's and §10.6's 2 to 3 weeks. It was 13
+to 20 before §12.3's readings. Most of the readings confirm the design. Two change the size: the `w:br` rule adds 1
+to 1.5 days, and right to left is now possible and optional. The increase over §6 is §12.1's: the segments must be
 carried past a flow that only knows one narrowing.
 
 The gate rounds are the least certain row. Phase A went through eighteen drops (r29 to r46) and twenty-one sections
@@ -956,7 +1069,7 @@ docx4j's side, not sized here:
 - writing a centred picture anchored in its paragraph as an anchor-relative obstacle;
 - the capability `line-segments`;
 - lifting item 63's 72pt workaround;
-- cutting §12.3's probe.
+- cutting §12.3's probe (done 2026-11-11), and the round for the minimum's value if Jason wants it.
 
 Not built: §4.3's segments in FOP's own Knuth breaker. On Jason's word they would add 3 to 5 days: the per-line
 widths, and an approximation of the skip rule.
@@ -968,3 +1081,12 @@ widths, and an approximation of the skip rule.
 2. If it is, docx4j cuts §12.3's Word probe.
 3. B on the design of §12.2, in Word mode only.
 4. Item 63's interim fix is not built.
+
+As it went:
+- Jason went straight to step 2, and step 1 was not asked. The probe was read on 2026-11-11 (§12.3).
+- Two steps are new, and neither waits on B:
+  - **Trace the picture lost in docx4j's render of 1a to 2b** (§12.3). It is a defect today. It needs docx4j-cc's
+    FO, which is asked for.
+  - **The minimum's round** (gaps of 16 to 29pt). It must come before B's gate, but not before B's build, since the
+    minimum is one constant.
+- B itself is not ordered.
