@@ -807,3 +807,164 @@ the foot test fires at the element (`handlePenaltyAt`). Without the admission th
 fell within a paragraph's last two lines (test case 1 narrowed eight lines for seven). The stock managers split
 3955's control too, at the soft return, which the stock does not count across; so under the stock managers this
 change is measured by the layout tests only, and 3955 moves when docx4j's copy mirrors the two changes, told.
+
+## 12. Phase B reviewed against the current code, 2026-11-11
+
+Jason asked on 2026-11-11 for §4.3 to be re-reviewed against today's code and re-sized. The design of §4.3 is from
+2026-10-08, and §10 reviewed it before phase A was built. Since then the context has moved in four ways:
+- phase A was built as a virtual float (§11), not with a per-line width;
+- the width provider of §10.2 was dropped (§11.10);
+- Word mode moved into the fork (`fop/CR-031`);
+- `fop/CR-032` to `fop/CR-039` grew the float-edge logic. Since phase A's merge (f98834c2c), `PageBreaker` has grown
+  by 377 lines, `PageBreakingAlgorithm` by 722 and `LineLayoutManager` by 428.
+
+Items 10 and 11 are the measure (Enterprise CR-001 §6.6), with item 63, which is phase A's one-piece line failing
+between two obstacles.
+
+### 12.1 What phase A built, and what it means for B
+
+A band is handled as a float:
+- The page breaker reads the list again from the edge with the column narrowed by a start and an end intrusion
+  (`PageSequenceLayoutManager.getCurrentColumnWidth`, the list's reference width; `PageBreaker.updateLayoutContext`).
+- The flow shifts each block's area by the start intrusion (`FlowLayoutManager.addChildArea`).
+
+So everything in the band (lines, tables, containers, list items) gets one narrower width. A gap in the middle
+cannot be expressed that way. Nothing below the flow knows where the column is, so a line manager cannot tell which
+part of its width an obstacle covers.
+
+The band's edges are where the past defects were: CR-020 and CR-022 to CR-039. The code reads the intrusions and
+`handlingFloat()` or `handlingObstacle()` at 26 places in `PageBreaker`, 16 in `PageBreakingAlgorithm` and 14 in the
+layout managers below them.
+
+### 12.2 The design, changed
+
+**(a) Segments for lines only; the band otherwise as in phase A.** The page breaker publishes the band's free
+segments in column coordinates on the page-sequence layout manager, beside the intrusions it sets now. For those
+intrusions it takes the widest segment the side rules allow, which is phase A's one-piece line.
+- A line manager that reads segments lays its lines across them.
+- A table, container or other block in the band is narrowed to the widest segment as now, or goes below by §11.20's
+  rule.
+- The page breaker sees the same element list (one box per visual line) and the same intrusions. The edge rules of
+  CR-020 to CR-039 therefore stand unchanged, and none of the 56 reads is touched.
+
+The cost of this choice: a line's area may reach outside its block's rectangle, with a negative start indent when
+the widest segment is not the first. Renderers place a line by its start indent and then each inline area in turn
+(`AbstractRenderer.renderLineArea`), so it draws correctly. A paragraph's own border or background in the band
+covers only the narrowed block.
+
+The alternative, a band at full width with segments for lines and new rules for every other block, reopens all 56
+reads and the rules around them. It is not recommended.
+
+**(b) One `LineArea` per visual line, not two.** `addInlineArea` (shared with Word mode) runs its child loop once
+per segment, each with that segment's own space and IPD adjustment, so each segment justifies or aligns in its own
+width. Between the two it places an `inline.Space` area as wide as the gap. Renderers, the area tree and the
+intermediate format need nothing. §4.3's second `LineArea` needed a no-advance flag in `BlockLayoutManager` and in
+every renderer's block stacking; that is no longer needed.
+
+Two limits:
+- `LineArea.finish` applies one variation factor to the whole line when it re-justifies later, after a page-number
+  citation resolves.
+- `BidiResolver.reorder` works on the whole line. A right-to-left paragraph therefore keeps phase A's one-piece
+  line, documented, unless Word's behaviour is measured.
+
+**(c) The element list per visual line.** `postProcessLineBreaks` (shared) merges a visual line's segments into one
+box, as tall as the taller segment, with one position holding both ranges. Widows, orphans and keeps then count
+visual lines with nothing further. §4.3's line-count map through `LineLayoutPossibilities` is not needed; the merge
+holds it.
+
+The same merge is needed in `getChangedKnuthElements`, and in the restart positions between a paragraph's sequences
+(`fop/CR-037`).
+
+**(d) The breaking: Word mode only.**
+- **Word mode** (`WordLineLayoutManager`'s greedy `findBreakingPoints`, which is docx4j's path: `WordLayoutCustomizer`,
+  on by default with `word-layout`) fills segment by segment. It skips a segment its next word does not fit, Word's
+  rule (item 10; CR-032 §3, "any room at all"). Tab stops, the emergency break and CR-023's mark then measure against
+  the segment.
+- **FOP's own Knuth breaker** would take per-line widths easily. `computeDifference` uses the constant
+  `getLineWidth()`, but `BreakingAlgorithm` already keys its active nodes by line (`activeLines`), as
+  `PageBreakingAlgorithm` does for pages of different heights. However, a segment narrower than the word total-fit
+  puts there gives an overfull line, and Word's skip rule has no total-fit form.
+
+Recommended: segments in Word mode only. FOP's own layout keeps phase A's one-piece line on the widest side, a
+documented limit of a `fox:` extension.
+
+**(e) A line manager's x-range.** It comes from its block's resolved start and end indents, plus the start intrusion
+the flow shifted the block by. XSL makes those indents relative to the column for blocks in the flow and for list
+item bodies. Lines in table cells and block-containers are not segmented: their table or container is narrowed or
+cleared whole, as now.
+
+**(f) Which objects: obstacles only.**
+- **What docx4j writes today** (`WordLayoutFixups`):
+  - a picture anchored to its paragraph with square wrap: an `fo:float`, left or right by its centre (`x + w / 2 >
+    col / 2`);
+  - an obstacle: only for a picture positioned on the page (`pageY`).
+- **The common case of item 10**, a centred picture anchored in its paragraph: docx4j would write it as the
+  anchor-relative obstacle phase A already supports (`absolute-position="absolute"`, `fox:wrap="square"`,
+  `fox:wrap-sides="both"`). `WordLayoutFixups.positioned` already makes that container.
+- **No both-sides `fo:float`.** The fork does not give `fo:float` both sides, so §4.4's `fox:float-x` and
+  `fox:wrap-sides` on `fo:float` are withdrawn.
+- **The corpus has never exercised the anchor-relative obstacle**, since docx4j writes only fixed ones today, so its
+  first gate is part of B.
+
+**(g) Item 63 is subsumed.** The free segments are computed from the obstacles' rooms: the page's obstacle set
+carries each obstacle's room start and end beside its intrusions (`armObstacleHeldBy`). The widest permitted segment
+is phase A's intrusions, so a negative room cannot arise. Item 63's interim fix is then not needed.
+
+§10.2's width provider stays dropped: Word mode is the fork's own now, and the shared line manager reads the
+segments from the page-sequence layout manager. §10.3's fixed point is not needed either: as in phase A, the band's
+lines are real lines in the element list, which the page breaker measures.
+
+### 12.3 Word's rules not measured (a probe before the build; docx4j cuts it)
+
+1. A paragraph ending in the left segment: does the next one start in the right segment of the same visual line,
+   or on the next line?
+2. The same for a line break, `w:br` (a nested block in docx4j's FO, a new sequence here).
+3. The first line's indent and a hanging indent: in the left segment only? The right indent in the right segment?
+4. Tab stops in a segment: measured from what?
+5. Justification, and a paragraph's last line, per segment.
+6. The narrow segment: kept when one word fits ("any room at all"), or a minimum?
+7. A table in a both-sides band: below the object, or beside it in a segment?
+8. A list label in the left segment.
+
+### 12.4 Size
+
+| piece | days |
+|---|---|
+| page breaker: rooms in the page's obstacle set, free segments per band, the widest as the intrusions (item 63), segments published and cleared at the same events | 1.5 to 2 |
+| element list: the visual-line merge in `postProcessLineBreaks` and `getChangedKnuthElements`; segmented positions; widows, orphans and keeps per visual line; the restart positions between sequences | 2 to 3 |
+| areas: `addInlineArea` per segment with the space area; alignment, justification, first-line indent and last line per segment; change bars | 2 to 3 |
+| Word mode's breaker: the segment widths in the greedy loop and `computeDifference`; tab stops, the emergency break, CR-023's mark and the skip rule per segment | 2 to 3 |
+| a line manager's x-range; right-to-left left at phase A | 0.5 to 1 |
+| tests: layout tests (both sides, a sliver, two obstacles, a paragraph across the band's foot, widows at a page's foot), Word-mode tests, the full suite, the Word probe read | 2 to 3 |
+| gate rounds with docx4j | 3 to 5 |
+
+That is 13 to 20 working days, against §6's and §10.6's 2 to 3 weeks. The increase is §12.1's: the segments must be
+carried past a flow that only knows one narrowing.
+
+The gate rounds are the least certain row. Phase A went through eighteen drops (r29 to r46) and twenty-one sections
+(§11.1 to §11.21). The same work done the §4.3 way, a full-width band, would add a week or more to the page breaker's
+row and to the gate rounds, at the place where the past defects lived.
+
+Calibration, for Jason to weigh, not a promise:
+- Phase A was sized at 2.5 to 3 weeks; it was ordered, built and merged on 2026-10-15, and its fixes ran to
+  2026-10-16 (§11.20, §11.21).
+- `fop/CR-034` was sized at five to eight days and built the next day.
+
+The elapsed time has been set by the gates and the Word probes, not by the build.
+
+docx4j's side, not sized here:
+- writing a centred picture anchored in its paragraph as an anchor-relative obstacle;
+- the capability `line-segments`;
+- lifting item 63's 72pt workaround;
+- cutting §12.3's probe.
+
+Not built: §4.3's segments in FOP's own Knuth breaker. On Jason's word they would add 3 to 5 days: the per-line
+widths, and an approximation of the skip rule.
+
+### 12.5 Recommended order, for Jason
+
+1. docx4j counts corpus pages with a square or both-sides object with room on both sides. That count decides
+   whether B is worth its weeks.
+2. If it is, docx4j cuts §12.3's Word probe.
+3. B on the design of §12.2, in Word mode only.
+4. Item 63's interim fix is not built.
