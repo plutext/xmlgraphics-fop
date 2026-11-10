@@ -1,7 +1,8 @@
 # CR-041: a list read again after a float's foot, laid as a fresh one
 
-- **Status:** BUILT 2026-11-11 on branch `CR-041-word-restart-leading`, cut from `2.12-docx4j.2` at 939647748; the code
-  commit and the drop are in §5. Not gated, not merged.
+- **Status:** BUILT 2026-11-11 on branch `CR-041-word-restart-leading`, cut from `2.12-docx4j.2` at 939647748, code
+  58eaaa4e8, drop r73 at `~/fop-renderers/r73-CR-041-58eaaa4e8/` (§5). Handed to docx4j-cc 2026-11-11 for the gate
+  against b423. Not gated, not merged.
 - **Ordered:** 2026-11-11 by Jason in this session ("Item 68's fix: trace why the caption fits once the line spacing
   moves, then build and test against b423").
 - **Serves:** Enterprise CR-001 §6.6 item 68 (Word mode, a list read again after a restart misses the flow's
@@ -69,7 +70,19 @@ This applies in FOP's own layout too. The separator is Apache's defect, and part
 
 ## 5. Build and drop
 
-See the commit that follows this one on the branch.
+- **Code:** 58eaaa4e8 on `CR-041-word-restart-leading`. Against `2.12-docx4j.2` (939647748) its Java differs in
+  `PageBreakingAlgorithm` and `WordFlowLayoutManager` only.
+- **CI's command** (`mvn -B package checkstyle:check spotbugs:check`): 4125 tests, 0 failures, 5 skipped
+  (`WordLeadingTestCase` 6 of 6); checkstyle and spotbugs clean.
+- **Drop r73** at `~/fop-renderers/r73-CR-041-58eaaa4e8/`: the core, util and events jars, version
+  `2.12-docx4j.2-SNAPSHOT`. Util and events are unchanged in code and identical to r72's.
+  - core sha256 f526664b1016e5573956605ae82ac8c405d60b1c62114c289d03511a0fba0cf3
+  - events efc2ecc8a8d1f667fcd4ecccccc5156474006fff212b4f7f76ddea4a1d649b06
+  - util 5ebdf74eddaf73981155464f2d5c654609ab434f1c83583602159b4665216daf
+  - `javap` shows `PageBreakingAlgorithm.floatPageFootnotes` and `WordFlowLayoutManager`'s four-argument
+    `getNextKnuthElements`.
+- **2451 on the drop's own jars**: b423's FO through docx4j's path, b423's classpath with r73 in r72's place. 71 pages,
+  page 14 ending at "rada, a kratak pregled ...", page 15's "Runda u Tokiju" at 545.7, and 53 page starts as Word's.
 
 ## 6. Gate
 
