@@ -1,7 +1,8 @@
 # CR-040: the content after a float's foot counts only its page's footnotes
 
-- **Status:** BUILT 2026-11-11 on branch `CR-040-float-foot-footnotes`, cut from `2.12-docx4j.2` at 3a18fab5b; the code
-  commit and the drop are in §5. Not gated, not merged.
+- **Status:** BUILT 2026-11-11 on branch `CR-040-float-foot-footnotes`, cut from `2.12-docx4j.2` at 3a18fab5b, code
+  6746edfd7, drop r72 at `~/fop-renderers/r72-CR-040-6746edfd7/` (§5). Handed to docx4j-cc 2026-11-11 for the gate
+  against b422. Not gated, not merged.
 - **Ordered:** 2026-11-11 by Jason through docx4j-cc ("Commit the hoistFloats removal and Have the fork build its
   footnote fix").
 - **Serves:** Enterprise CR-001 §6.6 item 67: at a float's foot, footnotes placed on earlier pages are counted again.
@@ -72,7 +73,18 @@ this defect's relay (the base is set only at a float's edge), and it is not meas
 
 ## 5. Build and drop
 
-See the commit that follows this one on the branch and the drop line added there.
+- **Code:** 6746edfd7 on `CR-040-float-foot-footnotes`. Against `2.12-docx4j.2` (3a18fab5b) its Java differs in the
+  three files of §3 only.
+- **CI's command** (`mvn -B package checkstyle:check spotbugs:check`): 4124 tests, 0 failures, 5 skipped; checkstyle
+  and spotbugs clean.
+- **Drop r72** at `~/fop-renderers/r72-CR-040-6746edfd7/`: the core, util and events jars, version
+  `2.12-docx4j.2-SNAPSHOT`. Util and events are unchanged in code.
+  - core sha256 38ff25d1780ab474536671315c400fe79dfe565e8eb8ecb46c251e013aa9c5c7
+  - events efc2ecc8a8d1f667fcd4ecccccc5156474006fff212b4f7f76ddea4a1d649b06
+  - util 5ebdf74eddaf73981155464f2d5c654609ab434f1c83583602159b4665216daf
+  - `javap` shows `PageBreakingAlgorithm.pageFootnoteBase` and `loadFootnotes` with its thirteenth parameter.
+- **2451 on the drop's own jars**: b422's FO, rendered through docx4j's path with b422's classpath and r72 in r71's
+  place, gives 71 pages, with page 14's "Ukratko" at 598.3 to 639.7 above footnote 4 at 675.4.
 
 ## 6. Gate
 
