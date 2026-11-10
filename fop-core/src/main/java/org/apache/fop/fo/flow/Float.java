@@ -18,8 +18,9 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook float-offset, the fox:float-offset property (fop/CR-023), and whether it was written
  * (fop/CR-027); and the layout state of a float whose table is split across pages, kept on the FO so that the
- * anchor's paragraph, read again on the next page, continues the same table (fop/CR-034). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * anchor's paragraph, read again on the next page, continues the same table (fop/CR-034); and a float with an offset
+ * marks its page-sequence, so that the line boundaries orphans and widows keep can be its start edge (fop/CR-039).
+ * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -71,6 +72,19 @@ public class Float extends FObj {
         clear = pList.get(PR_CLEAR).getEnum();
         floatOffset = pList.get(PR_X_FLOAT_OFFSET).getLength(); // fop/CR-023
         floatOffsetGiven = pList.getExplicit(PR_X_FLOAT_OFFSET) != null; // fop/CR-027
+        if (floatOffsetGiven && floatOffset.getValue() > 0) {
+            // fop/CR-039: the float's intrusion starts at the first break after which a line would cross its top,
+            // which may lie between lines that orphans or widows keep together (the break after a paragraph's
+            // first line, with orphans 2). The page-sequence's line managers then emit a break element at those
+            // boundaries, as for an obstacle (fop/CR-024 §11.4): never a page break, but an edge the page breaker
+            // may take. Without one the edge came a line late (Enterprise CR-001 §6.6 item 64)
+            for (FONode node = getParent(); node != null; node = node.getParent()) {
+                if (node instanceof org.apache.fop.fo.pagination.PageSequence) {
+                    ((org.apache.fop.fo.pagination.PageSequence) node).noteOffsetFloat();
+                    break;
+                }
+            }
+        }
     }
 
     /**

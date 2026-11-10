@@ -19,9 +19,9 @@
  * from Apache FOP 2.11: hook inline-access, LineBreakPosition public with getters; and a nested block's positions
  * are not wrapped twice when line breaking runs again, and a line overflow is reported when there is no current child
  * (fop/CR-011); and a line that does not fit beside a side float is marked for the page breaking to set it below the
- * float (fop/CR-023). And hook obstacles-in-the-line, a break element
- * of infinite penalty at the line boundaries orphans and widows keep, where an obstacle's edge may lie
- * (fop/CR-024 §11.4). And Word mode (fop/CR-031): the seams WordLineLayoutManager overrides, the Word lines' leading
+ * float (fop/CR-023). And hook obstacles-in-the-line, a break element of infinite penalty at the line boundaries
+ * orphans and widows keep, where an obstacle's edge may lie (fop/CR-024 §11.4), or an offset float's (fop/CR-039).
+ * And Word mode (fop/CR-031): the seams WordLineLayoutManager overrides, the Word lines' leading
  * glue and widows across soft returns in postProcessLineBreaks, and the manager's state package-private for that
  * subclass; a line CR-023 marks reports its overflow only when it is laid out unmoved (fop/CR-031 §10). And
  * first-line-indent-after-block: text-indent on the block's first line whatever block-level children precede the
@@ -818,9 +818,9 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     }
 
     /**
-     * Whether the page-sequence carries an obstacle (an absolutely positioned block-container with fox:wrap), in
-     * which case the boundaries orphans and widows keep get a break element (fop/CR-024 §11.4); without one the
-     * element list keeps Apache FOP's shape.
+     * Whether the page-sequence carries an obstacle (an absolutely positioned block-container with fox:wrap), or an
+     * fo:float with a fox:float-offset above 0 (fop/CR-039), in which case the boundaries orphans and widows keep get
+     * a break element (fop/CR-024 §11.4); without one the element list keeps Apache FOP's shape.
      */
     boolean pageSequenceHasObstacles() {
         PageSequenceLayoutManager pslm = getPSLM();

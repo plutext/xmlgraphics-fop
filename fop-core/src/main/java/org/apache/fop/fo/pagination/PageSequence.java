@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, whether a block-container of the page-sequence carries fox:wrap
- * (fop/CR-024 §11.4). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-024 §11.4), or an fo:float a fox:float-offset above 0 (fop/CR-039). See README.md, "Changes from Apache
+ * FOP 2.11". */
 
 /* $Id$ */
 
@@ -51,7 +52,11 @@ import org.apache.fop.traits.WritingModeTraitsGetter;
  */
 public class PageSequence extends AbstractPageSequence implements WritingModeTraitsGetter {
 
-    /** Hook obstacles-in-the-line (fop/CR-024): whether a block-container of this page-sequence carries fox:wrap. */
+    /**
+     * Hook obstacles-in-the-line (fop/CR-024): whether a block-container of this page-sequence carries fox:wrap, or
+     * an fo:float a fox:float-offset above 0 (fop/CR-039); either way the line managers emit the break elements an
+     * edge may need.
+     */
     private boolean hasObstacles;
 
 
@@ -567,7 +572,20 @@ public class PageSequence extends AbstractPageSequence implements WritingModeTra
         hasObstacles = true;
     }
 
-    /** @return whether a block-container of this page-sequence carries {@code fox:wrap} (fop/CR-024) */
+    /**
+     * Hook float-offset (fop/CR-039): an fo:float of this page-sequence has a {@code fox:float-offset} above 0,
+     * whose start edge may lie between lines that orphans or widows keep, so the line managers emit the break
+     * elements of {@link #noteObstacle()} too.
+     */
+    public void noteOffsetFloat() {
+        hasObstacles = true;
+    }
+
+    /**
+     * @return whether a block-container of this page-sequence carries {@code fox:wrap} (fop/CR-024), or an fo:float
+     * a {@code fox:float-offset} above 0 (fop/CR-039): the line managers then emit the break elements an edge may
+     * need
+     */
     public boolean hasObstacles() {
         return hasObstacles;
     }
