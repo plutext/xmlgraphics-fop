@@ -18,7 +18,7 @@
 <!-- $Id$ -->
 <!-- Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
      from Apache FOP 2.11: the content read again after a float's foot counts the footnotes of the float's page only
-     (fop/CR-040, Enterprise CR-001 §6.6 item 67). -->
+     (fop/CR-040, Enterprise CR-001 §6.6 item 67), and their separator (fop/CR-041). -->
 <testcase>
   <info>
     <p>
@@ -28,7 +28,9 @@
       20 lines; Apache FOP counted page 1's footnote again after the float's foot, and page 2 held 17. Second: a
       footnote of three lines on page 1 and one of two on page 2 before the float: page 2 holds 18 lines (Apache
       FOP: 15). Third, the control: the footnote on the float's own page, which holds 17 lines with or without the
-      fix.
+      fix. Fourth: the third with a footnote separator of one 12pt line. The float's page holds 16 lines; Apache FOP
+      counted the page's footnotes after the float's foot but not their separator, and set 17, the page overflowing
+      by the separator (fop/CR-041).
     </p>
   </info>
   <fo>
@@ -105,6 +107,26 @@
           <fo:block>three c13</fo:block><fo:block>three c14</fo:block><fo:block>three c15</fo:block>
         </fo:flow>
       </fo:page-sequence>
+      <fo:page-sequence master-reference="p">
+        <fo:static-content flow-name="xsl-footnote-separator">
+          <fo:block font-size="10pt" line-height="12pt">&#x2014;</fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body" font-family="sans-serif" font-size="10pt" line-height="12pt"
+            orphans="1" widows="1">
+          <fo:block>four a1<fo:footnote><fo:inline>1</fo:inline><fo:footnote-body>
+            <fo:block>note one, line 1</fo:block><fo:block>note one, line 2</fo:block>
+            <fo:block>note one, line 3</fo:block></fo:footnote-body></fo:footnote></fo:block>
+          <fo:block>four a2</fo:block>
+          <fo:block><fo:float float="left"><fo:block-container width="100pt" height="48pt"><fo:block/>
+            </fo:block-container></fo:float>beside the float one beside the float two beside the float three
+            beside the float four</fo:block>
+          <fo:block>four c1</fo:block><fo:block>four c2</fo:block><fo:block>four c3</fo:block>
+          <fo:block>four c4</fo:block><fo:block>four c5</fo:block><fo:block>four c6</fo:block>
+          <fo:block>four c7</fo:block><fo:block>four c8</fo:block><fo:block>four c9</fo:block>
+          <fo:block>four c10</fo:block><fo:block>four c11</fo:block><fo:block>four c12</fo:block>
+          <fo:block>four c13</fo:block><fo:block>four c14</fo:block><fo:block>four c15</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
     </fo:root>
   </fo>
   <checks>
@@ -119,5 +141,8 @@
     <!-- third sequence, the control: the footnote on the float's own page, 17 lines -->
     <eval expected="17" xpath="count((//pageViewport)[7]//flow//lineArea)"/>
     <eval expected="3" xpath="count((//pageViewport)[7]//footnote//lineArea)"/>
+    <!-- fourth sequence: the separator of the float's page's footnotes counted, 16 lines -->
+    <eval expected="16" xpath="count((//pageViewport)[9]//flow//lineArea)"/>
+    <eval expected="4" xpath="count((//pageViewport)[9]//footnote//lineArea)"/>
   </checks>
 </testcase>

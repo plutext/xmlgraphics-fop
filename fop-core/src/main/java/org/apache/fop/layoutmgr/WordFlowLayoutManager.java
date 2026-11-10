@@ -17,7 +17,7 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's flow manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
-  * docx4j CR-071).
+  * docx4j CR-071); and a list read again from a restart post-processed as a fresh one (fop/CR-041).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -68,11 +68,21 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
         return s != null ? s : new WordLayoutSettings(null);
     }
 
+    /**
+     * The flow's element list, fresh or read again from a restart, with each paragraph's last leading moved behind
+     * the break after it and the keep chains bounded. FlowLayoutManager's own two-argument method comes here too. Until
+     * fop/CR-041 only that method was overridden, so a list read again after a float's edge, an obstacle's band or a
+     * change of width kept each paragraph's last leading before the break: each of its pages counted one leading more
+     * than a fresh list's (corpus 2451, gate b423: a page ended three lines early; Enterprise CR-001 §6.6 item 68).
+     */
     @Override
-    public List<ListElement> getNextKnuthElements(LayoutContext context, int alignment) {
-        List<ListElement> elements = super.getNextKnuthElements(context, alignment);
-        moveLeadingBehindBreaks(elements);
-        boundKeepChains(elements, availableBPD(), settings());
+    List<ListElement> getNextKnuthElements(LayoutContext context, int alignment, Position restartPosition,
+            LayoutManager restartLM) {
+        List<ListElement> elements = super.getNextKnuthElements(context, alignment, restartPosition, restartLM);
+        if (elements != null) {
+            moveLeadingBehindBreaks(elements);
+            boundKeepChains(elements, availableBPD(), settings());
+        }
         return elements;
     }
 

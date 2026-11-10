@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's test WordLeadingTestCase, moved from docx4j-export-fo's WordLeadingTest
   * (fop/CR-031, docx4j
- * CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * CR-071); and the leading in a list read again after a float's foot (fop/CR-041). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -77,6 +78,18 @@ public class WordLeadingTestCase {
                 sb.append(' ');
             }
             sb.append("abcdefghijklm nopqrstuvwxyz"); // 27 chars: fills a 200pt Courier 12pt line
+        }
+        return sb.toString();
+    }
+
+    /** n lines of 27 characters each */
+    private static String lines(int n) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            if (i > 0) {
+                sb.append(' ');
+            }
+            sb.append("abcdefghijklm nopqrstuvwxyz");
         }
         return sb.toString();
     }
@@ -155,6 +168,19 @@ public class WordLeadingTestCase {
         List<Integer> pages = linesPerPage(areaTree(fo(WORD, tenLines() + " extra"), true));
         assertEquals(10, (int) pages.get(0));
         assertEquals(1, (int) pages.get(1));
+    }
+
+    @Test
+    public void lastLeadingOfAParagraphIsDroppedInAListReadAgainAfterAFloat() throws Exception {
+        // fop/CR-041 (Enterprise CR-001 §6.6 item 68): a float's foot makes the page breaker read the content again
+        // from there, through the flow's restart method; that list too has each paragraph's last leading behind the
+        // break after it, so a page ending at a paragraph's end holds ten lines, as without the float (it held nine)
+        String flt = "<fo:float float=\"left\"><fo:block-container width=\"20pt\" height=\"5pt\"><fo:block/>"
+                + "</fo:block-container></fo:float>";
+        List<Integer> without = linesPerPage(areaTree(fo(WORD, "x", lines(4), lines(5), lines(5)), true));
+        List<Integer> with = linesPerPage(areaTree(fo(WORD, flt + "x", lines(4), lines(5), lines(5)), true));
+        assertEquals(10, (int) without.get(0));
+        assertEquals(without, with);
     }
 
     @Test

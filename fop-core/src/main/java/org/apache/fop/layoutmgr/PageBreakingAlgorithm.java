@@ -39,7 +39,7 @@
  * box beside a float that would cross the page's foot (fop/CR-036); and a side float's end edge taken at a keep of
  * class line, and before an anchored box's empty holder, which goes with what follows it (fop/CR-038); and the content
  * read again after a float's foot counts only the footnotes of the float's page, not those of the pages before it
- * since the element list began (fop/CR-040).
+ * since the element list began (fop/CR-040), and their separator (fop/CR-041).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -221,6 +221,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * element list they were counted in: what is left of insertedFootnotesLength is that page's own (fop/CR-040).
      */
     private int pageFootnoteBase;
+    /**
+     * The footnotes of a float's page counted in the width this list starts with, after the float's foot: the page
+     * the list's first node begins has them, and their separator (fop/CR-041).
+     */
+    private int floatPageFootnotes;
     private LayoutContext childLC;
 
     /**
@@ -366,6 +371,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         super.initialize();
         insertedFootnotesLength = 0;
         pageFootnoteBase = 0;
+        floatPageFootnotes = 0;
         footnoteListIndex = 0;
         footnoteElementIndex = -1;
         if (topLevelLM instanceof PageSequenceLayoutManager) {
@@ -399,7 +405,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 // where that list began on an earlier page (fop/CR-040; Apache counted the whole length, and the
                 // page ended early by the earlier pages' footnotes: corpus 2451 at gate b422, Enterprise CR-001
                 // §6.6 item 67)
-                totalWidth += pslm.getOffsetDueToFloat() + insertedFootnotesLength - pageFootnoteBase;
+                floatPageFootnotes = insertedFootnotesLength - pageFootnoteBase;
+                totalWidth += pslm.getOffsetDueToFloat() + floatPageFootnotes;
                 // this list starts at the float's foot, where its width count begins (fop/CR-024)
                 listStartFlowY = totalWidth;
                 listInFlowCoordinates = true;
@@ -1765,6 +1772,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         } else {
             // there are no footnotes
+        }
+        if (pageNode.position == 0 && floatPageFootnotes > 0 && footnoteSeparatorLength != null
+                && !(footnotesPending && totalFootnotesLength - pageNode.insertedFootnotes > 0)) {
+            // the float's page has footnotes, counted in the width this list starts with; their separator is
+            // counted here, where Apache counted it only for footnotes still to be placed, so none of the float's
+            // page was (fop/CR-041: corpus 2451's page 14, 13.4pt; Enterprise CR-001 §6.6 item 67)
+            actualWidth += footnoteSeparatorLength.getOpt();
         }
         int diff = getLineWidth(activeNode) - actualWidth;
         if (autoHeight && diff < 0) {
