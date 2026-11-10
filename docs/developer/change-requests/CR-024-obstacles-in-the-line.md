@@ -1037,6 +1037,12 @@ docx4j's render of the probe (b412 on r71; b420's jars give the same text positi
   - **The NullPointerException is not reproduced.** With the four floats put back in their paragraphs, which is
     the shape the hoist avoids (2a holds the float and the `w:br` in one paragraph), r71 draws all four, under
     docx4j's managers and the stock ones, and Apache `main` draws them too.
+    - The first version of this note said that without naming the reason, which I should have found in §6.6
+      before writing it. The NPE is Enterprise item 36, fixed by `fop/CR-011` and on Apache `main` as FOP-3348
+      (5be8c69b6, 2026-10-05; it is in the Apache FOP 2.12 release).
+    - Item 36's own repro (`docs/developer/repro/float-then-block-in-inline-npe.fo`) passes on both, and its text
+      after the break is drawn.
+    - The record is items 36 (amended) and 66 (new), Enterprise 2dc4588.
   - Tools: `~/fop-session-tools/2026-11-11-bothsides-lost-float/`.
 
 The eight questions as first asked, kept:
