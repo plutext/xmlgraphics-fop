@@ -1,7 +1,10 @@
 # CR-039: an offset float's start edge between lines that orphans or widows keep
 
 - **Status:** BUILT 2026-11-11 on branch `CR-039-offset-float-orphan-edge`, cut from `2.12-docx4j.2` at 333ca272d (the
-  code of `2.12-docx4j.1`, released at c69e89ffb, plus the version and `.gitignore` commits). Not gated, not merged.
+  code of `2.12-docx4j.1`, released at c69e89ffb, plus the version and `.gitignore` commits), code e7e5b7bb7, drop r71
+  at `~/fop-renderers/r71-CR-039-e7e5b7bb7/` (core sha256 111c65af...; util and events alongside, unchanged in code;
+  version `2.12-docx4j.2-SNAPSHOT`, line 2.12, 34 capabilities). Against c69e89ffb its Java differs in CR-039's three
+  files only, and its pom in the revision. Handed to docx4j-cc 2026-11-11 for the gate. Not gated, not merged.
   Ordered 2026-11-10 by Jason through docx4j-cc ("yes, ask the fork session to build item 64 on its branch and send a jar
   drop for the gate").
 - **Serves:** Enterprise CR-001 §6.6 item 64: an offset float's start edge waits for a break the page may take, so
