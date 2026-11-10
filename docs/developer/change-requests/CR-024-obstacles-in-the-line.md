@@ -1022,8 +1022,22 @@ docx4j's render of the probe (b412 on r71; b420's jars give the same text positi
   centre is the column's, so `x + w / 2 > col / 2` is false. The left gap therefore stays empty, and 3a's first line
   starts at 441.65. 6a matches Word only because of this.
 - **1a to 2b draw no object.** The anchor paragraph's `fo:float` is set in the flow and never drawn, and the lines
-  run at full width. This loses a picture, and it is a defect whether or not B is built. It is not traced yet:
-  whether it is the fork's or docx4j's writer is open.
+  run at full width. This loses a picture, and it is a defect whether or not B is built. Traced the same day, both
+  halves:
+  - **docx4j's half** (docx4j-cc): `WordLayoutFixups.hoistFloats` (since 17.1.0) moves every `fo:float` that comes
+    before the document's last block inside an inline (how a `w:br` in a run is written) up to the flow, before its
+    paragraph. It works around a FOP NullPointerException from `TraitSetter.setVisibility`.
+  - **FOP's half** (here): a float that is a direct child of `fo:flow` is dropped without a message.
+    `FloatLayoutManager` returns a zero-width anchor box, and only `LineLayoutManager` turns anchors into a
+    `KnuthBlockBox`'s floats (`FloatContentLayoutManager.checkForFloats`). The flow's list holds the bare inline
+    box, so the page breaker never sees the float, and no area is made.
+  - **It is Apache's.** Seen on r71 with docx4j's managers and the stock ones, and on an Apache `main` build
+    (1301bcf74 plus one unrelated commit). Minimal FOs show it for an SVG and for an external graphic, with and
+    without `fox:float-offset`. The same float inside its paragraph is drawn.
+  - **The NullPointerException is not reproduced.** With the four floats put back in their paragraphs, which is
+    the shape the hoist avoids (2a holds the float and the `w:br` in one paragraph), r71 draws all four, under
+    docx4j's managers and the stock ones, and Apache `main` draws them too.
+  - Tools: `~/fop-session-tools/2026-11-11-bothsides-lost-float/`.
 
 The eight questions as first asked, kept:
 1. A paragraph ending in the left segment: does the next one start in the right segment of the same visual line,
@@ -1085,8 +1099,10 @@ widths, and an approximation of the skip rule.
 As it went:
 - Jason went straight to step 2, and step 1 was not asked. The probe was read on 2026-11-11 (§12.3).
 - Two steps are new, and neither waits on B:
-  - **Trace the picture lost in docx4j's render of 1a to 2b** (§12.3). It is a defect today. It needs docx4j-cc's
-    FO, which is asked for.
+  - **Trace the picture lost in docx4j's render of 1a to 2b** (§12.3). It is a defect today. Traced the same day:
+    docx4j's hoist puts the float in the flow, and FOP drops any float there. The remedy proposed is docx4j's: a
+    candidate gate with the hoist off would show across the corpus whether the NullPointerException is gone, and
+    how many pictures come back. A fork fix for flow-level floats is needed only if it is not gone.
   - **The minimum's round** (gaps of 16 to 29pt). It must come before B's gate, but not before B's build, since the
     minimum is one constant.
 - B itself is not ordered.
