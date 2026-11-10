@@ -208,6 +208,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11, later. **`fop/CR-040` (Enterprise §6.6 item 67) is DONE.** At a side float's foot, FOP counted
+every footnote placed since the element list began, not just the float's page's own. Apache's defect, found once docx4j
+removed its float hoist (docx4j 543601b4d; items 36 closed and 66 added).
+- **Built** on Jason's order through docx4j-cc ("Have the fork build its footnote fix"): code 6746edfd7, drop r72 at
+  `~/fop-renderers/r72-CR-040-6746edfd7/`.
+- **Gated PASS** (b423 on r72 against b422: 2451 and 11490 to Word's page counts, nothing down, events equal) and
+  **MERGED** to `2.12-docx4j.2` by fast-forward; unreleased, local.
+- **b423 on r72 is the fork's baseline** for later gates.
+- **2451 keeps a residual** (-41 against b421), traced to Word mode's restart path, not footnotes (`fop/CR-040` §8):
+  `WordFlowLayoutManager` post-processes only fresh lists, so a list read again after a float's edge keeps each
+  paragraph's last leading before the break, and its pages count about 6pt more. A probe isn't Word's yet, and the fix
+  is not ordered.
+- **Also 2026-11-11:** CR-024 §12 re-sized phase B, and §12.3 has Word's both-sides rules (docx4j-cc's probe). Phase B
+  is not ordered.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11. **`fop/CR-039` (Enterprise §6.6 item 64: an offset float's start edge held a line late by orphans) is DONE:
 ordered by Jason through docx4j-cc ("yes, ask the fork session to build item 64 on its branch and send a jar drop for the gate"), built
 on branch `CR-039-offset-float-orphan-edge` (code e7e5b7bb7, drop r71 at `~/fop-renderers/r71-CR-039-e7e5b7bb7/`, core sha256

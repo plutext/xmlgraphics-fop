@@ -2,7 +2,10 @@
 
 - **Status:** BUILT 2026-11-11 on branch `CR-040-float-foot-footnotes`, cut from `2.12-docx4j.2` at 3a18fab5b, code
   6746edfd7, drop r72 at `~/fop-renderers/r72-CR-040-6746edfd7/` (§5). Handed to docx4j-cc 2026-11-11 for the gate
-  against b422. Not gated, not merged.
+  against b422.
+  **Gated PASS 2026-11-11 by docx4j-cc (b423 on r72 against b422, §6) and MERGED to `2.12-docx4j.2` by fast-forward;
+  unreleased, local.** b423 on r72 is the fork's baseline for later gates. 2451 keeps a residual of another cause,
+  Word mode's (§8), not fixed here.
 - **Ordered:** 2026-11-11 by Jason through docx4j-cc ("Commit the hoistFloats removal and Have the fork build its
   footnote fix").
 - **Serves:** Enterprise CR-001 §6.6 item 67: at a float's foot, footnotes placed on earlier pages are counted again.
@@ -91,8 +94,46 @@ this defect's relay (the base is set only at a float's edge), and it is not meas
 Baseline: docx4j-cc's b422 (r71's jars, docx4j 543601b4d with the hoist removed). Pass: 2451 back to Word's 71 pages
 with page 14 as Word's; nothing else moves, or what moves is read toward Word; event counts equal but for 2451.
 
+### 6.1 Result: PASS, b423 on r72 against b422 (docx4j-cc, 2026-11-11)
+
+- Three movers, all up:
+  - 2451 +30 in real3 (72 to 71 pages, Word's; 0.9493 to 0.9635) and +25 in real-c2, with page 14 as Word's;
+  - 11490 (real) +7 (8 to 7 pages, Word's; 0.8500 to 0.8706). It has one float and was not in §4's list, but moved
+    toward Word.
+- Nothing went down. Events are equal, and the probes are unmoved.
+- 4025, 2823, 8985, 11741 and 5604 are unmoved, as §4 found.
+
+2451 is still -41 (real3) and -46 (real-c2) against b421, which drew no float. That residual is not this defect (§8).
+
 ## 7. Upstream
 
 Apache's defect: the end-edge setup line is Apache's, from its float support. Not filed; a JIRA text and a pull request
 are Jason's call. Reproducer: the two-page FO of §2 (`~/fop-session-tools/2026-11-11-2451-float-page-end/min/p2-float.fo`,
 no corpus content).
+
+## 8. The residual in 2451: Word mode's restart path, not footnotes
+
+docx4j-cc read 2451's remaining loss as the same double count one page later: page 15 ends after "(The Kennedy Round,
+Geneva, 1964-1967, ..." at 526, where Word and b421 set three more lines ("Runda u Tokiju ...", 546 to 587) above
+footnote 6. Traced the same day on r72 (overlays in the tools folder, not the tree):
+- **The footnotes on page 15 are counted right.** Footnote 6's 114990 mpt is measured from a page-14 break node that
+  already holds footnotes 4 and 5. Page 15's content is laid out at the same y as b421's and Word's, line for line, to
+  526. The sum overflows by 0.92pt, where it must fit three more lines.
+- **The cause is Word mode's element list on the restart path.** `WordFlowLayoutManager` overrides only the two-argument
+  `getNextKnuthElements`, where it moves each paragraph's last-line `LeadingGlue` behind the break after the paragraph
+  (`moveLeadingBehindBreaks`) and bounds keep chains (`boundKeepChains`). A list read again after a float's edge comes
+  through `FlowLayoutManager`'s four-argument method, which skips both.
+  - So in that list the leading stays before the break, at the end of the block above it.
+  - On each of its pages the first line's leading is then not discarded at the page's top: 5.75 to 6.9pt more per
+    page.
+  - Measured: page 15's content sum is 461311 mpt there, against 455561 in b421's fresh list. The element dumps
+    differ only in where the `LeadingGlue`s sit.
+- **It comes from `fop/CR-031`.** It was in docx4j's copy before the move, and the fork's own Word mode has it, not
+  Apache. It reaches any Word-mode list read again after a float's edge, an obstacle's band or a change of width. It
+  shows only where a page is within one leading of full.
+- **A probe that applies both steps on the restart path isn't Word's yet.**
+  - It recovers page 15's three lines, but sets the "Tablica 1." caption at the foot of page 14, where Word and b421
+    set it at the top of page 15.
+  - Page starts as Word's, of 71: b421 55, r72 45, the probe 51 (leading alone or both steps alike).
+  - It needs its own trace, of why the caption fits once the leading moves, before a fix. Not built; Jason's to
+    order.
