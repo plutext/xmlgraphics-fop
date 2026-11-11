@@ -1752,6 +1752,23 @@ Traced here; branch
      spaces, one for leaders of dots. The same shape raises the event on r76's code.
    - 5075 and 4253 are line for line as on r76, with no event. None of the 17 probes moves, nor any probe's event
      count. CI's command: 4149/0, 5 skipped, checkstyle and spotbugs clean.
+   - **Confined after r77's control** (docx4j-cc's b437 against b431, Enterprise 14a0090). The lines held: 5075 +1,
+     no other mover. But the rule as first built covered every Word-mode line, and with it about 1,950 reports of
+     blank lines went in documents with no obstacle: line 8585 to 7102, bcovi 660 to 206, linebig 149 to 136; 8985's
+     line 294 to 0, beside its side floats. That changes what every gate counts.
+     - The rule now holds only for lines narrowed by an obstacle's band: in its segments, or by its intrusions
+       (`PageSequenceLayoutManager.narrowedByObstacle`, the breaker's intrusions with `obstacleFloat`).
+     - A test of segments alone was not enough. 4253's left gap is under the minimum, so its band has one segment
+       and is laid as an intrusion.
+     - Checked through RenderFo, every run's exit code read: 14230 12, 8985 297 and 12591 6 reports, as on r76;
+       5075 and 4253 none, every line as on r76.
+     - An intermediate build that read `handlingObstacle()` threw `NullPointerException` where no page breaker
+       exists (a static region). Its zero reports were an aborted render, caught by reading the exit codes.
+       `PageSequenceLayoutManager.handlingObstacle` is null-safe now.
+     - The 17 probes: unmoved, event counts equal. CI's command: 4149/0, 5 skipped, checkstyle and spotbugs clean.
+   - **Proposed, not built:** the rule everywhere in Word mode (Word lets white space hang wherever it falls). It
+     would shift the gates' event baseline by about 1,950 reports, so it would be its own item and drop, gated
+     alone, with Jason's word first. docx4j-cc agrees.
 7. **Open, not built: a first line after a band's edge that fits no segment.**
    - docx4j-cc's concern, measured here: a word after 4253's two leaders (`4253-toc.fo`) makes a line of about
      153pt in the 23.75pt segment. Word mode marks it, but it is the first line after the start edge, so the end

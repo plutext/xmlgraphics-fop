@@ -22,7 +22,7 @@
  * registry and the geometry of a part's column in its page (fop/CR-024 phase A); and the space-before a block keeps
  * at a float's start edge passed to the page breaker (fop/CR-023 §11); and the length of the footnotes before a float's
  * page relayed to the page breaker (fop/CR-040); and the free segments of a band with text on both sides of an
- * obstacle, published with the intrusions (fop/CR-024 phase B).
+ * obstacle, published with the intrusions, and whether the lines are narrowed by an obstacle (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -533,7 +533,17 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
      * the lines beside or below it keep their widows and orphans
      */
     public boolean handlingObstacle() {
-        return pageBreaker.handlingObstacle();
+        // no page breaker while a static region is laid out (fop/CR-024 phase B)
+        return pageBreaker != null && pageBreaker.handlingObstacle();
+    }
+
+    /**
+     * @return whether the lines are narrowed by an obstacle's band: intrusions in force that are an obstacle's,
+     * not a side float's (fop/CR-024 phase B)
+     */
+    public boolean narrowedByObstacle() {
+        return pageBreaker != null && pageBreaker.obstacleIntrusion()
+                && getStartIntrusionAdjustment() + getEndIntrusionAdjustment() > 0;
     }
 
     public int getFloatHeight() {

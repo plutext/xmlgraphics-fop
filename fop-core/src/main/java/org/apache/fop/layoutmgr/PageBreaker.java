@@ -1058,6 +1058,11 @@ public class PageBreaker extends AbstractBreaker {
         return handlingFloat() && obstacleFloat;
     }
 
+    /** @return whether the intrusions last set are an obstacle's band's, not a side float's (fop/CR-024 phase B) */
+    protected boolean obstacleIntrusion() {
+        return obstacleFloat;
+    }
+
     /** @return whether a placed float's intrusion still waits for its top (hook float-offset, fop/CR-023) */
     protected boolean intrusionPending() {
         return intrusionPending;

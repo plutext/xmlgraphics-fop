@@ -18,8 +18,9 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's line manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
  * docx4j CR-071); and hook obstacles-in-the-line, phase B: the lines of a band with text on both sides of an object
- * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only reports
- * no overflow, Word letting white space hang (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only beside an
+ * obstacle reports no overflow, Word letting white space hang (fop/CR-024 phase B). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -52,6 +53,7 @@ import org.apache.fop.layoutmgr.LayoutManager;
 import org.apache.fop.layoutmgr.LeafPosition;
 import org.apache.fop.layoutmgr.ListElement;
 import org.apache.fop.layoutmgr.NonLeafPosition;
+import org.apache.fop.layoutmgr.PageSequenceLayoutManager;
 import org.apache.fop.layoutmgr.Position;
 import org.apache.fop.layoutmgr.word.WordBreakOpportunities;
 import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
@@ -141,15 +143,28 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         /**
-         * Word lets white space hang past a line's end: a line that holds nothing but white space is laid where it
-         * falls, however narrow the room, and its overflow is no fault. A blank paragraph of tabs, which docx4j
-         * writes as leaders of spaces, in a band's narrow segment overflowed it, the lines after it at Word's
-         * heights (corpus 4253's 20pt segment beside a floating table, 5075's last paragraph; docx4j-cc's control
-         * b435 on r76, fop/CR-024 phase B).
+         * Word lets white space hang past a line's end: a line of a band's segments that holds nothing but white
+         * space is laid where it falls, however narrow the segment, and its overflow is no fault. A blank paragraph
+         * of tabs, which docx4j writes as leaders of spaces, in a band's narrow segment overflowed it, the lines
+         * after it at Word's heights (corpus 4253's 20pt segment beside a floating table, 5075's last paragraph;
+         * docx4j-cc's control b435 on r76, fop/CR-024 phase B). Confined to the lines beside an obstacle, in its
+         * band's segments or narrowed by its intrusions (4253's left gap is under the minimum, which leaves one
+         * segment, laid as an intrusion): everywhere in Word mode it dropped about 1,950 reports of blank lines in
+         * documents with no obstacle, beside side floats among them (docx4j-cc's control b437 on r77), which changes
+         * what every gate counts and is a rule of its own to propose.
          */
         @Override
         boolean reportsOverflow(KnuthSequence par, int from, int to) {
-            return holdsMoreThanWhiteSpace(par, from, to);
+            return !besideObstacle() || holdsMoreThanWhiteSpace(par, from, to);
+        }
+
+        /** Whether the lines being broken are beside an obstacle: in its band's segments, or narrowed by it. */
+        private boolean besideObstacle() {
+            if (segments != null) {
+                return true;
+            }
+            PageSequenceLayoutManager pslm = getPSLM();
+            return pslm != null && pslm.narrowedByObstacle();
         }
 
         /**
