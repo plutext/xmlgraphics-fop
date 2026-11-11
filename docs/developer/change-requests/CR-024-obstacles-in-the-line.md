@@ -1813,6 +1813,24 @@ Traced here; branch
        fb10 moves 2, its pages 14 and 15 to Word's line for line (510 to 512 of 565): there the restart fix wraps
        a word that had run past the right segment to x 543.
      - **CI's command:** 4151/0, 5 skipped, checkstyle and spotbugs clean.
+   - **Gate on r79 failed** (docx4j-cc, Enterprise 429ddde).
+     - The control, b442 against b440, was clean.
+     - With docx4j's obstacles on (b443), 2823 lost its +2. On page 3 its tabbed labels "Uitgiftedatum" and
+       "Geldigheidsduur:" fell out of the page's text, and three overflows of more than 50pt came with them.
+     - 719 gained five big overflows (an inline picture 453.75pt wide), and 11256's linebig went 2 to 6.
+   - **Traced to the restart fix alone.** Overlays with one fix off at a time: with the restart fix off, 2823, 719
+     and 11256 render as on r78; with the edge test off they do not.
+     - 2823's paragraphs open with a docx4j leader for a tab (226.8pt, measured against the column), then the
+       label. The old restart, after the skip, resumed past the box and the glue after it, so the leader went
+       unmeasured and the text sat at x 297.7, which is the margin plus the tab and Word's x.
+     - Read again, the leader overflowed the segment, and the label was drawn past the page's edge.
+     - 719's picture as wide as the column did the same.
+   - **Fixed: the restart reads the paragraph's first box again only when it is a word** (a text box that is no
+     space). A paragraph that opens with a tab or an inline object keeps the old restart, which matches Word in
+     2823. What Word does with a leading object in a narrow segment is unmeasured.
+   - Measured on b443's FOs: 2823 line for line as on r78; 719 and 11256 with r78's text and overflow reports;
+     fb40's G2 still 16/16. The 17 probes are as on r79: fb40 +25, fb10 +2 (510 to 512 of 565 against Word), nothing
+     else, event counts equal. CI's command: 4151/0, 5 skipped, checkstyle and spotbugs clean.
 
 **Measured.** All on b432's FOs through docx4j's path, and the 17 probes holding obstacles (the four fb probes
 in docx4j's obstacle writing among them), against r74:

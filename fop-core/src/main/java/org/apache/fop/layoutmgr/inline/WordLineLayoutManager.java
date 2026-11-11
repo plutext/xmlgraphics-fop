@@ -364,14 +364,21 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * would be -1), and the base resumes after the node's position. After the skip rule moved such a paragraph's
          * first word to the next segment, the word was never measured there: the line seemed to fit, took no mark,
          * and was drawn past its segment (Word's round-3 case G2, a 200pt word opening a paragraph in the band,
-         * drawn over the right segment and past the page's edge; fop/CR-024 §13.9 item 7).
+         * drawn over the right segment and past the page's edge; fop/CR-024 §13.9 item 7). Only a word: a paragraph
+         * that opens with a tab or an inline object keeps the restart as it was, after the box and the glue that
+         * follows it. Read again, docx4j's leader for a tab, measured against the column, overflowed the segment its
+         * text is in, where Word sets the text at the tab's stop as the old restart does (corpus 2823's tabbed labels,
+         * lost past the page's edge; 719's picture as wide as the column: docx4j-cc's gate b443 on r79).
          */
         @Override
         protected int restartFrom(KnuthNode restartingNode, int currentIndex) {
             int index = super.restartFrom(restartingNode, currentIndex);
             if (restartingNode.line == 0 && restartingNode.position == 0 && par.size() > 0
                     && getElement(0).isBox()) {
-                return -1;
+                org.apache.fop.fonts.GlyphMapping m = mappingOf(getElement(0));
+                if (m != null && !m.isSpace) {
+                    return -1;
+                }
             }
             return index;
         }
