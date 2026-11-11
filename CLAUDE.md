@@ -208,6 +208,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11, end of the day. **`fop/CR-024` phase B (text on both sides of an object, Enterprise §6.6 items
+10 and 63) is DONE.**
+- **The decisions.** Jason judged it worth building ("it is worth it") and had Fable review the design. He took
+  Fable's cut (a), so a fixed-width block keeps the widest segment and the 80pt-table case is a limit. He did not take
+  cut (b): a `w:br` goes on in the next segment. Shading and borders went in with "option 2". Word's rules came from
+  three rounds of docx4j-cc's probes (CR-024 §12.3, §12.6).
+- **As built** (CR-024 §13): the band's free segments, each at least 18pt (`Obstacle.freeSegments`), the widest the
+  intrusions. Then Word mode's lines broken segment by segment and merged into one `SegmentedLineBreakPosition` per
+  visual line, a `w:br` merged across sequences, tabs from the segment's start, and shading and borders per segment.
+  Capability `line-segments`, the 35th.
+- **Built and merged.** Drop r74, gated PASS (b429 on r74 against b428: the picture-page-square probe +12 lines to
+  1.0000, no corpus mover, events equal), MERGED to `2.12-docx4j.2` by fast-forward; unreleased, local. **b429 on r74
+  is the fork's baseline.**
+- **What reaches it.** docx4j writes paragraph-anchored pictures as side floats, which phase B doesn't touch. Writing
+  them as anchor-relative obstacles on `line-segments` is docx4j's change, which docx4j-cc is putting to Jason.
+- **Limits** (§13.5, §13.8): the top border's width; nested paragraphs' fill and borders; FOP's own layout one piece;
+  right to left.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11, latest. **`fop/CR-041` (Enterprise §6.6 item 68, and the rest of item 67) is DONE.**
 - **Ordered by Jason in this session** ("Item 68's fix: trace why the caption fits once the line spacing moves, then
   build and test against b423").

@@ -1,6 +1,10 @@
 # CR-024: obstacles in the line - text on both sides of a float, and around page-anchored objects
 
-Status: PHASE A, the page-anchored half, MERGED to `2.11-docx4j.7` by fast-forward on Jason's word 2026-10-15
+Status: PHASE B, text on both sides of an object, MERGED to `2.12-docx4j.2` by fast-forward 2026-11-11; unreleased.
+It was judged worth building and scoped by Jason the same day (§12.6), built on branch `CR-024-phase-b` (§13), and
+gated PASS by docx4j-cc (b429 on r74 against b428, §13.8). Capability `line-segments`. What follows is phase A's
+status, kept.
+PHASE A, the page-anchored half, MERGED to `2.11-docx4j.7` by fast-forward on Jason's word 2026-10-15
 (tip f98834c2c; gated PASS b245 on r35, §11.9; several obstacles on one page, §11.8, is in the merge and gets its
 own gate with the frames on r36); unreleased, in `docs/release-notes/2.11-docx4j.7.md`. Phase B (text on both
 sides) waits on Jason. Ordered 2026-10-15, built on branch `CR-024-obstacles` the same day (§11). Designed 2026-10-08, reviewed
@@ -1591,3 +1595,22 @@ probes' paragraph-anchored cases do not reach phase B until it does.
 obstacle, matches Word's PDF line for line:
 - every band line holds the same words in each segment as Word's, on Word's lines within 0.1pt;
 - the right segment starts at x 381.6, against Word's 381.7.
+
+### 13.8 Gate: PASS, b429 on r74 against b428 (docx4j-cc, 2026-11-11)
+
+**The runs.** b428 is b424's jars with only `docx4j-chart-render` rebuilt for docx4j's CR-081; b425 to b428 had no
+movers, so it scores as b424. b429 is b428's classpath with r73's three fork jars replaced by r74's. The core sha256
+matched, and the renderer line read `2.12-docx4j.2-SNAPSHOT`, 35 hooks, `line-segments` last.
+
+**The movers.** One, toward Word: the picture-page-square probe's page 2, +12 lines, 0.9564 to 1.0000, exact. No
+corpus moved.
+
+**The events** are equal: linebig 149, line 8585, clip 1551, bcov 1380, bcovi 660, region 73, body 19, glyph 63, font
+8, other 87.
+
+docx4j's register: Enterprise 955b235, outcome "pass (the fork's to merge)".
+
+**What reaches phase B.** docx4j writes a picture anchored in its paragraph as a side float. Phase B reaches the
+obstacles docx4j writes for objects anchored to the page or margin, and would reach paragraph-anchored pictures with
+text on both sides once docx4j writes those as anchor-relative obstacles on `line-segments`. That is docx4j's change,
+which docx4j-cc is putting to Jason.
