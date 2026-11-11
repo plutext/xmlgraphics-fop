@@ -20,7 +20,9 @@
  * docx4j CR-071); and hook obstacles-in-the-line, phase B: the lines of a band with text on both sides of an object
  * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only beside an
  * obstacle reports no overflow, Word letting white space hang, and the skip rule's restart reads a paragraph's first
- * box again (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * box again (fop/CR-024 phase B); and hook fixed-tab-beside-obstacle: a leading tab docx4j measured, measured again
+ * beside an obstacle, the tab stops from the margin in a band laid as an intrusion, and the restart reading a leading
+ * tab or picture again (fop/CR-024 §13.9 item 8). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -263,6 +265,22 @@ public class WordLineLayoutManager extends LineLayoutManager {
             this.segments = segments;
         }
 
+        /** A band laid as an intrusion (one segment, or one side): its start intrusion, the line's start from the
+         *  margin past the paragraph's indent, or 0 (fop/CR-024 §13.9 item 8). */
+        private int intrusionOrigin;
+        /** Whether these lines are beside an obstacle in the column, where a leading tab docx4j measured against
+         *  the paragraph's start ({@code docx4j:tab="fixed"}) is measured again (fop/CR-024 §13.9 item 8). */
+        private boolean measuresFixedTabs;
+
+        /**
+         * @param origin the start intrusion of an obstacle's band laid as an intrusion, or 0
+         * @param measureFixed whether the lines are beside an obstacle in the column
+         */
+        void setObstacleTabs(int origin, boolean measureFixed) {
+            intrusionOrigin = origin;
+            measuresFixedTabs = measureFixed;
+        }
+
         /** The segment the first line starts in: past 0 where a soft return continues an earlier sequence's visual
          *  line (fop/CR-024 phase B, §12.3, 2). */
         private int startSegment;
@@ -309,12 +327,15 @@ public class WordLineLayoutManager extends LineLayoutManager {
         /**
          * Where the line being built starts, from the margin, which Word's tab stops are measured from: the paragraph's
          * left indent, or in a band laid in segments the segment's start (fop/CR-024 phase B, §12.3, 4). A hanging
-         * first line in a segment that starts at the object starts there, its negative box notwithstanding.
+         * first line in a segment that starts at the object starts there, its negative box notwithstanding. In a
+         * band laid as an intrusion, its one segment under the minimum on the other side, the line starts past the
+         * intrusion, and the stops under the object are skipped as in a segment (Word's fb50-leading probe, cases
+         * K1 to K4: a 16pt gap, the tab at the first stop past the segment's start; fop/CR-024 §13.9 item 8).
          * @return the origin of the line's x, in millipoints
          */
         private int lineOrigin() {
             if (segments == null) {
-                return tabLeftMpt;
+                return tabLeftMpt + intrusionOrigin;
             }
             int origin = segmentContentStart + segments[3 * segment];
             if (segments[3 * segment + 2] == 1 && firstLineIndentInEffect() < 0
@@ -369,18 +390,38 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * follows it. Read again, docx4j's leader for a tab, measured against the column, overflowed the segment its
          * text is in, where Word sets the text at the tab's stop as the old restart does (corpus 2823's tabbed labels,
          * lost past the page's edge; 719's picture as wide as the column: docx4j-cc's gate b443 on r79).
+         *
+         * <p>Since §13.9 item 8, Word's fb50-leading probe: a tab this paragraph measures and an inline picture no
+         * wider than the line are read again too. Word sets a leading tab at the next stop past the start of the
+         * segment its line starts in (K7: the tab and the first word do not fit the 40pt left gap, and the tab
+         * goes to 288.1 in the right one), and a leading picture as a word (Q7: a 60pt picture in the right
+         * segment at 280.0, its text after it). A leader docx4j measured against the column, unmarked, still keeps
+         * the old restart (2823 on today's FOs), and so does a picture wider than the line, which Word's probe
+         * does not measure (719).
          */
         @Override
         protected int restartFrom(KnuthNode restartingNode, int currentIndex) {
             int index = super.restartFrom(restartingNode, currentIndex);
             if (restartingNode.line == 0 && restartingNode.position == 0 && par.size() > 0
-                    && getElement(0).isBox()) {
-                org.apache.fop.fonts.GlyphMapping m = mappingOf(getElement(0));
-                if (m != null && !m.isSpace) {
-                    return -1;
-                }
+                    && getElement(0).isBox() && readAgain(getElement(0))) {
+                return -1;
             }
             return index;
+        }
+
+        /** @return whether a paragraph's first box is read again at a restart from its start: a word, a tab this
+         *  paragraph measures, or an inline picture no wider than the line (fop/CR-024 §13.9 items 7 and 8) */
+        private boolean readAgain(KnuthElement first) {
+            org.apache.fop.fonts.GlyphMapping m = mappingOf(first);
+            if (m != null) {
+                return !m.isSpace;
+            }
+            LayoutManager lm = elementLM(first);
+            if (lm instanceof LeaderLayoutManager) {
+                return isMeasuredTab(lm);
+            }
+            return lm instanceof AbstractGraphicsLayoutManager && segmentLineRange > 0
+                    && first.getWidth() <= segmentLineRange;
         }
 
         @Override
@@ -739,7 +780,26 @@ public class WordLineLayoutManager extends LineLayoutManager {
          */
         @Override
         protected void handleGlueAt(KnuthGlue glue, int position, boolean previousIsBox, int allowedBreaks) {
-            LayoutManager tab = tabLeader(glue);
+            LayoutManager tab = anyTabLeader(glue);
+            if (tab != null && isFixedTab(tab)) {
+                // a leading tab docx4j measured against the paragraph's start: measured here only beside an
+                // obstacle, its own length everywhere else, which a pass beside the obstacle may have replaced
+                if (!fixedTabGlue.containsKey(tab)) {
+                    fixedTabGlue.put(tab, glue);
+                }
+                if (measuresFixedTabs) {
+                    measuredFixedTabs.add(tab);
+                } else {
+                    measuredFixedTabs.remove(tab);
+                    KnuthGlue fixed = fixedTabGlue.get(tab);
+                    if (glue != fixed) {
+                        WordLeaders.setLeafIPD(tab, fixed.getWidth());
+                        glue = fixed;
+                        par.set(position, glue);
+                    }
+                    tab = null;
+                }
+            }
             if (tab == null) {
                 super.handleGlueAt(glue, position, previousIsBox, allowedBreaks);
                 return;
@@ -1808,6 +1868,39 @@ public class WordLineLayoutManager extends LineLayoutManager {
      *  leader is usually inside the run's fo:inline, whose manager wraps its positions,
      *  so unwrap to the leaf as fixLetterSpaces does. */
     private LayoutManager tabLeader(KnuthGlue glue) {
+        LayoutManager lm = anyTabLeader(glue);
+        return lm != null && isFixedTab(lm) && !measuredFixedTabs.contains(lm) ? null : lm;
+    }
+
+    /** The {@code docx4j:tab} value of a leading tab docx4j measured against the paragraph's start, kept with its
+     *  leader-length (capability fixed-tab-beside-obstacle, fop/CR-024 §13.9 item 8). */
+    static final String TAB_FIXED = "fixed";
+
+    /** The leading tabs docx4j measured, {@code docx4j:tab="fixed"}, that the last breaking measured as tabs,
+     *  beside an obstacle (fop/CR-024 §13.9 item 8). */
+    private final java.util.Set<LayoutManager> measuredFixedTabs
+            = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<LayoutManager, Boolean>());
+    /** Each such tab's own glue, its leader-length, which a breaking not beside an obstacle puts back. */
+    private final java.util.Map<LayoutManager, KnuthGlue> fixedTabGlue
+            = new java.util.IdentityHashMap<LayoutManager, KnuthGlue>();
+
+    /** @return whether a tab's leader is one docx4j measured against the paragraph's start */
+    private static boolean isFixedTab(LayoutManager leader) {
+        return TAB_FIXED.equals(foreignAttribute(leader.getFObj(), WordLayoutElementMapping.TAB));
+    }
+
+    /** @return whether a leader's manager is a tab this paragraph measures: as {@link #tabLeader}, from the
+     *  manager */
+    private boolean isMeasuredTab(LayoutManager lm) {
+        if (!hasTabStops || !(lm instanceof org.apache.fop.layoutmgr.inline.LeaderLayoutManager)) {
+            return false;
+        }
+        String kind = foreignAttribute(lm.getFObj(), WordLayoutElementMapping.TAB);
+        return kind != null && kind.length() > 0 && (!TAB_FIXED.equals(kind) || measuredFixedTabs.contains(lm));
+    }
+
+    /** The layout manager of an fo:leader standing in for a w:tab, any kind, or null. */
+    private LayoutManager anyTabLeader(KnuthGlue glue) {
         if (!hasTabStops) {
             return null;
         }
@@ -3691,6 +3784,8 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int[] segments = lineSegments();
         WordLineBreakingAlgorithm walg = (WordLineBreakingAlgorithm) alg;
         walg.setSegments(segments);
+        int intrusion = segments == null ? obstacleStartIntrusion() : -1;
+        walg.setObstacleTabs(Math.max(0, intrusion), segments != null || intrusion >= 0);
         int index = knuthParagraphs.indexOf(currPar);
         if (index == 0) {
             sequenceEndSegment.clear();
@@ -3708,6 +3803,28 @@ public class WordLineLayoutManager extends LineLayoutManager {
     /** Where the lines' content starts in the column, from which the segments' offsets are measured; the tab
      *  stops are measured from the column's start, Word's margin (fop/CR-024 phase B). */
     private int segmentContentStart;
+    /** The width of the lines' range in the column, between the block's indents, in a band laid in segments: the
+     *  widest a leading picture may be and be read again in the next segment (fop/CR-024 §13.9 item 8). */
+    private int segmentLineRange;
+
+    /**
+     * The start intrusion of an obstacle's band laid as an intrusion, one segment or one side, where these lines are
+     * the column's less their indents and the intrusions, as {@link #lineSegments()} requires (fop/CR-024 §13.9 item
+     * 8): Word measures the tab stops from the margin there too, the line starting past the intrusion.
+     * @return the start intrusion, 0 included; or -1 where the lines are not narrowed by an obstacle in the column
+     */
+    private int obstacleStartIntrusion() {
+        org.apache.fop.layoutmgr.PageSequenceLayoutManager pslm = getPSLM();
+        if (pslm == null || !pslm.narrowedByObstacle() || !inFlowBlocksOnly()) {
+            return -1;
+        }
+        int columnWidth = pslm.getCurrentPV().getCurrentSpan().getColumnWidth();
+        int startIntrusion = pslm.getStartIntrusionAdjustment();
+        int endIntrusion = pslm.getEndIntrusionAdjustment();
+        int startIndent = fobj.getCommonMarginBlock().startIndent.getValue(this);
+        int endIndent = fobj.getCommonMarginBlock().endIndent.getValue(this);
+        return columnWidth - startIntrusion - endIntrusion - startIndent - endIndent == ipd ? startIntrusion : -1;
+    }
 
     /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */
     private final java.util.Map<Integer, Integer> sequenceEndSegment = new java.util.HashMap<Integer, Integer>();
@@ -3800,6 +3917,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
      * not the column's less its indents and the intrusions
      */
     int[] lineSegments() {
+        segmentLineRange = 0;
         org.apache.fop.layoutmgr.PageSequenceLayoutManager pslm = getPSLM();
         int[] band = pslm == null ? null : pslm.getBandSegments();
         if (band == null || !inFlowBlocksOnly()) {
@@ -3817,6 +3935,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int lineEnd = columnWidth - endIndent;
         int contentStart = startIntrusion + startIndent;
         segmentContentStart = contentStart;
+        segmentLineRange = lineEnd - lineStart;
         List<Integer> out = new ArrayList<Integer>();
         for (int i = 0; i + 1 < band.length; i += 2) {
             int start = Math.max(band[i], lineStart);

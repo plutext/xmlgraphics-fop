@@ -1846,3 +1846,63 @@ in docx4j's obstacle writing among them), against r74:
 r74: the picture's x, the move to the next page, the lines beside each band, the crash, and the lines below the
 float. CI's command on fixes 1 to 4: 4148/0, 5 skipped (the layout suite 795 to 796), checkstyle and spotbugs
 clean; on fix 5 the same (the fifth case is in the same file). Fix 5 moves none of the 17 probes against r75.
+
+### 13.10 Item 8: a leading tab or picture beside a band (Word's fb50-leading probe)
+
+Item 7 left a limit: a paragraph that opens with a tab or an inline picture keeps the old restart. Jason had
+docx4j-cc measure it, in round `fop-cr024-bothsides-r4`: one file, `fb50-leading`, 18 cases on fb10's geometry
+(docx4j CR-080-notes/bothsides-findings.md §6). The narrow gap is 16pt, so the right segment starts at 256.0, and
+default stops are every 36pt from the margin.
+
+**Word's rules.**
+- A leading tab, its line starting in a segment, goes to the next stop past the segment's start, counted from the
+  margin. Stops under the object are skipped. K1 default stops: 288.1. K2 a left stop at 226.8pt: 298.9, which is
+  2823's label. K3 a stop at 120pt, under the object: skipped, 288.1. K4 two tabs: 324.1. K7, the left gap 40pt: the
+  tab and first word don't fit it, so the line goes to the right segment, the tab to 288.1.
+- A leading inline picture is set as a word: at the start of the first segment it fits (Q1, Q2, Q6, Q7 at 280.0
+  with its text after it); wider than every segment but within the column, it clears the band (Q3 to Q5). Q9, a tab
+  then a picture: the picture at 288.0.
+
+**r80 with docx4j HEAD:** 10 of the 18 cases within 0.4pt of Word. The other 8, traced here:
+- **K1 to K4 and Q9:** the 16pt gap is under the 18pt minimum, so the band is one segment, laid as an intrusion.
+  Word mode's tab origin (`lineOrigin`) took the segment's start only in a band laid in segments; under an
+  intrusion it was the paragraph's indent, and the stops were counted from the line's start. And docx4j writes a
+  leading tab to a left or default stop as a fixed leader, measured against the paragraph's start (its
+  `tabToFO`, the one case not a Word-mode tab), which no segment can measure again. Rewriting those leaders as
+  Word-mode tabs moved nothing on r80, which is how the origin was found.
+- **K7 and Q7:** item 7's limit. After the skip moves the line to the right segment, the restart reads the first
+  box again only for a word, so the leading tab or picture went unmeasured there, and the text ran a segment's
+  width from after it, to 558.4 and 585.2.
+
+**Jason's decision** ("go with your revised option 1"): confined, so that nothing outside a band can move.
+- **docx4j** (docx4j-cc, built on Jason's word there): on the new capability alone, a leading fixed leader is
+  marked `docx4j:tab="fixed"`, keeps its `leader-length`, and the block carries `docx4j:tabs`,
+  `docx4j:tab-default` and `docx4j:tab-ind`. A renderer without the capability would take any marked leader for a
+  Word-mode tab, so on r80 and earlier docx4j writes what it wrote. Gate b446 (its jars on r80) against b445: 0
+  movers, events equal, no mark in any FO.
+- **The fork:**
+  - A `fixed` tab is measured as a Word-mode tab only on a line beside an obstacle in the column, in its segments
+    or narrowed by its intrusion; everywhere else its own glue, its `leader-length`, is kept, and put back where a
+    pass beside the obstacle replaced it (`WordLineBreakingAlgorithm.handleGlueAt`, `measuredFixedTabs`).
+  - In a band laid as an intrusion, the line's tab origin is the paragraph's indent plus the start intrusion
+    (`lineOrigin`, `obstacleStartIntrusion`), under the same conditions as `lineSegments`: a block in the flow
+    whose lines are the column's less their indents and the intrusions. The stops under the object are then
+    skipped as in a segment. This reaches Word-mode tabs in such bands too, which are Word's rule there.
+  - The skip rule's restart reads a paragraph's first box again when it is a word, a tab this paragraph measures,
+    or an inline picture no wider than the line's range in the column (`readAgain`). An unmarked fixed leader keeps
+    the old restart (2823 on today's FOs), and so does a picture wider than the line, which Word's probe does not
+    measure (719, a 453.75pt picture).
+  - Capability `fixed-tab-beside-obstacle`, the thirty-sixth.
+
+**Measured on fb50** through docx4j's path (RenderFo, b432's docx4j jars), with the line manager as an overlay on
+r80:
+- docx4j's FO as r80 renders it: Q7 to Word's (342.8 to 477.9, Word's 343.1 to 478.1); every other case as on r80.
+- The FO with the six leaders marked as docx4j now writes them: K1 288.0, K2 298.8, K3 288.0, K4 324.0, K7 288.0 to
+  469.8, Q9 350.8; all 18 cases within 0.4pt of Word's.
+- An overlay of `Docx4jFop` compiled outside Maven reports the renderer's version as `development`, and docx4j then
+  turns every hook off as for a mixed classpath. Measure such a change from the built jar.
+
+**Tests** (`WordSegmentsTestCase`): `fixedLeadingTabBesideAOneSegmentBandIsMeasuredFromTheMargin`,
+`fixedLeadingTabKeepsItsLengthOutsideTheBand`, `leadingTabAfterTheSkipIsMeasuredInTheNextSegment`,
+`leadingPictureAfterTheSkipIsSetInTheNextSegment`. All four fail on r80's code; on it a marked leader outside the
+band takes the measured 36pt for its own 50pt, which is why docx4j marks only on the capability.

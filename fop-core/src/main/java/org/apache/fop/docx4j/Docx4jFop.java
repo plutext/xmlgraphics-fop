@@ -335,6 +335,16 @@ public final class Docx4jFop {
      */
     public static final String LINE_SEGMENTS = "line-segments";
 
+    /**
+     * A leading tab beside an obstacle (Enterprise CR-001 item 10): in Word mode, a leader marked
+     * {@code docx4j:tab="fixed"}, a tab before any text that a consumer measured against the paragraph's start, keeps
+     * its {@code leader-length} on every line but one beside an obstacle, where it is measured from the margin as a
+     * Word-mode tab, by the block's {@code docx4j:tabs}, the stops under the object skipped. A consumer marks such
+     * leaders on this capability alone: a renderer without it takes any marked leader for a tab it measures
+     * (fop/CR-024 §13.9 item 8).
+     */
+    public static final String FIXED_TAB_BESIDE_OBSTACLE = "fixed-tab-beside-obstacle";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -374,6 +384,7 @@ public final class Docx4jFop {
         caps.add(BOX_TOP_SPACE);
         caps.add(TAB_PAST_CELL);
         caps.add(LINE_SEGMENTS);
+        caps.add(FIXED_TAB_BESIDE_OBSTACLE);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

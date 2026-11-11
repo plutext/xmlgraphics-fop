@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: hook obstacles-in-the-line, phase B, Word mode's lines in the free segments beside an object with
- * text on both sides (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * text on both sides (fop/CR-024 phase B), and a leading tab or picture there (§13.9 item 8). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -426,6 +427,98 @@ public class WordSegmentsTestCase {
         assertNotNull(line);
         assertEquals("the word's line is below the object, the column's width", "451300", line.getAttribute("ipd"));
         assertTrue(gap(line) == null);
+    }
+
+    /** the block attributes docx4j writes with its tabs: no custom stop, defaults every 36pt, no indent */
+    private static final String TABS = "docx4j:tabs=\"\" docx4j:tab-default=\"720\" docx4j:tab-ind=\"0:0:.\"";
+
+    /** a leading tab docx4j measured against the paragraph's start, as it writes it on fixed-tab-beside-obstacle */
+    private static String fixedTab(double length) {
+        return "<fo:leader docx4j:tab=\"fixed\" leader-length=\"" + length + "pt\" leader-pattern=\"space\"/>";
+    }
+
+    /** @return the left offsets of the line's enclosing block areas, a block narrowed to a segment's among them */
+    private static int blockOffset(Element line) {
+        int x = 0;
+        for (Node n = line.getParentNode(); n instanceof Element; n = n.getParentNode()) {
+            String off = ((Element) n).getAttribute("left-offset");
+            x += off.isEmpty() ? 0 : Integer.parseInt(off);
+        }
+        return x;
+    }
+
+    /** @return the x, from the column's start, of the line's first area holding the word */
+    private static int columnX(Element line, String word) {
+        return blockOffset(line) + xOf(line, word);
+    }
+
+    /** @return the end, from the column's start, of the line's last area */
+    private static int lineEnd(Element line) {
+        int x = blockOffset(line) + startIndent(line);
+        for (Node n = line.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element) {
+                String ipd = ((Element) n).getAttribute("ipd");
+                x += ipd.isEmpty() ? 0 : Integer.parseInt(ipd);
+            }
+        }
+        return x;
+    }
+
+    /**
+     * Word's fb50-leading probe, K1 and K3 (fop/CR-024 §13.9 item 8): a 10pt left gap is under the minimum, so the
+     * band is one segment from 178pt, laid as an intrusion. A leading tab goes to the first stop past the segment's
+     * start, from the margin: a custom stop at 100pt, under the object, is skipped, and the default 180pt is taken.
+     * docx4j's own length, 36pt from the paragraph's start, put the text at 214pt.
+     */
+    @Test
+    public void fixedLeadingTabBesideAOneSegmentBandIsMeasuredFromTheMargin() throws Exception {
+        Document doc = layout(10, "docx4j:tabs=\"2000:left:none\" docx4j:tab-default=\"720\" docx4j:tab-ind=\"0:0:.\"",
+                fixedTab(36) + "bbbbb " + words(30), true);
+        Element line = lineHolding(doc, "bbbbb");
+        assertNotNull(line);
+        assertEquals(180000, columnX(line, "bbbbb"));
+    }
+
+    /** Below the band the same tab keeps its length, 50pt, where measured it would reach the stop at 72pt. */
+    @Test
+    public void fixedLeadingTabKeepsItsLengthOutsideTheBand() throws Exception {
+        Document doc = layoutText(141.65, words(200) + "</fo:block><fo:block " + WORD + " " + TABS + ">"
+                + fixedTab(50) + "bbbbb");
+        Element line = lineHolding(doc, "bbbbb");
+        assertNotNull(line);
+        assertTrue(gap(line) == null);
+        assertEquals(50000, columnX(line, "bbbbb"));
+    }
+
+    /**
+     * K7: the tab and a 60pt word do not fit the 40pt left gap, so the line goes to the right segment, from 208pt,
+     * where the tab is measured again and takes the first stop there, 216pt. The restart after the skip resumed
+     * past the tab, which was drawn at its old 36pt, and the line ran past the column.
+     */
+    @Test
+    public void leadingTabAfterTheSkipIsMeasuredInTheNextSegment() throws Exception {
+        Document doc = layout(40, TABS, fixedTab(36) + "bbbbbbbbbb " + words(30), true);
+        Element line = lineHolding(doc, "bbbbbbbbbb");
+        assertNotNull(line);
+        assertEquals(216000, columnX(line, "bbbbbbbbbb"));
+        assertTrue(lineEnd(line) <= 451300);
+    }
+
+    /**
+     * Q7: a 60pt picture opening the paragraph does not fit the 40pt left gap; Word sets it as a word, at the right
+     * segment's start, 208pt, its text after it (the text area from 268pt, its leading space in it). The restart
+     * resumed past the picture, and the line was broken as if it were not there, past the column.
+     */
+    @Test
+    public void leadingPictureAfterTheSkipIsSetInTheNextSegment() throws Exception {
+        String picture = "<fo:instream-foreign-object content-width=\"60pt\" content-height=\"10pt\">"
+                + "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60pt\" height=\"10pt\"/>"
+                + "</fo:instream-foreign-object>";
+        Document doc = layoutText(40, picture + " bbbbb " + words(30));
+        Element line = lineHolding(doc, "bbbbb");
+        assertNotNull(line);
+        assertEquals(268000, columnX(line, "bbbbb"));
+        assertTrue(lineEnd(line) <= 451300);
     }
 
     @Test
