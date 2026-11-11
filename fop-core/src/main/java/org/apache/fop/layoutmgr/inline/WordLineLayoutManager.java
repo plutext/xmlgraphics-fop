@@ -18,8 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's line manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
  * docx4j CR-071); and hook obstacles-in-the-line, phase B: the lines of a band with text on both sides of an object
- * broken segment by segment, Word's skip rule, and merged into visual lines (fop/CR-024 phase B). See README.md,
- * "Changes from Apache FOP 2.11". */
+ * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only reports
+ * no overflow, Word letting white space hang (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -131,6 +131,45 @@ public class WordLineLayoutManager extends LineLayoutManager {
             for (int i = Math.max(0, from); i <= to && i < par.size(); i++) {
                 Object e = par.get(i);
                 if (e instanceof KnuthBox && !((KnuthBox) e).isAuxiliary() && ((KnuthBox) e).getWidth() > 0) {
+                    org.apache.fop.fonts.GlyphMapping m = mappingOf(e);
+                    if (m == null || !m.isSpace) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Word lets white space hang past a line's end: a line that holds nothing but white space is laid where it
+         * falls, however narrow the room, and its overflow is no fault. A blank paragraph of tabs, which docx4j
+         * writes as leaders of spaces, in a band's narrow segment overflowed it, the lines after it at Word's
+         * heights (corpus 4253's 20pt segment beside a floating table, 5075's last paragraph; docx4j-cc's control
+         * b435 on r76, fop/CR-024 phase B).
+         */
+        @Override
+        boolean reportsOverflow(KnuthSequence par, int from, int to) {
+            return holdsMoreThanWhiteSpace(par, from, to);
+        }
+
+        /**
+         * Whether the line's elements from and to draw anything: a box of width that is not a space, or a leader
+         * whose pattern is not space. A leader's width is in its glue, between boxes of no width, so its elements
+         * are read by its pattern, whatever their kind.
+         */
+        private boolean holdsMoreThanWhiteSpace(KnuthSequence par, int from, int to) {
+            for (int i = Math.max(0, from); i <= to && i < par.size(); i++) {
+                Object e = par.get(i);
+                if (!(e instanceof KnuthElement) || ((KnuthElement) e).isPenalty()) {
+                    continue;
+                }
+                KnuthElement k = (KnuthElement) e;
+                LayoutManager lm = elementLM(k);
+                if (lm instanceof LeaderLayoutManager) {
+                    if (k.getWidth() > 0 && !isSpaceLeader(k)) {
+                        return true;
+                    }
+                } else if (k.isBox() && !k.isAuxiliary() && k.getWidth() > 0) {
                     org.apache.fop.fonts.GlyphMapping m = mappingOf(e);
                     if (m == null || !m.isSpace) {
                         return true;
@@ -2704,6 +2743,16 @@ public class WordLineLayoutManager extends LineLayoutManager {
             return null;
         }
         return mappings.get(idx);
+    }
+
+    /**
+     * Whether a Knuth element is a leader's of the pattern space: white space, as docx4j writes a tab it has
+     * measured (fop/CR-024 phase B).
+     */
+    private static boolean isSpaceLeader(Object element) {
+        LayoutManager lm = element instanceof KnuthElement ? elementLM((KnuthElement) element) : null;
+        return lm instanceof LeaderLayoutManager
+                && ((org.apache.fop.fo.flow.Leader) lm.getFObj()).getLeaderPattern() == Constants.EN_SPACE;
     }
 
     /** The text manager a Knuth element belongs to, or null. */

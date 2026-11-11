@@ -51,6 +51,8 @@ import org.apache.fop.apps.Fop;
 import org.apache.fop.apps.FopFactory;
 import org.apache.fop.apps.FopFactoryBuilder;
 import org.apache.fop.apps.MimeConstants;
+import org.apache.fop.events.Event;
+import org.apache.fop.events.EventListener;
 import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
 import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
 
@@ -93,6 +95,15 @@ public class WordSegmentsTestCase {
      * @param word whether in Word mode
      */
     private static Document layout(double gap, String blockAttrs, String text, boolean word) throws Exception {
+        return layout(gap, 150, blockAttrs, text, word, null);
+    }
+
+    /**
+     * As {@link #layout(double, String, String, boolean)}, with the object's width, and the user agent's events
+     * given to a listener.
+     */
+    private static Document layout(double gap, double objectWidth, String blockAttrs, String text, boolean word,
+            EventListener listener) throws Exception {
         String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
                 + " xmlns:fox=\"http://xmlgraphics.apache.org/fop/extensions\""
                 + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
@@ -103,7 +114,7 @@ public class WordSegmentsTestCase {
                 + " line-height=\"12pt\">"
                 + "<fo:block><fo:block-container height=\"0pt\" overflow=\"visible\" start-indent=\"0pt\""
                 + " end-indent=\"0pt\"><fo:block-container absolute-position=\"fixed\" top=\"72pt\" left=\""
-                + (72 + gap + 9) + "pt\" width=\"150pt\" height=\"120pt\" fox:wrap=\"square\""
+                + (72 + gap + 9) + "pt\" width=\"" + objectWidth + "pt\" height=\"120pt\" fox:wrap=\"square\""
                 + " fox:wrap-distances=\"0pt 0pt 9pt 9pt\" overflow=\"visible\"><fo:block>X</fo:block>"
                 + "</fo:block-container></fo:block-container></fo:block>"
                 + "<fo:block " + WORD + " " + blockAttrs + ">" + text + "</fo:block>"
@@ -114,6 +125,9 @@ public class WordSegmentsTestCase {
         }
         FopFactory factory = b.build();
         FOUserAgent ua = factory.newFOUserAgent();
+        if (listener != null) {
+            ua.getEventBroadcaster().addEventListener(listener);
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Fop fop = factory.newFop(MimeConstants.MIME_FOP_AREA_TREE, ua, out);
         Transformer t = TransformerFactory.newInstance().newTransformer();
@@ -354,6 +368,35 @@ public class WordSegmentsTestCase {
     }
 
     /** FOP's own layout keeps phase A's one-piece line in the widest segment */
+    /**
+     * The overflow events of a paragraph of two leaders of a pattern, 49.5pt and 51pt, laid in the band beside an
+     * object that leaves 10pt on the left, under the minimum, and 20pt on the right (corpus 4253's shape).
+     */
+    private static int overflowEvents(String pattern) throws Exception {
+        final List<Event> overflows = new ArrayList<Event>();
+        String text = "<fo:inline><fo:leader leader-length=\"49.5pt\" leader-pattern=\"" + pattern + "\"/></fo:inline>"
+                + "<fo:inline><fo:leader leader-length=\"51pt\" leader-pattern=\"" + pattern + "\"/></fo:inline>";
+        layout(10, 403.3, "", text, true, new EventListener() {
+            public void processEvent(Event event) {
+                if (event.getEventID().endsWith("InlineLevelEventProducer.lineOverflows")) {
+                    overflows.add(event);
+                }
+            }
+        });
+        return overflows.size();
+    }
+
+    /**
+     * Word lets white space hang past a line's end: a blank paragraph of tabs, which docx4j writes as leaders of
+     * spaces, wider than the band's one segment, is laid there with no overflow (corpus 4253, its lines after at
+     * Word's heights; docx4j-cc's control b435). Leaders of dots as wide are drawn, and still overflow.
+     */
+    @Test
+    public void whiteSpaceWiderThanEverySegmentIsNoOverflow() throws Exception {
+        assertEquals(0, overflowEvents("space"));
+        assertEquals(1, overflowEvents("dots"));
+    }
+
     @Test
     public void fopLayoutStaysOnePiece() throws Exception {
         List<Element> lines = lines(layout(141.65, "", false));

@@ -27,8 +27,8 @@
  * first-line-indent-after-block: text-indent on the block's first line whatever block-level children precede the
  * inline content (fop/CR-035). And a break between two sequences of a paragraph reads on from there at a restart
  * (fop/CR-037). And hook obstacles-in-the-line, phase B: a visual line laid in the free segments beside an object
- * is one position, a LineBreakPosition holding its segments' lines, and one line area (fop/CR-024 phase B). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * is one position, a LineBreakPosition holding its segments' lines, and one line area, and Word mode's seam for
+ * whether a line's overflow is reported (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -672,7 +672,8 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             // if this LLM is nested inside a BlockContainerLayoutManager that is constraining
             // the available width and thus responsible for the overflow then we do not issue
             // warning event here and instead let the BCLM handle that at a later stage
-            if (lack < 0 && !handleOverflow(-lack)) {
+            if (lack < 0 && reportsOverflow(par, firstElementIndex, bestActiveNode.position)
+                    && !handleOverflow(-lack)) {
                 if (marked) {
                     // a marked line is reported only if it is laid out as it is, not moved below the float or laid
                     // in a pass beside the float that the page breaking discards (fop/CR-031 §10)
@@ -732,6 +733,13 @@ public class LineLayoutManager extends InlineStackingLayoutManager
          *  marked for CR-023's rule.
          *  @return true, here */
         boolean marksOverflowBesideFloat(KnuthSequence par, int from, int to) {
+            return true;
+        }
+
+        /** Word mode's seam (fop/CR-024 phase B): whether an overflowing line, its elements from and to, is
+         *  reported.
+         *  @return true, here */
+        boolean reportsOverflow(KnuthSequence par, int from, int to) {
             return true;
         }
 

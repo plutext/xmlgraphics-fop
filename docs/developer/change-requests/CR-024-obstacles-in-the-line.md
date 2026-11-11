@@ -1635,7 +1635,8 @@ container with `fox:wrap="square"`, `fox:wrap-sides="both"` and its distances.
 - Toward Word: image-anchored +7, chart-box-floating +11 to 1.0000, corpus 2823 +2; linebig 149 to 125.
 - Against: corpus 11741 -68, corpus 719 -33, the probe float-foot-crossing -25.
 
-docx4j-cc read three renderer faults, and a fifth at the re-gate; a fourth, of the same family, was found here.
+docx4j-cc read three renderer faults, a fifth at the re-gate and a sixth at the gate after; a fourth, of the same
+family, was found here, and a seventh is left open.
 Traced here; branch
 `CR-024-phase-b-fixes`, cut from 2.12-docx4j.2 at 1e2b1354e.
 
@@ -1726,6 +1727,40 @@ Traced here; branch
      lines 1 to 3 to 441.5), and 11741's text is identical to the control's.
    - The layout test has a fifth case (a paragraph before a float, then a paragraph with an obstacle below its
      foot), failing on r74 and r75.
+
+**The gate on r76** (docx4j-cc, Enterprise 2449b26):
+- Candidate b436 (b432's jars on r76) against b435: chart-box-floating +11, image-anchored +7, 2823 +2; 11741 0,
+  where r75 was -9; linebig 150 to 126.
+- Control b435 (b431's jars on r76) against b431 was not 0 movers. 5075 +1 moved toward Word, and docx4j-cc
+  accepted it. Two overflow events were new: 5075 line 0 to 1, and 4253 linebig 0 to 1.
+- The cause: fix 5 reaches the page-relative floating tables docx4j already writes as obstacles on pages with side
+  floats. Their bands, lost on r74, are honoured now; that is 5075's +1. Each document has a blank paragraph of
+  tabs beside such a band. docx4j writes the tabs as leaders of spaces at the column's measure (4253: 49.5 and
+  51pt in a 20pt segment, the left gap under the minimum; 5075: 195pt), and they overflow the segment.
+
+6. **A line of white space only reports no overflow** (Word mode).
+   - Nothing visible moves. 4253's three blank lines beside the table and "Preparada por" below it are at r74's
+     heights and Word's (476.9 to Word's 477.3).
+   - docx4j-cc proposed treating such a leader as a word, which Word's round-3 rule (§12.3, G) sends below the
+     object. That would clear the band for the blank paragraph, and the two after it would follow it below the
+     table. "Preparada por" would go about 45pt below Word's.
+   - So Word lets the white space hang: Word mode's `reportsOverflow` (a new seam in `LineLayoutManager`'s
+     breaking) is false for a line that draws nothing.
+   - A leader's width is in its glue, so the test reads a leader's elements by its pattern.
+   - The marking of CR-023 §4.2 is unchanged: a line of dots still overflows and is still reported, as on r76.
+   - `WordSegmentsTestCase.whiteSpaceWiderThanEverySegmentIsNoOverflow` uses 4253's shape: no event for leaders of
+     spaces, one for leaders of dots. The same shape raises the event on r76's code.
+   - 5075 and 4253 are line for line as on r76, with no event. None of the 17 probes moves, nor any probe's event
+     count. CI's command: 4149/0, 5 skipped, checkstyle and spotbugs clean.
+7. **Open, not built: a first line after a band's edge that fits no segment.**
+   - docx4j-cc's concern, measured here: a word after 4253's two leaders (`4253-toc.fo`) makes a line of about
+     153pt in the 23.75pt segment. Word mode marks it, but it is the first line after the start edge, so the end
+     edge search has no break before it, and it is drawn in place. The word lands at x about 603, past the page's
+     edge; on r74, with the band lost, it was drawn under the table.
+   - fb40's G2 is the same shape and was already one of its mismatches at b432 on r74 (4 of 20 lines): a 200pt
+     word as the first word beside a band, which Word sets below the object.
+   - The fix is an end edge at the start of the list beside the band, for a marked first line, the band clearing
+     for it. It needs care in the edge machinery, and is proposed to docx4j-cc as the next item.
 
 **Measured.** All on b432's FOs through docx4j's path, and the 17 probes holding obstacles (the four fb probes
 in docx4j's obstacle writing among them), against r74:
