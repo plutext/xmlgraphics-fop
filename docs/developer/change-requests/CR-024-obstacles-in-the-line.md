@@ -1341,6 +1341,12 @@ docx4j's render on b424's jars (r73):
     them round the widest segment. The top border is the left segment's width, and a bottom border in the band is
     split by segment.
   - Jason's to rule (§12.6 finding 4).
+- **Jason ruled 2026-11-11: "option 2", shading and borders both in this version.**
+  - Each segment of a band line gets its own fill, and the block's own fill is suppressed over the object's room.
+  - The left and right borders run at the paragraph's margins through the band, which keeps the block's area at full
+    width there while its lines are segmented.
+  - The top border is the left segment's width, and a bottom border in the band is split by segment.
+  - About 2.5 days, a row of its own in §12.4: 20.5 to 27.5 working days in all.
 
 **§12.4 re-sized** for cut (a), finding 3's move and finding 5:
 
@@ -1352,11 +1358,12 @@ docx4j's render on b424's jars (r73):
 | Word mode's breaker: the segment widths in the greedy loop and `computeDifference`; the segment cursor across a paragraph's sequences (`w:br`) and the soft-return counts per visual line; tabs from the segment's column start, the object's stops skipped, a tab ending a segment; the emergency break, CR-023's mark, the skip rule and the 18pt minimum per segment | 4 to 6 |
 | a line manager's x-range, the intersection of §12.3's 3 and 8 | 0.5 to 1 |
 | right to left, optional | 1 to 1.5 |
+| shading and borders in the band (§12.6, round 3, H; Jason's "option 2"): fills per segment, the block's fill suppressed over the object, left and right borders at the paragraph's margins, the top border the left segment's width, a bottom border split by segment | 2.5 |
 | tests: the Word-mode JUnit harness (both sides, a sliver, two obstacles, a paragraph across the band's foot, widows at a page's foot, a `w:br` in each gap, tabs across the object), the full suite, the probes read | 2 to 3 |
 | gate rounds with docx4j | 4 to 5 |
 
 That is 18 to 25 working days without right to left, against 15 to 23 before the review. Fable put the version with the
-per-block choice at 18 to 28.
+per-block choice at 18 to 28. With shading and borders (the row above, added after round 3) it is 20.5 to 27.5.
 
 ## 13. Phase B as built
 
