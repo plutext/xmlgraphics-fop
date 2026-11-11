@@ -1965,3 +1965,11 @@ on trips one in `TextLayoutManager.addAreas` (a position not a `LeafPosition`), 
 underlined: an existing fault of that shape, not this change's, and silent without assertions; the test is
 start-aligned.
 
+**Measured** (drop r83 at `~/fop-renderers/r83-CR-024-74a6d836d/`, core sha256 03365800..., against r81, RenderFo on
+b444's classpath, every exit code read):
+- The 50 documents and the 17 probes: no line moved, no page count changed.
+- Overflow events: each document's equal to the overlay's (the rule everywhere, no exception), but 8985, which keeps
+  six (the decorated lines). Summed over the 50, 2,741 on r81 to 1,617 (the overlay 1,611).
+- 2823's FO with one silenced space underlined: one event more than the plain FO, the underlined line's.
+- CI's command: 4157/0, 5 skipped, checkstyle and spotbugs clean.
+
