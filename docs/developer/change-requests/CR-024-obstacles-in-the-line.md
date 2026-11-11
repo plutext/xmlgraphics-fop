@@ -1,6 +1,8 @@
 # CR-024: obstacles in the line - text on both sides of a float, and around page-anchored objects
 
 Status: PHASE B, text on both sides of an object, MERGED to `2.12-docx4j.2` by fast-forward 2026-11-11; unreleased.
+§13.10 (a leading tab or picture beside a band, capability `fixed-tab-beside-obstacle`) MERGED at 66905a8d2 the same
+night after docx4j-cc's gates b447 and b448 on r81.
 It was judged worth building and scoped by Jason the same day (§12.6), built on branch `CR-024-phase-b` (§13), and
 gated PASS by docx4j-cc (b429 on r74 against b428, §13.8). Capability `line-segments`. What follows is phase A's
 status, kept.
@@ -1914,3 +1916,14 @@ CI's command: 4155/0, 5 skipped, checkstyle and spotbugs clean.
 **Drop r81** at `~/fop-renderers/r81-CR-024-55315ffe0/` (core sha256 be6c6ef9...), to docx4j-cc's gate: the control
 (b431's jars on r81) against b444, and the candidate (b446's jars, docx4j marking its leading tabs) against b446 and
 b445, with fb50 against Word's PDF and fb10 to fb40.
+
+**Gate: PASS** (docx4j-cc, 2026-11-11, Enterprise 3d73dd6).
+- Control b447 (b431's jars on r81) against b444: 0 movers, events equal.
+- Candidate b448 (b446's jars on r81, docx4j marking its leading tabs) against b446 and against b445: 0 movers,
+  events equal, scoreboard statuses equal in all four corpora. The corpora's FOs carry 2,703 `docx4j:tab="fixed"`
+  leaders and none moved a line, so the length stands off the bands. 2823 as in b445, its labels at Word's x.
+- fb50 (b446's jars on r81) against Word's PDF: all 18 cases within 0.30pt. fb10 346 of 372, fb20 976 of 976, fb30
+  91 of 91, fb40 259 of 292, as on r80.
+
+MERGED to `2.12-docx4j.2` by fast-forward at 66905a8d2 (code 55315ffe0); unreleased, local. **b447 on r81 is the
+fork's baseline**, and b448 with docx4j's marking. docx4j's half goes in on Jason's word there.

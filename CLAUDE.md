@@ -208,6 +208,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11, after midnight. **CR-024 §13.10 (a leading tab or picture beside a band, Word's fb50-leading
+probe) is MERGED to `2.12-docx4j.2` by fast-forward at 66905a8d2 (code 55315ffe0), from branch `CR-024-leading-tab`;
+unreleased, local.**
+- **Ordered by Jason:** "go with your revised option 1": confined, so that nothing outside a band can move.
+- **Fork:** a leader marked `docx4j:tab="fixed"` keeps its length except on a line beside an obstacle, where it is
+  measured from the margin, the stops under the object skipped; under a one-segment band's intrusion the tab stops
+  are counted from the margin; the skip rule's restart reads a leading Word-mode tab or a picture no wider than the
+  line again. Capability `fixed-tab-beside-obstacle`, the 36th.
+- **docx4j's half** (docx4j-cc, on Jason's word there): marks its leading fixed leaders on that capability alone;
+  uncommitted there until Jason's word.
+- **Gates:** b447 (b431's jars on r81) against b444: 0 movers, events equal. b448 (docx4j marking) against b446 and
+  b445: 0 movers, events equal, 2,703 marked leaders none moved; fb50 18 of 18 within 0.3pt of Word (Enterprise
+  3d73dd6). **b447 on r81 is the fork's baseline.** Drop r81 is `~/fop-renderers/r81-CR-024-55315ffe0/`.
+- **White-space rule everywhere: checked, not ordered.** b437's 50 documents: 1,029 silenced lines, 1,028 plain, one
+  white-highlighted tab (8985). Recommended: everywhere, decorated white space keeping its warning.
+- **Trap:** a javac overlay of `Docx4jFop` reports its version as `development` and docx4j turns every hook off.
+  Measure capability changes from the built jar.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11, late night. **CR-024 §13.9 item 7 (a word wider than every segment beside a band goes below
 the object, Word's rule G) is MERGED to `2.12-docx4j.2` by fast-forward at 8ea20fb4e, from branch
 `CR-024-first-word-below`; unreleased, local.**
