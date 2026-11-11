@@ -1574,3 +1574,20 @@ increment 2 test, which passed under phase A too):
 - the next line's left segment takes a 30pt word, at -208pt, a gap phase A's one-piece line never used.
 
 CI's command: 4145/0, 5 skipped, checkstyle and spotbugs clean.
+
+### 13.7 The capability, and drop r74
+
+**Capability `line-segments`**, the thirty-fifth (`Docx4jFop.LINE_SEGMENTS`), at d1e0c49c9, with the README's hooks and
+changes rows and the release note's entry. A consumer may write a picture anchored in its paragraph with text on both
+sides as an anchor-relative obstacle on it (§12.2 (f)). docx4j writes such pictures as side floats today, so the
+probes' paragraph-anchored cases do not reach phase B until it does.
+
+**Drop r74** at `~/fop-renderers/r74-CR-024B-d1e0c49c9/`, version `2.12-docx4j.2-SNAPSHOT`.
+- core sha256 3004ffc3a1eb825df353d41876b7f83ea9e51f13d9eb612f526cba45da7cc147
+- util and events unchanged in code
+- CI's command at d1e0c49c9: 4145/0, 5 skipped, checkstyle and spotbugs clean.
+
+**Measured on r74 through docx4j's own path** (RenderFo on round 1's FO). Case 9, the object docx4j writes as a page-fixed
+obstacle, matches Word's PDF line for line:
+- every band line holds the same words in each segment as Word's, on Word's lines within 0.1pt;
+- the right segment starts at x 381.6, against Word's 381.7.
