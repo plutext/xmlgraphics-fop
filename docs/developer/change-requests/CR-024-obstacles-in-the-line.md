@@ -1894,11 +1894,14 @@ default stops are every 36pt from the margin.
     measure (719, a 453.75pt picture).
   - Capability `fixed-tab-beside-obstacle`, the thirty-sixth.
 
-**Measured on fb50** through docx4j's path (RenderFo, b432's docx4j jars), with the line manager as an overlay on
-r80:
-- docx4j's FO as r80 renders it: Q7 to Word's (342.8 to 477.9, Word's 343.1 to 478.1); every other case as on r80.
-- The FO with the six leaders marked as docx4j now writes them: K1 288.0, K2 298.8, K3 288.0, K4 324.0, K7 288.0 to
-  469.8, Q9 350.8; all 18 cases within 0.4pt of Word's.
+**Measured** through docx4j's path (RenderFo on b444's classpath, r80 against drop r81 at 55315ffe0), every run's
+exit code read:
+- fb50, docx4j's FO as r80 renders it: Q7 to Word's (342.8 to 477.9, Word's 343.1 to 478.1); every other case as on
+  r80.
+- fb50 with the six leaders marked as docx4j now writes them: K1 288.0, K2 298.8, K3 288.0, K4 324.0, K7 288.0 to
+  469.8, Q9 350.8; all 18 cases within 0.3pt of Word's.
+- The 17 probes, and b445's FOs for 2823, 719, 11256, 4253 and 5075 (docx4j writing the obstacles, no mark): line for
+  line as on r80, every overflow count equal.
 - An overlay of `Docx4jFop` compiled outside Maven reports the renderer's version as `development`, and docx4j then
   turns every hook off as for a mixed classpath. Measure such a change from the built jar.
 
@@ -1906,3 +1909,8 @@ r80:
 `fixedLeadingTabKeepsItsLengthOutsideTheBand`, `leadingTabAfterTheSkipIsMeasuredInTheNextSegment`,
 `leadingPictureAfterTheSkipIsSetInTheNextSegment`. All four fail on r80's code; on it a marked leader outside the
 band takes the measured 36pt for its own 50pt, which is why docx4j marks only on the capability.
+CI's command: 4155/0, 5 skipped, checkstyle and spotbugs clean.
+
+**Drop r81** at `~/fop-renderers/r81-CR-024-55315ffe0/` (core sha256 be6c6ef9...), to docx4j-cc's gate: the control
+(b431's jars on r81) against b444, and the candidate (b446's jars, docx4j marking its leading tabs) against b446 and
+b445, with fb50 against Word's PDF and fb10 to fb40.
