@@ -428,13 +428,26 @@ public class WordSegmentsTestCase {
 
     /**
      * White space that is drawn, a background or a border on the inline holding it, or a text decoration, still
-     * reports its overflow, beside the band and below it (fop/CR-024 §13.11: 8985's tab under a highlight).
+     * reports its overflow, beside the band and below it (fop/CR-024 §13.11: 8985's tab under a highlight). An
+     * underlined preserved space reports, the same space plain does not.
      */
     @Test
     public void decoratedWhiteSpaceStillOverflows() throws Exception {
         assertTrue(overflowEvents("space", "background-color=\"yellow\"") > 0);
         assertTrue(overflowEventsBelowTheBand("space", "background-color=\"yellow\"") > 0);
         assertTrue(overflowEventsBelowTheBand("space", "border=\"0.5pt solid black\"") > 0);
+        assertTrue(overflowEventsOfOneSpace("text-decoration=\"underline\"") > 0);
+        assertEquals(0, overflowEventsOfOneSpace(""));
+    }
+
+    /**
+     * a paragraph below the band 1.3pt wide holding one preserved space, of these attributes: corpus 2823's shape, a
+     * table cell narrower than its one space (2823's is centred, which with assertions on trips one in
+     * {@code TextLayoutManager.addAreas}, on r81's code as on this; not this change's)
+     */
+    private static int overflowEventsOfOneSpace(String blockAttrs) throws Exception {
+        return overflowEvents(141.65, 150, words(200) + "</fo:block><fo:block " + WORD + " end-indent=\"450pt\""
+                + " white-space-treatment=\"preserve\" " + blockAttrs + "> ");
     }
 
     /** a word of 30 characters, 180pt: wider than either 141.65pt segment, narrower than the column */

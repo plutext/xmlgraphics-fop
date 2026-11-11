@@ -1939,10 +1939,14 @@ that is drawn.
 overlay of r80 that applied the rule everywhere and logged each line it silenced; all 100 runs exited 0.
 - The drop is the gate's, document by document: equal to b437's delta, or exactly half where the gate converts a
   document twice. Here line -999, linebig -12, bcovi -119.
-- 1,029 distinct silenced lines. 1,028 hold plain white space: no underline, overline or line-through on their text,
+- 1,029 distinct silenced lines. 1,023 hold plain white space: no underline, overline or line-through on their text,
   no background or border on any inline holding them up to the paragraph's block.
-- One is decorated: 8985's 13.3pt leader of spaces and a space under an `fo:inline` with `background-color="#FFFFFF"`,
-  a white highlight.
+- Six are decorated, all in 8985 under `fo:inline`s with `background-color="#FFFFFF"`, a white highlight: a 13.3pt
+  leader of spaces and a space, and five lines of a run of six spaces.
+- **Corrected.** The check as first run, and the rule as first built (r82, 1d510498b), read 1,028 and one: they found an
+  element's object by `getFObj()`, which a `TextLayoutManager` leaves null, so a text space's decoration and the
+  inlines holding it were never read; only leaders were. Found when 2823's FO with one silenced space underlined did
+  not report on r82. Both now start a text manager's walk at its `getFOText()`; the six are the corrected count.
 
 **As built.** `WordLineBreakingAlgorithm.reportsOverflow` is `holdsMoreThanWhiteSpace || decoratesWhiteSpace`:
 - `holdsMoreThanWhiteSpace` as in §13.9 fix 6 (a box of width not a space, or a leader whose pattern is not space);
@@ -1955,7 +1959,9 @@ the line's, the `bcovi` class's drop.
 
 **Tests** (`WordSegmentsTestCase`): `whiteSpaceWiderThanTheColumnIsNoOverflow` (a 500pt leader of spaces below the
 band, no event; of dots, events) and `decoratedWhiteSpaceStillOverflows` (a leader of spaces under a background, beside
-the band and below it, and under a border). A line of text spaces alone that overflows is not built here: Word mode
-lets a trailing space hang and breaks a run of no-break spaces, so the corpus's shape (a cell narrower than its one
-preserved space) did not come out of a simple FO; the underline branch is checked on 2823's FO below.
+the band and below it, and under a border; and 2823's shape, a block 1.3pt wide holding one preserved space,
+underlined and plain). The underlined space fails on r82's code. 2823's own shape is centred, which with assertions
+on trips one in `TextLayoutManager.addAreas` (a position not a `LeafPosition`), on r81's code as on this, plain or
+underlined: an existing fault of that shape, not this change's, and silent without assertions; the test is
+start-aligned.
 

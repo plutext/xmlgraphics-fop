@@ -221,8 +221,9 @@ unreleased, local.**
 - **Gates:** b447 (b431's jars on r81) against b444: 0 movers, events equal. b448 (docx4j marking) against b446 and
   b445: 0 movers, events equal, 2,703 marked leaders none moved; fb50 18 of 18 within 0.3pt of Word (Enterprise
   3d73dd6). **b447 on r81 is the fork's baseline.** Drop r81 is `~/fop-renderers/r81-CR-024-55315ffe0/`.
-- **White-space rule everywhere: checked, not ordered.** b437's 50 documents: 1,029 silenced lines, 1,028 plain, one
-  white-highlighted tab (8985). Recommended: everywhere, decorated white space keeping its warning.
+- **White-space rule everywhere: checked, then ordered** (§13.11, building). b437's 50 documents: 1,029 silenced lines,
+  1,023 plain, six under a white highlight in 8985 (first counted 1,028 and one: the walk missed text spaces' objects,
+  CR-024 §13.11).
 - **Trap:** a javac overlay of `Docx4jFop` reports its version as `development` and docx4j turns every hook off.
   Measure capability changes from the built jar.
 

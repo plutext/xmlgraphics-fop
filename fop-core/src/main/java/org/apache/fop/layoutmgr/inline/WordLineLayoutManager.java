@@ -151,9 +151,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * at Word's heights (corpus 4253's 20pt segment beside a floating table, 5075's last paragraph; docx4j-cc's
          * control b435 on r76, fop/CR-024 phase B). First confined to the lines beside an obstacle; everywhere in
          * Word mode on Jason's order (fop/CR-024 §13.11), after a check of the about 1,950 reports it drops
-         * (docx4j-cc's control b437 on r77): of 1,029 distinct lines, every one drew nothing but one. White space
-         * with a decoration, which FOP draws past the room, still reports: an underline, overline or line-through,
-         * or a background or border on an inline holding it (8985's tab under a white highlight).
+         * (docx4j-cc's control b437 on r77): of 1,029 distinct lines, 1,023 drew nothing, and six in 8985 lay under
+         * a white highlight. White space with a decoration, which FOP draws past the room, still reports: an
+         * underline, overline or line-through, or a background or border on an inline holding it.
          */
         @Override
         boolean reportsOverflow(KnuthSequence par, int from, int to) {
@@ -172,10 +172,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     continue;
                 }
                 LayoutManager lm = elementLM((KnuthElement) e);
-                if (lm == null) {
-                    continue;
-                }
-                for (org.apache.fop.fo.FONode n = lm.getFObj(); n != null
+                // a text manager keeps its FOText to itself: its getFObj() is null
+                org.apache.fop.fo.FONode node = lm instanceof TextLayoutManager
+                        ? ((TextLayoutManager) lm).getFOText() : lm == null ? null : lm.getFObj();
+                for (org.apache.fop.fo.FONode n = node; n != null
                         && !(n instanceof org.apache.fop.fo.flow.Block); n = n.getParent()) {
                     if (n instanceof org.apache.fop.fo.FOText) {
                         org.apache.fop.fo.properties.CommonTextDecoration td
