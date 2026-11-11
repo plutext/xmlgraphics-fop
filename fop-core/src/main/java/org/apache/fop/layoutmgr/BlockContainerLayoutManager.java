@@ -990,7 +990,12 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
      * @return what the block holding this container is moved by, 0 where its left follows the block
      */
     private int intrusionLeftOut() {
-        return abProps.absolutePosition == EN_ABSOLUTE && getBlockContainerFO().isXFromColumn() && handlingFloat()
+        // an obstacle (fox:wrap) is measured from the column too: its room is registered so, and the band's lines
+        // are laid beside it there, so it must be drawn there (fop/CR-024 phase B: corpus 719's figures in
+        // consecutive paragraphs, each anchored in the band of the one before, drawn 301pt right of the room)
+        boolean fromColumn = getBlockContainerFO().isXFromColumn()
+                || getBlockContainerFO().getWrap() != EN_NONE;
+        return abProps.absolutePosition == EN_ABSOLUTE && fromColumn && handlingFloat()
                 ? getPSLM().getStartIntrusionAdjustment() : 0;
     }
 

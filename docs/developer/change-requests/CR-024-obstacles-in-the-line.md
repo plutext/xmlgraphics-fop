@@ -1614,3 +1614,53 @@ docx4j's register: Enterprise 955b235, outcome "pass (the fork's to merge)".
 obstacles docx4j writes for objects anchored to the page or margin, and would reach paragraph-anchored pictures with
 text on both sides once docx4j writes those as anchor-relative obstacles on `line-segments`. That is docx4j's change,
 which docx4j-cc is putting to Jason.
+
+### 13.9 After the merge: docx4j writes paragraph-anchored obstacles (gate b432), and three faults
+
+Jason ordered it through docx4j-cc ("docx4j should write paragraph-anchored pictures with text on both sides as
+obstacles for the fork's new layout"). docx4j's change, uncommitted there, is gated on r74: on `line-segments`, a
+picture anchored in its paragraph with square wrap on both sides, in the body flow, is written as an absolute
+container with `fox:wrap="square"`, `fox:wrap-sides="both"` and its distances.
+
+**The probes against Word**, lines matched as Word's:
+
+| probe | b432 | b431 (floats) |
+|---|---|---|
+| fb10 | 342 of 372 | 105 of 418 |
+| fb20 | 976 of 976 | 574 of 980 |
+| fb30 | 91 of 91 | 61 of 99 |
+| fb40 | 247 of 296 | 92 of 313 |
+
+**Gate b432 against control b431.**
+- Toward Word: image-anchored +7, chart-box-floating +11 to 1.0000, corpus 2823 +2; linebig 149 to 125.
+- Against: corpus 11741 -68, corpus 719 -33, the probe float-foot-crossing -25.
+
+docx4-cc read three renderer faults. Traced here; branch `CR-024-phase-b-fixes`, cut from 2.12-docx4j.2 at 1e2b1354e.
+
+1. **An obstacle drawn displaced** (719, page 10: figures in consecutive paragraphs, each anchored in the band of the
+   one before).
+   - The flow shifts a block in a band by the start intrusion (phase A), and an absolute container inside it moved
+     with it. But an obstacle's room is registered from the column, and the band's lines are laid beside it there.
+   - **Fixed:** `BlockContainerLayoutManager.intrusionLeftOut` takes the shift back for every obstacle (`fox:wrap`),
+     as for `fox:x-reference="column"` (CR-038's hook).
+   - Page 10's second to fourth figures are now at Word's x exactly: 199.2, 212.45 and 207.4, which were 500.05,
+     513.3 and 455.65.
+2. **An obstacle crossing the page's foot** (the probe float-foot-crossing: a 240pt picture near page 7's foot, its
+   lines run to y 850 on an 841.9pt page). Word moves the picture with its paragraph to the next page, as the side
+   float did.
+   - **Fixed for an obstacle met first:** phase A's deferral (§11.5, which was for page-relative clearing bands) now
+     also takes an obstacle anchored in its paragraph whose band would cross the page's foot. The page breaks before
+     the box that holds it, and the band is armed where the box lands, relative to the box (`deferredFromBox`).
+   - The probe's pages 7 and 8 are now b431's, which are Word's: page 7 ends at P177, and page 8 opens with the
+     anchor beside the picture, every line within 0.1pt.
+   - **Not yet fixed: an obstacle met while another's band is on.** 719's fifth and sixth figures, each anchored
+     beside the one before, are still drawn at y 836.9 and 980.8 on page 10, where Word sets them on page 11.
+     - The cause is in phase A's event loop: each new event starts a list beside the band at the event's height on
+       the same page, even when that height lies past the page's foot, so the lists go on past the foot.
+     - The pages after it differ: 719 is 28 pages to Word's 29.
+3. **A crash: an obstacle inside a list item's body** (corpus 11741). A `NoSuchElementException` at `LMiter.next`,
+   under `ListItemContentLayoutManager`. docx4j now writes list items' pictures as floats, so the gate's FO no longer
+   reaches it. Not reproduced here yet, and not fixed.
+
+**Tests.** CI's command on the two fixes: 4145/0, 5 skipped, checkstyle and spotbugs clean. The fixes have no layout
+tests of their own yet.

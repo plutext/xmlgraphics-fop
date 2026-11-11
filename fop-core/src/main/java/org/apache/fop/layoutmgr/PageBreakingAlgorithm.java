@@ -212,6 +212,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private int deferredBandHeight;
     private int deferredBandBottomInPage;
     private int[] deferredIntrusions;
+    /** fop/CR-024 phase B: a deferred obstacle relative to its box, the band's top from the box, and its row's
+     *  room, side rule and column; null for a page-relative clearing band */
+    private int[] deferredFromBox;
     private KnuthNode bestFloatEdgeNode;
     private FloatPosition floatPosition;
     private int previousFootnoteListIndex = -2;
@@ -797,9 +800,36 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 deferredBandHeight = bandHeightInPage;
                 deferredBandBottomInPage = bandBottom - pageTopInList;
                 deferredIntrusions = intrusions;
+                deferredFromBox = null;
                 if (log.isDebugEnabled()) {
                     log.debug("Obstacle deferred to the next page, its band would push its box past this one: "
                             + obstacle);
+                }
+                return;
+            }
+        }
+        if (first && !obstacle.isPageRelative()) {
+            // an obstacle anchored in its paragraph whose band would run past the page's foot: as a word processor
+            // moves the picture with its paragraph to the next page, the page breaks before the box that holds it
+            // and the band is taken up on the page the box lands on, where the lines beside it fit (fop/CR-024
+            // phase B; docx4j-cc's float-foot-crossing probe, a 240pt picture near page 7's foot, whose lines ran to
+            // y 850 on an 841.9pt page; what a side float, CR-033's move, did)
+            int boxY = totalWidth - pageTopInList;
+            int bandTopFromBox = bandTop - totalWidth;
+            int bandHeight = bandBottom - bandTop;
+            if (bandBottom - pageTopInList > pageHeight && boxY > 0
+                    && Math.max(0, bandTopFromBox) + bandHeight < pageHeight) {
+                deferredObstacle = obstacle;
+                deferredBoxIndex = par.indexOf(box);
+                deferredBoxWidth = totalWidth;
+                deferredBandHeight = Math.max(0, bandTopFromBox) + bandHeight;
+                deferredBandBottomInPage = bandBottom - pageTopInList;
+                deferredIntrusions = intrusions;
+                deferredFromBox = new int[] {bandTopFromBox, bandHeight, roomStart, roomEnd,
+                    obstacle.wrapsBothSides() ? 1 : 0, columnWidth};
+                if (log.isDebugEnabled()) {
+                    log.debug("Obstacle deferred to the next page with its paragraph, its band would cross this"
+                            + " page's foot: " + obstacle);
                 }
                 return;
             }
@@ -927,9 +957,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     deferredBoxIndex = -1;
                     obstacle.setStarted();
                     armedObstacle = obstacle;
-                    armedObstacles.add(Obstacle.row(deferredBandBottomInPage - deferredBandHeight,
-                        deferredBandBottomInPage, deferredIntrusions, true, 0, 0, false, 0));
-                    armedTopInFlow = deferredBandBottomInPage - deferredBandHeight;
+                    if (deferredFromBox != null) {
+                        // anchored in its paragraph: the band lies where the box landed (fop/CR-024 phase B)
+                        int[] f = deferredFromBox;
+                        int top = boxY + f[0];
+                        boolean clears = deferredIntrusions[0] + deferredIntrusions[1] >= f[5];
+                        armedObstacles.add(Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2], f[3],
+                                f[4] == 1, f[5]));
+                        armedTopInFlow = Math.max(0, top);
+                    } else {
+                        armedObstacles.add(Obstacle.row(deferredBandBottomInPage - deferredBandHeight,
+                            deferredBandBottomInPage, deferredIntrusions, true, 0, 0, false, 0));
+                        armedTopInFlow = deferredBandBottomInPage - deferredBandHeight;
+                    }
+                    deferredFromBox = null;
                     takePageTopEdge(node);
                     return true;
                 }
