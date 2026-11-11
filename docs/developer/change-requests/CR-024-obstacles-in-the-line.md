@@ -846,6 +846,23 @@ intrusions it takes the widest segment the side rules allow, which is phase A's 
   rule. Word does this (§12.3, 7): a table after the anchor goes in the left gap at the margin, with nothing set in
   the right gap beside it. The gaps were equal, so a tie goes to the first segment. With unequal gaps, whether Word
   takes the first or the wider is unmeasured.
+- **Corrected by the second round (§12.3, round 2).** Word sets a block of fixed width in the FIRST segment it fits,
+  in reading order, not the widest. If it fits neither, it goes below the object at its foot.
+  - A table of 80pt in gaps of 100 and 183pt goes in the left gap. Phase A's one-piece rule, and docx4j's render on
+    r73, put it in the right one.
+  - A table that fits only the right gap goes there, at the gap's start.
+  - A table wider than both gaps (fixed, autofit with an unbreakable word, or 100%) goes below the object, not
+    shrunk: §11.20's rule, with the room the widest segment.
+  - Nothing is set in the other gap beside the table. The next paragraph starts below the table, in both segments
+    while still in the band.
+- **The intrusions therefore depend on the block, not only on the band.**
+  - At the band's start edge the page breaker takes phase A's widest segment, which serves lines (they read the
+    segments) and a block that fits only there.
+  - Before a block that fixes its width, inside a both-sides band, the page breaker takes an edge and re-chooses: the
+    first segment it fits, or below the object. The existing edge before a table wider than the room (CR-031 §11,
+    `wide-block-below-float`) is where that choice goes; today it can only end the band.
+  - After the block, the lines need no new intrusions.
+  - Several blocks of different widths in one band are each chosen at their own edge.
 - The page breaker sees the same element list (one box per visual line) and the same intrusions. The edge rules of
   CR-020 to CR-039 therefore stand unchanged, and none of the 56 reads is touched.
 
@@ -904,8 +921,9 @@ Word's readings (§12.3, 1 and 2) settle what a visual line holds:
     is unmeasured.
   - **The skip rule** holds line by line. A word that doesn't fit the left segment goes to the same line's right
     segment, and the next line's left segment is tried again.
-  - **A minimum segment width.** A segment narrower than Word's minimum is no segment at all. The minimum is between
-    15 and 30pt; its value is still to be read.
+  - **A minimum segment width.** A segment narrower than Word's minimum is no segment at all. The minimum is 18pt (a
+    quarter inch, 360 twips; §12.3, round 1). It holds for either side and at 10pt and 20pt text alike, and applies to
+    the free gap, not to the object's distance from the margin. So it is one constant, beside phase A's `MIN_ROOM`.
   - Phase A's `MIN_ROOM` (1pt, §11.20) is a different case: a sliver that is a line's only room. Whether Word's
     segment minimum also applies there is unmeasured.
 - **FOP's own Knuth breaker** would take per-line widths easily. `computeDifference` uses the constant
@@ -1045,6 +1063,48 @@ docx4j's render of the probe (b412 on r71; b420's jars give the same text positi
     - The record is items 36 (amended) and 66 (new), Enterprise 2dc4588.
   - Tools: `~/fop-session-tools/2026-11-11-bothsides-lost-float/`.
 
+**Round 2** (2026-11-11, on Jason's order: "it is worth it. do the minimum-width round and the table wider than
+either gap measurement").
+- docx4j-cc built both cases from fb10's geometry: bridge set `fop-cr024-bothsides-r2`, files fb20-minimum (49
+  cases) and fb30-tables (6), one case a page.
+- Word 16.0.20326 ran them silently. Readings are in docx4j `CR-080-notes/bothsides-findings.md` §4, uncommitted there
+  when read; the case list is `probes-bothsides2.tsv`, its builder `build_bothsides2.py`.
+
+The segment's minimum is 18pt:
+- Gaps of 16 and 17pt are left empty in every series:
+  - A: left gap, 10pt text, distL and distR 9pt;
+  - B: left gap, 20pt text;
+  - C: right gap, 10pt text;
+  - D: left gap, distL 0.
+- From 18pt every case uses the gap, on 11 of the 12 band lines (all six at 20pt).
+- An 18pt gap takes two 10pt "a" words (x 72.02 to 86.03; mirrored in C, 505.39 to 519.39), or one 20pt word (72.02
+  to 83.10).
+- So the minimum follows neither the font size nor the side. It applies to the free gap, not to the object's distance
+  from the margin.
+- 18pt is a quarter inch (360 twips).
+
+A table in the band takes the first gap it fits, or goes below the object:
+- **T1**, equal gaps, a fixed 200pt table: below the object, its top at 227.08, the object's foot (226.97). x 72.02,
+  width 200.48.
+- **T2**, an autofit table holding one unbreakable word of 190pt: below the object and not shrunk, width 189.92.
+- **T3**, gaps of 100 and 183.3pt, a fixed 120pt table: in the right gap, in the band. Top 118.08, x 340.22 (the
+  object's right plus distR), width 120.53.
+- **T4**, the mirror (gaps of 183 and 100.3pt): in the left gap at the margin. Top 118.08, width 120.53.
+- **T5**, gaps of 100 and 183.3pt, a fixed 80pt table, which fits both: the LEFT gap, the first, not the wider. x 72.02,
+  width 80.45.
+- **T6**, a 100% table: below the object, x 72.02, width 451.40.
+- **After the table**, in every case, nothing is set beside it in the other gap. The next paragraph starts below the
+  table: full width where the table is below the object (T1, T2, T6, at 272.9), or in both segments while still in
+  the band (T3 and T5 at 164.0, 72.0 to 160.2 and 340.2 to 522.0; T4, 72.0 to 207.0 and 423.3 to 511.5).
+
+docx4j's render on b424's jars (r73):
+- T1, T3, T4 and T6 are Word's.
+- T5's table goes in the right gap, the widest (340.0), where Word takes the left.
+- T2's autofit table is 199.78pt wide against Word's 189.92. That is docx4j's autofit width, not the fork's band.
+- After T3 to T5, the next paragraph's band lines are one piece in one gap (phase A's), where Word's span both.
+
+Not measured: a both-sides band holding two tables of different widths, and a right-to-left table in the band.
+
 The eight questions as first asked, kept:
 1. A paragraph ending in the left segment: does the next one start in the right segment of the same visual line,
    or on the next line?
@@ -1060,7 +1120,7 @@ The eight questions as first asked, kept:
 
 | piece | days |
 |---|---|
-| page breaker: rooms in the page's obstacle set, free segments per band, the widest as the intrusions (item 63), segments published and cleared at the same events | 1.5 to 2 |
+| page breaker: rooms in the page's obstacle set, free segments per band, the widest as the intrusions (item 63), segments published and cleared at the same events; the 18pt minimum; an edge before a fixed-width block in a both-sides band that re-chooses its segment, the first it fits or below (§12.3, round 2) | 2.5 to 3.5 |
 | element list: the visual-line merge in `postProcessLineBreaks` and `getChangedKnuthElements`; segmented positions; widows, orphans and keeps per visual line; the restart positions between sequences; a `w:br`'s next segment, the merge across a line manager's sequences (§12.3, 2) | 3 to 4.5 |
 | areas: `addInlineArea` per segment with the space area; alignment, justification, first-line indent and last line per segment; change bars | 2 to 3 |
 | Word mode's breaker: the segment widths in the greedy loop and `computeDifference`; tab stops from the margin, with the object's stops skipped and the move to the next segment; the emergency break, CR-023's mark, the skip rule and Word's minimum per segment | 2 to 3 |
@@ -1069,10 +1129,13 @@ The eight questions as first asked, kept:
 | tests: layout tests (both sides, a sliver, two obstacles, a paragraph across the band's foot, widows at a page's foot), Word-mode tests, the full suite, the Word probe read | 2 to 3 |
 | gate rounds with docx4j | 3 to 5 |
 
-That is 14 to 21.5 working days, plus 0.5 to 1 for right to left, against §6's and §10.6's 2 to 3 weeks. It was 13
-to 20 before §12.3's readings. Most of the readings confirm the design. Two change the size: the `w:br` rule adds 1
-to 1.5 days, and right to left is now possible and optional. The increase over §6 is §12.1's: the segments must be
-carried past a flow that only knows one narrowing.
+That is 15 to 23 working days, plus 0.5 to 1 for right to left, against §6's and §10.6's 2 to 3 weeks.
+- It was 13 to 20 before §12.3's readings, and 14 to 21.5 after the first round.
+- Most of the readings confirm the design. What changes the size:
+  - the `w:br` rule, 1 to 1.5 days;
+  - right to left, now possible and optional;
+  - the second round's per-block choice of segment, 1 to 1.5 days. The minimum is now one known constant.
+- The increase over §6 is §12.1's: the segments must be carried past a flow that only knows one narrowing.
 
 The gate rounds are the least certain row. Phase A went through eighteen drops (r29 to r46) and twenty-one sections
 (§11.1 to §11.21). The same work done the §4.3 way, a full-width band, would add a week or more to the page breaker's
