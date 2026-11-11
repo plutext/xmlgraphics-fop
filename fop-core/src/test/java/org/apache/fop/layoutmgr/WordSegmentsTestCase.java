@@ -180,14 +180,19 @@ public class WordSegmentsTestCase {
         assertEquals(309650, startIndent(first) + widthBeforeGap(first) + gapWidth);
     }
 
-    /** Word's skip rule: a 20pt gap is a segment (18pt and up), but no 30pt word fits it */
+    /**
+     * Word's skip rule (§12.3, 6): a word that does not fit the segment goes to the same line's next one, and the next
+     * line's left segment is tried again. A 40pt left gap; the first word is 42pt, so the first line starts in the
+     * right segment (from 208pt, the widest, offset 0); the next line's left segment takes a 30pt word (offset
+     * -208pt), a gap phase A's one-piece line never used.
+     */
     @Test
     public void wordThatDoesNotFitTheLeftSegmentGoesToTheRight() throws Exception {
-        List<Element> lines = lines(layout(20, "", true));
-        Element first = lines.get(0);
-        assertTrue("one segment used: no gap", gap(first) == null);
-        // narrowed to the widest segment, the right one, which starts at 20 + 9 + 150 + 9 = 188pt: offset 0 there
-        assertEquals(0, startIndent(first));
+        List<Element> lines = lines(layout(40, "", "abcdefg " + words(40), true));
+        assertTrue("the first line: the right segment alone", gap(lines.get(0)) == null);
+        assertEquals(0, startIndent(lines.get(0)));
+        assertEquals("the next line's left segment is tried again", -208000, startIndent(lines.get(1)));
+        assertNotNull(gap(lines.get(1)));
     }
 
     /** round 3, E2: a positive first-line indent goes to the segment the first line starts in */

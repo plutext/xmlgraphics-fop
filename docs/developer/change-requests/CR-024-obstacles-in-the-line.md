@@ -1559,3 +1559,18 @@ Tests (`WordSegmentsTestCase`):
 - a bordered paragraph ending in the band has no bottom border of its own, and its last line's segment has one.
 
 CI's command: 4145/0, 5 skipped, checkstyle and spotbugs clean.
+
+### 13.6 Increment 6: the changed-elements path, and a test of the skip rule
+
+**`getChangedKnuthElements` needs nothing** (§12.6 finding 10). The merge replaces the chosen lines in
+`lineLayoutsList` itself (`replaceChosenPositions`), so the changed-elements path's boxes are one per visual line, as
+the main path's are. It emits no break between sequences, so it cannot divide a visual line that a soft return
+continues. A changing width restarts through `getNextKnuthElements` from a restart position, and breaks and merges
+again.
+
+**A test that tells the skip rule from phase A** (`wordThatDoesNotFitTheLeftSegmentGoesToTheRight`, replacing the
+increment 2 test, which passed under phase A too):
+- a 40pt left gap, and a first word of 42pt: the first line starts in the right segment alone;
+- the next line's left segment takes a 30pt word, at -208pt, a gap phase A's one-piece line never used.
+
+CI's command: 4145/0, 5 skipped, checkstyle and spotbugs clean.
