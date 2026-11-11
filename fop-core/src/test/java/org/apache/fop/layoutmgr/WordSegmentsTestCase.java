@@ -442,8 +442,8 @@ public class WordSegmentsTestCase {
 
     /**
      * a paragraph below the band 1.3pt wide holding one preserved space, of these attributes: corpus 2823's shape, a
-     * table cell narrower than its one space (2823's is centred, which with assertions on trips one in
-     * {@code TextLayoutManager.addAreas}, on r81's code as on this; not this change's)
+     * table cell narrower than its one space (2823's is centred, which with assertions on had failed one in
+     * {@code TextLayoutManager.addAreas}, Apache's fault: {@code CentredLineOverflowTestCase}, fop/CR-042)
      */
     private static int overflowEventsOfOneSpace(String blockAttrs) throws Exception {
         return overflowEvents(141.65, 150, words(200) + "</fo:block><fo:block " + WORD + " end-indent=\"450pt\""

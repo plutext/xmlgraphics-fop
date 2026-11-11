@@ -28,8 +28,9 @@
  * inline content (fop/CR-035). And a break between two sequences of a paragraph reads on from there at a restart
  * (fop/CR-037). And hook obstacles-in-the-line, phase B: a visual line laid in the free segments beside an object
  * is one position, a LineBreakPosition holding its segments' lines, and one line area, and Word mode's seam for
- * whether a line's overflow is reported, and a line's first unbroken run measured (fop/CR-024 phase B). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * whether a line's overflow is reported, and a line's first unbroken run measured (fop/CR-024 phase B). And a line
+ * ends before its paragraph's closing elements wherever it breaks among them, so that no child is handed their null
+ * position (fop/CR-042). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2350,6 +2351,15 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                     lastLM = ((KnuthElement) seqIterator.previous()).getLayoutManager();
                 }
             }
+        }
+
+        // A centred last line that overflows is broken at the paragraph's closing glue, one element before its
+        // forced break, and where white-space-treatment keeps a trailing glue nothing above takes that glue off.
+        // It has no position: the line ends before the paragraph's closing elements, which no child made, so that
+        // none is handed them and the last child is told it is last (fop/CR-042).
+        if (seq instanceof Paragraph && endElementIndex >= seq.size() - ((Paragraph) seq).ignoreAtEnd) {
+            endElementIndex = seq.size() - 1 - ((Paragraph) seq).ignoreAtEnd;
+            lastLM = ((KnuthElement) seq.get(endElementIndex)).getLayoutManager();
         }
 
         // Remove leading spaces if allowed so
