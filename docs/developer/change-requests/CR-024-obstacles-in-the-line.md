@@ -1453,3 +1453,34 @@ Not yet:
 
 Seen and not traced: in the synthetic FO, the band's lines are 14.3pt tall where the paragraph's are 11.5pt. r73 gives
 the same, so it is phase A's, and may be this FO's.
+
+### 13.3 Increment 3: a line break goes on in the next segment
+
+Word's rule (§12.3, 2): a `w:br` in a band moves the text after it to the next segment of the same visual line. docx4j
+writes each `w:br` as a nested block, a sequence of its own between two inline ones, which are broken one at a time.
+- **The cursor** (`WordLineLayoutManager.continuedSegment`):
+  - an inline sequence after one or more soft returns (`isSoftReturn`) starts in the segment after the previous inline
+    sequence's last line, one segment on for each soft return;
+  - past the visual line's last segment it starts the next visual line.
+  - The algorithm's first line starts there (`setStartSegment`), the visual line counted as used.
+- **The merge** (`afterLineBreaks`, a new seam called once every sequence is broken):
+  - the earlier sequence's last visual line goes into the later one's first, so that the visual line is one box;
+  - its footnotes are collected from each segment's own sequence (`postProcessLineBreaks`).
+- **The boundaries** (§12.6 finding 3). A page break at a boundary inside the straddling visual line would have read
+  on from a sequence's start and lost the moved line.
+  - The boundary before the first soft return restarts in the earlier sequence, after its last remaining line
+    (`boundaryPosition`), a position of the same kind as the breaks between its lines.
+  - The boundaries up to the later sequence are no breaks, and no edges (`noBreakBefore`, a plain infinite penalty).
+- Widows and orphans across soft returns (`linesAcrossSoftReturns`) count the chosen lines, which are visual lines from
+  here.
+
+**Measured:** a band paragraph whose text before the `w:br` ends in the left segment has the text after it start the
+right segment of the same visual line (y 127.2, x 381.6), where increment 2 started it on the next line.
+
+Tests: `WordSegmentsTestCase.lineBreakGoesOnInTheNextSegment`. CI's command: 4140/0, 5 skipped, checkstyle and spotbugs
+clean.
+
+Not yet tested:
+- a page break falling inside a straddling visual line's restart;
+- a footnote cited in a moved line;
+- several soft returns in a row.

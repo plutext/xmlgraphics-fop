@@ -78,12 +78,21 @@ public class WordSegmentsTestCase {
         return sb.toString();
     }
 
+    private static Document layout(double gap, String blockAttrs, boolean word) throws Exception {
+        return layout(gap, blockAttrs, words(120), word);
+    }
+
+    private static Document layoutText(double gap, String text) throws Exception {
+        return layout(gap, "", text, true);
+    }
+
     /**
      * @param gap the left gap, from the column's start to the object's left distance
      * @param blockAttrs the paragraph's own attributes besides Word's
+     * @param text the paragraph's content
      * @param word whether in Word mode
      */
-    private static Document layout(double gap, String blockAttrs, boolean word) throws Exception {
+    private static Document layout(double gap, String blockAttrs, String text, boolean word) throws Exception {
         String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
                 + " xmlns:fox=\"http://xmlgraphics.apache.org/fop/extensions\""
                 + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
@@ -97,7 +106,7 @@ public class WordSegmentsTestCase {
                 + (72 + gap + 9) + "pt\" width=\"150pt\" height=\"120pt\" fox:wrap=\"square\""
                 + " fox:wrap-distances=\"0pt 0pt 9pt 9pt\" overflow=\"visible\"><fo:block>X</fo:block>"
                 + "</fo:block-container></fo:block-container></fo:block>"
-                + "<fo:block " + WORD + " " + blockAttrs + ">" + words(120) + "</fo:block>"
+                + "<fo:block " + WORD + " " + blockAttrs + ">" + text + "</fo:block>"
                 + "</fo:flow></fo:page-sequence></fo:root>";
         FopFactoryBuilder b = new FopFactoryBuilder(new File(".").toURI());
         if (word) {
@@ -201,6 +210,29 @@ public class WordSegmentsTestCase {
         // segment's intrusion and the start-indent), that is -36pt, not -60pt.
         List<Element> lines = lines(layout(40, "start-indent=\"36pt\" text-indent=\"-24pt\"", true));
         assertEquals(-36000, startIndent(lines.get(0)));
+    }
+
+    /**
+     * §12.3, 2: a line break goes on in the next segment. Four 30pt words fill the left gap (141.65pt); after a
+     * {@code w:br}, written as docx4j writes it (a nested block preserving the linefeed), the text goes on in the
+     * right gap of the same visual line, not on the next line.
+     */
+    @Test
+    public void lineBreakGoesOnInTheNextSegment() throws Exception {
+        String br = "<fo:inline><fo:block line-height=\"0pt\" linefeed-treatment=\"preserve\""
+                + " white-space-treatment=\"preserve\">&#10;</fo:block></fo:inline>";
+        Document doc = layoutText(141.65, "aaaaa aaaaa aaaaa aaaaa" + br + "bbbbb bbbbb bbbbb bbbbb bbbbb");
+        Element first = null;
+        NodeList all = doc.getElementsByTagName("lineArea");
+        for (int i = 0; i < all.getLength() && first == null; i++) {
+            if (all.item(i).getTextContent().contains("aaaaa")) {
+                first = (Element) all.item(i);
+            }
+        }
+        assertNotNull(first);
+        assertNotNull("the visual line holds both sides of the break", gap(first));
+        String text = first.getTextContent();
+        assertTrue(text.indexOf("aaaaa") < text.indexOf("bbbbb"));
     }
 
     /** FOP's own layout keeps phase A's one-piece line in the widest segment */

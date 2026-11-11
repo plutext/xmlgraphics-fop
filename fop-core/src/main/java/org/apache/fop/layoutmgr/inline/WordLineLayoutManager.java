@@ -209,6 +209,21 @@ public class WordLineLayoutManager extends LineLayoutManager {
             this.segments = segments;
         }
 
+        /** The segment the first line starts in: past 0 where a soft return continues an earlier sequence's visual
+         *  line (fop/CR-024 phase B, §12.3, 2). */
+        private int startSegment;
+
+        /** @param segment the segment the first line starts in */
+        void setStartSegment(int segment) {
+            startSegment = segment;
+        }
+
+        /** @return the segment of the last committed line, or -1 */
+        int lastSegment() {
+            int[] last = active == null ? null : lineSegment.get(active.line);
+            return last == null ? -1 : last[0];
+        }
+
         /** @return the segment and visual line of a committed line, by its number (from 1) */
         int[] segmentOfLine(int line) {
             return lineSegment.get(line);
@@ -286,9 +301,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
             restartRequested = false;
             tabOverhang = 0;
             nodeTabOverhang.clear();
-            segment = 0;
+            segment = startSegment;
             visualLine = 0;
-            visualLineUsed = false;
+            visualLineUsed = startSegment > 0;
             lineSegment.clear();
             if (WordLineLayoutManager.log.isTraceEnabled()) {
                 StringBuilder sb = new StringBuilder("greedy paragraph, " + par.size() + " elements, lineWidth="
@@ -3559,12 +3574,99 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int allowedBreaks = !canWrap ? BreakingAlgorithm.ONLY_FORCED_BREAKS
                 : (canHyphenate ? BreakingAlgorithm.ALL_BREAKS : BreakingAlgorithm.NO_FLAGGED_PENALTIES);
         int[] segments = lineSegments();
-        ((WordLineBreakingAlgorithm) alg).setSegments(segments);
+        WordLineBreakingAlgorithm walg = (WordLineBreakingAlgorithm) alg;
+        walg.setSegments(segments);
+        int index = knuthParagraphs.indexOf(currPar);
+        if (index == 0) {
+            sequenceEndSegment.clear();
+            continuesFrom.clear();
+        }
+        walg.setStartSegment(segments == null ? 0 : continuedSegment(index, segments.length / 3));
         alg.findBreakingPoints(currPar, 1, true, allowedBreaks);
         if (segments != null) {
-            placeInSegments((WordLineBreakingAlgorithm) alg, segments);
+            placeInSegments(walg, segments);
+            sequenceEndSegment.put(index, walg.lastSegment());
         }
         return lineLayouts;
+    }
+
+    /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */
+    private final java.util.Map<Integer, Integer> sequenceEndSegment = new java.util.HashMap<Integer, Integer>();
+    /** The sequences whose first visual line continues an earlier one's last, across soft returns: the index of the
+     *  continuing sequence to the index of the continued one (fop/CR-024 phase B). */
+    private final java.util.TreeMap<Integer, Integer> continuesFrom = new java.util.TreeMap<Integer, Integer>();
+
+    /**
+     * Word's rule for a line break in a band (§12.3, 2): the text after a {@code w:br} goes on in the next segment of
+     * the same visual line, not on the next line. docx4j writes each {@code w:br} as a nested block of its own, a
+     * sequence between two inline ones; each soft return moves one segment on.
+     * @param index the sequence about to be broken
+     * @param n the band's segment count
+     * @return the segment its first line starts in: past 0 where it continues the previous inline sequence's last
+     * visual line
+     */
+    private int continuedSegment(int index, int n) {
+        int j = index - 1;
+        int softReturns = 0;
+        while (j >= 0 && !knuthParagraphs.get(j).isInlineSequence() && isSoftReturn(knuthParagraphs.get(j), this)) {
+            softReturns++;
+            j--;
+        }
+        if (softReturns == 0 || j < 0 || !knuthParagraphs.get(j).isInlineSequence()) {
+            return 0;
+        }
+        Integer end = sequenceEndSegment.get(j);
+        if (end == null || end < 0 || end + softReturns >= n) {
+            return 0;
+        }
+        continuesFrom.put(index, j);
+        return end + softReturns;
+    }
+
+    /**
+     * Merges each visual line a soft return continues across it (fop/CR-024 phase B, §12.6 finding 3): the earlier
+     * sequence's last visual line goes into the later one's first. The boundary before the first soft return then
+     * restarts in the earlier sequence, after its last line left, so that a page break there reads the moved line
+     * again; the boundaries up to the later sequence are no breaks.
+     */
+    @Override
+    void afterLineBreaks() {
+        for (java.util.Map.Entry<Integer, Integer> e : continuesFrom.entrySet()) {
+            int q = e.getKey();
+            int p = e.getValue();
+            LineLayoutPossibilities before = lineLayoutsList[p];
+            LineLayoutPossibilities after = lineLayoutsList[q];
+            int nBefore = before.getChosenLineCount();
+            if (nBefore == 0 || after.getChosenLineCount() == 0) {
+                continue;
+            }
+            List<LineBreakPosition> earlier = new ArrayList<LineBreakPosition>();
+            for (int i = 0; i < nBefore; i++) {
+                earlier.add(before.getChosenPosition(i));
+            }
+            List<LineBreakPosition> later = new ArrayList<LineBreakPosition>();
+            for (int i = 0; i < after.getChosenLineCount(); i++) {
+                later.add(after.getChosenPosition(i));
+            }
+            List<LineBreakPosition> straddling
+                    = new ArrayList<LineBreakPosition>(segmentsOf(earlier.remove(nBefore - 1)));
+            straddling.addAll(segmentsOf(later.remove(0)));
+            later.add(0, mergeSegmentLines(straddling, new int[straddling.size()]).get(0));
+            before.replaceChosenPositions(earlier);
+            after.replaceChosenPositions(later);
+            if (noBreakBefore == null) {
+                noBreakBefore = new boolean[knuthParagraphs.size()];
+                boundaryPosition = new Position[knuthParagraphs.size()];
+            }
+            for (int b = p + 2; b <= q; b++) {
+                noBreakBefore[b] = true;
+            }
+            if (earlier.isEmpty()) {
+                noBreakBefore[p + 1] = true;
+            } else {
+                boundaryPosition[p + 1] = new LeafPosition(this, p, earlier.get(earlier.size() - 1).getLeafPos());
+            }
+        }
     }
 
     /**

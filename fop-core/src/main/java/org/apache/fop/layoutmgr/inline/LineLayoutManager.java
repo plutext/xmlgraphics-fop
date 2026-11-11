@@ -335,6 +335,17 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * @param visualLines the visual line of each
      * @return the visual lines
      */
+    /**
+     * @param line a visual line
+     * @return its segments' lines, or itself where it is one piece
+     */
+    static List<LineBreakPosition> segmentsOf(LineBreakPosition line) {
+        if (line instanceof SegmentedLineBreakPosition) {
+            return ((SegmentedLineBreakPosition) line).segments;
+        }
+        return java.util.Collections.singletonList(line);
+    }
+
     List<LineBreakPosition> mergeSegmentLines(List<LineBreakPosition> lines, int[] visualLines) {
         List<LineBreakPosition> out = new ArrayList<LineBreakPosition>();
         int i = 0;
@@ -1185,6 +1196,8 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         // find the optimal line breaking points for each paragraph
         Iterator<KnuthSequence> paragraphsIterator = knuthParagraphs.iterator();
         lineLayoutsList = new LineLayoutPossibilities[knuthParagraphs.size()];
+        noBreakBefore = null;
+        boundaryPosition = null;
         LineLayoutPossibilities llPoss;
         for (int i = 0; paragraphsIterator.hasNext(); i++) {
             KnuthSequence seq = paragraphsIterator.next();
@@ -1198,6 +1211,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             }
             lineLayoutsList[i] = llPoss;
         }
+        afterLineBreaks();
 
         setFinished(true);
 
@@ -1294,6 +1308,29 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * read from its first sequence again: the lines before the break were drawn twice, or at a change of width one
      * was lost. Under legacy-invalid-break-position a break here stays what that setting pins.
      */
+    /**
+     * Per sequence, where the boundary before it is no break at all: a visual line that a soft return continues
+     * straddles it (fop/CR-024 phase B, §12.6 finding 3). Null where none is.
+     */
+    boolean[] noBreakBefore;
+    /**
+     * Per sequence, the position the boundary before it restarts from, where that is not the sequence's start: the
+     * previous sequence's last line was moved into a visual line after the boundary, and a restart there reads that
+     * line again (fop/CR-024 phase B). Null where none is.
+     */
+    Position[] boundaryPosition;
+
+    /** Word mode's seam (fop/CR-024 phase B): every sequence's lines are broken; visual lines that a soft return
+     *  continues are merged across it here. */
+    void afterLineBreaks() {
+    }
+
+    /** @return the position the boundary before sequence p restarts from (fop/CR-024 phase B) */
+    private Position boundaryBefore(int p) {
+        return boundaryPosition != null && boundaryPosition[p] != null ? boundaryPosition[p]
+                : positionBetweenSequences(p);
+    }
+
     private Position positionBetweenSequences(int p) {
         return fobj.getUserAgent().isLegacyInvalidBreakPosition() ? new Position(this) : new LeafPosition(this, p, 0);
     }
@@ -1339,13 +1376,16 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         int[] linesBefore = linesAcrossSoftReturns();
         for (int p = 0; p < knuthParagraphs.size(); p++) {
             // penalty between paragraphs
-            if (p > 0 && linesBefore != null && !breakAllowedBefore(linesBefore[p], linesBefore)) {
+            if (p > 0 && noBreakBefore != null && noBreakBefore[p]) {
+                // inside a visual line that a soft return continues: no break, and no edge (fop/CR-024 phase B)
+                returnList.add(new KnuthPenalty(0, KnuthElement.INFINITE, false, boundaryBefore(p), false));
+            } else if (p > 0 && linesBefore != null && !breakAllowedBefore(linesBefore[p], linesBefore)) {
                 // within the widows or orphans counted across the soft returns
                 if (pageSequenceHasObstacles()) {
-                    returnList.add(new BreakElement(positionBetweenSequences(p), KnuthElement.INFINITE,
+                    returnList.add(new BreakElement(boundaryBefore(p), KnuthElement.INFINITE,
                             Constants.EN_LINE, context));
                 } else {
-                    returnList.add(new KnuthPenalty(0, KnuthElement.INFINITE, false, positionBetweenSequences(p),
+                    returnList.add(new KnuthPenalty(0, KnuthElement.INFINITE, false, boundaryBefore(p),
                             false));
                 }
                 if (pendingLeading > 0) {
@@ -1355,7 +1395,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             } else if (p > 0) {
                 Keep keep = getKeepTogether();
                 returnList.add(new BreakElement(
-                            positionBetweenSequences(p),
+                            boundaryBefore(p),
                             keep.getPenalty(),
                             keep.getContext(),
                             context));
@@ -1441,6 +1481,18 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                     // whose citations are in this line
                     List<FootnoteBodyLayoutManager> footnoteList = FootenoteUtil.getFootnotes(
                             seq, startIndex, endIndex);
+                    LineBreakPosition chosen = llPoss.getChosenPosition(i);
+                    if (chosen instanceof SegmentedLineBreakPosition) {
+                        // the segments of a visual line a soft return continues lie in earlier sequences too: their
+                        // footnotes are this line's (fop/CR-024 phase B)
+                        for (LineBreakPosition segment : ((SegmentedLineBreakPosition) chosen).segments) {
+                            if (segment.parIndex != p) {
+                                footnoteList = new ArrayList<FootnoteBodyLayoutManager>(footnoteList);
+                                footnoteList.addAll(FootenoteUtil.getFootnotes(knuthParagraphs.get(segment.parIndex),
+                                        segment.startIndex, segment.getLeafPos()));
+                            }
+                        }
+                    }
                     List<FloatContentLayoutManager> floats = FloatContentLayoutManager.checkForFloats(seq,
                             startIndex, endIndex);
                     startIndex = endIndex + 1;
