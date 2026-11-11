@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, an absolutely positioned container with fox:wrap registered as an
  * obstacle the lines of its page wrap around (fop/CR-024 phase A); hooks box-x-from-column and box-top-space, what
- * such a container's left and top are measured from (fop/CR-038). See README.md, "Changes from Apache FOP 2.11". */
+ * such a container's left and top are measured from (fop/CR-038); and an obstacle drawn from the column, where its
+ * room is (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 

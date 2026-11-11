@@ -16,7 +16,8 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
- * from Apache FOP 2.11: hook inline-access, getBodyList. See README.md, "Changes from Apache FOP 2.11". */
+ * from Apache FOP 2.11: hook inline-access, getBodyList; a restart at a break between the children of a block in the
+ * label or body (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -40,6 +41,7 @@ import org.apache.fop.fo.flow.ListItemLabel;
 import org.apache.fop.fo.properties.CommonBorderPaddingBackground;
 import org.apache.fop.fo.properties.KeepProperty;
 import org.apache.fop.layoutmgr.BlockLayoutManager;
+import org.apache.fop.layoutmgr.BlockStackingLayoutManager;
 import org.apache.fop.layoutmgr.BreakElement;
 import org.apache.fop.layoutmgr.BreakOpportunity;
 import org.apache.fop.layoutmgr.BreakOpportunityHelper;
@@ -95,6 +97,8 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
         private int bodyLastIndex;
         private Position originalLabelPosition;
         private Position originalBodyPosition;
+        private LayoutManager labelRestartChild;
+        private LayoutManager bodyRestartChild;
 
         public ListItemPosition(LayoutManager lm, int labelFirst, int labelLast,
                 int bodyFirst, int bodyLast) {
@@ -150,6 +154,24 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
 
         public void setOriginalBodyPosition(Position originalBodyPosition) {
             this.originalBodyPosition = originalBodyPosition;
+        }
+
+        /**
+         * Where the step ends at a break between two children of a block in the label, the child after it, which
+         * a restart reads again from its start; null otherwise (fop/CR-024 phase B).
+         * @return the label's child to restart at, or null
+         */
+        public LayoutManager getLabelRestartChild() {
+            return labelRestartChild;
+        }
+
+        /**
+         * Where the step ends at a break between two children of a block in the body, the child after it, which a
+         * restart reads again from its start; null otherwise (fop/CR-024 phase B).
+         * @return the body's child to restart at, or null
+         */
+        public LayoutManager getBodyRestartChild() {
+            return bodyRestartChild;
         }
     }
 
@@ -244,6 +266,11 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
                 labelRestartPosition = lip.getOriginalLabelPosition();
                 labelRestartLM = labelRestartPosition.getLM();
                 LayoutManager lm = labelRestartLM;
+                if (lip.getLabelRestartChild() != null) {
+                    // a break between two children of a block: the block is the stack's last, and reads the child
+                    // after the break again from its start (fop/CR-024 phase B)
+                    labelRestartLM = lip.getLabelRestartChild();
+                }
                 labelLMStack = new Stack();
                 while (lm != this) {
                     labelLMStack.push(lm);
@@ -281,6 +308,16 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
                 bodyRestartPosition = lip.getOriginalBodyPosition();
                 bodyRestartLM = bodyRestartPosition.getLM();
                 LayoutManager lm = bodyRestartLM;
+                if (lip.getBodyRestartChild() != null) {
+                    // a break between two children of a block: the block is the stack's last, and reads the child
+                    // after the break again from its start, as a flow's restart reads it (PageBreaker's float
+                    // layout). Apache made the block itself the manager to restart at, which a block-stacking
+                    // manager looks for among its own children and does not find: an anchored object's edge in a
+                    // list item's body, the break between the object's holder and its paragraph's first line,
+                    // ended the layout (NoSuchElementException; corpus 11741 at docx4j-cc's first b432 render;
+                    // fop/CR-024 phase B)
+                    bodyRestartLM = lip.getBodyRestartChild();
+                }
                 bodyLMStack = new Stack();
                 while (lm != this) {
                     bodyLMStack.push(lm);
@@ -450,6 +487,8 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
                 }
             }
             stepPosition.setOriginalBodyPosition(originalBodyPosition);
+            stepPosition.labelRestartChild = childAfterBreak(elementLists[0], end[0] + 1, originalLabelPosition);
+            stepPosition.bodyRestartChild = childAfterBreak(elementLists[1], end[1] + 1, originalBodyPosition);
 
             if (floats.isEmpty()) {
                 returnList.add(new KnuthBlockBox(boxHeight, footnoteList, stepPosition, false));
@@ -486,6 +525,39 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
      * @param index        The index of the ListElement containing the block.
      * @return             The required block Position as a LeafPosition or null on failure.
      */
+    /**
+     * Where a step ends at a position of a block's own, a break between two of its children, the child after it:
+     * the manager below the block in the next box's chain. Null where the position is a leaf's or a wrapper's, or
+     * where the next box is not the block's (fop/CR-024 phase B).
+     */
+    private static LayoutManager childAfterBreak(List<ListElement> elements, int index, Position breakPosition) {
+        if (breakPosition == null || breakPosition.getPosition() != null
+                || breakPosition instanceof LeafPosition
+                || !(breakPosition.getLM() instanceof BlockStackingLayoutManager)
+                || breakPosition.getLM() instanceof ListItemContentLayoutManager) {
+            return null;
+        }
+        LayoutManager owner = breakPosition.getLM();
+        for (int i = index; elements != null && i < elements.size(); i++) {
+            ListElement e = elements.get(i);
+            if (!e.isBox() || e.getPosition() instanceof SpaceResolver.SpaceHandlingPosition) {
+                continue;
+            }
+            for (Position q = e.getPosition(); q != null; q = q.getPosition() == q ? null : q.getPosition()) {
+                if (q.getLM() == owner) {
+                    Position below = q.getPosition();
+                    LayoutManager child = below == null || below == q ? null : below.getLM();
+                    while (child != null && child.getParent() != owner) {
+                        child = child.getParent();
+                    }
+                    return child;
+                }
+            }
+            return null;
+        }
+        return null;
+    }
+
     private Position extractBlock(List<ListElement> bodyElements, int index) {
         ListElement listElement;
         Position position = null;

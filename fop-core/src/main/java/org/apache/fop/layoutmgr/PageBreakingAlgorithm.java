@@ -40,7 +40,9 @@
  * class line, and before an anchored box's empty holder, which goes with what follows it (fop/CR-038); and the content
  * read again after a float's foot counts only the footnotes of the float's page, not those of the pages before it
  * since the element list began (fop/CR-040), and their separator (fop/CR-041); and an obstacle's room kept with its
- * row, for a band with text on both sides (fop/CR-024 phase B).
+ * row, for a band with text on both sides; an anchored obstacle whose band would cross the page's foot moved with
+ * its paragraph, the page's top in a list read again after a foot, and an anchored band moved with its holder; a list
+ * item's step of no height read past for an edge (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -173,6 +175,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private int armedTop;
     /** The obstacles armed for the page, in its flow coordinates (§11.8): top, foot, intrusions, clears. */
     private final List<int[]> armedObstacles = new ArrayList<int[]>();
+    /** fop/CR-024 phase B: the top given an anchored band whose holder is unread below a foot, off every page */
+    private static final int UNREAD_BAND = Integer.MAX_VALUE / 4;
     /** The top, in the page, that the pending edge is taken for (§11.8). */
     private int armedTopInFlow;
     /** Whether the pending edge is an obstacle's, not an offset float's (fop/CR-024). */
@@ -421,6 +425,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 // a list after a float's foot, on the same page: an obstacle of the page taken up already whose
                 // band begins below the foot has the edge before it pending from its top (§11.8). A list beside a
                 // float runs to the next event itself, and a fresh list begins a new page or column.
+                moveAnchoredBands(pslm);
                 int next = pslm.nextObstacleTopAfter(listStartFlowY);
                 if (next >= 0) {
                     pendingFloatTop = next;
@@ -647,6 +652,129 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     /**
+     * A list read again after a band's or a float's foot: an obstacle anchored in its paragraph, its holder in this
+     * list, was taken up where its holder lay when the page was first read, before the lines above it were laid
+     * beside the band that ends at the foot. Narrowed there, they took more lines, and the holder lies lower now;
+     * the band goes with it, as a word processor moves an anchored picture with its paragraph. Its row in the
+     * page's set is moved to the holder's height here, before the next top is read from the set. Without this the
+     * band stayed where the holder had been, and the lines above the paragraph went beside a picture drawn below
+     * them (fop/CR-024 phase B: consecutive paragraphs, each with a picture at its top, the band of each after the
+     * first some lines above it). A band that begins above its holder (a negative offset) is left where it was.
+     */
+    private void moveAnchoredBands(PageSequenceLayoutManager pslm) {
+        ObstacleRegistry registry = pslm.getObstacleRegistry();
+        // this list's widths are the page's flow heights, its first the foot's (initialize)
+        int y = totalWidth;
+        int pageHeight = getLineWidth(0);
+        List<Obstacle> moved = new ArrayList<Obstacle>();
+        for (int i = 0; i < par.size() && y <= pageHeight; i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                Obstacle o = registry.startedHolderOf(e.getPosition());
+                if (o != null && !o.isPageRelative() && o.getBandTop() >= 0 && o.getRow() != null
+                        && !moved.contains(o)) {
+                    moved.add(o);
+                    int[] row = o.getRow();
+                    int shift = y + o.getBandTop() - row[0];
+                    if (shift != 0 && log.isDebugEnabled()) {
+                        log.debug("Anchored band moved " + shift + " with its holder: " + o);
+                    }
+                    row[0] += shift;
+                    row[1] += shift;
+                }
+                y += e.getWidth();
+            } else if (e.isGlue()) {
+                y += e.getWidth();
+            } else if (e.isForcedBreak()) {
+                break;
+            }
+        }
+    }
+
+    /**
+     * At a band's or a float's foot, the anchored obstacles whose holders this list holds after the edge: none is
+     * laid yet, and a band that begins at or below its holder cannot begin above the foot. One taken up where its
+     * holder lay when the page was first read can lie above it, its holder pushed down since by the lines narrowed
+     * beside the band that ends here; read as on at the foot, the lines below went on beside it and it stayed there
+     * (fop/CR-024 phase B: a first paragraph that took three lines read full width and six beside its picture, the
+     * second paragraph's picture taken up three lines up). Such a band is put off the page, where nothing of the page
+     * reads it, until its holder is read: the list after the foot moves it there (moveAnchoredBands), a list beside
+     * another band when it meets the holder (placeUnreadBand).
+     * @param edgeIdx the index of the foot's edge in this list
+     * @param footY the foot's height on the page
+     */
+    protected void deferUnreadAnchoredBands(int edgeIdx, int footY) {
+        if (!(topLevelLM instanceof PageSequenceLayoutManager)) {
+            return;
+        }
+        ObstacleRegistry registry = ((PageSequenceLayoutManager) topLevelLM).getObstacleRegistry();
+        for (int i = edgeIdx + 1; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isForcedBreak()) {
+                break;
+            }
+            if (e.isBox()) {
+                Obstacle o = registry.startedHolderOf(e.getPosition());
+                if (o != null && !o.isPageRelative() && o.getBandTop() >= 0 && o.getRow() != null
+                        && o.getRow()[0] < UNREAD_BAND) {
+                    // where it begins is known only when its holder is read again below the foot: until then it is
+                    // no event of the page, and no band beside the first line after the foot (§11.18 would take a
+                    // top just below the foot as beside that line)
+                    int[] row = o.getRow();
+                    int shift = UNREAD_BAND - row[0];
+                    row[0] += shift;
+                    row[1] += shift;
+                }
+            }
+        }
+    }
+
+    /**
+     * An anchored obstacle whose band was put off the page at a foot (deferUnreadAnchoredBands) and not yet moved
+     * to its holder: the holder is met now. Beside a band, the obstacle's row is set at the holder and the list
+     * ends no later than its top, as for an obstacle first met there; elsewhere the obstacle is taken up again
+     * where the holder lands (fop/CR-024 phase B).
+     * @return whether the box was such a holder, and is dealt with
+     */
+    private boolean placeUnreadBand(KnuthBox box, PageSequenceLayoutManager pslm) {
+        Obstacle o = pslm.getObstacleRegistry().startedHolderOf(box.getPosition());
+        if (o == null || o.getRow() == null || o.getRow()[0] < UNREAD_BAND) {
+            return false;
+        }
+        KnuthNode pageStart = currentPageStart();
+        if (!handlingFloat() || pageStart == null || pageStart.line > 0) {
+            o.takeUpAgain();
+            return false;
+        }
+        int[] row = o.getRow();
+        int bandTop = totalWidth + o.getBandTop();
+        int shift = bandTop - pageTopInList(pageStart) - row[0];
+        row[0] += shift;
+        row[1] += shift;
+        int topInList = Math.max(bandTop, 0);
+        if (topInList < floatHeight) {
+            floatHeight = topInList;
+            floatEndsAtTop = true;
+            pslm.setNextEventIsTop(true);
+        }
+        return true;
+    }
+
+    /**
+     * Where the top of the page a node begins lies in this list's widths (fop/CR-024 phase B). A list beside a
+     * float begins at the float's start edge, that far down the page, and counts its widths from there, so its page
+     * lies that far above its start. A list read again after a float's or a band's foot counts the page's flow
+     * heights, its widths starting at the foot's (initialize), so its page's top is its start. Phase A subtracted
+     * the start in both. A page-relative obstacle's band came out right, the start cancelling, but the heights read
+     * against it, the box's on the page and the lines', were that far off; an anchored obstacle's band, measured
+     * from its box, lay that far down the page, past its foot (corpus 719's figures, each anchored in the band of
+     * the one before, drawn below page 10's foot at gate b432).
+     */
+    private int pageTopInList(KnuthNode pageStart) {
+        return pageStart.totalWidth - (pageStart.line == 0 && !listInFlowCoordinates ? listStartFlowY : 0);
+    }
+
+    /**
      * Before the list's first box is handled, the boxes that lie within its first page are read for the obstacles
      * they hold, each armed as if met where it lies (§11.8): the page's events, every top and foot, are then known
      * before the page is walked, where an obstacle met only when its box is reached could lie after the foot of
@@ -661,7 +789,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (pageStart == null) {
             return;
         }
-        int pageTopInList = pageStart.totalWidth - (pageStart.line == 0 ? listStartFlowY : 0);
+        int pageTopInList = pageTopInList(pageStart);
         int pageHeight = getLineWidth(pageStart);
         int saved = totalWidth;
         int cumulative = totalWidth - first.getWidth();
@@ -704,6 +832,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         }
         PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) topLevelLM;
         ObstacleRegistry registry = pslm.getObstacleRegistry();
+        if (placeUnreadBand(box, pslm)) {
+            return;
+        }
         if (!registry.hasPending()) {
             return;
         }
@@ -733,7 +864,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             obstacle.setStarted();
             return;
         }
-        int pageTopInList = pageStart.totalWidth - (pageStart.line == 0 ? listStartFlowY : 0);
+        int pageTopInList = pageTopInList(pageStart);
         int pageHeight = getLineWidth(pageStart);
         int bandTop;
         int bandBottom;
@@ -765,8 +896,10 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             columnWidth = pslm.getCurrentColumnWidth();
         }
         // the earliest point of the list the band can be honoured from: the page's top, or the list's start
-        // where the list began mid-page (the lines above it are areas already)
-        int reachable = (pageStart.line == 0) ? pageStart.totalWidth : pageTopInList;
+        // where the list began mid-page (the lines above it are areas already), the foot's height in a list read
+        // again after a foot
+        int reachable = (pageStart.line == 0) ? (listInFlowCoordinates ? listStartFlowY : pageStart.totalWidth)
+                : pageTopInList;
         if (bandBottom <= reachable || bandTop >= pageTopInList + pageHeight) {
             // not on this page's body, or above what this list can read again
             return;
@@ -840,6 +973,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         // segments beside it (fop/CR-024 phase B)
         int[] inFlow = Obstacle.row(bandTop - pageTopInList, bandBottom - pageTopInList, intrusions, clears,
                 roomStart, roomEnd, obstacle.wrapsBothSides(), columnWidth);
+        obstacle.setRow(inFlow);
         if (handlingFloat()) {
             // met while a float or another obstacle is on, in a list that starts on this page: the page's set
             // takes it, and the next event comes no later than its top; a top above this box is read again from
@@ -962,8 +1096,10 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                         int[] f = deferredFromBox;
                         int top = boxY + f[0];
                         boolean clears = deferredIntrusions[0] + deferredIntrusions[1] >= f[5];
-                        armedObstacles.add(Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2], f[3],
-                                f[4] == 1, f[5]));
+                        int[] row = Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2], f[3],
+                                f[4] == 1, f[5]);
+                        obstacle.setRow(row);
+                        armedObstacles.add(row);
                         armedTopInFlow = Math.max(0, top);
                     } else {
                         armedObstacles.add(Obstacle.row(deferredBandBottomInPage - deferredBandHeight,
@@ -1013,7 +1149,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     /** The top of the page being filled, in list coordinates (fop/CR-024 §11.15). */
     private int currentPageTopInList() {
         KnuthNode pageStart = currentPageStart();
-        return pageStart == null ? 0 : pageStart.totalWidth - (pageStart.line == 0 ? listStartFlowY : 0);
+        return pageStart == null ? 0 : pageTopInList(pageStart);
     }
 
     /** The active node of the highest part number: the start of the page being filled (fop/CR-024). */
@@ -2916,7 +3052,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         return false;
     }
 
-    /** Whether a box is a block-container's of no height: it holds nothing the flow makes room for (fop/CR-038). */
+    /**
+     * Whether a box is a block-container's of no height: it holds nothing the flow makes room for (fop/CR-038). A
+     * list item's step of no height that carries no float is read past too: a step holding only an object's holder
+     * in the body, beside the label's first part. Its stepping counts the label's line in the next step, so the break
+     * after it is no edge (the label's line drawn before it, the body read again from the step's height, a line below
+     * its label), and the edge is the break before the item (fop/CR-024 phase B, the list-item reproducers of b432).
+     */
     private static boolean isEmptyContainerBox(KnuthElement e) {
         if (e.getWidth() != 0 || e.isAuxiliary()) {
             return false;
@@ -2924,6 +3066,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         Position leaf = null;
         for (Position p = e.getPosition(); p != null; p = nextInChain(p)) {
             leaf = p;
+        }
+        if (leaf instanceof ListItemLayoutManager.ListItemPosition) {
+            return !(e instanceof KnuthBlockBox && ((KnuthBlockBox) e).hasFloatAnchors());
         }
         return leaf != null && leaf.getLM() instanceof BlockContainerLayoutManager;
     }

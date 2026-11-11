@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, a rectangle on the page the lines wrap around (fop/CR-024 phase A); and
- * the free segments beside the obstacles of a band with text on both sides (fop/CR-024 phase B).
+ * the free segments beside the obstacles of a band with text on both sides, and an anchored obstacle's row kept to
+ * be moved with its holder (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -53,6 +54,8 @@ public final class Obstacle {
     private final int distanceStart;
     private final int distanceEnd;
     private boolean started;
+    /** the row the page breaker made for the obstacle on its page, in that page's flow heights, or null */
+    private int[] row;
 
     /**
      * @param layoutManager the layout manager of the container, by which the box holding it is recognised
@@ -234,6 +237,29 @@ public final class Obstacle {
     /** The page breaker has taken the obstacle up, or found it has no effect on the lines. */
     public void setStarted() {
         started = true;
+    }
+
+    /**
+     * The row the page breaker made for the obstacle (see {@link #row}), which the page's set holds: an anchored
+     * obstacle's band is moved in it when its holder is read again lower on the page (fop/CR-024 phase B).
+     * @return the row, or null
+     */
+    public int[] getRow() {
+        return row;
+    }
+
+    /** @param row the row the page breaker made for the obstacle */
+    public void setRow(int[] row) {
+        this.row = row;
+    }
+
+    /**
+     * The obstacle is to be taken up again, where its holder lands: its band was put off the page at a foot, its
+     * holder unread, and the holder is met where no band of the page can be moved to it (fop/CR-024 phase B).
+     */
+    public void takeUpAgain() {
+        started = false;
+        row = null;
     }
 
     /**

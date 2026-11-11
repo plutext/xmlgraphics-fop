@@ -30,7 +30,8 @@
  * space-before a block keeps at a float's start edge counted in the list beside the float (fop/CR-023 §11); and an
  * edge before a box that would cross the page's foot taken as a break in the flow (fop/CR-036); and the length of the
  * footnotes before a float's page relayed with the rest of the footnotes (fop/CR-040); and the free segments of a band
- * with text on both sides of an obstacle, its widest the intrusions, published for its lines (fop/CR-024 phase B).
+ * with text on both sides of an obstacle, its widest the intrusions, published for its lines, and at a foot an
+ * anchored band whose holder is unread put off the page (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1726,6 +1727,8 @@ public class PageBreaker extends AbstractBreaker {
                 // the event this edge was taken for, in the page: the foot of what ended, or the top of the next
                 // obstacle; the obstacles beside the lines below it, if any, go on from here (§11.8)
                 int eventY = effectiveFloatHeight + floatYOffset;
+                // an anchored band whose holder is not laid yet begins below the foot (fop/CR-024 phase B)
+                alg.deferUnreadAnchoredBands(alg.getBestFloatEdgeNode().position, eventY);
                 continueBesideObstacles(alg, eventY, eventY, true);
             }
             if (alg.handlingFloat()) {

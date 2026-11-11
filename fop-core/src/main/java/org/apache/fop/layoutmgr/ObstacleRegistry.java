@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, the obstacles of a page-sequence, registered by the layout
- * managers that make them and taken up by the page breaker (fop/CR-024 phase A).
+ * managers that make them and taken up by the page breaker (fop/CR-024 phase A); an anchored obstacle's holder
+ * read again after another band's foot (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -76,6 +77,35 @@ public final class ObstacleRegistry {
         }
         for (Obstacle o : obstacles) {
             if (!o.isStarted() && heldBy(position, o.getLayoutManager())) {
+                return o;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The first obstacle taken up already whose holder a box is: the innermost layout manager of the box's position
+     * chain is a block-container's, and the obstacle's layout manager is or descends from it. A box of the
+     * paragraph itself holds its obstacle for {@link #firstHeldBy}, but is not its holder, and is not taken here
+     * (fop/CR-024 phase B).
+     * @param position the box's position
+     * @return the obstacle, or null
+     */
+    public Obstacle startedHolderOf(Position position) {
+        if (obstacles.isEmpty() || position == null) {
+            return null;
+        }
+        LayoutManager leaf = null;
+        for (Position p = position; p != null; p = next(p)) {
+            if (p.getLM() != null) {
+                leaf = p.getLM();
+            }
+        }
+        if (!(leaf instanceof BlockContainerLayoutManager)) {
+            return null;
+        }
+        for (Obstacle o : obstacles) {
+            if (o.isStarted() && heldBy(position, o.getLayoutManager())) {
                 return o;
             }
         }

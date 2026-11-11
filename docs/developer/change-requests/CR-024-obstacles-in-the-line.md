@@ -1635,7 +1635,8 @@ container with `fox:wrap="square"`, `fox:wrap-sides="both"` and its distances.
 - Toward Word: image-anchored +7, chart-box-floating +11 to 1.0000, corpus 2823 +2; linebig 149 to 125.
 - Against: corpus 11741 -68, corpus 719 -33, the probe float-foot-crossing -25.
 
-docx4-cc read three renderer faults. Traced here; branch `CR-024-phase-b-fixes`, cut from 2.12-docx4j.2 at 1e2b1354e.
+docx4j-cc read three renderer faults; a fourth, of the same family, was found here. Traced here; branch
+`CR-024-phase-b-fixes`, cut from 2.12-docx4j.2 at 1e2b1354e.
 
 1. **An obstacle drawn displaced** (719, page 10: figures in consecutive paragraphs, each anchored in the band of the
    one before).
@@ -1653,14 +1654,65 @@ docx4-cc read three renderer faults. Traced here; branch `CR-024-phase-b-fixes`,
      the box that holds it, and the band is armed where the box lands, relative to the box (`deferredFromBox`).
    - The probe's pages 7 and 8 are now b431's, which are Word's: page 7 ends at P177, and page 8 opens with the
      anchor beside the picture, every line within 0.1pt.
-   - **Not yet fixed: an obstacle met while another's band is on.** 719's fifth and sixth figures, each anchored
-     beside the one before, are still drawn at y 836.9 and 980.8 on page 10, where Word sets them on page 11.
-     - The cause is in phase A's event loop: each new event starts a list beside the band at the event's height on
-       the same page, even when that height lies past the page's foot, so the lists go on past the foot.
-     - The pages after it differ: 719 is 28 pages to Word's 29.
-3. **A crash: an obstacle inside a list item's body** (corpus 11741). A `NoSuchElementException` at `LMiter.next`,
-   under `ListItemContentLayoutManager`. docx4j now writes list items' pictures as floats, so the gate's FO no longer
-   reaches it. Not reproduced here yet, and not fixed.
+   - **An obstacle met while another's band is on: fixed.** 719's fifth and sixth figures, each anchored
+     beside the one before, were drawn at y 836.9 and 980.8 on page 10, past its foot.
+     - The cause was the page's top in a list read again after a foot. That list's widths are the page's flow
+       heights (`initialize` starts them at the foot's), so the page's top is its start. Phase A subtracted the
+       list's start as for a list beside a float. A page-relative obstacle's band came out right, the start
+       cancelling, but an anchored band, measured from its box, lay that far down the page.
+     - **Fixed:** `PageBreakingAlgorithm.pageTopInList`, used everywhere the page's top was computed so.
+     - 719 is now 29 pages, Word's 29, with 28 page starts as Word's (b431's floats: 28). Page 10's figures are
+       at Word's y within 0.1pt (487.97 and 670.01 to Word's 488.04 and 670.07); page 11's within 0.1pt too.
+3. **Found here, the same family: an anchored band left where its holder had been.** Two paragraphs, each with
+   a picture at its top.
+   - The first page's scan (§11.8) takes every obstacle of the page up where its holder lies in the first
+     reading, full width. The first band then narrows the first paragraph, which takes more lines, and the second
+     holder lies lower. The second band stayed where it was taken up.
+   - So the first paragraph's last lines went beside a picture drawn below them, over the full-width lines that
+     followed it. Older than these fixes (r74 does it), in both modes. No probe has the shape.
+   - **Fixed:**
+     - each obstacle keeps its row (`Obstacle.getRow`);
+     - at a foot, an anchored band whose holder lies after the edge is put off the page (`deferUnreadAnchoredBands`).
+       Its holder is unread, and a band at offset 0 or more cannot begin above it. A top just below the foot was
+       tried first and failed: §11.18 takes a top inside the first line after the edge as beside that line;
+     - the list after the foot moves such a band to its holder before reading the page's next top
+       (`moveAnchoredBands`);
+     - a list beside another band moves it when it meets the holder, and ends no later than its top
+       (`placeUnreadBand`);
+     - anywhere else the obstacle is taken up again where its holder lands.
+   - A band that begins above its holder (a negative offset) is left as it was.
+4. **A crash: an obstacle inside a list item's body: fixed** (corpus 11741 in docx4j-cc's first render, before
+   docx4j left list items as floats). Reproduced here in both modes (`li-*.fo`: an obstacle in the body's
+   first block, the item first in its flow, mid-flow, and near the foot).
+   - **The crash.** The edge was a break between two children of a block in the body, the holder and the first
+     line. Its position is the block's own (`Position@BlockLayoutManager`, the space resolver unwrapping a break to
+     its leaf). Apache's `ListItemLayoutManager` makes that block the manager to restart at, and the block-stacking
+     manager looks for it among its own children: `NoSuchElementException`. A flow's restart gives the child after
+     the break (`PageBreaker.handleFloatLayout`), and Apache's FOP-3098 lookahead covers only a break of the content
+     manager itself. **Fixed:** each step records the child after such a break from the next box's chain
+     (`childAfterBreak`), and a restart there builds the stack from the block and restarts at the child. Apache's
+     defect too, reachable by any restart at a break between a body's block's children (a change of width); not
+     sent upstream.
+   - **The edge.** With the crash fixed, the body's first line was a line below its label. The item's first step
+     holds only the holder, and is of no height, but FOP's stepping puts the label's position range in it and its
+     height in the next. The edge fell after that step, the label's line drawn before it, the body read again from
+     the step's height. The break before the item had been refused, its next box having no height.
+     **Fixed:** `isEmptyContainerBox` reads past a list item's step of no height that carries no float, as it
+     reads past a holder (CR-038), so the edge is the break before the item. Label and body's first line now
+     share their height, as with no obstacle (221.4 and 219.3, the usual baseline offset).
+   - **Limit:** where no legal break precedes the item, because it opens its flow or a keep binds it to what is
+     before, the edge is still after the empty step and the body begins a line below its label. Nothing is lost.
+     docx4j writes list items' pictures as floats, so the gate does not reach it.
 
-**Tests.** CI's command on the two fixes: 4145/0, 5 skipped, checkstyle and spotbugs clean. The fixes have no layout
-tests of their own yet.
+**Measured.** All on b432's FOs through docx4j's path, and the 17 probes holding obstacles (the four fb probes
+in docx4j's obstacle writing among them), against r74:
+- `float-foot-crossing` moves 74 lines, to b431's pages 7 and 8, which are Word's;
+- 719 as above;
+- every other probe line for line unchanged;
+- 11741's gate FO (no obstacle in a list item; the same missing images in each render) is 56 pages to Word's 56,
+  with 46 page starts as Word's, as b431's floats; b432 on r74 was 54 pages and 34 (the gate's -68). Which of the
+  fixes recovers it was not separated.
+
+**Tests.** The layout test `block-container_fox-wrap_anchored.xml` has four cases, one per fix. Each fails on
+r74: the picture's x, the move to the next page, the lines beside each band, and the crash. CI's command:
+4148/0, 5 skipped (the layout suite 795 to 796), checkstyle and spotbugs clean.
