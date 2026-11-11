@@ -1635,7 +1635,8 @@ container with `fox:wrap="square"`, `fox:wrap-sides="both"` and its distances.
 - Toward Word: image-anchored +7, chart-box-floating +11 to 1.0000, corpus 2823 +2; linebig 149 to 125.
 - Against: corpus 11741 -68, corpus 719 -33, the probe float-foot-crossing -25.
 
-docx4j-cc read three renderer faults; a fourth, of the same family, was found here. Traced here; branch
+docx4j-cc read three renderer faults, and a fifth at the re-gate; a fourth, of the same family, was found here.
+Traced here; branch
 `CR-024-phase-b-fixes`, cut from 2.12-docx4j.2 at 1e2b1354e.
 
 1. **An obstacle drawn displaced** (719, page 10: figures in consecutive paragraphs, each anchored in the band of the
@@ -1704,6 +1705,28 @@ docx4j-cc read three renderer faults; a fourth, of the same family, was found he
      before, the edge is still after the empty step and the body begins a line below its label. Nothing is lost.
      docx4j writes list items' pictures as floats, so the gate does not reach it.
 
+**The re-gate on r75** (docx4j-cc, Enterprise 25c6f79):
+- Control b433 (b431's jars on r75, against b431): 0 movers, events equal. r75 alone moves nothing on docx4j's
+  HEAD.
+- Candidate b434 (b432's jars on r75, against b433): the gains kept (chart-box-floating +11 to 1.0000,
+  image-anchored +7, 2823 +2; linebig 149 to 125). 719 and float-foot-crossing equal the control. fb20's picture
+  is at Word's x on pages 15 to 28, where r74 drew it 184 to 196pt to the right (fix 1).
+- 11741 is +59 against b432 but still -9 against the control, all on page 14: a fifth fault.
+
+5. **An obstacle armed before a side float's edge is lost** (11741's page 14, gate b434).
+   - The paragraph "Come indicato all' art. 69" holds an obstacle; above it are a heading, two empty paragraphs and
+     a list whose item has a side float (the first-aid cabinet).
+   - The first page's scan took the obstacle up before the walk reached the float. The float's edge came first,
+     and only an obstacle's own edge (`startObstacle`) moved the armed rows to the page's set. So at the float's
+     foot the set was empty, and the obstacle, already taken up, was on no list: no line went beside it.
+   - Phase A's own, with an obstacle and a side float on one page.
+   - **Fixed:** when a float is placed, the armed rows go to the page's set (`addAreasForFloats`). The list after
+     the foot finds the next top there, and fix 3 moves the band to its holder.
+   - Page 14 is now the control's line for line (line 1 full width, lines 2 to 5 to x 441.5, the next paragraph's
+     lines 1 to 3 to 441.5), and 11741's text is identical to the control's.
+   - The layout test has a fifth case (a paragraph before a float, then a paragraph with an obstacle below its
+     foot), failing on r74 and r75.
+
 **Measured.** All on b432's FOs through docx4j's path, and the 17 probes holding obstacles (the four fb probes
 in docx4j's obstacle writing among them), against r74:
 - `float-foot-crossing` moves 74 lines, to b431's pages 7 and 8, which are Word's;
@@ -1713,6 +1736,7 @@ in docx4j's obstacle writing among them), against r74:
   with 46 page starts as Word's, as b431's floats; b432 on r74 was 54 pages and 34 (the gate's -68). Which of the
   fixes recovers it was not separated.
 
-**Tests.** The layout test `block-container_fox-wrap_anchored.xml` has four cases, one per fix. Each fails on
-r74: the picture's x, the move to the next page, the lines beside each band, and the crash. CI's command:
-4148/0, 5 skipped (the layout suite 795 to 796), checkstyle and spotbugs clean.
+**Tests.** The layout test `block-container_fox-wrap_anchored.xml` has five cases, one per fix. Each fails on
+r74: the picture's x, the move to the next page, the lines beside each band, the crash, and the lines below the
+float. CI's command on fixes 1 to 4: 4148/0, 5 skipped (the layout suite 795 to 796), checkstyle and spotbugs
+clean; on fix 5 the same (the fifth case is in the same file). Fix 5 moves none of the 17 probes against r75.

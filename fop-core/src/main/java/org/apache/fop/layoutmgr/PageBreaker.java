@@ -1715,6 +1715,16 @@ public class PageBreaker extends AbstractBreaker {
             } else if (alg.handlingStartOfFloat() && !placed && alg.hasObstacleEdge()) {
                 // the edge before an obstacle's band (hook obstacles-in-the-line, fop/CR-024)
                 startObstacle(alg);
+            } else if (placed) {
+                // a float's edge taken while obstacles of the page were armed, the first page's scan taking them up
+                // before the walk reached the float (§11.8): only an obstacle's own edge moved them to the page's
+                // set, so they were lost, taken up and on no list, and the lines after the float's foot ran past
+                // them (fop/CR-024 phase B: corpus 11741's page 14, a paragraph-anchored picture below a list
+                // item's side float, gate b434). The page's set keeps them, and the list after the foot finds the
+                // next top there, the band moved with its holder (moveAnchoredBands).
+                for (int[] o : alg.takeArmedObstacles()) {
+                    pageObstacles.add(o);
+                }
             }
             if (alg.handlingEndOfFloat()) {
                 PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) getTopLevelLM();
