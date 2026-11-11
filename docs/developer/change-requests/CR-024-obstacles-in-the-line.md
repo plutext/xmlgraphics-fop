@@ -1961,10 +1961,22 @@ the line's, the `bcovi` class's drop.
 **Tests** (`WordSegmentsTestCase`): `whiteSpaceWiderThanTheColumnIsNoOverflow` (a 500pt leader of spaces below the
 band, no event; of dots, events) and `decoratedWhiteSpaceStillOverflows` (a leader of spaces under a background, beside
 the band and below it, and under a border; and 2823's shape, a block 1.3pt wide holding one preserved space,
-underlined and plain). The underlined space fails on r82's code. 2823's own shape is centred, which with assertions
-on trips one in `TextLayoutManager.addAreas` (a position not a `LeafPosition`), on r81's code as on this, plain or
-underlined: an existing fault of that shape, not this change's, and silent without assertions; the test is
-start-aligned.
+underlined and plain). The underlined space fails on r82's code. 2823's own shape is centred, and the test is
+start-aligned: with assertions on, the centred shape fails an assertion in `TextLayoutManager.addAreas`, on r81's code
+as on this, plain or underlined. Not this change's fault, and silent without assertions.
+
+**Corrected 2026-11-12.** This paragraph first said the fault was a centred preserved space's, with a position that
+was not a `LeafPosition`. Both were too narrow. Traced, the fault is Apache's:
+- A centred paragraph ends with two elements of its own: a glue with no position, then the forced break.
+- When the last line overflows, the breaker breaks at the glue. `LineLayoutManager.makeInlineLineArea` strips the
+  paragraph's closing elements only from a line ending at the forced break.
+- Under `white-space-treatment` `preserve` or `ignore-if-after-linefeed`, nothing else trims a trailing glue. So
+  the line's last child is handed a null position.
+- The content can be a space, a word or an inline-container, whose `addAreas` asserts too. Stock FOP and Word mode
+  alike; reproduced on Apache `main` 1301bcf74.
+- Without assertions the null is skipped and the page is right.
+
+Jason ordered the fix on 2026-11-12, for `2.12-docx4j.2` only: `fop/CR-042`.
 
 **Measured** (drop r83 at `~/fop-renderers/r83-CR-024-74a6d836d/`, core sha256 03365800..., against r81, RenderFo on
 b444's classpath, every exit code read):
