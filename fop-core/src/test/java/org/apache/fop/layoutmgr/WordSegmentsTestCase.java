@@ -235,6 +235,58 @@ public class WordSegmentsTestCase {
         assertTrue(text.indexOf("aaaaa") < text.indexOf("bbbbb"));
     }
 
+    private static final String TAB = "<fo:leader docx4j:tab=\"1\" leader-length=\"0pt\" leader-pattern=\"space\"/>";
+
+    /** @return the x, from the content start, of the line's first area holding the word, or -1 */
+    private static int xOf(Element line, String word) {
+        int x = startIndent(line);
+        for (Node n = line.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element) {
+                if (n.getTextContent().contains(word)) {
+                    return x;
+                }
+                String ipd = ((Element) n).getAttribute("ipd");
+                x += ipd.isEmpty() ? 0 : Integer.parseInt(ipd);
+            }
+        }
+        return -1;
+    }
+
+    private static Element lineHolding(Document doc, String word) {
+        NodeList all = doc.getElementsByTagName("lineArea");
+        for (int i = 0; i < all.getLength(); i++) {
+            if (all.item(i).getTextContent().contains(word)) {
+                return (Element) all.item(i);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * §12.3, 4: a tab whose next default stop (every 36pt from the margin) lies past the left gap goes to the first
+     * default stop in the right gap; the stops under the object are skipped. Four 30pt words end at 138pt; the next
+     * stop, 144pt, is past the gap's 141.65pt; the right gap starts at 309.65pt, and its first stop is 324pt.
+     */
+    @Test
+    public void tabPastTheLeftGapGoesToTheFirstStopInTheRight() throws Exception {
+        Document doc = layout(141.65, "docx4j:tabs=\"\" docx4j:tab-default=\"720\" docx4j:tab-ind=\"0:0:.\"",
+                "aaaaa aaaaa aaaaa aaaaa" + TAB + "bbbbb", true);
+        Element line = lineHolding(doc, "bbbbb");
+        assertNotNull(line);
+        assertEquals(324000, xOf(line, "bbbbb"));
+    }
+
+    /** §12.3, 4: a custom stop in the right gap (330pt) takes the text there, at the stop, not the gap's start */
+    @Test
+    public void tabToACustomStopInTheRightGap() throws Exception {
+        Document doc = layout(141.65, "docx4j:tabs=\"6600:left:none\" docx4j:tab-default=\"720\""
+                + " docx4j:tab-ind=\"0:0:.\"", "aaaaa" + TAB + "bbbbb", true);
+        Element line = lineHolding(doc, "bbbbb");
+        assertNotNull(line);
+        assertEquals(330000, xOf(line, "bbbbb"));
+        assertTrue("the text before the tab is on the same visual line", line.getTextContent().contains("aaaaa"));
+    }
+
     /** FOP's own layout keeps phase A's one-piece line in the widest segment */
     @Test
     public void fopLayoutStaysOnePiece() throws Exception {

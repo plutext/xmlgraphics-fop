@@ -253,6 +253,32 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         /**
+         * Where the line being built starts, from the margin, which Word's tab stops are measured from: the paragraph's
+         * left indent, or in a band laid in segments the segment's start (fop/CR-024 phase B, §12.3, 4). A hanging
+         * first line in a segment that starts at the object starts there, its negative box notwithstanding.
+         * @return the origin of the line's x, in millipoints
+         */
+        private int lineOrigin() {
+            if (segments == null) {
+                return tabLeftMpt;
+            }
+            int origin = segmentContentStart + segments[3 * segment];
+            if (segments[3 * segment + 2] == 1 && firstLineIndentInEffect() < 0
+                    && (active == null || active.line == 0)) {
+                origin -= firstLineIndentInEffect();
+            }
+            return origin;
+        }
+
+        /**
+         * @return how far past the line's width a stop may lie and still be reached: the paragraph's right indent
+         * (Word honours a stop there), but nothing at a segment that ends at the object (fop/CR-024 phase B)
+         */
+        private int reachBeyondLine() {
+            return segments != null && segment < segments.length / 3 - 1 ? 0 : endIndentMpt();
+        }
+
+        /**
          * Word's skip rule (fop/CR-024 §12.3, 6): the word that does not fit the segment, nothing on the line
          * before it, goes to the next segment of the same visual line, or to the next visual line's first where the
          * line has a segment used already. A visual line none of whose segments holds the word is left to the
@@ -708,7 +734,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 return false;
             }
             int x = totalWidth - active.totalWidth;      // from the line's start
-            int stop = nextTabStop(tabLeftMpt + x);      // sets stopAlignment/stopLeader
+            int stop = nextTabStop(lineOrigin() + x);      // sets stopAlignment/stopLeader
             if (stopAlignment != TAB_LEFT) {
                 return false;
             }
@@ -745,7 +771,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
             }
             // the reference area's end edge, from the line's start: the available width
             // plus the paragraph's right indent
-            return (stop - tabLeftMpt) > getLineWidth() + endIndentMpt();
+            return (stop - lineOrigin()) > getLineWidth() + reachBeyondLine();
         }
 
         /** Whether anything is left of the paragraph after this tab for a break at it to
@@ -814,7 +840,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (isPtabRight(leader)) {
                 // a right w:ptab: a right tab stop at the end of the line, whatever the
                 // paragraph's own stops are
-                stop = tabLeftMpt + getLineWidth();
+                stop = lineOrigin() + getLineWidth();
                 align = TAB_RIGHT;
                 stopLeader = WordLeaders.LEADER_NONE;
             } else if (isPtabCenter(leader)) {
@@ -823,14 +849,14 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 // head, the three-field "text <ptab center> text <ptab right> text" shape
                 // Word's header gallery writes: Word centres the middle field on x=297.75,
                 // the exact centre of the page.  @since 17.2.0
-                stop = tabLeftMpt + getLineWidth() / 2;
+                stop = lineOrigin() + getLineWidth() / 2;
                 align = TAB_CENTER;
                 stopLeader = WordLeaders.LEADER_NONE;
             } else {
-                stop = nextTabStop(tabLeftMpt + x);      // sets stopAlignment/stopLeader
+                stop = nextTabStop(lineOrigin() + x);      // sets stopAlignment/stopLeader
                 align = stopAlignment;
             }
-            int width = stop - (tabLeftMpt + x);
+            int width = stop - (lineOrigin() + x);
             boolean clamped = false;
             if (align != TAB_LEFT) {
                 width -= followingWidth(position, align);
@@ -856,10 +882,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
             } else if (!clamped) {
                 // a stop past the paragraph's right indent is still honoured; the line is
                 // allowed to run on to it (see tabOverhang)
-                tabOverhang = Math.max(tabOverhang, (stop - tabLeftMpt) - getLineWidth());
+                tabOverhang = Math.max(tabOverhang, (stop - lineOrigin()) - getLineWidth());
             }
             if (WordLineLayoutManager.log.isDebugEnabled()) {
-                WordLineLayoutManager.log.debug("tab at x=" + x + " (" + (tabLeftMpt + x)
+                WordLineLayoutManager.log.debug("tab at x=" + x + " (" + (lineOrigin() + x)
                         + " from the margin) -> stop " + stop + " align=" + align + " width=" + width);
             }
             // the FO could not know which stop the tab would reach, so the leader of the
@@ -872,7 +898,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
             // gap is what a PDF text extractor reads as the space between the text and the
             // run, on Word's side and now on ours; Word writes no glyph for it.
             WordLeaders.setLeaderPhase(leader, WordLeaders.isCharacterLeader(stopLeader)
-                    ? dotLeaderPhase(tabLeftMpt + x, leader, width) : 0, width, spaces);
+                    ? dotLeaderPhase(lineOrigin() + x, leader, width) : 0, width, spaces);
             // a right/centre/decimal stop measured an unresolved page number as FOP's
             // "MMM" placeholder; the width it loses when it resolves is the tab's, not
             // the line's (see pageNumberTabs)
@@ -3590,6 +3616,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
         return lineLayouts;
     }
 
+    /** Where the lines' content starts in the column, from which the segments' offsets are measured; the tab
+     *  stops are measured from the column's start, Word's margin (fop/CR-024 phase B). */
+    private int segmentContentStart;
+
     /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */
     private final java.util.Map<Integer, Integer> sequenceEndSegment = new java.util.HashMap<Integer, Integer>();
     /** The sequences whose first visual line continues an earlier one's last, across soft returns: the index of the
@@ -3697,6 +3727,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int lineStart = startIndent;
         int lineEnd = columnWidth - endIndent;
         int contentStart = startIntrusion + startIndent;
+        segmentContentStart = contentStart;
         List<Integer> out = new ArrayList<Integer>();
         for (int i = 0; i + 1 < band.length; i += 2) {
             int start = Math.max(band[i], lineStart);

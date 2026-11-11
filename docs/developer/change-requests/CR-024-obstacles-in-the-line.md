@@ -1484,3 +1484,33 @@ Not yet tested:
 - a page break falling inside a straddling visual line's restart;
 - a footnote cited in a moved line;
 - several soft returns in a row.
+
+### 13.4 Increment 4: tab stops across the object
+
+Word's rules (§12.3, 4):
+- tab stops are measured from the margin, as on any line, and run across the object;
+- a tab whose stop lies in the right gap takes the text there, at the stop;
+- default stops under the object are skipped;
+- a tab whose text does not fit the right segment starts the next line.
+
+Word mode measured a tab from the paragraph's left indent (`tabLeftMpt`, docx4j's `docx4j:tab-ind`), which is the
+line's start only when the line is full width (§12.6 finding 5). Now:
+- **`lineOrigin()`:** in a band laid in segments, a line's tab origin is its segment's start in the column, measured
+  from the margin. A hanging first line in a segment that starts at the object starts at the segment.
+- **`reachBeyondLine()`:** a segment that ends at the object allows no stop past its end, where the line's last
+  segment keeps the right indent's allowance.
+
+With these, the existing rule gives Word's three cases without more code. A tab whose stop the line cannot reach
+breaks the line before it, and is measured again on the line it lands on, which is the next segment:
+- measured from that segment's start, the next default stop is the first in the right gap, so the stops under the
+  object are skipped;
+- a custom stop in the right gap is reached there;
+- a tab that reaches nothing in the right segment breaks again, to the next visual line's first segment.
+
+Tests (`WordSegmentsTestCase`):
+- a tab after four 30pt words (138pt), whose next default stop (144pt) is past the 141.65pt gap, puts the text at
+  324pt, the first default stop in the right gap (Word's 396 on the page, 324 from the margin);
+- a custom stop at 330pt puts it at 330pt, the text before the tab on the same visual line.
+
+Word mode measures tabs only where the block carries `docx4j:tabs`, an empty value included, as docx4j writes it.
+CI's command: 4142/0, 5 skipped, checkstyle and spotbugs clean.
