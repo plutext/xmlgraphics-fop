@@ -17,7 +17,7 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: hook obstacles-in-the-line, phase B, Word mode's lines in the free segments beside an object with
- * text on both sides (fop/CR-024 phase B), and a leading tab or picture there (§13.9 item 8). See README.md, "Changes
+ * text on both sides (fop/CR-024 phase B), and a leading tab or picture there (§13.10). See README.md, "Changes
  * from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -374,10 +374,21 @@ public class WordSegmentsTestCase {
      * object that leaves 10pt on the left, under the minimum, and 20pt on the right (corpus 4253's shape).
      */
     private static int overflowEvents(String pattern) throws Exception {
+        return overflowEvents(pattern, "");
+    }
+
+    /** As {@link #overflowEvents(String)}, the leaders in inlines of these attributes. */
+    private static int overflowEvents(String pattern, String inlineAttrs) throws Exception {
+        String text = "<fo:inline " + inlineAttrs + "><fo:leader leader-length=\"49.5pt\" leader-pattern=\""
+                + pattern + "\"/></fo:inline><fo:inline " + inlineAttrs + "><fo:leader leader-length=\"51pt\""
+                + " leader-pattern=\"" + pattern + "\"/></fo:inline>";
+        return overflowEvents(10, 403.3, text);
+    }
+
+    /** @return the line overflow events of a paragraph laid beside an object leaving this left gap */
+    private static int overflowEvents(double gap, double objectWidth, String text) throws Exception {
         final List<Event> overflows = new ArrayList<Event>();
-        String text = "<fo:inline><fo:leader leader-length=\"49.5pt\" leader-pattern=\"" + pattern + "\"/></fo:inline>"
-                + "<fo:inline><fo:leader leader-length=\"51pt\" leader-pattern=\"" + pattern + "\"/></fo:inline>";
-        layout(10, 403.3, "", text, true, new EventListener() {
+        layout(gap, objectWidth, "", text, true, new EventListener() {
             public void processEvent(Event event) {
                 if (event.getEventID().endsWith("InlineLevelEventProducer.lineOverflows")) {
                     overflows.add(event);
@@ -396,6 +407,34 @@ public class WordSegmentsTestCase {
     public void whiteSpaceWiderThanEverySegmentIsNoOverflow() throws Exception {
         assertEquals(0, overflowEvents("space"));
         assertEquals(1, overflowEvents("dots"));
+    }
+
+    /** a paragraph below the band holding one leader, 500pt, of a pattern, in an inline of these attributes */
+    private static int overflowEventsBelowTheBand(String pattern, String inlineAttrs) throws Exception {
+        return overflowEvents(141.65, 150, words(200) + "</fo:block><fo:block " + WORD + "><fo:inline " + inlineAttrs
+                + "><fo:leader leader-length=\"500pt\" leader-pattern=\"" + pattern + "\"/></fo:inline>");
+    }
+
+    /**
+     * Everywhere in Word mode, not beside an obstacle only (fop/CR-024 §13.11): a line of white space wider than the
+     * column reports no overflow below the band; a leader of dots as wide still does (twice: the paragraph is laid
+     * before the band's edge and again after it).
+     */
+    @Test
+    public void whiteSpaceWiderThanTheColumnIsNoOverflow() throws Exception {
+        assertEquals(0, overflowEventsBelowTheBand("space", ""));
+        assertTrue(overflowEventsBelowTheBand("dots", "") > 0);
+    }
+
+    /**
+     * White space that is drawn, a background or a border on the inline holding it, or a text decoration, still
+     * reports its overflow, beside the band and below it (fop/CR-024 §13.11: 8985's tab under a highlight).
+     */
+    @Test
+    public void decoratedWhiteSpaceStillOverflows() throws Exception {
+        assertTrue(overflowEvents("space", "background-color=\"yellow\"") > 0);
+        assertTrue(overflowEventsBelowTheBand("space", "background-color=\"yellow\"") > 0);
+        assertTrue(overflowEventsBelowTheBand("space", "border=\"0.5pt solid black\"") > 0);
     }
 
     /** a word of 30 characters, 180pt: wider than either 141.65pt segment, narrower than the column */
@@ -465,7 +504,7 @@ public class WordSegmentsTestCase {
     }
 
     /**
-     * Word's fb50-leading probe, K1 and K3 (fop/CR-024 §13.9 item 8): a 10pt left gap is under the minimum, so the
+     * Word's fb50-leading probe, K1 and K3 (fop/CR-024 §13.10): a 10pt left gap is under the minimum, so the
      * band is one segment from 178pt, laid as an intrusion. A leading tab goes to the first stop past the segment's
      * start, from the margin: a custom stop at 100pt, under the object, is skipped, and the default 180pt is taken.
      * docx4j's own length, 36pt from the paragraph's start, put the text at 214pt.

@@ -18,11 +18,12 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's line manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
  * docx4j CR-071); and hook obstacles-in-the-line, phase B: the lines of a band with text on both sides of an object
- * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only beside an
- * obstacle reports no overflow, Word letting white space hang, and the skip rule's restart reads a paragraph's first
- * box again (fop/CR-024 phase B); and hook fixed-tab-beside-obstacle: a leading tab docx4j measured, measured again
- * beside an obstacle, the tab stops from the margin in a band laid as an intrusion, and the restart reading a leading
- * tab or picture again (fop/CR-024 §13.9 item 8). See README.md, "Changes from Apache FOP 2.11". */
+ * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only reports no
+ * overflow, Word letting white space hang (beside an obstacle, everywhere in Word mode since §13.11, decorated white
+ * space excepted), and the skip rule's restart reads a paragraph's first box again (fop/CR-024 phase B); and hook
+ * fixed-tab-beside-obstacle: a leading tab docx4j measured, measured again beside an obstacle, the tab stops from the
+ * margin in a band laid as an intrusion, and the restart reading a leading tab or picture again (fop/CR-024 §13.10).
+ * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -55,7 +56,6 @@ import org.apache.fop.layoutmgr.LayoutManager;
 import org.apache.fop.layoutmgr.LeafPosition;
 import org.apache.fop.layoutmgr.ListElement;
 import org.apache.fop.layoutmgr.NonLeafPosition;
-import org.apache.fop.layoutmgr.PageSequenceLayoutManager;
 import org.apache.fop.layoutmgr.Position;
 import org.apache.fop.layoutmgr.word.WordBreakOpportunities;
 import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
@@ -145,28 +145,54 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         /**
-         * Word lets white space hang past a line's end: a line of a band's segments that holds nothing but white
-         * space is laid where it falls, however narrow the segment, and its overflow is no fault. A blank paragraph
-         * of tabs, which docx4j writes as leaders of spaces, in a band's narrow segment overflowed it, the lines
-         * after it at Word's heights (corpus 4253's 20pt segment beside a floating table, 5075's last paragraph;
-         * docx4j-cc's control b435 on r76, fop/CR-024 phase B). Confined to the lines beside an obstacle, in its
-         * band's segments or narrowed by its intrusions (4253's left gap is under the minimum, which leaves one
-         * segment, laid as an intrusion): everywhere in Word mode it dropped about 1,950 reports of blank lines in
-         * documents with no obstacle, beside side floats among them (docx4j-cc's control b437 on r77), which changes
-         * what every gate counts and is a rule of its own to propose.
+         * Word lets white space hang past a line's end: a line that holds nothing but white space is laid where it
+         * falls, however narrow its room, and its overflow is no fault, so it reports none. A blank paragraph of
+         * tabs, which docx4j writes as leaders of spaces, in a band's narrow segment overflowed it, the lines after it
+         * at Word's heights (corpus 4253's 20pt segment beside a floating table, 5075's last paragraph; docx4j-cc's
+         * control b435 on r76, fop/CR-024 phase B). First confined to the lines beside an obstacle; everywhere in
+         * Word mode on Jason's order (fop/CR-024 §13.11), after a check of the about 1,950 reports it drops
+         * (docx4j-cc's control b437 on r77): of 1,029 distinct lines, every one drew nothing but one. White space
+         * with a decoration, which FOP draws past the room, still reports: an underline, overline or line-through,
+         * or a background or border on an inline holding it (8985's tab under a white highlight).
          */
         @Override
         boolean reportsOverflow(KnuthSequence par, int from, int to) {
-            return !besideObstacle() || holdsMoreThanWhiteSpace(par, from, to);
+            return holdsMoreThanWhiteSpace(par, from, to) || decoratesWhiteSpace(par, from, to);
         }
 
-        /** Whether the lines being broken are beside an obstacle: in its band's segments, or narrowed by it. */
-        private boolean besideObstacle() {
-            if (segments != null) {
-                return true;
+        /**
+         * Whether anything on the line's elements from and to is drawn with its white space: a text decoration of its
+         * text, or a background or border of an inline-level object that holds it, up to the paragraph's block
+         * (fop/CR-024 §13.11).
+         */
+        private boolean decoratesWhiteSpace(KnuthSequence par, int from, int to) {
+            for (int i = Math.max(0, from); i <= to && i < par.size(); i++) {
+                Object e = par.get(i);
+                if (!(e instanceof KnuthElement) || ((KnuthElement) e).isPenalty()) {
+                    continue;
+                }
+                LayoutManager lm = elementLM((KnuthElement) e);
+                if (lm == null) {
+                    continue;
+                }
+                for (org.apache.fop.fo.FONode n = lm.getFObj(); n != null
+                        && !(n instanceof org.apache.fop.fo.flow.Block); n = n.getParent()) {
+                    if (n instanceof org.apache.fop.fo.FOText) {
+                        org.apache.fop.fo.properties.CommonTextDecoration td
+                                = ((org.apache.fop.fo.FOText) n).getTextDecoration();
+                        if (td != null && (td.hasUnderline() || td.hasOverline() || td.hasLineThrough())) {
+                            return true;
+                        }
+                    } else if (n instanceof org.apache.fop.fo.flow.InlineLevel) {
+                        org.apache.fop.fo.properties.CommonBorderPaddingBackground b
+                                = ((org.apache.fop.fo.flow.InlineLevel) n).getCommonBorderPaddingBackground();
+                        if (b != null && (b.hasBackground() || b.hasBorder())) {
+                            return true;
+                        }
+                    }
+                }
             }
-            PageSequenceLayoutManager pslm = getPSLM();
-            return pslm != null && pslm.narrowedByObstacle();
+            return false;
         }
 
         /**
@@ -266,10 +292,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         /** A band laid as an intrusion (one segment, or one side): its start intrusion, the line's start from the
-         *  margin past the paragraph's indent, or 0 (fop/CR-024 §13.9 item 8). */
+         *  margin past the paragraph's indent, or 0 (fop/CR-024 §13.10). */
         private int intrusionOrigin;
         /** Whether these lines are beside an obstacle in the column, where a leading tab docx4j measured against
-         *  the paragraph's start ({@code docx4j:tab="fixed"}) is measured again (fop/CR-024 §13.9 item 8). */
+         *  the paragraph's start ({@code docx4j:tab="fixed"}) is measured again (fop/CR-024 §13.10). */
         private boolean measuresFixedTabs;
 
         /**
@@ -330,7 +356,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * first line in a segment that starts at the object starts there, its negative box notwithstanding. In a
          * band laid as an intrusion, its one segment under the minimum on the other side, the line starts past the
          * intrusion, and the stops under the object are skipped as in a segment (Word's fb50-leading probe, cases
-         * K1 to K4: a 16pt gap, the tab at the first stop past the segment's start; fop/CR-024 §13.9 item 8).
+         * K1 to K4: a 16pt gap, the tab at the first stop past the segment's start; fop/CR-024 §13.10).
          * @return the origin of the line's x, in millipoints
          */
         private int lineOrigin() {
@@ -391,7 +417,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * text is in, where Word sets the text at the tab's stop as the old restart does (corpus 2823's tabbed labels,
          * lost past the page's edge; 719's picture as wide as the column: docx4j-cc's gate b443 on r79).
          *
-         * <p>Since §13.9 item 8, Word's fb50-leading probe: a tab this paragraph measures and an inline picture no
+         * <p>Since §13.10, Word's fb50-leading probe: a tab this paragraph measures and an inline picture no
          * wider than the line are read again too. Word sets a leading tab at the next stop past the start of the
          * segment its line starts in (K7: the tab and the first word do not fit the 40pt left gap, and the tab
          * goes to 288.1 in the right one), and a leading picture as a word (Q7: a 60pt picture in the right
@@ -410,7 +436,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         /** @return whether a paragraph's first box is read again at a restart from its start: a word, a tab this
-         *  paragraph measures, or an inline picture no wider than the line (fop/CR-024 §13.9 items 7 and 8) */
+         *  paragraph measures, or an inline picture no wider than the line (fop/CR-024 §13.9 item 7, §13.10) */
         private boolean readAgain(KnuthElement first) {
             org.apache.fop.fonts.GlyphMapping m = mappingOf(first);
             if (m != null) {
@@ -1873,11 +1899,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
     }
 
     /** The {@code docx4j:tab} value of a leading tab docx4j measured against the paragraph's start, kept with its
-     *  leader-length (capability fixed-tab-beside-obstacle, fop/CR-024 §13.9 item 8). */
+     *  leader-length (capability fixed-tab-beside-obstacle, fop/CR-024 §13.10). */
     static final String TAB_FIXED = "fixed";
 
     /** The leading tabs docx4j measured, {@code docx4j:tab="fixed"}, that the last breaking measured as tabs,
-     *  beside an obstacle (fop/CR-024 §13.9 item 8). */
+     *  beside an obstacle (fop/CR-024 §13.10). */
     private final java.util.Set<LayoutManager> measuredFixedTabs
             = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<LayoutManager, Boolean>());
     /** Each such tab's own glue, its leader-length, which a breaking not beside an obstacle puts back. */
@@ -3804,7 +3830,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
      *  stops are measured from the column's start, Word's margin (fop/CR-024 phase B). */
     private int segmentContentStart;
     /** The width of the lines' range in the column, between the block's indents, in a band laid in segments: the
-     *  widest a leading picture may be and be read again in the next segment (fop/CR-024 §13.9 item 8). */
+     *  widest a leading picture may be and be read again in the next segment (fop/CR-024 §13.10). */
     private int segmentLineRange;
 
     /**

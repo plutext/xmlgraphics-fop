@@ -341,7 +341,7 @@ public final class Docx4jFop {
      * its {@code leader-length} on every line but one beside an obstacle, where it is measured from the margin as a
      * Word-mode tab, by the block's {@code docx4j:tabs}, the stops under the object skipped. A consumer marks such
      * leaders on this capability alone: a renderer without it takes any marked leader for a tab it measures
-     * (fop/CR-024 §13.9 item 8).
+     * (fop/CR-024 §13.10).
      */
     public static final String FIXED_TAB_BESIDE_OBSTACLE = "fixed-tab-beside-obstacle";
 

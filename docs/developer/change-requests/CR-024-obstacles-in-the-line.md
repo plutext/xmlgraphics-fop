@@ -1927,3 +1927,35 @@ b445, with fb50 against Word's PDF and fb10 to fb40.
 
 MERGED to `2.12-docx4j.2` by fast-forward at 66905a8d2 (code 55315ffe0); unreleased, local. **b447 on r81 is the
 fork's baseline**, and b448 with docx4j's marking. docx4j's half goes in on Jason's word there.
+
+### 13.11 The white-space rule everywhere in Word mode
+
+§13.9 fix 6 proposed it; Jason ordered it as recommended ("the white-space warning rule as recommended"): a Word-mode
+line of nothing but white space reports no overflow wherever it falls, not only beside an obstacle, except white space
+that is drawn.
+
+**The check that decided it** (2026-11-11, docx4j-cc's files). The 50 distinct documents whose events fell in b437
+(the rule everywhere, on r77) against b431, rendered through RenderFo on b444's classpath, with and without an
+overlay of r80 that applied the rule everywhere and logged each line it silenced; all 100 runs exited 0.
+- The drop is the gate's, document by document: equal to b437's delta, or exactly half where the gate converts a
+  document twice. Here line -999, linebig -12, bcovi -119.
+- 1,029 distinct silenced lines. 1,028 hold plain white space: no underline, overline or line-through on their text,
+  no background or border on any inline holding them up to the paragraph's block.
+- One is decorated: 8985's 13.3pt leader of spaces and a space under an `fo:inline` with `background-color="#FFFFFF"`,
+  a white highlight.
+
+**As built.** `WordLineBreakingAlgorithm.reportsOverflow` is `holdsMoreThanWhiteSpace || decoratesWhiteSpace`:
+- `holdsMoreThanWhiteSpace` as in §13.9 fix 6 (a box of width not a space, or a leader whose pattern is not space);
+- `decoratesWhiteSpace`, new: an element's text with a text decoration, or an `InlineLevel` object holding it, up to
+  the block, with a background or a border. FOP draws those past the room.
+The obstacle test (`besideObstacle`) is gone. Beside an obstacle, decorated white space now reports too, where §13.9
+silenced it; nothing in the gates' FOs has the shape, as far as the check shows. As before, a silenced line also tells
+an enclosing block-container nothing (`handleOverflow` is not called), so its `viewportIPDOverflow` event goes with
+the line's, the `bcovi` class's drop.
+
+**Tests** (`WordSegmentsTestCase`): `whiteSpaceWiderThanTheColumnIsNoOverflow` (a 500pt leader of spaces below the
+band, no event; of dots, events) and `decoratedWhiteSpaceStillOverflows` (a leader of spaces under a background, beside
+the band and below it, and under a border). A line of text spaces alone that overflows is not built here: Word mode
+lets a trailing space hang and breaks a run of no-break spaces, so the corpus's shape (a cell narrower than its one
+preserved space) did not come out of a simple FO; the underline branch is checked on 2823's FO below.
+
