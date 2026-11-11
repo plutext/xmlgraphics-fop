@@ -1292,3 +1292,35 @@ It runs alongside the build, and must land before B's gate.
 
 That is 18 to 25 working days without right to left, against 15 to 23 before the review. Fable put the version with the
 per-block choice at 18 to 28.
+
+## 13. Phase B as built
+
+Branch `CR-024-phase-b`, cut from `2.12-docx4j.2` at b4973a8e3 on 2026-11-11, after Jason's decisions of §12.6. The
+design is §12.2 as corrected by §12.6.
+
+### 13.1 Increment 1: the band's free segments (the page breaker)
+
+**The rows.** A page obstacle's row (§11.8) also carries its room in the column, whether its lines may run on both
+sides (square wrap, `fox:wrap-sides="both"`, the default), and the column's width (`Obstacle.row`).
+
+**The calculation.** Where one of the obstacles beside the lines lets them run on both sides,
+`PageBreaker.activeObstaclesAt` computes the band's free segments (`Obstacle.freeSegments`):
+- the column, less the room of every both-sides obstacle and less the intrusions of every other one;
+- each segment at least `Obstacle.MIN_SEGMENT`, 18pt, Word's minimum (§12.3, round 1);
+- the intrusions are the widest segment's, the first on a tie, as phase A's one-piece line and the room of a block that
+  is no line (cut (a));
+- no segment wide enough clears the column.
+
+**Publication.** `continueBesideObstacles` publishes the segments on the page-sequence layout manager
+(`getBandSegments`) with the intrusions. Any later change of the intrusions drops them.
+
+Two changes for FOP's own layout, and for Word mode's until increment 2 reads the segments:
+- **Item 63's shape:** two obstacles whose rooms leave room only beyond both had their largest intrusions combined
+  into a negative room, which cleared the band. The lines now take the segment left over.
+- **Narrow gaps:** an obstacle leaving less than 18pt on each side gave a sliver of a line on the wider. Now it clears.
+
+Tests:
+- `ObstacleSegmentsTestCase`, 6 cases;
+- layout test `block-container_fox-wrap_both-sides.xml`: item 63's shape, 10pt gaps, a centred object. It fails 3 of 4
+  checks on r73.
+- CI's command: 4134/0, 5 skipped, checkstyle and spotbugs clean. No phase A test moved.

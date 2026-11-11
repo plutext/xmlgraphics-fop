@@ -39,7 +39,8 @@
  * box beside a float that would cross the page's foot (fop/CR-036); and a side float's end edge taken at a keep of
  * class line, and before an anchored box's empty holder, which goes with what follows it (fop/CR-038); and the content
  * read again after a float's foot counts only the footnotes of the float's page, not those of the pages before it
- * since the element list began (fop/CR-040), and their separator (fop/CR-041).
+ * since the element list began (fop/CR-040), and their separator (fop/CR-041); and an obstacle's room kept with its
+ * row, for a band with text on both sides (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -804,9 +805,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         }
         obstacle.setStarted();
-        int clears = intrusions[0] + intrusions[1] >= columnWidth ? 1 : 0;
-        int[] inFlow = new int[] {bandTop - pageTopInList, bandBottom - pageTopInList, intrusions[0], intrusions[1],
-            clears};
+        boolean clears = intrusions[0] + intrusions[1] >= columnWidth;
+        // the row carries the obstacle's room too, so that a band with text on both sides is laid in the free
+        // segments beside it (fop/CR-024 phase B)
+        int[] inFlow = Obstacle.row(bandTop - pageTopInList, bandBottom - pageTopInList, intrusions, clears,
+                roomStart, roomEnd, obstacle.wrapsBothSides(), columnWidth);
         if (handlingFloat()) {
             // met while a float or another obstacle is on, in a list that starts on this page: the page's set
             // takes it, and the next event comes no later than its top; a top above this box is read again from
@@ -924,8 +927,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     deferredBoxIndex = -1;
                     obstacle.setStarted();
                     armedObstacle = obstacle;
-                    armedObstacles.add(new int[] {deferredBandBottomInPage - deferredBandHeight,
-                        deferredBandBottomInPage, deferredIntrusions[0], deferredIntrusions[1], 1});
+                    armedObstacles.add(Obstacle.row(deferredBandBottomInPage - deferredBandHeight,
+                        deferredBandBottomInPage, deferredIntrusions, true, 0, 0, false, 0));
                     armedTopInFlow = deferredBandBottomInPage - deferredBandHeight;
                     takePageTopEdge(node);
                     return true;

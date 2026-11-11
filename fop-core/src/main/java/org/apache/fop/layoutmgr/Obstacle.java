@@ -16,12 +16,16 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.11: hook obstacles-in-the-line, a rectangle on the page the lines wrap around (fop/CR-024 phase A).
+ * Apache FOP 2.11: hook obstacles-in-the-line, a rectangle on the page the lines wrap around (fop/CR-024 phase A); and
+ * the free segments beside the obstacles of a band with text on both sides (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.fop.fo.Constants;
 
@@ -100,6 +104,107 @@ public final class Obstacle {
 
     /** The least room beside an obstacle that counts as room for the lines: 1pt, in millipoints (§11.20). */
     public static final int MIN_ROOM = 1000;
+
+    /**
+     * The least width of a segment of a line beside an obstacle with text on both sides: Word leaves a gap under
+     * 18pt (a quarter inch) empty, on either side and at any font size, measured on the free gap (fop/CR-024 §12.3,
+     * round 1). In millipoints.
+     */
+    public static final int MIN_SEGMENT = 18000;
+
+    /** The index, in a page obstacle's row, of its room's start in the column (fop/CR-024 phase B). */
+    public static final int ROW_ROOM_START = 5;
+    /** The index of its room's end in the column. */
+    public static final int ROW_ROOM_END = 6;
+    /** The index of 1 when the lines may run on both sides of it, else 0. */
+    public static final int ROW_BOTH_SIDES = 7;
+    /** The index of the column's width its row was made for. */
+    public static final int ROW_COLUMN_WIDTH = 8;
+    /** The length of a page obstacle's row. */
+    public static final int ROW_LENGTH = 9;
+
+    /**
+     * @return whether the lines may run on both sides of this obstacle: square wrap on both sides (fop/CR-024
+     * phase B); its rows then carry its room, and a band holding it is laid in segments
+     */
+    public boolean wrapsBothSides() {
+        return wrap == Constants.EN_SQUARE && sides == Constants.EN_BOTH;
+    }
+
+    /**
+     * A page obstacle's row, as the page breaker keeps it (fop/CR-024 §11.8, and phase B's room).
+     * @param bandTop the band's top in the page's flow
+     * @param bandBottom its foot
+     * @param intrusions the start and end intrusions it asks for alone ({@link #intrusionsIn})
+     * @param clears whether it clears the column
+     * @param roomStart its room's start edge in the column
+     * @param roomEnd its room's end edge in the column
+     * @param bothSides whether the lines may run on both sides of it
+     * @param columnWidth the column's width
+     * @return the row
+     */
+    public static int[] row(int bandTop, int bandBottom, int[] intrusions, boolean clears, int roomStart,
+            int roomEnd, boolean bothSides, int columnWidth) {
+        return new int[] {bandTop, bandBottom, intrusions[0], intrusions[1], clears ? 1 : 0,
+            Math.max(0, roomStart), Math.min(columnWidth, roomEnd), bothSides ? 1 : 0, columnWidth};
+    }
+
+    /**
+     * The free segments of a band's lines where an obstacle with text on both sides is among those beside them
+     * (fop/CR-024 phase B): the column less the room of every obstacle with text on both sides, and less what the
+     * side rule of every other one keeps the text out of (its intrusions), each segment at least
+     * {@link #MIN_SEGMENT} wide. Item 63's shape, two obstacles on opposite sides, leaves the segment between them
+     * instead of a negative room.
+     *
+     * @param active the rows of the obstacles beside the lines, at least one with text on both sides
+     * @param columnWidth the column's width
+     * @return the segments' start and end edges in the column, in order, in pairs; empty when none is wide enough
+     */
+    public static int[] freeSegments(List<int[]> active, int columnWidth) {
+        List<int[]> free = new ArrayList<int[]>();
+        free.add(new int[] {0, columnWidth});
+        for (int[] o : active) {
+            if (o.length >= ROW_LENGTH && o[ROW_BOTH_SIDES] == 1) {
+                free = subtract(free, o[ROW_ROOM_START], o[ROW_ROOM_END]);
+            } else {
+                if (o[2] > 0) {
+                    free = subtract(free, 0, o[2]);
+                }
+                if (o[3] > 0) {
+                    free = subtract(free, columnWidth - o[3], columnWidth);
+                }
+            }
+        }
+        List<Integer> edges = new ArrayList<Integer>();
+        for (int[] f : free) {
+            if (f[1] - f[0] >= MIN_SEGMENT) {
+                edges.add(f[0]);
+                edges.add(f[1]);
+            }
+        }
+        int[] out = new int[edges.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = edges.get(i);
+        }
+        return out;
+    }
+
+    private static List<int[]> subtract(List<int[]> free, int from, int to) {
+        List<int[]> out = new ArrayList<int[]>();
+        for (int[] f : free) {
+            if (to <= f[0] || from >= f[1]) {
+                out.add(f);
+                continue;
+            }
+            if (from > f[0]) {
+                out.add(new int[] {f[0], from});
+            }
+            if (to < f[1]) {
+                out.add(new int[] {to, f[1]});
+            }
+        }
+        return out;
+    }
 
     /** @return the start edge of the room the lines keep out of: the rectangle's start less the distance start */
     public int getRoomStart() {

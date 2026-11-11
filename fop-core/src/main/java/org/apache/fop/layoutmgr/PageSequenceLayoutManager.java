@@ -21,7 +21,8 @@
  * page-sequence's static content (fop/CR-018); and hook obstacles-in-the-line, the page-sequence's obstacle
  * registry and the geometry of a part's column in its page (fop/CR-024 phase A); and the space-before a block keeps
  * at a float's start edge passed to the page breaker (fop/CR-023 §11); and the length of the footnotes before a float's
- * page relayed to the page breaker (fop/CR-040).
+ * page relayed to the page breaker (fop/CR-040); and the free segments of a band with text on both sides of an
+ * obstacle, published with the intrusions (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -77,6 +78,12 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
     private List<List<KnuthElement>> tableFooterFootnotes;
 
     private int startIntrusionAdjustment;
+    /**
+     * The free segments of the band the lines being read lie in, where an obstacle lets them run on both sides
+     * (fop/CR-024 phase B): set by the page breaker after the intrusions, and dropped whenever they change.
+     */
+    private int[] bandSegments;
+
     private int endIntrusionAdjustment;
 
     /** hook obstacles-in-the-line (fop/CR-024): the obstacles registered by this page-sequence's layout managers */
@@ -440,10 +447,26 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
 
     public void setStartIntrusionAdjustment(int sia) {
         startIntrusionAdjustment = sia;
+        bandSegments = null;
     }
 
     public void setEndIntrusionAdjustment(int eia) {
         endIntrusionAdjustment = eia;
+        bandSegments = null;
+    }
+
+    /** @param segments the band's free segments, pairs of edges in the column, or null (fop/CR-024 phase B) */
+    void setBandSegments(int[] segments) {
+        bandSegments = segments;
+    }
+
+    /**
+     * @return the free segments of the band the lines being read lie in, as pairs of start and end edges in the
+     * column, in order, two or more; or null where the lines are one piece (fop/CR-024 phase B). The intrusions
+     * are then the widest segment's, the room of whatever is no line.
+     */
+    public int[] getBandSegments() {
+        return bandSegments == null ? null : bandSegments.clone();
     }
 
     public int getStartIntrusionAdjustment() {

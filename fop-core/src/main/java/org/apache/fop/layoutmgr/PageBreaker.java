@@ -29,7 +29,8 @@
  * nothing beside them, the anchor's block read again on the page where the table ends (fop/CR-034); and the
  * space-before a block keeps at a float's start edge counted in the list beside the float (fop/CR-023 §11); and an
  * edge before a box that would cross the page's foot taken as a break in the flow (fop/CR-036); and the length of the
- * footnotes before a float's page relayed with the rest of the footnotes (fop/CR-040).
+ * footnotes before a float's page relayed with the rest of the footnotes (fop/CR-040); and the free segments of a band
+ * with text on both sides of an obstacle, its widest the intrusions, published for its lines (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1252,6 +1253,9 @@ public class PageBreaker extends AbstractBreaker {
         pendingFloatClearance += clearance;
         pslm.setStartIntrusionAdjustment(active[0]);
         pslm.setEndIntrusionAdjustment(active[1]);
+        // a band with text on both sides: its lines are laid in the free segments, published until the
+        // intrusions next change (fop/CR-024 phase B)
+        pslm.setBandSegments(segmentsOf(active));
         obstacleFloat = true;
         handleStartOfFloat(Math.max(0, next - end), end, 0, false);
         edgeHeightHoldsSpace = ending;
@@ -1297,22 +1301,71 @@ public class PageBreaker extends AbstractBreaker {
      * The narrowing the obstacles of the page ask for below a height: those whose band begins at or above
      * {@code top} and ends below {@code y}. The start and end intrusions are the largest of theirs, and the third
      * value is 1 when any of them clears the column (§11.8).
-     * @return the three values, or null when no obstacle is beside the lines there
+     * <p>Where one of them lets the lines run on both sides (fop/CR-024 phase B), the lines are laid in the free
+     * segments beside them all ({@link Obstacle#freeSegments}): the intrusions are then the widest segment's, the
+     * first of the widest on a tie, which is the room of a block that is no line; none at least
+     * {@link Obstacle#MIN_SEGMENT} wide clears the column; and the segments follow the three values, their count
+     * and then their edges in the column. Two obstacles on opposite sides so leave the room between them, where the
+     * largest of their intrusions left a negative room that cleared the band (Enterprise CR-001 §6.6 item 63).</p>
+     * @return the three values (and the segments), or null when no obstacle is beside the lines there
      */
     int[] activeObstaclesAt(int top, int y) {
         int start = 0;
         int end = 0;
         int clears = 0;
         boolean any = false;
+        boolean bothSides = false;
+        int columnWidth = 0;
+        List<int[]> active = new ArrayList<int[]>();
         for (int[] o : pageObstacles) {
             if (o[0] <= top && o[1] > y) {
                 any = true;
                 start = Math.max(start, o[2]);
                 end = Math.max(end, o[3]);
                 clears = Math.max(clears, o[4]);
+                active.add(o);
+                if (o.length >= Obstacle.ROW_LENGTH && o[Obstacle.ROW_BOTH_SIDES] == 1) {
+                    bothSides = true;
+                    columnWidth = o[Obstacle.ROW_COLUMN_WIDTH];
+                }
             }
         }
-        return any ? new int[] {start, end, clears} : null;
+        if (!any) {
+            return null;
+        }
+        if (!bothSides || clears > 0) {
+            return new int[] {start, end, clears};
+        }
+        int[] segments = Obstacle.freeSegments(active, columnWidth);
+        if (segments.length == 0) {
+            return new int[] {columnWidth, 0, 1};
+        }
+        int widest = 0;
+        for (int i = 2; i < segments.length; i += 2) {
+            if (segments[i + 1] - segments[i] > segments[widest + 1] - segments[widest]) {
+                widest = i;
+            }
+        }
+        int[] out = new int[4 + segments.length];
+        out[0] = segments[widest];
+        out[1] = columnWidth - segments[widest + 1];
+        out[2] = 0;
+        out[3] = segments.length / 2;
+        System.arraycopy(segments, 0, out, 4, segments.length);
+        return out;
+    }
+
+    /**
+     * @param active what {@link #activeObstaclesAt} gave
+     * @return the free segments it carries when there are two or more, as pairs of edges in the column, else null
+     */
+    private static int[] segmentsOf(int[] active) {
+        if (active == null || active.length < 4 || active[2] != 0 || active[3] < 2) {
+            return null;
+        }
+        int[] segments = new int[active.length - 4];
+        System.arraycopy(active, 4, segments, 0, segments.length);
+        return segments;
     }
 
     /**
