@@ -1277,6 +1277,71 @@ against the code, and each holds.
 
 It runs alongside the build, and must land before B's gate.
 
+**Round 3, read 2026-11-11.** docx4j-cc built it as bridge set `fop-cr024-bothsides-r3`, file fb40-rules, 14 cases, and
+Word ran it silently. The readings are in docx4j `CR-080-notes/bothsides-findings.md` §5, uncommitted there; the case
+list is `probes-bothsides3.tsv`.
+- The gaps: E1 16pt; E2 to E4 and F1 to F3, 40pt on the left; F4, 40pt on the right; G and H, equal gaps of 141.65pt.
+- E3 is as specified, left 36pt with hanging 24pt, so its first line is at 12pt. E4, left 36pt with hanging 36pt, was
+  added to put the first line at the margin.
+
+**E. The first-line indent when the first line's left segment is skipped.**
+- **A positive first-line indent goes to the first segment used.**
+  - E1 (gap 16pt, first line 24pt): the first line starts at 280.20, the right gap's 256.0 plus 24.
+  - E2 (gap 40pt, first line 24pt, a first word of 30pt): it starts at 304.20, the right gap's 280.0 plus 24.
+  - The next line's right segment has no indent (256.18 and 280.20).
+- **A hanging first line carries nothing to the right segment.** E3 leaves 28pt in the left gap, under its 30pt word,
+  so the left segment is skipped; the first line starts at the right gap's start, 280.20.
+- **E4:** the first line is at the margin in the left segment (72.02). The later lines' left segments, 36pt in with
+  4pt left, are skipped by the skip rule.
+
+**F. The 18pt minimum applies to the raw gap, before indents.** A gap narrowed below 18pt by an indent is still used,
+on every band line:
+- F1 (16pt free): 96.05 to 110.05;
+- F2 (20pt free): 91.97 to 105.97;
+- F3 (15pt free on the first line only): 97.01 to 111.01, then later lines from 72.02;
+- F4 (the right gap, 16pt free): 483.55 to 497.55.
+That is what increment 1 does (§13.1): the minimum on the free gap in the column, the indents after it.
+
+**G. A word wider than both gaps goes below the object.**
+- In G1, G2 and G3 alike, the band lines after the last word that fits are left empty. The 200pt word starts the first
+  line below the object (y 236.5, the object's foot at 226.97), and the text after it continues on that line.
+- G3's URL-like token is not broken at "/".
+- That is CR-023's mark at the level of the visual line: a word that fits no segment of its visual line ends the band,
+  and the line is set at the object's foot (§12.2 (d)).
+
+**H. Shading and borders.**
+- **Shading** (`w:shd`): one fill per line per segment, each about 1.4pt beyond its segment's text edges. In the band
+  that is 70.6 to 215.1 and 380.3 to 524.9; on the line above the band it is 70.6 to 524.9. Nothing is filled under
+  the object.
+- **A box border** (`w:pBdr`, 0.5pt): the left and right borders run straight down the paragraph's margins through
+  the band (x 69.1 and 525.8), not round the object.
+- **The top border** spans only the left segment's width (y 95.0, x 69.6 to 215.1), though the paragraph's first line
+  is above the band and full width. Seen in H2 and H3: Word's own oddity.
+- **H3's paragraph ends in the band:** its bottom border is split by segment (y 212.4, 69.6 to 215.1 and 380.3 to
+  525.8).
+
+docx4j's render on b424's jars (r73):
+- E1, E2 and E4's first lines are Word's.
+- E3 applies the hanging indent to the right segment (292.0, against Word's 280.2).
+- F never uses the left gap, phase A's one piece.
+- G is Word's.
+- H's band shading is one piece on the right (381.6 to 523.3), and its box runs round the whole narrowed block.
+
+**What round 3 changes in the design:**
+- **§12.2 (e), the first line.** The left segment starts at the start indent, plus a positive first-line indent only
+  when the first line's first segment used is the left one. Where the left segment is skipped, a positive first-line
+  indent goes to the right segment's start. A negative one (hanging) and the start indent never apply at a segment
+  that starts at the object.
+- **§12.2 (d), the mark.** It is taken per visual line: a word that fits no segment of its visual line, though it fits
+  the column, ends the band at the break before it, and the line is set at the object's foot, the band's later lines
+  empty.
+- **H is new work, not in §12.4.**
+  - Shading: per-segment fills on the band's lines, and none from the block over the object's room.
+  - Borders: the left and right at the paragraph's margins, through the band, where phase A's narrowed block puts
+    them round the widest segment. The top border is the left segment's width, and a bottom border in the band is
+    split by segment.
+  - Jason's to rule (§12.6 finding 4).
+
 **§12.4 re-sized** for cut (a), finding 3's move and finding 5:
 
 | piece | days |
