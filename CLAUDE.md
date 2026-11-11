@@ -208,6 +208,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11, late night. **CR-024 §13.9 item 7 (a word wider than every segment beside a band goes below
+the object, Word's rule G) is MERGED to `2.12-docx4j.2` by fast-forward at 8ea20fb4e, from branch
+`CR-024-first-word-below`; unreleased, local.**
+- **Ordered by Jason:** "do §13.9 item 7".
+- **Two fixes:**
+  - Word mode's skip-rule restart reads a paragraph's opening word again. A paragraph that opens with a box has its
+    start node on it, and the restart resumed after it, so the word went unmeasured in the next segment.
+  - At the edge, the band clears for a first line whose first unbroken run fits no segment, as §11.20 does for a wide
+    table.
+- **r79 failed b443.** Re-reading every first box overflowed docx4j's leading tab leaders, which are measured against
+  the column (2823's labels went off the page). So only a leading word is re-read.
+- **Gates:** b444 (b431's jars on r80) against b440: 0 movers, events equal. b445 (docx4j's obstacles) against b441:
+  0 movers, events equal; fb10 342 to 346 of 372, fb40 247 of 296 to 259 of 292 (Enterprise 4a71b0d).
+- **b444 on r80 is the fork's baseline.** Drop r80 is `~/fop-renderers/r80-CR-024-8ea20fb4e/`. Enterprise item 10's
+  Fork line names gates b442 to b445.
+- **Lesson:** before a drop, also check corpus documents with docx4j's obstacles on (its candidate FOs), not only
+  the control and the probes.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11, night. **CR-024 §13.9's fixes (obstacles anchored in their paragraphs) are MERGED to
 `2.12-docx4j.2` by fast-forward at 90a06d792, from branch `CR-024-phase-b-fixes`; unreleased, local.**
 - **Why.** Jason ordered docx4j to write paragraph-anchored both-sides pictures as obstacles. docx4j-cc's gate b432
