@@ -274,6 +274,27 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     }
 
     /**
+     * A line broken in one of a band's free segments and placed there (fop/CR-024 phase B): it keeps the segment's
+     * start, from the line manager's content start, and width, and the band's intrusions it was broken under, for
+     * the areas, which are made in a later pass.
+     */
+    public static final class PlacedLineBreakPosition extends LineBreakPosition {
+        private final int segmentStart;
+        private final int bandStartIntrusion;
+        private final int bandEndIntrusion;
+
+        private PlacedLineBreakPosition(LayoutManager lm, LineBreakPosition l, int si, int width, int segmentStart,
+                int bandStartIntrusion, int bandEndIntrusion) {
+            super(lm, l.parIndex, l.startIndex, l.getLeafPos(), l.availableShrink, l.availableStretch,
+                    l.difference, l.ipdAdjust, l.dAdjust, si, l.endIndent, l.lineHeight, width, l.spaceBefore,
+                    l.spaceAfter, l.baseline);
+            this.segmentStart = segmentStart;
+            this.bandStartIntrusion = bandStartIntrusion;
+            this.bandEndIntrusion = bandEndIntrusion;
+        }
+    }
+
+    /**
      * A visual line laid in the free segments beside an object (hook obstacles-in-the-line, fop/CR-024 phase B):
      * one position holding the lines its segments were broken into, in order, so that the page breaker, which knows
      * a line by its position being a LineBreakPosition (PageBreakingAlgorithm.lineOf), sees one line, as tall as its
@@ -316,10 +337,8 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * @return the line placed in its segment
      */
     LineBreakPosition placedInSegment(LineBreakPosition l, int offset, int width, int dropIndent) {
-        LineBreakPosition p = new LineBreakPosition(this, l.parIndex, l.startIndex, l.getLeafPos(),
-                l.availableShrink, l.availableStretch, l.difference, l.ipdAdjust, l.dAdjust,
-                l.startIndent + offset - dropIndent, l.endIndent, l.lineHeight, width, l.spaceBefore, l.spaceAfter,
-                l.baseline);
+        LineBreakPosition p = new PlacedLineBreakPosition(this, l, l.startIndent + offset - dropIndent, width, offset,
+                getPSLM().getStartIntrusionAdjustment(), getPSLM().getEndIntrusionAdjustment());
         p.setOverflowsBesideFloat(l.overflowsBesideFloat);
         p.overflowToReport = l.overflowToReport;
         p.overflowLine = l.overflowLine;
@@ -2032,7 +2051,11 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             Position pos = parentIter.next();
             boolean isLastPosition = !parentIter.hasNext();
             if (pos instanceof SegmentedLineBreakPosition) {
-                addSegmentedInlineArea(context, (SegmentedLineBreakPosition) pos, isLastPosition);
+                addSegmentedInlineArea(context, ((SegmentedLineBreakPosition) pos).segments,
+                        (LineBreakPosition) pos, isLastPosition);
+            } else if (pos instanceof PlacedLineBreakPosition && keepsColumnPositionInBand()) {
+                addSegmentedInlineArea(context, java.util.Collections.singletonList((LineBreakPosition) pos),
+                        (LineBreakPosition) pos, isLastPosition);
             } else if (pos instanceof LineBreakPosition) {
                 addInlineArea(context, (LineBreakPosition) pos, isLastPosition);
             } else if ((pos instanceof NonLeafPosition) && pos.generatesAreas()) {
@@ -2066,16 +2089,63 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * inline areas then go into one line area, at the first segment's start, with a space across each gap.
      * A page-number citation that resolves later re-aligns the whole line, not the segment it is in (a limit).
      */
-    private void addSegmentedInlineArea(LayoutContext context, SegmentedLineBreakPosition slbp,
-            boolean isLastPosition) {
-        List<LineBreakPosition> segments = slbp.segments;
+    private void addSegmentedInlineArea(LayoutContext context, List<LineBreakPosition> segments,
+            LineBreakPosition slbp, boolean isLastPosition) {
+        // a paragraph with a fill or borders keeps the column's position and width, so that its borders run down
+        // its margins through the band, as Word draws them; its lines are then placed in the segments from there,
+        // and its fill is drawn per segment, and a bottom border in the band split by segment (§12.6, round 3, H)
+        boolean keepsColumn = keepsColumnPositionInBand() && segments.get(0) instanceof PlacedLineBreakPosition;
+        int shift = 0;
+        boolean fill = false;
+        org.apache.fop.traits.BorderProps bottomBorder = null;
+        int padStart = 0;
+        int padEnd = 0;
+        int padAfter = 0;
+        org.apache.fop.fo.properties.CommonBorderPaddingBackground bpb = fobj.getCommonBorderPaddingBackground();
+        org.apache.fop.area.Area parentArea = keepsColumn ? parentLayoutManager.getParentArea(null) : null;
+        keepsColumn = parentArea instanceof org.apache.fop.area.Block;
+        if (keepsColumn) {
+            PlacedLineBreakPosition first = (PlacedLineBreakPosition) segments.get(0);
+            shift = first.bandStartIntrusion;
+            org.apache.fop.area.Block block = (org.apache.fop.area.Block) parentArea;
+            if (!block.keepsColumnPosition()) {
+                block.setIPD(block.getIPD() + first.bandStartIntrusion + first.bandEndIntrusion);
+                block.setKeepsColumnPosition(true);
+            }
+            fill = bpb.hasBackground();
+            LineBreakPosition lastSegment = segments.get(segments.size() - 1);
+            boolean paragraphsLastLine = lastSegment.parIndex == knuthParagraphs.size() - 1
+                    && lastSegment.getLeafPos() >= knuthParagraphs.get(lastSegment.parIndex).size() - 1;
+            if (paragraphsLastLine && block.getTrait(Trait.BORDER_AFTER) != null) {
+                // the paragraph ends in the band: its bottom border is drawn under each segment, not under the object
+                bottomBorder = (org.apache.fop.traits.BorderProps) block.getTrait(Trait.BORDER_AFTER);
+                block.getTraits().remove(Trait.BORDER_AFTER);
+                padAfter = bpb.getPaddingAfter(false, this);
+            }
+            if (fill || bottomBorder != null) {
+                // the fill covers the paragraph's padding, as its own fill does elsewhere
+                padStart = bpb.getPaddingStart(false, this);
+                padEnd = bpb.getPaddingEnd(false, this);
+            }
+        }
+        boolean wrap = fill || bottomBorder != null;
         LineArea visual = null;
         int x = 0;
         for (int k = 0; k < segments.size(); k++) {
             LineBreakPosition segment = segments.get(k);
             LineArea part = makeInlineLineArea(context, segment, isLastPosition && k == segments.size() - 1,
                     slbp.getLineHeight(), slbp.getBaseline());
-            int start = part.getStartIndent();
+            int start = part.getStartIndent() + shift;
+            int segmentStart = start;
+            int segmentWidth = 0;
+            if (segment instanceof PlacedLineBreakPosition) {
+                segmentStart = ((PlacedLineBreakPosition) segment).segmentStart + shift;
+                segmentWidth = segment.lineWidth;
+            }
+            if (wrap) {
+                // the segment as an inline area of its own, from its padding's start
+                start = segmentStart - padStart;
+            }
             if (visual == null) {
                 visual = new LineArea(EN_START, 0, 0, 0);
                 visual.setChangeBarList(getChangeBarList());
@@ -2088,22 +2158,69 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                 visual.addTrait(Trait.SPACE_AFTER, slbp.getSpaceAfter());
                 x = start;
             } else if (start > x) {
-                // the gap: from the end of the previous segment's content to this segment's first area
+                // the gap: from the end of the previous segment to this segment's first area
                 org.apache.fop.area.inline.Space gap = new org.apache.fop.area.inline.Space();
                 gap.setIPD(start - x);
                 visual.addInlineArea(gap);
                 gap.setParentArea(visual);
                 x = start;
             }
-            for (Object o : part.getInlineAreas()) {
-                org.apache.fop.area.inline.InlineArea area = (org.apache.fop.area.inline.InlineArea) o;
-                visual.addInlineArea(area);
-                area.setParentArea(visual);
-                x += area.getAllocIPD();
+            if (wrap) {
+                org.apache.fop.area.inline.InlineParent box = new org.apache.fop.area.inline.InlineParent();
+                int lead = part.getStartIndent() + shift - segmentStart;
+                if (lead > 0) {
+                    org.apache.fop.area.inline.Space s = new org.apache.fop.area.inline.Space();
+                    s.setIPD(lead);
+                    box.addChildArea(s);
+                }
+                for (Object o : part.getInlineAreas()) {
+                    box.addChildArea((org.apache.fop.area.inline.InlineArea) o);
+                }
+                box.setIPD(Math.max(segmentWidth, box.getIPD()));
+                box.setBPD(slbp.getLineHeight() + slbp.getSpaceAfter());
+                if (padStart != 0) {
+                    box.addTrait(Trait.PADDING_START, padStart);
+                }
+                if (padEnd != 0) {
+                    box.addTrait(Trait.PADDING_END, padEnd);
+                }
+                if (bottomBorder != null) {
+                    box.addTrait(Trait.BORDER_AFTER, bottomBorder);
+                    if (padAfter != 0) {
+                        box.addTrait(Trait.PADDING_AFTER, padAfter);
+                    }
+                }
+                if (fill) {
+                    org.apache.fop.layoutmgr.TraitSetter.addBackground(box, bpb, this, 0, 0,
+                            box.getIPD() + padStart + padEnd, box.getBPD() + padAfter);
+                }
+                visual.addInlineArea(box);
+                box.setParentArea(visual);
+                x += box.getAllocIPD();
+            } else {
+                for (Object o : part.getInlineAreas()) {
+                    org.apache.fop.area.inline.InlineArea area = (org.apache.fop.area.inline.InlineArea) o;
+                    visual.addInlineArea(area);
+                    area.setParentArea(visual);
+                    x += area.getAllocIPD();
+                }
             }
         }
         visual.setIPD(x - visual.getStartIndent());
         parentLayoutManager.addChildArea(visual);
+    }
+
+    /**
+     * @return whether this manager's lines in a band laid in segments keep their paragraph at the column's position
+     * and width (fop/CR-024 phase B): a paragraph of the flow's own with a fill or borders, whose borders Word draws
+     * down its margins through the band and whose fill it draws per segment. A nested block, a list's, keeps
+     * phase A's narrowing (a limit).
+     */
+    private boolean keepsColumnPositionInBand() {
+        org.apache.fop.fo.properties.CommonBorderPaddingBackground bpb = fobj.getCommonBorderPaddingBackground();
+        return (bpb.hasBackground() || bpb.hasBorder())
+                && parentLayoutManager instanceof org.apache.fop.layoutmgr.BlockLayoutManager
+                && parentLayoutManager.getParent() instanceof org.apache.fop.layoutmgr.FlowLayoutManager;
     }
 
     /**

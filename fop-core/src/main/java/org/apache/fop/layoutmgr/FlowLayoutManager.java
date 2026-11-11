@@ -19,8 +19,9 @@
  * Apache FOP 2.11: a block read again after a side float's edge is told so, to keep its resolved space-before
  * (fop/CR-020). And a block read again after an edge
  * serves no break-before again (hook obstacles-in-the-line, fop/CR-024 §11.6); and the keeps left pending by the
- * list before are cleared when the flow is read again (fop/CR-032, 4083's date table). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * list before are cleared when the flow is read again (fop/CR-032, 4083's date table); and a paragraph laid in a
+ * band's segments with a fill or borders keeps the column's position (fop/CR-024 phase B). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -406,7 +407,11 @@ public class FlowLayoutManager extends BlockStackingLayoutManager {
      */
     @Override
     public void addChildArea(Area childArea) {
-        if (childArea instanceof BlockParent && handlingFloat()) {
+        if (childArea instanceof BlockParent && handlingFloat()
+                && !(childArea instanceof org.apache.fop.area.Block
+                    && ((org.apache.fop.area.Block) childArea).keepsColumnPosition())) {
+            // (a paragraph laid in a band's segments with a fill or borders keeps the column's position: its lines
+            // are placed in the segments themselves, fop/CR-024 phase B)
             BlockParent bp = (BlockParent) childArea;
             bp.setXOffset(getPSLM().getStartIntrusionAdjustment());
         }

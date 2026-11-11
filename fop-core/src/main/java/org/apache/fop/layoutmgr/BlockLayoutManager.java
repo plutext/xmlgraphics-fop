@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: a block read again after a side float's edge keeps its resolved space-before
  * (fop/CR-020), and says how much to the page breaker, which no element of the list read again holds (fop/CR-023
- * §11); and in Word mode its lines are WordLineLayoutManager's (fop/CR-031). See README.md, "Changes from
+ * §11); and in Word mode its lines are WordLineLayoutManager's (fop/CR-031); and a paragraph in a band's segments
+ * has its fill drawn per segment, not over the object (fop/CR-024 phase B). See README.md, "Changes from
  * Apache FOP 2.11". */
 
 /* $Id$ */
@@ -434,9 +435,13 @@ public class BlockLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
     @Override
     protected void flush() {
         if (curBlockArea != null) {
-            TraitSetter.addBackground(curBlockArea,
-                    getBlockFO().getCommonBorderPaddingBackground(),
-                    this);
+            if (!curBlockArea.keepsColumnPosition()) {
+                // (a paragraph in a band's segments has its fill drawn per segment of each line, none over the
+                // object, as Word draws it: fop/CR-024 phase B)
+                TraitSetter.addBackground(curBlockArea,
+                        getBlockFO().getCommonBorderPaddingBackground(),
+                        this);
+            }
             super.flush();
         }
     }

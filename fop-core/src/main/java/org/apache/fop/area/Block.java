@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook obstacles-in-the-line, phase B, a paragraph's area in a band laid in segments keeping the
+ * column's position and width (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.area;
@@ -62,6 +66,22 @@ public class Block extends BlockParent {
     public static final int FIXED = 3;
 
     private int positioning = STACK;
+
+    /**
+     * Whether this block's area keeps the column's position and width though it lies in a band, its lines placed in
+     * the band's segments themselves and its fill drawn per segment (fop/CR-024 phase B).
+     */
+    private transient boolean keepsColumnPosition;
+
+    /** @param keeps whether this block's area keeps the column's position and width in a band (fop/CR-024 phase B) */
+    public void setKeepsColumnPosition(boolean keeps) {
+        keepsColumnPosition = keeps;
+    }
+
+    /** @return whether this block's area keeps the column's position and width in a band (fop/CR-024 phase B) */
+    public boolean keepsColumnPosition() {
+        return keepsColumnPosition;
+    }
 
     /** if true, allow BPD update */
     protected transient boolean allowBPDUpdate;

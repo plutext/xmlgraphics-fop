@@ -1514,3 +1514,48 @@ Tests (`WordSegmentsTestCase`):
 
 Word mode measures tabs only where the block carries `docx4j:tabs`, an empty value included, as docx4j writes it.
 CI's command: 4142/0, 5 skipped, checkstyle and spotbugs clean.
+
+### 13.5 Increment 5: shading and borders in the band
+
+Jason's "option 2" (§12.6, round 3, H). docx4j writes a paragraph's `w:shd` as `background-color` on its `fo:block`,
+and its `w:pBdr` as `border-*`, with the space as padding.
+
+A paragraph of the flow's own with a fill or borders, laid in a band's segments, keeps the column's position and
+width (`LineLayoutManager.keepsColumnPositionInBand`):
+- its area is widened by the intrusions and marked (`area.Block.setKeepsColumnPosition`);
+- `FlowLayoutManager.addChildArea` does not shift it to the widest segment, phase A's place;
+- its lines are placed in the segments from there, each line carrying the band's start intrusion
+  (`PlacedLineBreakPosition`, which keeps the segment's start and the band's intrusions from the break for the areas).
+
+Where the paragraph has a fill or a bottom border, each segment of each line is an inline area of its own, holding the
+segment's areas:
+- **Shading:** the inline area is as wide as the segment and the paragraph's start and end padding, filled with the
+  paragraph's background. `BlockLayoutManager.flush` adds no fill to a block that keeps the column's position, so
+  nothing is filled under the object.
+- **Borders:** the left and right borders are the block's, so they run down the paragraph's margins through the band.
+- **The bottom border:** when the paragraph ends in the band, the block's bottom border is taken off and drawn under
+  each segment of its last line, with its padding.
+
+**Measured** in Word mode, on a centred object (150 by 60pt) with a paragraph across the band:
+- the fill: x 72 to 213.7 and 381.6 to 523.3 on each band line, and 72 to 523.3 above and below the band; r73 drew
+  one fill over the left segment;
+- with a box border and 1pt padding, the fill is 71.0 to 214.7 and 380.6 to 524.3, as docx4j's fill covers its
+  padding elsewhere (71.0 to 524.3), and the right border runs at x 524.5 through the band, where r73 drew it at
+  214.9, the narrowed block's edge;
+- a bordered paragraph ending in the band: its bottom border is under its last line's segment, x 71.0 to 214.7, not
+  across the object.
+
+Limits:
+- **The top border.** Word draws it the left segment's width when the paragraph begins above the band (round 3, H2
+  and H3); here it is the paragraph's, full width. The top border is drawn by the part above the band, laid before
+  the band is known.
+- **A segment with no text on the paragraph's last line** gets no bottom border. Word's last line in H3 held text in
+  both segments, so this case is unmeasured.
+- **Nested paragraphs**, in a list or a block inside a block, keep phase A's narrowing.
+
+Tests (`WordSegmentsTestCase`):
+- a shaded paragraph has two filled inline areas per band line, each 141.65pt, and no fill of its own;
+- a bordered paragraph's area keeps the column's 451.3pt and no offset;
+- a bordered paragraph ending in the band has no bottom border of its own, and its last line's segment has one.
+
+CI's command: 4145/0, 5 skipped, checkstyle and spotbugs clean.

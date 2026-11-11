@@ -287,6 +287,67 @@ public class WordSegmentsTestCase {
         assertTrue("the text before the tab is on the same visual line", line.getTextContent().contains("aaaaa"));
     }
 
+    /** @return the block area holding the paragraph's lines */
+    private static Element paragraphBlock(Document doc) {
+        for (Element l : lines(doc)) {
+            Node parent = l.getParentNode();
+            if (parent instanceof Element && "block".equals(parent.getNodeName())) {
+                return (Element) parent;
+            }
+        }
+        return null;
+    }
+
+    private static List<Element> children(Element e, String name) {
+        List<Element> out = new ArrayList<Element>();
+        for (Node n = e.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element && name.equals(n.getNodeName())) {
+                out.add((Element) n);
+            }
+        }
+        return out;
+    }
+
+    /** round 3, H1: a shaded paragraph is filled per line per segment, nothing over the object */
+    @Test
+    public void shadedParagraphIsFilledPerSegment() throws Exception {
+        Document doc = layout(141.65, "background-color=\"#D9E2F3\"", true);
+        Element first = lines(doc).get(0);
+        List<Element> boxes = children(first, "inlineparent");
+        assertEquals("one fill per segment", 2, boxes.size());
+        for (Element box : boxes) {
+            assertFalse(box.getAttribute("background").isEmpty());
+            assertEquals("141650", box.getAttribute("ipd"));
+        }
+        assertTrue("the block's own fill is not drawn over the object",
+                paragraphBlock(doc).getAttribute("background").isEmpty());
+    }
+
+    /** round 3, H2: a bordered paragraph keeps the column's position and width, its borders down its margins */
+    @Test
+    public void borderedParagraphKeepsTheColumn() throws Exception {
+        Document doc = layout(141.65, "border=\"0.5pt solid #000000\" padding=\"1pt\"", true);
+        Element block = paragraphBlock(doc);
+        assertEquals("the column's width, as outside the band (phase A narrowed it to a segment's)", "451300",
+                block.getAttribute("ipd"));
+        assertTrue("not shifted to a segment", block.getAttribute("left-offset").isEmpty());
+        assertFalse(block.getAttribute("border-end").isEmpty());
+    }
+
+    /** round 3, H3: a bordered paragraph that ends in the band has its bottom border under its segments */
+    @Test
+    public void bottomBorderInTheBandIsSplitBySegment() throws Exception {
+        Document doc = layout(141.65, "border=\"0.5pt solid #000000\" padding=\"1pt\"", words(10), true);
+        assertTrue("not under the object", paragraphBlock(doc).getAttribute("border-after").isEmpty());
+        List<Element> lines = lines(doc);
+        Element last = lines.get(lines.size() - 1);
+        boolean underASegment = false;
+        for (Element box : children(last, "inlineparent")) {
+            underASegment |= !box.getAttribute("border-after").isEmpty();
+        }
+        assertTrue(underASegment);
+    }
+
     /** FOP's own layout keeps phase A's one-piece line in the widest segment */
     @Test
     public void fopLayoutStaysOnePiece() throws Exception {
