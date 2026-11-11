@@ -208,6 +208,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-12. **CR-024 §13.11 (the white-space overflow rule everywhere in Word mode) is MERGED to
+`2.12-docx4j.2` by fast-forward at 1406718f4 (code 74a6d836d), from branch `CR-024-white-space-everywhere`;
+unreleased, local.**
+- **Ordered by Jason:** "the white-space warning rule as recommended". A Word-mode line of nothing but white space
+  reports no overflow anywhere; white space with a text decoration, or under an inline's background or border,
+  still reports. No capability.
+- **The check, corrected:** b437's 1,029 silenced lines are 1,023 plain and six under a white highlight in 8985. First
+  reported as 1,028 and one: `TextLayoutManager.getFObj()` is null, so text spaces' decorations went unread (r82,
+  never sent, had the same fault). Read a text manager's object with `getFOText()`.
+- **Gates:** b449 (b431's jars on r83) against b447: 0 movers, events down only in b437's 69 documents (68 by exactly
+  its delta, 8985 keeping six). b450 (docx4j HEAD) against b448: 0 movers (Enterprise 3b481aa). **The event baseline
+  is b449 and b450 on r83**, drop `~/fop-renderers/r83-CR-024-74a6d836d/`.
+- **Known, not this change's:** a centred preserved space overflowing its block trips an assertion in
+  `TextLayoutManager.addAreas` with assertions on, r81 too (2823's cell shape).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11, after midnight. **CR-024 §13.10 (a leading tab or picture beside a band, Word's fb50-leading
 probe) is MERGED to `2.12-docx4j.2` by fast-forward at 66905a8d2 (code 55315ffe0), from branch `CR-024-leading-tab`;
 unreleased, local.**
@@ -221,9 +238,8 @@ unreleased, local.**
 - **Gates:** b447 (b431's jars on r81) against b444: 0 movers, events equal. b448 (docx4j marking) against b446 and
   b445: 0 movers, events equal, 2,703 marked leaders none moved; fb50 18 of 18 within 0.3pt of Word (Enterprise
   3d73dd6). **b447 on r81 is the fork's baseline.** Drop r81 is `~/fop-renderers/r81-CR-024-55315ffe0/`.
-- **White-space rule everywhere: checked, then ordered** (§13.11, building). b437's 50 documents: 1,029 silenced lines,
-  1,023 plain, six under a white highlight in 8985 (first counted 1,028 and one: the walk missed text spaces' objects,
-  CR-024 §13.11).
+- **White-space rule everywhere: checked, then ordered and built** as §13.11 (above). b437's 50 documents: 1,029
+  silenced lines, 1,023 plain, six under a white highlight in 8985.
 - **Trap:** a javac overlay of `Docx4jFop` reports its version as `development` and docx4j turns every hook off.
   Measure capability changes from the built jar.
 

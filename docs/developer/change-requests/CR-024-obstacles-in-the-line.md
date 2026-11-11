@@ -2,7 +2,8 @@
 
 Status: PHASE B, text on both sides of an object, MERGED to `2.12-docx4j.2` by fast-forward 2026-11-11; unreleased.
 §13.10 (a leading tab or picture beside a band, capability `fixed-tab-beside-obstacle`) MERGED at 66905a8d2 the same
-night after docx4j-cc's gates b447 and b448 on r81.
+night after docx4j-cc's gates b447 and b448 on r81. §13.11 (the white-space overflow rule everywhere in Word mode,
+decorated white space excepted) MERGED at 1406718f4 on 2026-11-12 after gates b449 and b450 on r83.
 It was judged worth building and scoped by Jason the same day (§12.6), built on branch `CR-024-phase-b` (§13), and
 gated PASS by docx4j-cc (b429 on r74 against b428, §13.8). Capability `line-segments`. What follows is phase A's
 status, kept.
@@ -1972,4 +1973,16 @@ b444's classpath, every exit code read):
   six (the decorated lines). Summed over the 50, 2,741 on r81 to 1,617 (the overlay 1,611).
 - 2823's FO with one silenced space underlined: one event more than the plain FO, the underlined line's.
 - CI's command: 4157/0, 5 skipped, checkstyle and spotbugs clean.
+
+**Gate: PASS** (docx4j-cc, 2026-11-12, Enterprise 3b481aa).
+- Control b449 (b431's jars on r83) against b447: 0 movers. Events linebig 149 to 136, line 8585 to 7108, bcovi 660 to
+  206, every other class equal. Per document against b437's deltas: 68 of the 69 by exactly b437's delta, none
+  outside them; 8985 line -288 where b437 had -294, linebig -3, its six decorated lines keeping their reports.
+- Candidate b450 (docx4j HEAD with fb58ecf29, on r83) against b448: 0 movers. Events linebig 123 to 112, line 8556 to
+  7098, bcovi 660 to 206; the same 68 documents; 8985 line -269, linebig -1, its obstacles' blank lines silent since
+  r78.
+- Scoreboard statuses equal in all four corpora; no render aborted.
+
+MERGED to `2.12-docx4j.2` by fast-forward at 1406718f4 (code 74a6d836d); unreleased, local. **The event baseline is
+b449 (b431's jars) and b450 (docx4j HEAD), both on r83, the fork's baseline.**
 
