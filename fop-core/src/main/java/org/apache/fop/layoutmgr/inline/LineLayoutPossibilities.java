@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the chosen lines replaced by the visual lines of a band laid in segments (fop/CR-024 phase B).
+ * See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.inline;
@@ -245,6 +249,17 @@ public class LineLayoutPossibilities {
      */
     public LineLayoutManager.LineBreakPosition getChosenPosition(int i) {
         return ((Possibility)possibilitiesList.get(chosenIndex)).getBreakPosition(i);
+    }
+
+    /**
+     * Replaces the chosen possibility's lines, where a band's lines were broken segment by segment and are merged into
+     * visual lines (fop/CR-024 phase B): the line count is theirs from here.
+     * @param positions the visual lines, in order
+     */
+    public void replaceChosenPositions(List<LineLayoutManager.LineBreakPosition> positions) {
+        Possibility chosen = (Possibility) possibilitiesList.get(chosenIndex);
+        chosen.breakPositions = new java.util.ArrayList<LineLayoutManager.LineBreakPosition>(positions);
+        chosen.lineCount = positions.size();
     }
 
     /**

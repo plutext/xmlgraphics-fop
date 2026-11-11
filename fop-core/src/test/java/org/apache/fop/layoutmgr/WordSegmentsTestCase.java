@@ -1,0 +1,214 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook obstacles-in-the-line, phase B, Word mode's lines in the free segments beside an object with
+ * text on both sides (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+
+/* $Id$ */
+
+package org.apache.fop.layoutmgr;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.sax.SAXResult;
+import javax.xml.transform.stream.StreamSource;
+
+import org.junit.AfterClass;
+import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import org.apache.fop.apps.FOUserAgent;
+import org.apache.fop.apps.Fop;
+import org.apache.fop.apps.FopFactory;
+import org.apache.fop.apps.FopFactoryBuilder;
+import org.apache.fop.apps.MimeConstants;
+import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
+import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
+
+/**
+ * Word mode's lines beside an object with text on both sides (fop/CR-024 phase B, §12.3's rules): A4, a column of
+ * 451.3pt from x 72, an object 150pt wide and 120pt tall at the column's top with distances of 9pt either side, and
+ * Courier 10pt, six points a character, so that the widths are exact.
+ */
+public class WordSegmentsTestCase {
+
+    /** FOP's own pair table back for the tests that follow in this JVM (fop/CR-031 §3.5). */
+    @AfterClass
+    public static void restoreFopPairTable() {
+        WordLayoutTestSupport.restoreFopPairTable();
+    }
+
+    private static final String WORD = "docx4j:line-box=\"12pt\" docx4j:baseline=\"9pt\" docx4j:line-rule=\"auto\"";
+
+    /** n words of five characters, 30pt each, 36pt with the space after */
+    private static String words(int n) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < n; i++) {
+            sb.append(i > 0 ? " " : "").append("abcde");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * @param gap the left gap, from the column's start to the object's left distance
+     * @param blockAttrs the paragraph's own attributes besides Word's
+     * @param word whether in Word mode
+     */
+    private static Document layout(double gap, String blockAttrs, boolean word) throws Exception {
+        String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
+                + " xmlns:fox=\"http://xmlgraphics.apache.org/fop/extensions\""
+                + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"A4\" page-width=\"595.3pt\""
+                + " page-height=\"841.9pt\" margin=\"72pt\"><fo:region-body/></fo:simple-page-master>"
+                + "</fo:layout-master-set><fo:page-sequence master-reference=\"A4\">"
+                + "<fo:flow flow-name=\"xsl-region-body\" font-family=\"Courier\" font-size=\"10pt\""
+                + " line-height=\"12pt\">"
+                + "<fo:block><fo:block-container height=\"0pt\" overflow=\"visible\" start-indent=\"0pt\""
+                + " end-indent=\"0pt\"><fo:block-container absolute-position=\"fixed\" top=\"72pt\" left=\""
+                + (72 + gap + 9) + "pt\" width=\"150pt\" height=\"120pt\" fox:wrap=\"square\""
+                + " fox:wrap-distances=\"0pt 0pt 9pt 9pt\" overflow=\"visible\"><fo:block>X</fo:block>"
+                + "</fo:block-container></fo:block-container></fo:block>"
+                + "<fo:block " + WORD + " " + blockAttrs + ">" + words(120) + "</fo:block>"
+                + "</fo:flow></fo:page-sequence></fo:root>";
+        FopFactoryBuilder b = new FopFactoryBuilder(new File(".").toURI());
+        if (word) {
+            b.setWordLayout(WordLayoutTestSupport.settings());
+        }
+        FopFactory factory = b.build();
+        FOUserAgent ua = factory.newFOUserAgent();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Fop fop = factory.newFop(MimeConstants.MIME_FOP_AREA_TREE, ua, out);
+        Transformer t = TransformerFactory.newInstance().newTransformer();
+        t.transform(new StreamSource(new ByteArrayInputStream(fo.getBytes("UTF-8"))),
+                new SAXResult(fop.getDefaultHandler()));
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        dbf.setNamespaceAware(true);
+        return dbf.newDocumentBuilder().parse(new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    /** the paragraph's line areas, in order (the object's own line is not one of them) */
+    private static List<Element> lines(Document doc) {
+        List<Element> out = new ArrayList<Element>();
+        NodeList all = doc.getElementsByTagName("lineArea");
+        for (int i = 0; i < all.getLength(); i++) {
+            Element l = (Element) all.item(i);
+            if (l.getTextContent().contains("abcde")) {
+                out.add(l);
+            }
+        }
+        return out;
+    }
+
+    private static int startIndent(Element line) {
+        String si = line.getAttribute("start-indent");
+        return si.isEmpty() ? 0 : Integer.parseInt(si);
+    }
+
+    /** @return the line's space area across a gap, or null */
+    private static Element gap(Element line) {
+        for (Node n = line.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element && "space".equals(n.getNodeName())) {
+                return (Element) n;
+            }
+        }
+        return null;
+    }
+
+    /** @return the inline progression width of the line's areas before its gap */
+    private static int widthBeforeGap(Element line) {
+        int w = 0;
+        for (Node n = line.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element) {
+                if ("space".equals(n.getNodeName())) {
+                    return w;
+                }
+                String ipd = ((Element) n).getAttribute("ipd");
+                w += ipd.isEmpty() ? 0 : Integer.parseInt(ipd);
+            }
+        }
+        return w;
+    }
+
+    /** a centred object: each band line runs in both gaps, the right segment's text from the gap's start */
+    @Test
+    public void centredObjectLinesRunOnBothSides() throws Exception {
+        List<Element> lines = lines(layout(141.65, "", true));
+        Element first = lines.get(0);
+        assertNotNull("a band line laid in two segments has a space across the gap", gap(first));
+        // the band's widest segment is the first (a tie), so the lines' content starts at the column's start
+        assertEquals(0, startIndent(first));
+        // the right segment begins where the object's room ends: 141.65 + 9 + 150 + 9
+        int gapWidth = Integer.parseInt(gap(first).getAttribute("ipd"));
+        assertEquals(309650, startIndent(first) + widthBeforeGap(first) + gapWidth);
+    }
+
+    /** Word's skip rule: a 20pt gap is a segment (18pt and up), but no 30pt word fits it */
+    @Test
+    public void wordThatDoesNotFitTheLeftSegmentGoesToTheRight() throws Exception {
+        List<Element> lines = lines(layout(20, "", true));
+        Element first = lines.get(0);
+        assertTrue("one segment used: no gap", gap(first) == null);
+        // narrowed to the widest segment, the right one, which starts at 20 + 9 + 150 + 9 = 188pt: offset 0 there
+        assertEquals(0, startIndent(first));
+    }
+
+    /** round 3, E2: a positive first-line indent goes to the segment the first line starts in */
+    @Test
+    public void firstLineIndentGoesToTheRightSegmentWhenTheLeftIsSkipped() throws Exception {
+        // a 40pt gap less a 24pt indent leaves 16pt, under the 30pt word: the first line starts in the right
+        // segment (from 208pt, the widest, offset 0), indented; the second fills the left gap (offset -208pt)
+        List<Element> lines = lines(layout(40, "text-indent=\"24pt\"", true));
+        assertEquals(24000, startIndent(lines.get(0)));
+        assertTrue(gap(lines.get(0)) == null);
+        assertEquals(-208000, startIndent(lines.get(1)));
+        assertNotNull(gap(lines.get(1)));
+    }
+
+    /** round 3, E3: a hanging first line carries nothing to a segment that starts at the object */
+    @Test
+    public void hangingIndentIsNotCarriedToTheRightSegment() throws Exception {
+        // start-indent 36pt, hanging 24pt: the first line at 12pt, 28pt of the 40pt gap, under the 30pt word.
+        // It starts in the right segment at the gap's start, 208pt: from the content start, 208 + 36 (the widest
+        // segment's intrusion and the start-indent), that is -36pt, not -60pt.
+        List<Element> lines = lines(layout(40, "start-indent=\"36pt\" text-indent=\"-24pt\"", true));
+        assertEquals(-36000, startIndent(lines.get(0)));
+    }
+
+    /** FOP's own layout keeps phase A's one-piece line in the widest segment */
+    @Test
+    public void fopLayoutStaysOnePiece() throws Exception {
+        List<Element> lines = lines(layout(141.65, "", false));
+        for (Element l : lines) {
+            assertFalse(gap(l) != null);
+        }
+    }
+}

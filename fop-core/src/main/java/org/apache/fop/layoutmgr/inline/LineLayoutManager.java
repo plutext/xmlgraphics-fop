@@ -26,7 +26,9 @@
  * subclass; a line CR-023 marks reports its overflow only when it is laid out unmoved (fop/CR-031 §10). And
  * first-line-indent-after-block: text-indent on the block's first line whatever block-level children precede the
  * inline content (fop/CR-035). And a break between two sequences of a paragraph reads on from there at a restart
- * (fop/CR-037). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-037). And hook obstacles-in-the-line, phase B: a visual line laid in the free segments beside an object
+ * is one position, a LineBreakPosition holding its segments' lines, and one line area (fop/CR-024 phase B). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -269,6 +271,98 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             return baseline;
         }
 
+    }
+
+    /**
+     * A visual line laid in the free segments beside an object (hook obstacles-in-the-line, fop/CR-024 phase B):
+     * one position holding the lines its segments were broken into, in order, so that the page breaker, which knows
+     * a line by its position being a LineBreakPosition (PageBreakingAlgorithm.lineOf), sees one line, as tall as its
+     * tallest segment, and the areas are one line area with a space across each gap. Its element range runs from its
+     * first segment's first element to its last segment's break.
+     */
+    public static final class SegmentedLineBreakPosition extends LineBreakPosition {
+        private final List<LineBreakPosition> segments;
+
+        private SegmentedLineBreakPosition(LayoutManager lm, List<LineBreakPosition> segments, int lineHeight,
+                int spaceBefore, int spaceAfter, int baseline) {
+            super(lm, segments.get(0).parIndex, segments.get(0).startIndex,
+                    segments.get(segments.size() - 1).getLeafPos(), 0, 0, 0, 1.0, 0.0,
+                    segments.get(0).startIndent, 0, lineHeight, segments.get(0).lineWidth, spaceBefore, spaceAfter,
+                    baseline);
+            this.segments = segments;
+            for (LineBreakPosition segment : segments) {
+                if (segment.overflowsBesideFloat()) {
+                    setOverflowsBesideFloat(true);
+                    overflowToReport = Math.max(overflowToReport, segment.overflowToReport);
+                    overflowLine = segment.overflowLine;
+                }
+            }
+        }
+
+        /** @return the lines of the visual line's segments, in order */
+        public List<LineBreakPosition> getSegments() {
+            return java.util.Collections.unmodifiableList(segments);
+        }
+    }
+
+    /**
+     * A line broken in one of a band's free segments, placed there (fop/CR-024 phase B): its start moved by the
+     * segment's offset from the line manager's content start, less a hanging first-line indent the segment does not
+     * carry, and its width the segment's.
+     * @param l the line as broken
+     * @param offset the segment's start, from the content start
+     * @param width the segment's width
+     * @param dropIndent the first-line indent to take back off its start, or 0
+     * @return the line placed in its segment
+     */
+    LineBreakPosition placedInSegment(LineBreakPosition l, int offset, int width, int dropIndent) {
+        LineBreakPosition p = new LineBreakPosition(this, l.parIndex, l.startIndex, l.getLeafPos(),
+                l.availableShrink, l.availableStretch, l.difference, l.ipdAdjust, l.dAdjust,
+                l.startIndent + offset - dropIndent, l.endIndent, l.lineHeight, width, l.spaceBefore, l.spaceAfter,
+                l.baseline);
+        p.setOverflowsBesideFloat(l.overflowsBesideFloat);
+        p.overflowToReport = l.overflowToReport;
+        p.overflowLine = l.overflowLine;
+        return p;
+    }
+
+    /**
+     * Merges the lines of a band's segments into visual lines (fop/CR-024 phase B): {@code visualLines[i]} names the
+     * visual line of {@code lines.get(i)}, ascending. A visual line of one segment stays as it is. The merged line's
+     * text sits on one baseline, the lowest of its segments', and it is as tall as that baseline and the deepest
+     * segment below it make it, its space before and after the largest.
+     * @param lines the segments' lines, in order
+     * @param visualLines the visual line of each
+     * @return the visual lines
+     */
+    List<LineBreakPosition> mergeSegmentLines(List<LineBreakPosition> lines, int[] visualLines) {
+        List<LineBreakPosition> out = new ArrayList<LineBreakPosition>();
+        int i = 0;
+        while (i < lines.size()) {
+            int j = i + 1;
+            while (j < lines.size() && visualLines[j] == visualLines[i]) {
+                j++;
+            }
+            if (j - i == 1) {
+                out.add(lines.get(i));
+            } else {
+                List<LineBreakPosition> group = new ArrayList<LineBreakPosition>(lines.subList(i, j));
+                int baseline = 0;
+                int below = 0;
+                int spaceBefore = 0;
+                int spaceAfter = 0;
+                for (LineBreakPosition l : group) {
+                    baseline = Math.max(baseline, l.baseline);
+                    below = Math.max(below, l.lineHeight - l.baseline);
+                    spaceBefore = Math.max(spaceBefore, l.spaceBefore);
+                    spaceAfter = Math.max(spaceAfter, l.spaceAfter);
+                }
+                out.add(new SegmentedLineBreakPosition(this, group, baseline + below, spaceBefore, spaceAfter,
+                        baseline));
+            }
+            i = j;
+        }
+        return out;
     }
 
 
@@ -1885,7 +1979,9 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         while (parentIter.hasNext()) {
             Position pos = parentIter.next();
             boolean isLastPosition = !parentIter.hasNext();
-            if (pos instanceof LineBreakPosition) {
+            if (pos instanceof SegmentedLineBreakPosition) {
+                addSegmentedInlineArea(context, (SegmentedLineBreakPosition) pos, isLastPosition);
+            } else if (pos instanceof LineBreakPosition) {
                 addInlineArea(context, (LineBreakPosition) pos, isLastPosition);
             } else if ((pos instanceof NonLeafPosition) && pos.generatesAreas()) {
                 addBlockArea(context, pos, isLastPosition);
@@ -1908,6 +2004,62 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      */
     private void addInlineArea(LayoutContext context, LineBreakPosition lbp,
             boolean isLastPosition) {
+        parentLayoutManager.addChildArea(makeInlineLineArea(context, lbp, isLastPosition, lbp.lineHeight,
+                lbp.baseline));
+    }
+
+    /**
+     * Adds a visual line laid in a band's free segments (fop/CR-024 phase B): each segment's line is made as a line
+     * of its own, at the visual line's height and baseline, so that it aligns and justifies in its own width; their
+     * inline areas then go into one line area, at the first segment's start, with a space across each gap.
+     * A page-number citation that resolves later re-aligns the whole line, not the segment it is in (a limit).
+     */
+    private void addSegmentedInlineArea(LayoutContext context, SegmentedLineBreakPosition slbp,
+            boolean isLastPosition) {
+        List<LineBreakPosition> segments = slbp.segments;
+        LineArea visual = null;
+        int x = 0;
+        for (int k = 0; k < segments.size(); k++) {
+            LineBreakPosition segment = segments.get(k);
+            LineArea part = makeInlineLineArea(context, segment, isLastPosition && k == segments.size() - 1,
+                    slbp.getLineHeight(), slbp.getBaseline());
+            int start = part.getStartIndent();
+            if (visual == null) {
+                visual = new LineArea(EN_START, 0, 0, 0);
+                visual.setChangeBarList(getChangeBarList());
+                if (start != 0) {
+                    visual.addTrait(Trait.START_INDENT, start);
+                }
+                visual.setBPD(part.getBPD());
+                visual.setBidiLevel(part.getBidiLevel());
+                visual.addTrait(Trait.SPACE_BEFORE, slbp.getSpaceBefore());
+                visual.addTrait(Trait.SPACE_AFTER, slbp.getSpaceAfter());
+                x = start;
+            } else if (start > x) {
+                // the gap: from the end of the previous segment's content to this segment's first area
+                org.apache.fop.area.inline.Space gap = new org.apache.fop.area.inline.Space();
+                gap.setIPD(start - x);
+                visual.addInlineArea(gap);
+                gap.setParentArea(visual);
+                x = start;
+            }
+            for (Object o : part.getInlineAreas()) {
+                org.apache.fop.area.inline.InlineArea area = (org.apache.fop.area.inline.InlineArea) o;
+                visual.addInlineArea(area);
+                area.setParentArea(visual);
+                x += area.getAllocIPD();
+            }
+        }
+        visual.setIPD(x - visual.getStartIndent());
+        parentLayoutManager.addChildArea(visual);
+    }
+
+    /**
+     * Makes the line area of a line, at a height and baseline: the line's own, or its visual line's where it is one
+     * segment of a band's visual line (fop/CR-024 phase B).
+     */
+    private LineArea makeInlineLineArea(LayoutContext context, LineBreakPosition lbp, boolean isLastPosition,
+            int lineHeight, int baseline) {
 
         if (lbp.overflowToReport > 0) {
             // a line marked beside a side float and laid out as it is, not moved below the float: its overflow is
@@ -1935,12 +2087,12 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         if (lbp.endIndent != 0) {
             lineArea.addTrait(Trait.END_INDENT, lbp.endIndent);
         }
-        lineArea.setBPD(lbp.lineHeight);
+        lineArea.setBPD(lineHeight);
         lineArea.setIPD(lbp.lineWidth);
         lineArea.setBidiLevel(bidiLevel);
         lineArea.addTrait(Trait.SPACE_BEFORE, lbp.spaceBefore);
         lineArea.addTrait(Trait.SPACE_AFTER, lbp.spaceAfter);
-        alignmentContext.resizeLine(lbp.lineHeight, lbp.baseline);
+        alignmentContext.resizeLine(lineHeight, baseline);
 
         if (seq instanceof Paragraph) {
             Paragraph currPar = (Paragraph) seq;
@@ -2024,7 +2176,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         if (lineArea.getBidiLevel() >= 0) {
             BidiResolver.reorder(lineArea);
         }
-        parentLayoutManager.addChildArea(lineArea);
+        return lineArea;
     }
 
     /** Word mode's seam (fop/CR-031): the alignment of a line, which a tab on it may change.

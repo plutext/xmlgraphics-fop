@@ -1396,3 +1396,60 @@ Tests:
 - layout test `block-container_fox-wrap_both-sides.xml`: item 63's shape, 10pt gaps, a centred object. It fails 3 of 4
   checks on r73.
 - CI's command: 4134/0, 5 skipped, checkstyle and spotbugs clean. No phase A test moved.
+
+### 13.2 Increment 2: Word mode's lines in segments
+
+**The segments, in the line manager's terms** (`WordLineLayoutManager.lineSegments`). The band's segments are cut to
+the line's own range, the block's start and end indents in the column, and each is kept as three values:
+- its start's offset from the lines' content start (negative for a segment left of the narrowed block);
+- its width;
+- whether it starts at the object.
+
+A line manager under anything but blocks and lists (a table, a container), or whose width is not the column's less its
+indents and the intrusions, keeps the one piece.
+
+**The breaker** (`WordLineBreakingAlgorithm`):
+- `getLineWidth()` is the width of the line's segment.
+- Each committed line records its segment and visual line.
+- The skip rule: a word that does not fit, with nothing before it on the line, sends the scan back to the last break in
+  the next segment, or in the next visual line's first segment. A visual line in which no segment holds the word is
+  left overfull, for CR-023's mark to set below the object (round 3, G).
+- A hanging first-line indent gives no room at a segment that starts at the object (round 3, E3).
+
+**The merge** (`placeInSegments`):
+- Each chosen line is placed in its segment (`LineLayoutManager.placedInSegment`): its start moved by the offset, less
+  a hanging indent the segment does not carry, and its width the segment's.
+- Each visual line's segments are merged (`mergeSegmentLines`) into a `SegmentedLineBreakPosition`, which extends
+  `LineBreakPosition` (§12.6, finding 1). It sits on its segments' lowest baseline, is as tall as that baseline and
+  their deepest descent, and is marked if any segment is.
+- The chosen lines are replaced by the visual lines (`LineLayoutPossibilities.replaceChosenPositions`). Everything
+  downstream counts visual lines: the boxes, footnotes, widows and orphans, and the restart positions.
+
+**The areas** (`addSegmentedInlineArea`):
+- Each segment's line is made as a line of its own, at the visual line's height and baseline, so that it aligns and
+  justifies in its own width.
+- Its inline areas then go into one line area, at the first segment's start, with an `inline.Space` across each gap.
+- A page-number citation resolving later re-aligns the whole visual line (a limit).
+
+**Measured** on a centred object (150pt, distances of 9pt, Helvetica 10pt), through the area tree and a PDF: each band
+line holds five words in the left gap and five in the right, on one baseline, the right from x 381.6 (Word's 381.74).
+r73 laid five words a line on the left alone.
+
+Tests: `WordSegmentsTestCase`, five cases:
+- a centred object, with the right segment's text exactly at its 309.65pt offset;
+- a gap no 30pt word fits, left empty;
+- a positive first-line indent in the right segment when the left is skipped (E2);
+- a hanging indent not carried there (E3);
+- FOP's own layout one piece.
+
+CI's command: 4139/0, 5 skipped, checkstyle and spotbugs clean.
+
+Not yet:
+- the `w:br` merge across sequences (§12.6, finding 3);
+- tabs across the object (finding 5);
+- shading and borders (round 3, H);
+- `getChangedKnuthElements` mirroring the merge (finding 10);
+- right to left.
+
+Seen and not traced: in the synthetic FO, the band's lines are 14.3pt tall where the paragraph's are 11.5pt. r73 gives
+the same, so it is phase A's, and may be this FO's.

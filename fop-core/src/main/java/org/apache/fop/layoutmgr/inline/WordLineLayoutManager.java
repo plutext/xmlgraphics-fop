@@ -17,7 +17,9 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's line manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
- * docx4j CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * docx4j CR-071); and hook obstacles-in-the-line, phase B: the lines of a band with text on both sides of an object
+ * broken segment by segment, Word's skip rule, and merged into visual lines (fop/CR-024 phase B). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -191,6 +193,76 @@ public class WordLineLayoutManager extends LineLayoutManager {
         private final java.util.IdentityHashMap<KnuthNode, Integer> nodeTabOverhang
                 = new java.util.IdentityHashMap<KnuthNode, Integer>();
 
+        // ---- a band with text on both sides of an object (fop/CR-024 phase B) ----
+        /** The band's free segments, as {@link WordLineLayoutManager#lineSegments()} gives them, or null. */
+        private int[] segments;
+        /** The segment of the line being built, and its visual line. */
+        private int segment;
+        private int visualLine;
+        /** Whether a line has been committed in the visual line being built. */
+        private boolean visualLineUsed;
+        /** For each committed line's number, its segment and visual line. */
+        private final java.util.Map<Integer, int[]> lineSegment = new java.util.HashMap<Integer, int[]>();
+
+        /** @param segments the band's free segments for these lines, or null where they are one piece */
+        void setSegments(int[] segments) {
+            this.segments = segments;
+        }
+
+        /** @return the segment and visual line of a committed line, by its number (from 1) */
+        int[] segmentOfLine(int line) {
+            return lineSegment.get(line);
+        }
+
+        /**
+         * The width of the line being built: in a band laid in segments, its segment's (fop/CR-024 phase B). A hanging
+         * first-line indent gives no room at a segment that starts at the object, Word carrying nothing of it there
+         * (§12.6, round 3, E3): its negative box is taken back off the width.
+         */
+        @Override
+        protected int getLineWidth() {
+            if (segments == null) {
+                return super.getLineWidth();
+            }
+            int width = segments[3 * segment + 1];
+            if (segments[3 * segment + 2] == 1 && firstLineIndentInEffect() < 0
+                    && (active == null || active.line == 0)) {
+                width += firstLineIndentInEffect();
+            }
+            return width;
+        }
+
+        /** @return the first-line indent the paragraph's first line takes, or 0 */
+        int firstLineIndentInEffect() {
+            return indentFirstPart && isFirstInBlock ? textIndent : 0;
+        }
+
+        /**
+         * Word's skip rule (fop/CR-024 §12.3, 6): the word that does not fit the segment, nothing on the line
+         * before it, goes to the next segment of the same visual line, or to the next visual line's first where the
+         * line has a segment used already. A visual line none of whose segments holds the word is left to the
+         * overfull line and CR-023's mark, which sets it below the object (round 3, G).
+         * @return whether the scan restarts from the last break in the next segment
+         */
+        private boolean skipSegment() {
+            int n = segments.length / 3;
+            if (segment + 1 < n) {
+                segment++;
+            } else if (visualLineUsed) {
+                segment = 0;
+                visualLine++;
+                visualLineUsed = false;
+            } else {
+                return false;
+            }
+            removeNode(active.line, active);
+            candIdx = -1;
+            hyphIdx = -1;
+            tabOverhang = 0;
+            restartRequested = true;
+            return true;
+        }
+
         @Override
         public int findBreakingPoints(KnuthSequence par, int startIndex,
                                       double threshold, boolean force, int allowedBreaks) {
@@ -214,6 +286,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
             restartRequested = false;
             tabOverhang = 0;
             nodeTabOverhang.clear();
+            segment = 0;
+            visualLine = 0;
+            visualLineUsed = false;
+            lineSegment.clear();
             if (WordLineLayoutManager.log.isTraceEnabled()) {
                 StringBuilder sb = new StringBuilder("greedy paragraph, " + par.size() + " elements, lineWidth="
                         + getLineWidth() + ":");
@@ -291,6 +367,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 return;
             }
             if (element.isForcedBreak()) {
+                if (!fits && segments != null && skipSegment()) {
+                    return;
+                }
                 commit(elementIdx, difference, r, availableShrink, availableStretch,
                         totalWidth, totalStretch, totalShrink, false);
                 return;
@@ -331,6 +410,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 return;
             }
             if (!usable) {
+                return;
+            }
+            if (segments != null && skipSegment()) {
+                // a band laid in segments: the word goes to the next one (fop/CR-024 phase B)
                 return;
             }
             // nothing fitted since the last break: an overlong word; break here, overfull
@@ -913,6 +996,17 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     r, availableShrink, availableStretch, difference, 0, active);
             removeNode(active.line, active);
             active = node;
+            if (segments != null) {
+                // the line's segment, and the next line's: the next segment, or the next visual line's first
+                lineSegment.put(node.line, new int[] {segment, visualLine});
+                visualLineUsed = true;
+                segment++;
+                if (segment >= segments.length / 3) {
+                    segment = 0;
+                    visualLine++;
+                    visualLineUsed = false;
+                }
+            }
             consecutiveHyphens = isHyphenationPoint(getElement(idx)) ? consecutiveHyphens + 1 : 0;
             candIdx = -1;
             hyphIdx = -1;
@@ -3464,8 +3558,100 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
         int allowedBreaks = !canWrap ? BreakingAlgorithm.ONLY_FORCED_BREAKS
                 : (canHyphenate ? BreakingAlgorithm.ALL_BREAKS : BreakingAlgorithm.NO_FLAGGED_PENALTIES);
+        int[] segments = lineSegments();
+        ((WordLineBreakingAlgorithm) alg).setSegments(segments);
         alg.findBreakingPoints(currPar, 1, true, allowedBreaks);
+        if (segments != null) {
+            placeInSegments((WordLineBreakingAlgorithm) alg, segments);
+        }
         return lineLayouts;
+    }
+
+    /**
+     * The free segments of the band these lines lie in, where an object lets them run on both sides (hook
+     * obstacles-in-the-line, fop/CR-024 phase B), in this manager's coordinates: for each, its start's offset from
+     * the lines' content start (which may be negative: the block is narrowed to the widest segment, phase A's), its
+     * width, and 1 where it starts at the object rather than at the block's own start edge. The band's segments are
+     * in the column; a line's own range is the block's start and end indents in it (XSL's indents are the column's
+     * for a block in the flow or in a list item), and each segment is cut to it.
+     * @return the segments in threes, two or more; or null where the lines are one piece: no band laid in
+     * segments, a line manager inside a table, a container or anything but blocks and lists, or one whose width is
+     * not the column's less its indents and the intrusions
+     */
+    int[] lineSegments() {
+        org.apache.fop.layoutmgr.PageSequenceLayoutManager pslm = getPSLM();
+        int[] band = pslm == null ? null : pslm.getBandSegments();
+        if (band == null || !inFlowBlocksOnly()) {
+            return null;
+        }
+        int columnWidth = pslm.getCurrentPV().getCurrentSpan().getColumnWidth();
+        int startIntrusion = pslm.getStartIntrusionAdjustment();
+        int endIntrusion = pslm.getEndIntrusionAdjustment();
+        int startIndent = fobj.getCommonMarginBlock().startIndent.getValue(this);
+        int endIndent = fobj.getCommonMarginBlock().endIndent.getValue(this);
+        if (columnWidth - startIntrusion - endIntrusion - startIndent - endIndent != ipd) {
+            return null;
+        }
+        int lineStart = startIndent;
+        int lineEnd = columnWidth - endIndent;
+        int contentStart = startIntrusion + startIndent;
+        List<Integer> out = new ArrayList<Integer>();
+        for (int i = 0; i + 1 < band.length; i += 2) {
+            int start = Math.max(band[i], lineStart);
+            int end = Math.min(band[i + 1], lineEnd);
+            if (end > start) {
+                out.add(start - contentStart);
+                out.add(end - start);
+                out.add(band[i] > lineStart ? 1 : 0);
+            }
+        }
+        if (out.size() < 6) {
+            return null;
+        }
+        int[] segments = new int[out.size()];
+        for (int i = 0; i < segments.length; i++) {
+            segments[i] = out.get(i);
+        }
+        return segments;
+    }
+
+    /** @return whether every manager between this one and the flow is a block's or a list's (fop/CR-024 phase B) */
+    private boolean inFlowBlocksOnly() {
+        for (LayoutManager lm = getParent(); lm != null; lm = lm.getParent()) {
+            if (lm instanceof org.apache.fop.layoutmgr.FlowLayoutManager) {
+                return true;
+            }
+            if (!(lm instanceof org.apache.fop.layoutmgr.BlockLayoutManager
+                    || lm instanceof org.apache.fop.layoutmgr.list.ListBlockLayoutManager
+                    || lm instanceof org.apache.fop.layoutmgr.list.ListItemLayoutManager
+                    || lm instanceof org.apache.fop.layoutmgr.list.ListItemContentLayoutManager)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Places the lines the breaker chose in their segments and merges each visual line's into one position
+     * (fop/CR-024 phase B).
+     */
+    private void placeInSegments(WordLineBreakingAlgorithm alg, int[] segments) {
+        int n = lineLayouts.getChosenLineCount();
+        List<LineBreakPosition> lines = new ArrayList<LineBreakPosition>(n);
+        int[] visualLines = new int[n];
+        for (int i = 0; i < n; i++) {
+            LineBreakPosition l = lineLayouts.getChosenPosition(i);
+            int[] sv = alg.segmentOfLine(i + 1);
+            if (sv == null) {
+                return; // not broken in segments after all: leave the lines as they are
+            }
+            int k = sv[0];
+            int drop = i == 0 && segments[3 * k + 2] == 1 && alg.firstLineIndentInEffect() < 0
+                    ? alg.firstLineIndentInEffect() : 0;
+            lines.add(placedInSegment(l, segments[3 * k], segments[3 * k + 1], drop));
+            visualLines[i] = sv[1];
+        }
+        lineLayouts.replaceChosenPositions(mergeSegmentLines(lines, visualLines));
     }
 
     /**
