@@ -208,6 +208,31 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-11, night. **CR-024 §13.9's fixes (obstacles anchored in their paragraphs) are MERGED to
+`2.12-docx4j.2` by fast-forward at 90a06d792, from branch `CR-024-phase-b-fixes`; unreleased, local.**
+- **Why.** Jason ordered docx4j to write paragraph-anchored both-sides pictures as obstacles. docx4j-cc's gate b432
+  on r74 found three faults. Its re-gates found two more, and one was found here.
+- **The six fixes:**
+  1. an obstacle drawn from the column;
+  2. an anchored band crossing the foot moves with its paragraph; and the page's top in a list after a foot;
+  3. an anchored band moves with its holder;
+  4. an obstacle in a list item's body: Apache's restart crash, and the edge before the item;
+  5. obstacles armed before a side float's edge kept;
+  6. a white-space line beside an obstacle reports no overflow. This was confined to obstacles after r77 changed
+     every gate's event counts.
+- **Gates:** b433 to b441 (Enterprise 68e92e1). b440 (b431's jars on r78) against b431: 5075 +1 toward Word, the only
+  mover, events equal. b441 (docx4j writing the obstacles) against b440: three movers, all toward Word.
+- **b440 on r78 is the fork's baseline.** Drop r78 is `~/fop-renderers/r78-CR-024-90a06d792/`.
+- **Enterprise §6.6:** item 69 added (the list-item limit, docx4j keeps list-item pictures as floats); item 10's Fork
+  line names the gates.
+- **docx4j's writer change** is ready on r78. It goes in on Jason's word; docx4j-cc will say when it is committed.
+- **Next:** CR-024 §13.9 item 7, a first line beside a band that fits no segment (fb40's G2), as its own item.
+- **Proposal for Jason:** the white-space rule everywhere in Word mode. It would shift every gate's event baseline by
+  about 1,950 reports.
+- **Lesson:** read a render's exit code before its counts. A crashed render reports zero events.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-11, end of the day. **`fop/CR-024` phase B (text on both sides of an object, Enterprise §6.6 items
 10 and 63) is DONE.**
 - **The decisions.** Jason judged it worth building ("it is worth it") and had Fable review the design. He took

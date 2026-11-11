@@ -1617,6 +1617,9 @@ which docx4j-cc is putting to Jason.
 
 ### 13.9 After the merge: docx4j writes paragraph-anchored obstacles (gate b432), and three faults
 
+**Status: fixes 1 to 6 MERGED to 2.12-docx4j.2 by fast-forward at 90a06d792 (2026-11-11), after docx4j-cc's gates
+b440 and b441 on r78 (Enterprise 68e92e1); unreleased. Item 7 is open, next as its own item.**
+
 Jason ordered it through docx4j-cc ("docx4j should write paragraph-anchored pictures with text on both sides as
 obstacles for the fork's new layout"). docx4j's change, uncommitted there, is gated on r74: on `line-segments`, a
 picture anchored in its paragraph with square wrap on both sides, in the body flow, is written as an absolute
