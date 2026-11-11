@@ -1112,3 +1112,23 @@ As it went:
   - **The minimum's round** (gaps of 16 to 29pt). It must come before B's gate, but not before B's build, since the
     minimum is one constant.
 - B itself is not ordered.
+
+Later on 2026-11-11:
+- **The lost picture is resolved.** docx4j removed the hoist (docx4j 543601b4d; Enterprise items 36 closed and 66
+  added). Its removal exposed two defects of the float's foot, both fixed: `fop/CR-040` and `fop/CR-041` (items 67
+  and 68).
+- **CR-041 matters to B.** A Word-mode list read again after a float's edge or an obstacle's band is now post-processed
+  as a fresh one, with each paragraph's last leading behind its break. B lays its band's lines in such lists. Its
+  visual-line merge (§12.2 (c)) must therefore keep one `LeadingGlue` per visual line, not one per segment.
+- **Jason judged B worth building** and ordered the two measurements still open ("it is worth it. do the minimum-width
+  round and the table wider than either gap measurement"). Both were asked of docx4j-cc the same day:
+  - **Round 1: the segment's minimum.**
+    - A left gap of 16 to 29pt at 10pt text, and the same at 20pt.
+    - The same on the right gap.
+    - A left gap with distL 0: does the minimum apply to the free gap or to the object's distance?
+  - **Round 2: a table after the anchor.**
+    - At equal gaps: a fixed 200pt table, an autofit one of about 200pt, and one at the column's full width.
+    - At unequal gaps of 100 and 183pt: a 120pt table that fits one gap only, each way, and an 80pt table that fits
+      both (the first gap or the wider?).
+- The corpus count of step 1 is not asked: Jason ruled on the worth without it.
+- The build follows the readings, which will settle §12.2 (a) and (d).
