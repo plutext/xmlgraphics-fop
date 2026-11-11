@@ -325,6 +325,16 @@ public final class Docx4jFop {
      */
     public static final String TAB_PAST_CELL = "tab-past-cell";
 
+    /**
+     * Text on both sides of an object (Enterprise CR-001 item 10): an obstacle with square wrap on both sides
+     * ({@code fox:wrap="square"}, {@code fox:wrap-sides="both"}) lays the lines beside it, in Word mode, in the free
+     * segments on either side, each at least 18pt, Word's rules (skip rule, a line break going on in the next segment,
+     * tab stops across the object, shading and borders per segment), where phase A laid them in the wider side alone.
+     * Blocks that are no lines keep the widest segment. A consumer may write a picture anchored in its paragraph with
+     * text on both sides as an anchor-relative obstacle on this (fop/CR-024 phase B).
+     */
+    public static final String LINE_SEGMENTS = "line-segments";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -363,6 +373,7 @@ public final class Docx4jFop {
         caps.add(BOX_X_FROM_COLUMN);
         caps.add(BOX_TOP_SPACE);
         caps.add(TAB_PAST_CELL);
+        caps.add(LINE_SEGMENTS);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

@@ -71,7 +71,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.BOX_X_FROM_COLUMN));
         assertTrue(Docx4jFop.has(Docx4jFop.BOX_TOP_SPACE));
         assertTrue(Docx4jFop.has(Docx4jFop.TAB_PAST_CELL));
-        assertEquals(34, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.LINE_SEGMENTS));
+        assertEquals(35, Docx4jFop.capabilities().size());
     }
 
     @Test
