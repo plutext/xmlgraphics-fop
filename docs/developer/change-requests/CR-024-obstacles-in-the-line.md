@@ -1195,3 +1195,100 @@ Later on 2026-11-11:
       both (the first gap or the wider?).
 - The corpus count of step 1 is not asked: Jason ruled on the worth without it.
 - The build follows the readings, which will settle §12.2 (a) and (d).
+
+### 12.6 Design review (Fable), and Jason's decisions, 2026-11-11
+
+Before the build, Jason asked for an independent review of §12 by Fable 5.1. It was given §12, §4.3, §10, §11, the
+Enterprise items and the code, not this session's reasoning, and worked read-only. Its verdict: the design is workable;
+change it in three places before building; two rows of §12.4 are low. This session checked findings 1, 2, 3 and 5
+against the code, and each holds.
+
+**The findings, with what they change:**
+1. **The merged visual line's position must be a `LineBreakPosition`.**
+   - The page breaker recognises a line only by its position chain's leaf: `PageBreakingAlgorithm.lineOf` requires a
+     `LineLayoutManager.LineBreakPosition`.
+   - `textBottomOfBox`, `lineBoxTopOffsetOfNextBox`, `overflowsBesideFloatAtNextBox` and `getFloatAnchorLineHeight` all
+     go through it. A position of another class would put the band's edges a line off: §11.3's rules lost, silently.
+   - So the merged position extends `LineBreakPosition`. It carries the taller segment's height, baseline and
+     space-before, and is marked as CR-023's if either segment is. It is made through Word mode's seam
+     `makeWordLineBreakPosition`.
+   - It also carries the segments as laid, captured at `getNextKnuthElements` time. They are never read back from the
+     page-sequence layout manager in `addInlineArea`: areas are added in another pass, after the intrusions are
+     cleared. `LineBreakPosition` already keeps `lineWidth` and `startIndent` for that reason.
+2. **The per-block segment choice has no trigger.**
+   - `blockWiderThanRoomBesideFloat`, and §11.20's test in `continueBesideObstacles`, fire only for a block wider than
+     the room. An 80pt table that fits the widest gap is never offered an edge, so T5 stays in the wider gap.
+   - A trigger, rooms per obstacle and segment-chosen intrusions would add edges and restarts through
+     `handleFloatLayout`, where the past defects lived. Fable sizes that at 2 to 3 days with a gate round of its own.
+   - **Jason took cut (a): not built in this version.** A block of fixed width in a both-sides band keeps phase A's
+     rule: narrowed to the widest segment, or below the object when it fits none (§11.20).
+   - T1, T3, T4 and T6 are already Word's that way (r73). T5, a fixed-width block narrower than both gaps and set in
+     the wider where Word takes the first, is a **documented limit**.
+   - §12.2 (a)'s "the intrusions therefore depend on the block" is withdrawn for this version.
+3. **The `w:br` merge is a breaker change, not post-processing.**
+   - `WordLineLayoutManager.findBreakingPoints` runs once per sequence with a fresh first node. To continue a visual
+     line into the next sequence, the breaker carries a segment cursor across those calls: the segment index, and
+     whether the previous sequence ended in the left segment.
+   - `updateData2`'s first-line text-indent and last-line alignment are judged per visual line.
+   - `linesAcrossSoftReturns`, which sums `getChosenLineCount()` per sequence, must count visual lines. Otherwise
+     widows and orphans across soft returns, and §11.4's boundary elements, land a line off.
+   - The breaks between sequences (`positionBetweenSequences`) are no break points where a merge straddles them. A
+     restart before such a visual line is the ordinary one and merges again, so CR-037 holds.
+   - §12.2 (c)'s "nothing further" is withdrawn.
+   - **Jason did not take cut (b): the merge is built.** Its cost moves to the Word-mode breaker's row.
+4. **Paragraph shading and borders in the band** would cover only the narrowed block while the text spans both gaps.
+   docx4j writes `w:shd` and `w:pBdr` on the `fo:block`. Word's rule is unmeasured. **Jason ordered it measured**
+   (round 3).
+5. **Word mode's tab origin is the line's start, not the margin.**
+   - `tabWidth` and `noStopReachable` measure `tabLeftMpt + x`, with x from the line's start and `tabLeftMpt` the
+     left indent. Beside an intrusion that is the intruded edge.
+   - Word's rule (§12.3, 4) needs three things:
+     - the origin at the segment's start in the column;
+     - `nextTabStop`'s default grid skipping the stops inside the object's room;
+     - a new segment end: a tab whose stop lies in a later segment ends the current segment and spans the gap.
+6. **Areas** (notes).
+   - `LineArea.handleIPDVariation` moves a start-, centre- or end-aligned line's indents as a whole when a page-number
+     citation resolves, so a citation in the left segment shifts the gap and the right segment. That is rare, and
+     documented.
+   - `AbstractRenderer.renderLineArea` places a line of odd bidi level by its end indent, and `BidiResolver.reorder`
+     gathers runs from every inline area. So right to left needs more than §12.2 (b) says. It stays optional, at 1 to
+     1.5 days.
+7. **(a) and (e) are otherwise feasible.** A line's column x is the start intrusion plus the block's `start-indent`,
+   which XSL makes relative to the reference area for flow blocks and list bodies, as (e) says.
+8. **Rules still unmeasured that the design relies on.** Four are ordered for round 3; two are kept as limits:
+   - the first-line indent when visual line 1's left segment is skipped (round 3);
+   - the 18pt minimum against a gap narrowed by an indent (round 3);
+   - centre and right alignment on segments of several words (a limit);
+   - a word wider than both gaps but narrower than the column (round 3);
+   - item 63's shape with two obstacles of different side rules (a limit);
+   - paragraph shading, finding 4 (round 3).
+9. **Tests.** FOP's XML layout tests run the stock managers, where B is one piece, so they can only pin that limit.
+   B's coverage is the Word-mode JUnit harness (`fop-core/src/test/java/org/apache/fop/layoutmgr/word/`,
+   `WordLayoutTestSupport`), reading positions from the area tree.
+10. **Widows.** `postProcessLineBreaks` and `getChangedKnuthElements` relax widows and orphans beside a float, not
+    beside an obstacle, so B's lines keep the FO's, counted on merged boxes. The merge in `getChangedKnuthElements`
+    must mirror the main path's, or the changing-width restart diverges.
+
+**Round 3, ordered by Jason** ("Measure the things Fable identified"). It was asked of docx4j-cc the same day:
+- the first-line indent when the left gap is skipped;
+- the 18pt minimum when the paragraph's indent narrows the gap;
+- a word wider than both gaps but narrower than the column;
+- paragraph shading in the band.
+
+It runs alongside the build, and must land before B's gate.
+
+**§12.4 re-sized** for cut (a), finding 3's move and finding 5:
+
+| piece | days |
+|---|---|
+| page breaker: rooms in the page's obstacle set, free segments per band, the widest as the intrusions (item 63), segments published and cleared at the same events, the 18pt minimum | 2 to 2.5 |
+| element list: the visual-line merge in `postProcessLineBreaks` and `getChangedKnuthElements` (mirrored); the merged position a `LineBreakPosition`, carrying the segments; widows, orphans and keeps per visual line; the restart positions between sequences | 3 to 4.5 |
+| areas: `addInlineArea` per segment with the space area, from the position's segments; alignment, justification, first-line indent and last line per segment; change bars | 2 to 3 |
+| Word mode's breaker: the segment widths in the greedy loop and `computeDifference`; the segment cursor across a paragraph's sequences (`w:br`) and the soft-return counts per visual line; tabs from the segment's column start, the object's stops skipped, a tab ending a segment; the emergency break, CR-023's mark, the skip rule and the 18pt minimum per segment | 4 to 6 |
+| a line manager's x-range, the intersection of §12.3's 3 and 8 | 0.5 to 1 |
+| right to left, optional | 1 to 1.5 |
+| tests: the Word-mode JUnit harness (both sides, a sliver, two obstacles, a paragraph across the band's foot, widows at a page's foot, a `w:br` in each gap, tabs across the object), the full suite, the probes read | 2 to 3 |
+| gate rounds with docx4j | 4 to 5 |
+
+That is 18 to 25 working days without right to left, against 15 to 23 before the review. Fable put the version with the
+per-block choice at 18 to 28.
