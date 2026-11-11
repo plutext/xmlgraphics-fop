@@ -1781,6 +1781,38 @@ Traced here; branch
      word as the first word beside a band, which Word sets below the object.
    - The fix is an end edge at the start of the list beside the band, for a marked first line, the band clearing
      for it. It needs care in the edge machinery, and is proposed to docx4j-cc as the next item.
+   - **Built 2026-11-11 on Jason's order ("do §13.9 item 7"),** on branch `CR-024-first-word-below` from
+     2.12-docx4j.2. G2 turned out not to be the shape assumed above, so there are two fixes:
+     - **G2: the skip rule's restart lost a paragraph's first box.** G2's paragraph B opens with the 200pt word, and
+       paragraph A ends in the band's first visual line, so B's word is not the first line after the edge.
+       - A paragraph that opens with a box has its start node at that box's own index, 0. Word mode's greedy loop
+         restarts after a skip from the node's position, so after skipping the left segment it resumed at
+         element 1. The word was never measured in the right segment, the line seemed to fit (+6.55pt in
+         141.65pt, though 309pt was drawn), took no mark, and was drawn past the page's edge.
+       - **Fixed:** `WordLineLayoutManager`'s `restartFrom` resumes at the box where the restart is from a
+         paragraph's start node standing on it. The line is now overfull and marked, and the end edge before it,
+         after A's line, sets it below the object.
+       - fb40 against Word's PDF, lines within 1.5pt: G2's page 4 of 16 to 16 of 16 (the word at y 238.5 to Word's
+         238.6), every other page as before; 314 to 326 of 379. H2 and H3 are the known limits.
+     - **The first line after the edge fits no segment.** There is no break before it in the list beside the band.
+       - **Fixed** as §11.20 does for a table wider than the room: at the edge, a first line whose first run, no
+         break dividing it, is wider than the widest segment and no wider than the column makes the band clear
+         (`PageBreaker.firstWordFitsNoRoom`, `PageBreakingAlgorithm.firstRunAfterEdgeWidth`,
+         `LineLayoutManager.firstRunWidth`).
+       - The run is the line's boxes up to its first legal break. Glue is left out, white space hanging, and so are
+         leaders of any pattern: Word's rule is measured for words, and what it does with a tab's leader in a
+         narrow gap is not.
+       - 4253's blank leader paragraph stays in its 20pt segment, at Word's heights. With a word after the leaders
+         (`4253-toc.fo`) the band clears, and the word is drawn on the line below the table (y 383), not past the
+         page's edge.
+     - **Tests** (`WordSegmentsTestCase`): `paragraphOpeningWithAWordWiderThanEverySegmentGoesBelowTheObject`
+       fails without the restart fix, and `bandOpeningWithAWordWiderThanEverySegmentClears` without the edge test.
+     - **Measured against r78's code:** 5075 and 4253 line for line, and no event; 14230, 8985 and 12591 the same
+       reports (12, 297, 6); 719's text unchanged; 11741 with docx4j's obstacles unchanged.
+     - **The 17 probes:** two move, both toward Word, and no event count changes. fb40 moves 25 lines, G2's page.
+       fb10 moves 2, its pages 14 and 15 to Word's line for line (510 to 512 of 565): there the restart fix wraps
+       a word that had run past the right segment to x 543.
+     - **CI's command:** 4151/0, 5 skipped, checkstyle and spotbugs clean.
 
 **Measured.** All on b432's FOs through docx4j's path, and the 17 probes holding obstacles (the four fb probes
 in docx4j's obstacle writing among them), against r74:

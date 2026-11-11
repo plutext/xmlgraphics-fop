@@ -19,8 +19,8 @@
  * Apache FOP 2.12: Word mode's line manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
  * docx4j CR-071); and hook obstacles-in-the-line, phase B: the lines of a band with text on both sides of an object
  * broken segment by segment, Word's skip rule, and merged into visual lines; a line of white space only beside an
- * obstacle reports no overflow, Word letting white space hang (fop/CR-024 phase B). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * obstacle reports no overflow, Word letting white space hang, and the skip rule's restart reads a paragraph's first
+ * box again (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -356,6 +356,24 @@ public class WordLineLayoutManager extends LineLayoutManager {
             tabOverhang = 0;
             restartRequested = true;
             return true;
+        }
+
+        /**
+         * A restart from a paragraph's start node reads its first box again where the node stands on it: a paragraph
+         * that opens with a box, nothing before it, has its start node at that box's own index (the index before it
+         * would be -1), and the base resumes after the node's position. After the skip rule moved such a paragraph's
+         * first word to the next segment, the word was never measured there: the line seemed to fit, took no mark,
+         * and was drawn past its segment (Word's round-3 case G2, a 200pt word opening a paragraph in the band,
+         * drawn over the right segment and past the page's edge; fop/CR-024 §13.9 item 7).
+         */
+        @Override
+        protected int restartFrom(KnuthNode restartingNode, int currentIndex) {
+            int index = super.restartFrom(restartingNode, currentIndex);
+            if (restartingNode.line == 0 && restartingNode.position == 0 && par.size() > 0
+                    && getElement(0).isBox()) {
+                return -1;
+            }
+            return index;
         }
 
         @Override

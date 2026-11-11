@@ -397,6 +397,37 @@ public class WordSegmentsTestCase {
         assertEquals(1, overflowEvents("dots"));
     }
 
+    /** a word of 30 characters, 180pt: wider than either 141.65pt segment, narrower than the column */
+    private static final String LONG_WORD = "abcdefghijklmnopqrstuvwxyzabcd";
+
+    /**
+     * Round 3, G2: a paragraph in the band that opens with a word wider than every segment. Word sets the word on
+     * the first line below the object, the band's lines after the paragraph before left empty. The skip rule's
+     * restart lost a paragraph's first box: the word was not measured in the right segment, and was drawn there,
+     * past it (fop/CR-024 §13.9 item 7).
+     */
+    @Test
+    public void paragraphOpeningWithAWordWiderThanEverySegmentGoesBelowTheObject() throws Exception {
+        Document doc = layoutText(141.65, "abcde</fo:block><fo:block " + WORD + ">" + LONG_WORD + " " + words(30));
+        Element line = lineHolding(doc, LONG_WORD);
+        assertNotNull(line);
+        assertEquals("the word's line is below the object, the column's width", "451300", line.getAttribute("ipd"));
+        assertTrue(gap(line) == null);
+    }
+
+    /**
+     * The same word opening the band's first line, with no break before it beside the band: the band clears for
+     * it, as for a table wider than the room (§11.20), and the line is the first below the object (§13.9 item 7).
+     */
+    @Test
+    public void bandOpeningWithAWordWiderThanEverySegmentClears() throws Exception {
+        Document doc = layoutText(141.65, LONG_WORD + " " + words(30));
+        Element line = lineHolding(doc, LONG_WORD);
+        assertNotNull(line);
+        assertEquals("the word's line is below the object, the column's width", "451300", line.getAttribute("ipd"));
+        assertTrue(gap(line) == null);
+    }
+
     @Test
     public void fopLayoutStaysOnePiece() throws Exception {
         List<Element> lines = lines(layout(141.65, "", false));

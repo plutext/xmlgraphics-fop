@@ -31,7 +31,8 @@
  * edge before a box that would cross the page's foot taken as a break in the flow (fop/CR-036); and the length of the
  * footnotes before a float's page relayed with the rest of the footnotes (fop/CR-040); and the free segments of a band
  * with text on both sides of an obstacle, its widest the intrusions, published for its lines, and at a foot an
- * anchored band whose holder is unread put off the page (fop/CR-024 phase B).
+ * anchored band whose holder is unread put off the page, and a band cleared for a first word wider than every
+ * segment (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1229,6 +1230,15 @@ public class PageBreaker extends AbstractBreaker {
                 // does the same (PageBreakingAlgorithm.overflowsBesideFloatAtNextBox)
                 active = new int[] {active[0], active[1], 1};
             }
+            if (active != null && active[2] == 0 && end == y && firstWordFitsNoRoom(alg, active)) {
+                // the first line after the edge begins with a word wider than every segment beside the band but
+                // not than the column: a word processor sets it on the first line below the object, the band's
+                // lines left empty (Word's round-3 reading G, CR-024 §12.3: fb40's G2, a 200pt word opening the
+                // paragraph). A word met later in the band ends it at the end edge before its line (the line's
+                // CR-023 mark); this first line has no break before it in the list beside the band, and was laid
+                // there over its segment (CR-024 §13.9 item 7)
+                active = new int[] {active[0], active[1], 1};
+            }
             if (active == null || active[2] == 0) {
                 break;
             }
@@ -1275,6 +1285,20 @@ public class PageBreaker extends AbstractBreaker {
         int next = nextObstacleTopAfter(y);
         int textBottom = next < 0 ? 0 : alg.firstLineTextBottomAfterEdge();
         return textBottom > 0 && y + textBottom > next ? next : -1;
+    }
+
+    /**
+     * Whether the first line after the edge begins with a run no break divides, its white space left out, that is
+     * wider than the room beside the band, the widest segment, and no wider than the column (CR-024 §13.9 item 7).
+     */
+    private boolean firstWordFitsNoRoom(PageBreakingAlgorithm alg, int[] active) {
+        int run = alg.firstRunAfterEdgeWidth();
+        if (run <= 0) {
+            return false;
+        }
+        PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) getTopLevelLM();
+        int column = pslm.getCurrentPV().getCurrentSpan().getColumnWidth();
+        return run > columnWidthLessIntrusions(active) && run <= column;
     }
 
     /** @return the column's width less the start and end intrusions of the active obstacles (§11.20) */

@@ -42,7 +42,7 @@
  * since the element list began (fop/CR-040), and their separator (fop/CR-041); and an obstacle's room kept with its
  * row, for a band with text on both sides; an anchored obstacle whose band would cross the page's foot moved with
  * its paragraph, the page's top in a list read again after a foot, and an anchored band moved with its holder; a list
- * item's step of no height read past for an edge (fop/CR-024 phase B).
+ * item's step of no height read past for an edge, and the first run after an edge measured (fop/CR-024 phase B).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1721,6 +1721,28 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     fixed = Math.max(fixed, fixedIPDOf(p.getLM()));
                 }
                 return fixed;
+            } else if (e.isForcedBreak() && i != bestFloatEdgeNode.position) {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The width of the first line's first run after the float edge being handled, the least that line holds: its
+     * boxes up to the first legal break, white space left out (LineLayoutManager.firstRunWidth); -1 when the first
+     * box after the edge is no line, or none follows (CR-024 §13.9 item 7).
+     */
+    int firstRunAfterEdgeWidth() {
+        if (bestFloatEdgeNode == null) {
+            return -1;
+        }
+        for (int i = bestFloatEdgeNode.position; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox() && e.getWidth() > 0 && !e.isAuxiliary()) {
+                LineLayoutManager.LineBreakPosition line = lineOf(e.getPosition());
+                return line != null && line.getLM() instanceof LineLayoutManager
+                        ? ((LineLayoutManager) line.getLM()).firstRunWidth(line) : -1;
             } else if (e.isForcedBreak() && i != bestFloatEdgeNode.position) {
                 return -1;
             }

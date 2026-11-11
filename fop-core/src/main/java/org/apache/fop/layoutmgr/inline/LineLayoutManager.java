@@ -28,7 +28,8 @@
  * inline content (fop/CR-035). And a break between two sequences of a paragraph reads on from there at a restart
  * (fop/CR-037). And hook obstacles-in-the-line, phase B: a visual line laid in the free segments beside an object
  * is one position, a LineBreakPosition holding its segments' lines, and one line area, and Word mode's seam for
- * whether a line's overflow is reported (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * whether a line's overflow is reported, and a line's first unbroken run measured (fop/CR-024 phase B). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -957,6 +958,52 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     boolean pageSequenceHasObstacles() {
         PageSequenceLayoutManager pslm = getPSLM();
         return pslm != null && pslm.hasObstacles();
+    }
+
+    /**
+     * The width of a line's first run that no legal break divides, the least a line beginning there holds: its
+     * boxes up to the first glue after a box or the first breakable penalty (with that penalty's width). Glue is left
+     * out, white space hanging past a line's end, and leaders with it, whatever their pattern: Word's rule is
+     * measured for words (round 3, G), and what it does with a tab's leader in a narrow gap is not. The page breaker
+     * sets a line whose first run fits no room beside an obstacle below it (fop/CR-024 §13.9 item 7).
+     * @param line a line of this manager's
+     * @return the width, or -1 where the line is not this manager's
+     */
+    public int firstRunWidth(LineBreakPosition line) {
+        if (line.getLM() != this || knuthParagraphs == null || line.getParIndex() < 0
+                || line.getParIndex() >= knuthParagraphs.size()) {
+            return -1;
+        }
+        KnuthSequence par = knuthParagraphs.get(line.getParIndex());
+        int width = 0;
+        boolean previousIsBox = false;
+        boolean content = false;
+        for (int i = Math.max(0, line.getStartIndex()); i < par.size(); i++) {
+            Object o = par.get(i);
+            if (!(o instanceof KnuthElement)) {
+                continue;
+            }
+            KnuthElement e = (KnuthElement) o;
+            if (e.isBox()) {
+                if (e.getWidth() > 0 && !e.isAuxiliary()) {
+                    width += e.getWidth();
+                    content = true;
+                }
+                previousIsBox = true;
+            } else if (e.isGlue()) {
+                if (previousIsBox && content) {
+                    break;
+                }
+                previousIsBox = false;
+            } else {
+                if (e.getPenalty() < KnuthElement.INFINITE && content) {
+                    width += e.getWidth();
+                    break;
+                }
+                previousIsBox = false;
+            }
+        }
+        return width;
     }
 
     /**
