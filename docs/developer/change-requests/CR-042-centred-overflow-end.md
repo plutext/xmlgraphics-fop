@@ -1,8 +1,9 @@
 # CR-042: a centred last line that overflows ends before its paragraph's closing elements
 
 - **Status:** BUILT 2026-11-12 on branch `CR-042-centred-overflow-end`, cut from `2.12-docx4j.2` at 0f51503c1, code
-  2628df45f, drop r84 (§5). Handed to docx4j-cc for the gate against b449 on r83. Not
-  gated, not merged (§5, §6).
+  2628df45f, drop r84 (§5).
+  **Gated PASS 2026-11-12 by docx4j-cc (b453 on r84 against b449, §6.1) and MERGED to `2.12-docx4j.2` by fast-forward
+  at 21436e534; unreleased, local.** b453 on r84 is the fork's baseline for later gates.
 - **Ordered:** 2026-11-12 by Jason in this session ("correct the 'centred preserved space' sentence in CR-024 §13.11
   now then fix it in 2.12-docx4j.2 only"), after "look into this please" on the fault CR-024 §13.11 had recorded.
 - **Serves:** no Enterprise CR-001 §6.6 item. The fault fails an assertion and draws nothing wrong, so docx4j has no
@@ -97,6 +98,19 @@ swapped in, every exit code read:
 
 The control only, docx4j unchanged, against b449 on r83. A pass is 0 movers and every event count equal: the fix
 changes no area in any shape measured.
+
+### 6.1 Result: PASS, b453 on r84 against b449 (docx4j-cc, 2026-11-12)
+
+- **Jars:** b449's classpath (b431's docx4j jars) with r84's core, util and events in place of r83's. The core's
+  sha256 matches; util and events are byte for byte r83's.
+- **Movers:** 0. The scoreboard statuses are equal in all four corpora.
+- **Events equal:** linebig 136, line 7108, clip 1551, bcov 1380, bcovi 206, region 73, body 19, glyph 63, font 8,
+  other 87.
+- **PDFs:** compared byte for byte with dates and file IDs masked. All are identical but 16 date-field documents,
+  which print the render day. The 324 probes' PDFs are all identical.
+- **Renderer line:** 36 hooks in both runs.
+- **Not done:** docx4j's export-fo tests were not extended with a centred, preserved, overflowing cell (offered as a
+  bonus, not a condition).
 
 ## 7. Upstream
 

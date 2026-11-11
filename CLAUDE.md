@@ -208,6 +208,27 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-12, later. **`fop/CR-042` (a centred last line that overflows ends before its paragraph's closing
+elements) is MERGED to `2.12-docx4j.2` by fast-forward at 21436e534 (code 2628df45f), from branch
+`CR-042-centred-overflow-end`; unreleased, local.**
+- **Ordered by Jason:** "correct the 'centred preserved space' sentence in CR-024 §13.11 now then fix it in
+  2.12-docx4j.2 only". That means no upstream branch or JIRA without his word, though the fault is Apache's.
+- **The fault:** with assertions on, `TextLayoutManager.addAreas` or `InlineContainerLayoutManager.addAreas` failed
+  when three things held: `text-align="center"`, `white-space-treatment` `preserve` or `ignore-if-after-linefeed`,
+  and a last line overflowing its block. Any content; both modes.
+  - The breaker breaks such a line at the paragraph's own closing glue, which has no position.
+  - `makeInlineLineArea` stripped the closing elements only from a line ending at the forced break.
+  - So the glue's null position reached the last child.
+  - Reproduced on Apache `main` 1301bcf74. Without assertions the page was right.
+- **Gate:** b453 on r84 against b449: 0 movers, events equal, every probe's PDF identical. **b453 on r84 is the
+  fork's baseline**; drop `~/fop-renderers/r84-CR-042-2628df45f/`.
+- **CR-024 §13.11's assertion note is corrected** (0f51503c1). Its "Known, not this change's" line in the paragraph
+  below is fixed by this.
+- **Seen, not fixed:** Word mode lays the lone forced break after such a line as an empty line area of zero height
+  (CR-042 §3).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-12. **CR-024 §13.11 (the white-space overflow rule everywhere in Word mode) is MERGED to
 `2.12-docx4j.2` by fast-forward at 1406718f4 (code 74a6d836d), from branch `CR-024-white-space-everywhere`;
 unreleased, local.**
