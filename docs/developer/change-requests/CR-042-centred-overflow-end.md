@@ -1,6 +1,7 @@
 # CR-042: a centred last line that overflows ends before its paragraph's closing elements
 
-- **Status:** BUILT 2026-11-12 on branch `CR-042-centred-overflow-end`, cut from `2.12-docx4j.2` at 0f51503c1. Not
+- **Status:** BUILT 2026-11-12 on branch `CR-042-centred-overflow-end`, cut from `2.12-docx4j.2` at 0f51503c1, code
+  2628df45f, drop r84 (§5). Handed to docx4j-cc for the gate against b449 on r83. Not
   gated, not merged (§5, §6).
 - **Ordered:** 2026-11-12 by Jason in this session ("correct the 'centred preserved space' sentence in CR-024 §13.11
   now then fix it in 2.12-docx4j.2 only"), after "look into this please" on the fault CR-024 §13.11 had recorded.
@@ -81,7 +82,16 @@ assertions on, and every area tree, assertions off, is identical to the code bef
 
 ## 5. Build and drop
 
-To follow.
+Code 2628df45f. CI's command: 4163 tests, 0 failures, 5 skipped; checkstyle and spotbugs clean.
+
+Drop r84 at `~/fop-renderers/r84-CR-042-2628df45f/`, the jars that build made. Core sha256 1b09f1e6...; the events and
+util jars are byte for byte r83's. Measured through RenderFo against r83, on b444's classpath with the drop's jars
+swapped in, every exit code read:
+- **The 50 documents and 17 probes of CR-024 §13.11, and 2823 with one space underlined:** 68 renders, 0 movers,
+  every page count and every event count equal.
+- **2823 with assertions on**, plain and underlined: both fail at `TextLayoutManager.addAreas:222` on r83, and
+  render on r84.
+- The renderer line reads `2.12-docx4j.2-SNAPSHOT` with 36 hooks.
 
 ## 6. Gate
 
