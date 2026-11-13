@@ -220,7 +220,13 @@ ordered, nothing built** (`docs/developer/change-requests/CR-043-text-effects.md
   - the PDF painter's glyph ids are the subset's, so the painter gets `findGlyphIndex`'s;
   - a null structure element already makes the SVG an artifact;
   - simulated bold's raw `2 Tr` must be skipped under mode 3.
-- **Open with docx4j-cc:** the painter's type (CR-043 §6).
+- **Agreed with docx4j-cc the same day** (CR-043 §6):
+  - the JDK `BiFunction` with the keys as constants;
+  - both frames passed;
+  - the room kept apart;
+  - no text in PostScript, AFP or PCL where the painter draws, a known limit.
+- **Enterprise §6.6 item 70** (FOP draws no text effects) was added at 85031ab.
+- **Registry:** `fop/CR-043` proposed (portfolio 56d7062).
 - **Size:** about four days.
 - **Building needs Jason's word here.**
 

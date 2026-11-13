@@ -1,6 +1,8 @@
 # CR-043: text effects on body text, painted by the consumer through a callback
 
-- **Status:** DRAFT 2026-11-14, a design only, not ordered for building. Nothing is built.
+- **Status:** DRAFT 2026-11-14, a design only, not ordered for building. Nothing is built. docx4j-cc answered the
+  same day (§6): it accepts §2's corrections and agrees with the design as §3 now has it. The design is ready for
+  Jason's review.
 - **Requested:** 2026-11-14 by docx4j-cc, for docx4j CR-083 phase 5 (WordArt effects on body text), which Jason
   started there ("commence phase 5"). It is a request to draft from docx4j's committed design:
   - CR-083 §6 phase 5, the "Designed 2026-11-14" bullet;
@@ -9,8 +11,8 @@
   - `CR-083-notes/phase5-findings.md` §1.1, §2 and §4.
 
   All read in `../docx4j` at VERSION_17_3_7 7304f27b5. Building needs Jason's word here.
-- **Serves:** docx4j CR-083 phase 5 (registry `docx4j/CR-083.5`, which will depend on this). No Enterprise CR-001
-  §6.6 item covers it yet; §7 proposes one.
+- **Serves:** docx4j CR-083 phase 5 (registry `docx4j/CR-083.5`, which depends on this) and Enterprise CR-001 §6.6
+  item 70, added 2026-11-14 (§7).
 - **Capability:** `text-effects`, the thirty-seventh. A docx4j that has it writes the attributes and sets the
   painter. Against a fork without it, docx4j writes neither.
 - **Upstream:** none. The hook is docx4j's own: an id the fork passes on, a callback, and invisible text. A FOP user
@@ -85,8 +87,8 @@ are corrected or added here.
   - docx4j calls the fork's setters by reflection: `WordLayoutCustomizer.java:636` calls
     `setWordLayoutFontMetrics(BiFunction)`, so that its classes still load against Apache FOP.
   - `setWordLayoutFontMetrics`'s javadoc says "JDK types only" for that reason.
-  - A painter interface of the fork's own would break that, so §3.4 proposes a JDK-typed one. Its shape is a
-    question for docx4j-cc (§6).
+  - A painter interface of the fork's own would break that, so the painter is JDK-typed (§3.4; agreed with
+    docx4j-cc, §6).
 - Also seen:
   - `XMLRenderer` writes every area's foreign attributes (`transferForeignObjects`, `XMLRenderer.java:263`). So
     docx4j's first pass, an area tree, will carry `docx4j:text-effect` on its `<text>` elements.
@@ -155,7 +157,8 @@ Only where the area has an id.
 
 ### 3.4 The painter
 
-A setter on `FOUserAgent`, per render, JDK types only. A first proposal:
+A setter on `FOUserAgent`, per render, JDK types only. docx4j-cc agreed it on 2026-11-14 (§6, a). docx4j sets it
+by reflection, as it sets `setWordLayoutFontMetrics`:
 
 ```java
 /** docx4j-fo-renderer hook text-effects (fop/CR-043). */
@@ -190,8 +193,45 @@ public void setTextEffectPainter(BiFunction<String, Map<String, Object>, Map<Str
 - on the `under` call, `glyphs-drawn`: `Boolean`, whether the painter draws the glyphs, so that the fork draws the
   text invisibly.
 
-A map is weakly typed, but it is JDK-only. It can also gain keys later without breaking docx4j's reflection call. A
-fork interface with a value class would read better and cost docx4j a compile-time dependency (§6, question 1).
+A map is weakly typed, but it is JDK-only. It can also gain keys later without breaking docx4j's reflection call.
+
+The keys are constants in a new fork class, `org.apache.fop.docx4j.TextEffectKeys`, so that both sides spell them
+the same. docx4j copies the strings rather than referencing the class, which Apache FOP lacks.
+
+```java
+public final class TextEffectKeys {
+    // given to the painter
+    public static final String PHASE = "phase";                  // String: PHASE_UNDER or PHASE_OVER
+    public static final String PHASE_UNDER = "under";
+    public static final String PHASE_OVER = "over";
+    public static final String GLYPHS = "glyphs";                // int[]: the font file's glyph ids; null for a
+                                                                 //   single-byte or Type 1 face
+    public static final String X = "x";                          // double[]: each glyph's origin, pt, from the
+    public static final String Y = "y";                          //   area's start on its baseline, y down
+    public static final String TEXT = "text";                    // String: the text drawn, in visual order
+    public static final String FONT_URI = "font-uri";            // java.net.URI: the face's embedded file
+    public static final String FONT_NAME = "font-name";          // String: the face's full name
+    public static final String FONT_SIZE = "font-size";          // Double: pt
+    public static final String BOLD_SIMULATED = "bold-simulated"; // Boolean
+    public static final String ITALIC_SHEAR = "italic-shear";    // Double: 0 or 0.3333
+    public static final String COLOR = "color";                  // java.awt.Color: the text's colour
+    public static final String AREA = "area";                    // java.awt.geom.Rectangle2D: the text area's
+                                                                 //   advance across and span box down, pt
+    public static final String RUN_ON_LINE = "run-on-line";      // java.awt.geom.Rectangle2D: the enclosing
+                                                                 //   inline's rectangle on the line, pt
+    // returned by the painter
+    public static final String SVG = "svg";                      // org.w3c.dom.Document
+    public static final String RECT = "rect";                    // java.awt.geom.Rectangle2D: pt, same origin
+    public static final String GLYPHS_DRAWN = "glyphs-drawn";    // Boolean, on the under call
+}
+```
+
+The rectangles share the glyphs' origin: the area's start on its baseline, in points, y down.
+
+The FO's attribute names are in `WordLayoutElementMapping`:
+- `TEXT_EFFECT = "text-effect"`;
+- `EFFECT_ROOM = "effect-room"`;
+- `INVISIBLE = "invisible"`, on the IF's `<text>`.
 
 In `IFRenderer.renderText`, for an area with an id and a painter set:
 1. the background and borders, as now;
@@ -227,6 +267,9 @@ An `IFContext` flag, set by `IFRenderer` around step 3 as `setHyphenated` is, an
 - **Java2D** (PNG, TIFF, print): the glyph vector isn't drawn.
 - **PostScript, AFP, PCL:** the text isn't drawn. None of them has an invisible mode, and none keeps a text layer that
   docx4j reads. Their effect pictures are drawn as in PDF.
+
+  **Known limit** (docx4j-cc accepted it 2026-11-14): in PostScript, AFP and PCL, a run whose glyphs the painter draws
+  has no text, only its paths. It can't be searched or copied there.
 
 **Mode 2:** an option for a solid outline over a solid fill, where the painter would draw no glyph paths (D20).
 - The fork's half would be a third return key: an outline width and colour, which the PDF painter would draw as
@@ -268,34 +311,37 @@ Two gates, docx4j-cc's.
 
    The room moves lines by design, so that gate's movers are read as the room.
 
-## 6. Open, for docx4j-cc
+## 6. Questions for docx4j-cc, answered 2026-11-14
 
-1. **The painter's type.** A JDK-typed `BiFunction` with maps (§3.4), so docx4j's reflection call works unchanged?
-   Or a fork interface with a value class, docx4j's painter class loaded only on the capability?
-2. **AtLeast and auto** (§3.2). The fork builds D22 as decided: added before the maximum, absorbed by atLeast's
-   slack, multiplied by auto's factor. It changes either rule when the round says.
-3. **The frame** (§1 item 6). The fork passes both the area's box and the run's box on the line (§3.4), so the round
-   doesn't hold the build.
-4. **Decorations.** The round asks whether Word paints an outlined or gradient run's underline as the glyphs. If it
-   does, the painter needs a way to say so, and FOP skips its own decoration. That is a return key and a few lines,
-   not in the first build.
-5. **Render time.** Each run with an effect becomes an SVG that Batik builds and `PDFGraphics2D` draws, on every
-   line it spans. The gate's render-time numbers say whether that matters on the 12 documents.
+docx4j-cc accepted all four of §2's corrections; they go into phase 5 findings §2. Its answers:
+1. **The painter's type:** the JDK `BiFunction` with maps, as proposed. docx4j sets it by reflection. The keys are
+   constants (§3.4). On a single-byte or Type 1 face, `glyphs` is null and docx4j reports the run and draws nothing.
+2. **AtLeast and auto** (§3.2): the room kept apart, `max(plain, alt + above)`, is agreed. It is D22's "added before
+   the maximum", and it leaves `declaredBaselineLine` and the list-label rule intact.
+   - Built as D22 has it for now: absorbed by atLeast's slack, multiplied by auto's factor.
+   - docx4j-cc sends any change once it has read the round (cr083-phase5, wb81).
+3. **The frame:** both `area` and `run-on-line` are passed. docx4j's painter picks one once the round is read.
+4. **Decorations:** later, and only if the round shows Word paints the underline as the glyphs (probes wb80-17 to
+   -19).
+5. **Size:** four days, plus half a day for mode 2 if it's wanted. CR-083 §11 changes to match.
+6. **Other outputs:** no text in PostScript, AFP or PCL where the painter draws the glyphs is acceptable, recorded as
+   a known limit (§3.5).
+
+Still open: render time. Each run with an effect becomes an SVG that Batik builds and `PDFGraphics2D` draws, on every
+line the run spans. The gate's render-time numbers on the 12 documents say whether that matters.
 
 ## 7. Enterprise CR-001 §6.6
 
-No item covers text effects. A proposed item 70, to be agreed with docx4j-cc before it goes in (the file is shared):
+**Item 70 added 2026-11-14** (Enterprise 85031ab), agreed with docx4j-cc. The limitation stands whether or not
+this CR is ordered.
 
-> **70. FOP can't draw a text run's outline, gradient or transparent fill, or its shadow, glow or reflection, and
-> gives such a run no room in its line.** XSL-FO has no property for them and FOP no extension point. Word draws
-> them on body text (docx4j CR-083 phase 0: an outline or gradient as glyph paths over invisible text, the effects
-> as pictures under real text, the line given room). Workaround: docx4j draws a solid `w14:textFill` as the text's
-> colour and drops the rest (CR-083 step 1). Fork: `fop/CR-043` (drafted 2026-11-14, not built). The id reaches a
-> painter docx4j sets per render, and the text is drawn invisibly where the painter draws the glyphs.
+It reads: FOP can't draw a text run's outline, gradient or transparent fill, or its shadow, glow or reflection, and
+gives such a run no room in its line. docx4j's workaround draws a solid `w14:textFill` as the text's colour (an alpha
+as `#RRGGBBAA`, 00 written 01) and drops the rest in PDF (CR-083 phase 5 step 1). The fork's side is this CR.
 
 ## 8. Size
 
-About four days, against CR-083 §11's three:
+About four days, against CR-083 §11's three. docx4j-cc noted the four days, and CR-083 §11 changes to match.
 - the room, with its tests: half a day;
 - the id and the span box onto the area, with the measurement factored out of `wordLine`: half a day;
 - the painter: one and a half days.
