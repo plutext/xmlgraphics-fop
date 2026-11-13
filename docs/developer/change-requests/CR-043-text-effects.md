@@ -539,8 +539,8 @@ The flag is a foreign attribute in the painter's context, set only around the gr
 
 ## 10. Follow-up: a run's group across its chunks (registry `fop/CR-043.1`)
 
-- **Status:** BUILT 2026-11-14 on branch `CR-043-group-across-inlines`, cut from `2.12-docx4j.2` at 4ea025990, drop
-  r86 (§10.4); not gated, not merged.
+- **Status:** BUILT 2026-11-14 on branch `CR-043-group-across-inlines`, cut from `2.12-docx4j.2` at 4ea025990, code
+  80f9ce4ab, drop r86 (§10.4). Handed to docx4j-cc for the gate; not merged.
 - **Asked:** docx4j-cc, from docx4j's step 2 on r85. It is the follow-up path Jason chose with the merge ("Merge now":
   step 2's gaps become a follow-up branch). The merge of this needs his word again.
 
@@ -584,3 +584,12 @@ across the inlines inside the run and the leaders and spaces between them. A fon
   - **wb82:** 99 → 39. fx25, the soft-hyphen run, 55 → 3, one per line.
   - Each run left with more than one group is split at a line's end: wb80's runs over two and three lines, and in
     this harness wb82's fx26 to fx29. Font splits there are docx4j's to read with its real fonts.
+
+### 10.4 Build and drop
+
+- **Code:** 80f9ce4ab.
+- **CI's command:** 4193 tests, 0 failures, 5 skipped; checkstyle 0; spotbugs 0.
+- **Drop r86** at `~/fop-renderers/r86-CR-043-80f9ce4ab/`: core sha256 82ef57fc...; util and events byte for byte
+  r85's.
+- **The 68 renders of §9.6, against r85:** 0 movers, every event count equal, 37 hooks. The change acts only where a
+  painter is set.
