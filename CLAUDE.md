@@ -208,6 +208,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14. **`fop/CR-043` (text effects on body text, for docx4j CR-083 phase 5) is DRAFTED, not
+ordered, nothing built** (`docs/developer/change-requests/CR-043-text-effects.md`), at docx4j-cc's request.
+- **The design:**
+  - capability `text-effects`;
+  - `docx4j:effect-room` added in `wordLine`;
+  - `docx4j:text-effect` onto the `TextArea`;
+  - a JDK-typed painter on the `FOUserAgent`, called under and over each such area, its SVG drawn as an artifact;
+  - mode 3 where the painter draws the glyphs.
+- **Found against docx4j's reading:**
+  - the PDF painter's glyph ids are the subset's, so the painter gets `findGlyphIndex`'s;
+  - a null structure element already makes the SVG an artifact;
+  - simulated bold's raw `2 Tr` must be skipped under mode 3.
+- **Open with docx4j-cc:** the painter's type (CR-043 §6).
+- **Size:** about four days.
+- **Building needs Jason's word here.**
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-12, later. **`fop/CR-042` (a centred last line that overflows ends before its paragraph's closing
 elements) is MERGED to `2.12-docx4j.2` by fast-forward at 21436e534 (code 2628df45f), from branch
 `CR-042-centred-overflow-end`; unreleased, local.**
