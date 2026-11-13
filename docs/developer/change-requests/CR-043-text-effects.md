@@ -540,7 +540,8 @@ The flag is a foreign attribute in the painter's context, set only around the gr
 ## 10. Follow-up: a run's group across its chunks (registry `fop/CR-043.1`)
 
 - **Status:** BUILT 2026-11-14 on branch `CR-043-group-across-inlines`, cut from `2.12-docx4j.2` at 4ea025990, code
-  80f9ce4ab, drop r86 (§10.4). Handed to docx4j-cc for the gate; not merged.
+  80f9ce4ab, drop r86 (§10.4). **Gated PASS** by docx4j-cc: the control b485 on r86 against b482, and docx4j's step 2
+  b486 against b485 (§10.5). Not merged.
 - **Asked:** docx4j-cc, from docx4j's step 2 on r85. It is the follow-up path Jason chose with the merge ("Merge now":
   step 2's gaps become a follow-up branch). The merge of this needs his word again.
 
@@ -593,3 +594,22 @@ across the inlines inside the run and the leaders and spaces between them. A fon
   r85's.
 - **The 68 renders of §9.6, against r85:** 0 movers, every event count equal, 37 hooks. The change acts only where a
   painter is set.
+
+### 10.5 Gate: PASS (docx4j-cc, 2026-11-14)
+
+- **Control, b485 against b482:** docx4j HEAD 8999821e1's builds on r86 (core sha256 82ef57fc) against the same builds
+  on r85 (b482).
+  - 0 movers, every event count equal, 37 hooks.
+  - PDFs the same apart from the time fields (5361, 11875). The probes' 324 PDFs are the same.
+- **docx4j's step 2 on r86, b486 against b485:** its painter, ids and room written.
+  - One mover: 15_de-DE_sdt_79, +65 lines (0.7949 to 0.9775), from an empty paragraph's effect room on its block.
+  - Events equal.
+  - PDF size: 14372 +11%, 252 +38% (14 shadow pictures), 4102 +15%. Render times within noise.
+- **The grouping against Word's PDFs, with docx4j's real fonts:**
+  - **wb80-12:** one frame across the tab, 346.30 to 523.75, Word's 344.40 to 523.92. The offset is FOP's text, not
+    the frame.
+  - **wb80-13:** two glow pictures, Word's count.
+  - **wb82-23:** three frames, one per line, as Word has.
+  - **wb82-24, -25:** one group per font, as Word has.
+- **Open, phase 7's (docx4j CR-083), not the fork's:** the numbered paragraph's mark, and the highlight over the room
+  (§9.4).
