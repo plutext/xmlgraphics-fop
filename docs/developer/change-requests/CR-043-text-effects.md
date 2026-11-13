@@ -536,3 +536,51 @@ The flag is a foreign attribute in the painter's context, set only around the gr
 - **docx4j's step 2** (its painter and attributes, its round's probes, the 12 effect documents, PDF size and render
   time against b478) builds against r85's jars. docx4j-cc recommends merging on the control: the hook is inert until
   docx4j writes the attributes, and anything step 2 finds missing comes as a follow-up drop on a new branch.
+
+## 10. Follow-up: a run's group across its chunks (registry `fop/CR-043.1`)
+
+- **Status:** BUILT 2026-11-14 on branch `CR-043-group-across-inlines`, cut from `2.12-docx4j.2` at 4ea025990, drop
+  r86 (§10.4); not gated, not merged.
+- **Asked:** docx4j-cc, from docx4j's step 2 on r85. It is the follow-up path Jason chose with the merge ("Merge now":
+  step 2's gaps become a follow-up branch). The merge of this needs his word again.
+
+### 10.1 The gap
+
+docx4j writes a run as an outer `fo:inline` carrying the id. Inside it are one inner `fo:inline` per chunk of text
+(RunFontSelector's spans, with `docx4j:font`) and an `fo:leader` for a tab. r85 grouped a text area only with its
+siblings in one parent area, so each chunk was a group of its own:
+- **wb80-12, a tab:** Word has one frame, 344.40 to 523.92; r85 gave two.
+- **wb80-13, a glow:** three pictures to Word's two, and adjacent glows double their alpha where they meet.
+- **wb82-23, soft hyphens:** docx4j splits the run at each one, and r85 gave a frame per syllable, where Word has one
+  per line.
+
+### 10.2 The fix (`IFRenderer`)
+
+A group is now the consecutive text areas of the line with the same id and font, in the order they are drawn,
+across the inlines inside the run and the leaders and spaces between them. A font change, or another id, ends it.
+- **An id names one run.** docx4j gives each run its own id (every id occurs once in its FOs). Stated as the contract
+  in `TextEffectKeys`.
+- **The line is walked as the renderer draws it** (`lineFrom`, `flatten`): an inline parent's start (its border
+  and padding, start or end by its bidi level), its block-progression offset, each area's allocated width. Each part's
+  offset from the group's start comes from that.
+  - The line being drawn is kept by `renderLineArea`, because a line's inline areas don't know their line: the line
+    manager adds them without setting it.
+  - A `TextArea` is an `InlineParent` too, of its words, so it is taken as a leaf before the inline-parent case.
+- **A Word-mode tab with no leader** is a text area holding a space character (`WordLeaders.blankLeaderArea`, Word's
+  PDF writing a tab as a space), with no id. The walk steps over a text area that holds white space only and has no
+  id.
+
+### 10.3 Tests and measures
+
+- **`TextEffectPainterTestCase`, 16 tests (3 new):**
+  - a run in chunks with a tab is one group, and its syllables in chunks are one group;
+  - a font change inside a run starts a group;
+  - a Word-mode tab inside a run is in its group, its second part at the stop, 144pt;
+  - the positions across chunks equal PDFBox's;
+  - two runs with their own ids are two groups. The draft's "two runs with one id" no longer holds, by the contract.
+- **docx4j's probe FOs** (`wb80-body-lines.fo`, `wb82-body-forms.fo`, from its step 2), laid out in Word mode with a
+  recording painter and default fonts. Groups summed over all runs, r85 then this build:
+  - **wb80:** 42 → 40. fx12 and fx13, the tab runs, 2 → 1.
+  - **wb82:** 99 → 39. fx25, the soft-hyphen run, 55 → 3, one per line.
+  - Each run left with more than one group is split at a line's end: wb80's runs over two and three lines, and in
+    this harness wb82's fx26 to fx29. Font splits there are docx4j's to read with its real fonts.

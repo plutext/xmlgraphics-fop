@@ -280,8 +280,10 @@ public class TextEffectPainterTestCase {
             RUN,
             "Plain <fo:inline docx4j:text-effect=\"fx1\" letter-spacing=\"1.5pt\">Shadow</fo:inline> end",
             "<fo:inline docx4j:text-effect=\"fx1\">AVATAR WAVE Shadow</fo:inline> end",
+            "Plain <fo:inline docx4j:text-effect=\"fx1\"><fo:inline>Sha</fo:inline><fo:inline>dow</fo:inline>"
+                + "</fo:inline> end",
         };
-        String[] words = {"Shadow", "Shadow", "AVATAR WAVE Shadow"};
+        String[] words = {"Shadow", "Shadow", "AVATAR WAVE Shadow", "Shadow"};
         for (int s = 0; s < shapes.length; s++) {
             for (String attrs : new String[] {"", "text-align=\"justify\" text-align-last=\"justify\""}) {
                 Recorder r = new Recorder();
@@ -357,11 +359,66 @@ public class TextEffectPainterTestCase {
         assertEquals(spans[1][0] + spans[1][1], frame.getWidth(), 0.001);
 
         Recorder two = new Recorder();
-        render(fo("", "<fo:inline docx4j:text-effect=\"fx1\">ab</fo:inline><fo:inline docx4j:text-effect=\"fx1\">cd"
+        render(fo("", "<fo:inline docx4j:text-effect=\"fx1\">ab</fo:inline><fo:inline docx4j:text-effect=\"fx2\">cd"
                 + "</fo:inline>"), MimeConstants.MIME_PDF, two, false);
         assertEquals(4, two.calls.size());
         assertEquals("ab", two.under(0).get(TextEffectKeys.TEXT));
         assertEquals("cd", two.under(1).get(TextEffectKeys.TEXT));
+    }
+
+    /**
+     * docx4j's run: an outer inline with the id, an inner inline per chunk of text, a leader for a tab (wb80-12). The
+     * run on its line is one group across the chunks and the tab, as Word's frame is (fop/CR-043 §10).
+     */
+    @Test
+    public void aRunInChunksIsOneGroup() throws Exception {
+        Recorder r = new Recorder();
+        render(fo("", "<fo:inline docx4j:text-effect=\"fx12\"><fo:inline>before</fo:inline>"
+                + "<fo:leader leader-length=\"30pt\"/><fo:inline>after the tab</fo:inline></fo:inline>"
+                + "<fo:inline> and plain words</fo:inline>"), MimeConstants.MIME_PDF, r, false);
+        assertEquals(2, r.calls.size());
+        Map<String, Object> m = r.under(0);
+        assertEquals("beforeafter the tab", m.get(TextEffectKeys.TEXT));
+        double[][] spans = (double[][]) m.get(TextEffectKeys.TEXT_SPANS);
+        assertEquals(2, spans.length);
+        assertTrue(spans[1][0] >= spans[0][1] + 30 - 0.001);
+        assertEquals(spans[1][0], ((double[]) m.get(TextEffectKeys.X))[6], 0.001);
+        assertEquals(spans[1][0] + spans[1][1], ((Rectangle2D) m.get(TextEffectKeys.FRAME)).getWidth(), 0.001);
+
+        // syllables in chunks (docx4j splits a run at its soft hyphens): one group
+        Recorder syllables = new Recorder();
+        render(fo("", "<fo:inline docx4j:text-effect=\"fx23\"><fo:inline>Sha</fo:inline><fo:inline>dow</fo:inline>"
+                + "<fo:inline>ing</fo:inline></fo:inline>"), MimeConstants.MIME_PDF, syllables, false);
+        assertEquals(2, syllables.calls.size());
+        assertEquals("Shadowing", syllables.under(0).get(TextEffectKeys.TEXT));
+    }
+
+    /** In Word mode a tab with no leader is a text area holding a space, with no id (WordLeaders): the run's group
+     *  goes on across it (wb80-12 as docx4j writes it). */
+    @Test
+    public void aWordModeTabInARunIsInItsGroup() throws Exception {
+        Recorder r = new Recorder();
+        render(factory(true), fo("line-height=\"14pt\" docx4j:line-box=\"14pt\" docx4j:baseline=\"11pt\" "
+                + "docx4j:line-rule=\"auto\" docx4j:tabs=\"2880:0:0\" docx4j:tab-default=\"720\" "
+                + "docx4j:tab-ind=\"0:0\"", "<fo:inline docx4j:text-effect=\"fx12\"><fo:inline>before</fo:inline>"
+                + "<fo:leader docx4j:tab=\"1\" leader-length=\"0pt\" leader-pattern=\"space\"/>"
+                + "<fo:inline>after the tab</fo:inline></fo:inline>"), MimeConstants.MIME_PDF, r, false);
+        assertEquals(2, r.calls.size());
+        assertEquals("beforeafter the tab", r.under(0).get(TextEffectKeys.TEXT));
+        assertEquals(144.0, ((double[][]) r.under(0).get(TextEffectKeys.TEXT_SPANS))[1][0], 0.5);
+    }
+
+    /** A font change inside a run starts a group of its own (wb82-24, -25: a fallback's part has its own frame). */
+    @Test
+    public void aFontChangeInARunStartsAGroup() throws Exception {
+        Recorder r = new Recorder();
+        render(fo("", "<fo:inline docx4j:text-effect=\"fx24\"><fo:inline>ab</fo:inline>"
+                + "<fo:inline font-family=\"Courier\">cd</fo:inline><fo:inline>ef</fo:inline></fo:inline>"),
+                MimeConstants.MIME_PDF, r, false);
+        assertEquals(6, r.calls.size());
+        assertEquals("ab", r.under(0).get(TextEffectKeys.TEXT));
+        assertEquals("cd", r.under(1).get(TextEffectKeys.TEXT));
+        assertEquals("ef", r.under(2).get(TextEffectKeys.TEXT));
     }
 
     /** A run across two lines is a group on each, the first with the space suppressed at its break. */

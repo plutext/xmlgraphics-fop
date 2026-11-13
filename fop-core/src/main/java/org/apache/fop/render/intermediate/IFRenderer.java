@@ -1134,11 +1134,25 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
     /** The text-effect group being drawn, from its first area's under call to its last area's over call. */
     private EffectGroup effectGroup;
 
+    /** The line being drawn, for a text-effect group's areas (fop/CR-043 §10): a line's inline areas don't know their
+     *  line, the line manager adding them without setting it. */
+    private LineArea currentLine;
+
+    /** {@inheritDoc} */
+    @Override
+    protected void renderLineArea(LineArea line) {
+        LineArea outer = currentLine;
+        currentLine = line;
+        super.renderLineArea(line);
+        currentLine = outer;
+    }
+
     /**
      * The text-effect group a text area belongs to: the one being drawn, or a new one this area starts, for which the
-     * painter's under call is made here, before the area's text (fop/CR-043). A group is the text areas of one inline
-     * on one line with the same id and font, consecutive but for leaders and spaces between them: Word's frame and
-     * pictures are one per run, per line, per font (docx4j's round cr083-phase5).
+     * painter's under call is made here, before the area's text (fop/CR-043). A group is the consecutive text areas of
+     * a line with the same id and font, across the inlines inside the run and the leaders and spaces between them:
+     * Word's frame and pictures are one per run, per line, per font (docx4j's round cr083-phase5), and a consumer
+     * gives each run an id of its own, on the run's outer inline, its chunks inner inlines (fop/CR-043 §10).
      * @return the group, or null where the area has no id or the render no painter
      */
     private EffectGroup textEffectGroup(TextArea text, Typeface tf, FontTriplet triplet, Color color, int rx,
@@ -1156,11 +1170,20 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         List<TextEffectPainting.Part> parts = new java.util.ArrayList<TextEffectPainting.Part>();
         String fontName = getInternalFontNameForArea(text);
         Object size = text.getTrait(Trait.FONT_SIZE);
-        int lineStart = text.getBlockProgressionOffset() + text.getBaselineOffset();
-        int pos = 0;
-        for (InlineArea sibling : siblingsFrom(text)) {
-            if (sibling instanceof TextArea) {
-                TextArea t = (TextArea) sibling;
+        List<int[]> where = new java.util.ArrayList<int[]>();
+        List<InlineArea> line = lineFrom(text, where);
+        int[] start = where.get(0);
+        for (int k = 0; k < line.size(); k++) {
+            InlineArea a = line.get(k);
+            if (a instanceof TextArea && a != text
+                    && ((TextArea) a).getForeignAttributeValue(TextEffectPainting.TEXT_EFFECT) == null
+                    && isBlank((TextArea) a)) {
+                // white space with no id between a run's parts: a Word-mode tab's blank, written as a space
+                // character (WordLeaders.blankLeaderArea)
+                continue;
+            }
+            if (a instanceof TextArea) {
+                TextArea t = (TextArea) a;
                 if (t != text && (!id.equals(t.getForeignAttributeValue(TextEffectPainting.TEXT_EFFECT))
                         || !fontName.equals(getInternalFontNameForArea(t))
                         || !size.equals(t.getTrait(Trait.FONT_SIZE)))) {
@@ -1170,15 +1193,12 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
                 String s = u.text.toString();
                 areas.add(t);
                 parts.add(new TextEffectPainting.Part(t, StringUtils.processSoftHyphen(s, painter),
-                        u.trimAdjustments(u.dp, s.length()),
-                        pos + t.getBorderAndPaddingWidthStart() - text.getBorderAndPaddingWidthStart(),
-                        t.getBlockProgressionOffset() + t.getBaselineOffset() - lineStart));
-            } else if (!(sibling instanceof Leader || sibling instanceof Space || sibling instanceof FilledArea)) {
+                        u.trimAdjustments(u.dp, s.length()), where.get(k)[0] - start[0], where.get(k)[1] - start[1]));
+            } else if (!(a instanceof Leader || a instanceof Space || a instanceof FilledArea
+                    || a instanceof SpaceArea)) {
                 break;
             }
-            pos += sibling.getAllocIPD();
         }
-        // trailing tabs and spaces are not the group's
         Map<String, Object> run = TextEffectPainting.describe(parts, tf, getFontFromArea(text), triplet, color);
         effectGroup = new EffectGroup(id, fx, areas, run, rx, bl);
         Map<String, Object> under = paintTextEffect(fx, id, run, TextEffectKeys.PHASE_UNDER, rx, bl, structElem);
@@ -1189,26 +1209,61 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         return effectGroup;
     }
 
-    /** The inline areas from a text area to the end of its parent's, the text area first. */
-    private static List<InlineArea> siblingsFrom(TextArea text) {
-        Area parent = text.getParentArea();
-        List<?> children = parent instanceof InlineParent ? ((InlineParent) parent).getChildAreas()
-                : parent instanceof LineArea ? ((LineArea) parent).getInlineAreas() : null;
-        List<InlineArea> from = new java.util.ArrayList<InlineArea>();
-        boolean found = false;
-        if (children != null) {
-            for (Object c : children) {
-                found |= c == text;
-                if (found && c instanceof InlineArea) {
-                    from.add((InlineArea) c);
-                }
+    /**
+     * The leaf inline areas of a text area's line from the text area on, in the order they are drawn, the inline
+     * parents walked into (fop/CR-043 §10).
+     * @param text the text area
+     * @param where filled with each area's start across (a text area's text start) and baseline down, millipoints
+     *     from the line's start, as {@link #renderInlineParent} and {@link #renderText} reach them
+     * @return the areas, the text area first; the text area alone where it is not in the line being drawn
+     */
+    private List<InlineArea> lineFrom(TextArea text, List<int[]> where) {
+        List<InlineArea> all = new java.util.ArrayList<InlineArea>();
+        List<int[]> at = new java.util.ArrayList<int[]>();
+        if (currentLine != null) {
+            flatten(currentLine.getInlineAreas(), 0, 0, all, at);
+        }
+        int i = 0;
+        while (i < all.size() && all.get(i) != text) {
+            i++;
+        }
+        if (i == all.size()) {
+            where.add(new int[] {0, 0});
+            return java.util.Collections.<InlineArea>singletonList(text);
+        }
+        where.addAll(at.subList(i, at.size()));
+        return all.subList(i, all.size());
+    }
+
+    /** Whether a text area holds white space only. */
+    private static boolean isBlank(TextArea t) {
+        for (Object child : t.getChildAreas()) {
+            if (child instanceof WordArea && ((WordArea) child).getWord().trim().length() > 0) {
+                return false;
             }
         }
-        if (!found) {
-            from.clear();
-            from.add(text);
+        return true;
+    }
+
+    private static void flatten(List<?> children, int ip, int bp, List<InlineArea> all, List<int[]> at) {
+        for (Object child : children) {
+            InlineArea area = (InlineArea) child;
+            if (area instanceof TextArea) {
+                // first: a text area is an inline parent too, of its words
+                all.add(area);
+                at.add(new int[] {ip + area.getBorderAndPaddingWidthStart(),
+                        bp + area.getBlockProgressionOffset() + ((TextArea) area).getBaselineOffset()});
+            } else if (area instanceof InlineParent && !(area instanceof FilledArea)) {
+                int level = area.getBidiLevel();
+                int start = ip + ((level == -1 || (level & 1) == 0)
+                        ? area.getBorderAndPaddingWidthStart() : area.getBorderAndPaddingWidthEnd());
+                flatten(((InlineParent) area).getChildAreas(), start, bp + area.getBlockProgressionOffset(), all, at);
+            } else {
+                all.add(area);
+                at.add(new int[] {ip, bp});
+            }
+            ip += area.getAllocIPD();
         }
-        return from;
     }
 
     /** A text area's text and position adjustments as {@link #renderWord} and {@link #renderSpace} gather them, for

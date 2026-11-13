@@ -29,9 +29,10 @@ package org.apache.fop.docx4j;
  * {@code FOUserAgent.setTextEffectPainter}: JDK types only, so that a consumer sets it by reflection and still loads
  * against Apache FOP. A consumer copies these strings rather than referencing this class.
  *
- * <p>It is called once for each group of a run's text on a line in one font: the text areas of one inline (the run)
- * on one line, with one {@code docx4j:text-effect} id and one font, consecutive but for tabs and spaces between them
- * (a font fallback starts a group of its own). It is called with the id and a map: once before the group's text is
+ * <p>It is called once for each group of a run's text on a line in one font: the consecutive text areas of a line with
+ * one {@code docx4j:text-effect} id and one font, across the inlines inside the run (its chunks) and the tabs and
+ * spaces between them; a font fallback starts a group of its own. An id names one run: a consumer gives each run its
+ * own, on the run's outer inline (fop/CR-043 §10). It is called with the id and a map: once before the group's text is
  * drawn ({@link #PHASE_UNDER}, after its first area's background) and once after its last area's text
  * ({@link #PHASE_OVER}). Lengths are in points; positions and rectangles are relative to the group's start on its
  * baseline, y down.</p>
