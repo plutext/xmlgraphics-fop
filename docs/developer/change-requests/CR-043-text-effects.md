@@ -1,7 +1,8 @@
 # CR-043: text effects on body text, painted by the consumer through a callback
 
 - **Status:** BUILT 2026-11-14 on branch `CR-043-text-effects`, cut from `2.12-docx4j.2` at 45687e5c7: code
-  c53ccc6a7 and 55f0e39f5, drop r85 (§9.6). Handed to docx4j-cc for the gate; not merged.
+  c53ccc6a7 and 55f0e39f5, drop r85 (§9.6). **Control gate PASS** (b482 on r85 against b481, docx4j-cc, §9.7); not
+  merged.
   - Drafted the same day, and docx4j-cc agreed the draft (§6).
   - Then docx4j's round (cr083-phase5, 88 probes) corrected it, and the build follows the round (§9).
   - **§9 is the design as built.** Where §3 differs, §9 holds.
@@ -520,3 +521,17 @@ The flag is a foreign attribute in the painter's context, set only around the gr
   - **With assertions on**, that render is the same, and its log holds only the font scan's warnings that r84's
     holds.
 - **Not measured here:** the painter in docx4j's render. docx4j's painter is its step 2, built on this drop.
+
+### 9.7 Gate: control PASS, b482 on r85 against b481 (docx4j-cc, 2026-11-14)
+
+- **The control:** docx4j HEAD 8999821e1's builds with r85's three jars (b482), against the same builds on r83
+  (b481). docx4j writes no attribute and sets no painter.
+- **Movers:** 0.
+- **Events:** every count equal (linebig 112, line 7098, bcovi 206).
+- **Renderer line:** 37 hooks, `text-effects` last; the core jar's sha256 matches (3478af2f...).
+- **PDFs:** the same with dates masked, apart from the two time-field documents (5361, 11875). The probes' 324 PDFs
+  are the same.
+- Recorded in Enterprise's register, 9c84705.
+- **docx4j's step 2** (its painter and attributes, its round's probes, the 12 effect documents, PDF size and render
+  time against b478) builds against r85's jars. docx4j-cc recommends merging on the control: the hook is inert until
+  docx4j writes the attributes, and anything step 2 finds missing comes as a follow-up drop on a new branch.
