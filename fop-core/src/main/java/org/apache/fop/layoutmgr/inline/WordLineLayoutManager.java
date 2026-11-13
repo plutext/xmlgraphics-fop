@@ -1252,7 +1252,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
             // descent in Word (its bottom is the picture's), text runs bring theirs
             int ascent = 0;
             int descent = 0;
-            // the line's reach with its runs' text effects (fop/CR-043), 0 where none has room
+            // the line's reach with its runs' text effects (fop/CR-043), where any has room: a line without is not
+            // touched (its descent can be below 0, which a reach of 0 would raise)
+            boolean hasRoom = false;
             int roomAscent = 0;
             int roomDescent = 0;
             if (wordLineRule != RULE_EXACT && fobj.getLineStackingStrategy() != EN_FONT_HEIGHT) {
@@ -1294,6 +1296,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                         int[] reach = effectRoom(room);
                         roomAscent = Math.max(roomAscent, run[0] + reach[0]);
                         roomDescent = Math.max(roomDescent, run[1] + reach[1]);
+                        hasRoom = true;
                     }
                 }
                 /* An empty paragraph whose mark has an effect: Word gives its line the room as a run's (docx4j's round
@@ -1303,6 +1306,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     int[] reach = effectRoom(blockRoom);
                     roomAscent = Math.max(roomAscent, blockAscent + reach[0]);
                     roomDescent = Math.max(roomDescent, blockDescent + reach[1]);
+                    hasRoom = true;
                 }
             }
             if (ascent + descent == 0) {
@@ -1350,7 +1354,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
              * line's ascent is the most of its plain ascent (raised by the label) and any run's reach above, its
              * descent likewise below.  The label's rise stays outside auto's multiple, as above; the room is inside
              * it (D22, until docx4j's round says otherwise). */
-            if (roomAscent > ascent || roomDescent > descent) {
+            if (hasRoom && (roomAscent > ascent || roomDescent > descent)) {
                 int raised = Math.max(ascent + labelExtra, roomAscent);
                 ascent = Math.max(ascent, roomAscent);
                 labelExtra = raised - ascent;

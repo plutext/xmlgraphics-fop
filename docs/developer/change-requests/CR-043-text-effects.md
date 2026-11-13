@@ -384,6 +384,14 @@ corrections are in docx4j's `CR-083-notes/phase5-findings.md` §6. The build fol
 - **An empty paragraph whose mark has an effect** takes the room (3.86pt at 14pt). docx4j has no run to put it on, so
   it writes `docx4j:effect-room` on the `fo:block`. Each line the block lays takes the block's box plus that room.
 - **A paragraph of spaces alone** takes none, as in Word. Preserved spaces make no box, so no run is measured.
+- **A line without room is not touched.** The room step runs only where a run or the block carries
+  `docx4j:effect-room`.
+  - The first build applied it wherever the reach exceeded the line, and a reach of 0 exceeded the negative descent
+    of `wordLine`'s fallback. That fallback is for a Word box smaller than the block font's ascent with nothing
+    measurable on the line.
+  - Corpus 6116 and 8236 hold such lines (0.712pt boxes). The first r85, never handed over, moved them 6.8pt; the
+    corpus check before the drop caught it (§9.6).
+  - `EffectRoomTestCase.aLineWithoutRoomIsNotTouched` pins it: 712 with the gate, 7548 without.
 
 ### 9.2 The text areas (`TextLayoutManager`, `WordLineLayoutManager.markTextEffect`)
 

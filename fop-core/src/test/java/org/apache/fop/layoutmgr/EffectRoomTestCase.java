@@ -179,6 +179,23 @@ public class EffectRoomTestCase {
         assertEquals("14000", line.getAttribute("bpd"));
     }
 
+    /** A line with no room is not touched, though its descent is below 0: a Word box smaller than the block font's
+     *  ascent, with nothing measurable on the line (corpus 6116 and 8236, 0.712pt boxes, which r85's first build moved
+     *  6.8pt by raising that descent to 0). The line is its box. */
+    @Test
+    public void aLineWithoutRoomIsNotTouched() throws Exception {
+        String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\" " + NS + ">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"m\" page-width=\"300pt\" "
+                + "page-height=\"400pt\" margin=\"20pt\"><fo:region-body/></fo:simple-page-master>"
+                + "</fo:layout-master-set><fo:page-sequence master-reference=\"m\">"
+                + "<fo:flow flow-name=\"xsl-region-body\">"
+                + "<fo:block font-family=\"Courier\" font-size=\"12pt\" line-height=\"0.712pt\" "
+                + "docx4j:line-box=\"0.712pt\" docx4j:line-rule=\"auto\"><fo:leader/></fo:block>"
+                + "</fo:flow></fo:page-sequence></fo:root>";
+        Element line = (Element) areaTree(fo).getElementsByTagName("lineArea").item(0);
+        assertEquals("712", line.getAttribute("bpd"));
+    }
+
     /** The id goes on the run's text areas, with Word's box for the run; nothing on the others. */
     @Test
     public void theIdAndTheRunsBoxAreOnItsTextAreas() throws Exception {
