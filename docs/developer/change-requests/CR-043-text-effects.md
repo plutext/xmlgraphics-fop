@@ -1,8 +1,9 @@
 # CR-043: text effects on body text, painted by the consumer through a callback
 
 - **Status:** BUILT 2026-11-14 on branch `CR-043-text-effects`, cut from `2.12-docx4j.2` at 45687e5c7: code
-  c53ccc6a7 and 55f0e39f5, drop r85 (§9.6). **Control gate PASS** (b482 on r85 against b481, docx4j-cc, §9.7); not
-  merged.
+  c53ccc6a7 and 55f0e39f5, drop r85 (§9.6). **Control gate PASS** (b482 on r85 against b481, docx4j-cc, §9.7) and
+  **MERGED to `2.12-docx4j.2` by fast-forward at a3a0ceb10** on Jason's word ("Merge now"), before docx4j's step 2;
+  unreleased, local. b482 on r85 is the fork's baseline.
   - Drafted the same day, and docx4j-cc agreed the draft (§6).
   - Then docx4j's round (cr083-phase5, 88 probes) corrected it, and the build follows the round (§9).
   - **§9 is the design as built.** Where §3 differs, §9 holds.

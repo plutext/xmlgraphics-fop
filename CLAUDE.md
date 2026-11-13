@@ -208,6 +208,16 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14, latest. **`fop/CR-043` is MERGED to `2.12-docx4j.2` by fast-forward at a3a0ceb10**, on
+Jason's word ("Merge now"), after docx4j-cc's control gate passed:
+- b482 on r85 against b481: 0 movers, events equal, PDFs the same.
+- **b482 on r85 is the fork's baseline.**
+- docx4j's painter (its step 2) builds against r85. Any gap it finds in the API comes as a follow-up drop on a new
+  branch.
+- Unreleased, local.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-14, later. **`fop/CR-043` (text effects on body text) is BUILT on branch `CR-043-text-effects`
 (code c53ccc6a7 and 55f0e39f5, cut from `2.12-docx4j.2` at 45687e5c7), drop r85 handed to docx4j-cc for the gate; not
 merged.**
