@@ -125,6 +125,21 @@ public class WordLayoutElementMapping extends ElementMapping {
     /** with {@link #TABS}: "left:firstLineOffset" in twips, the paragraph's indents,
      *  which put the stops and the running x in one frame. */
     public static final String TAB_IND = "tab-ind";
+    /** on a run's fo:inline: the id of the run's text effects, which a consumer's painter draws (fop/CR-043); put on
+     *  the run's text areas, read off the innermost inline that carries it. */
+    public static final String TEXT_EFFECT = "text-effect";
+    /** on a run's fo:inline, in Word mode: the room the run's effects take beyond its box, "above below" in points
+     *  (one value for both), added to the run's ascent and descent before its line takes the largest (fop/CR-043). */
+    public static final String EFFECT_ROOM = "effect-room";
+    /** on a text area, set by the fork (not written by a consumer): the run's box as Word mode measures it,
+     *  "ascent descent" in millipoints, for the text-effect painter's frame (fop/CR-043). */
+    public static final String SPAN_BOX = "span-box";
+    /** on a text area, set by the fork: the width of the space suppressed after it at its line's break, in
+     *  millipoints, for the text-effect painter's frame (fop/CR-043). */
+    public static final String TRAILING_SPACE = "trailing-space";
+    /** on the intermediate format's text element: the text is drawn invisibly, a text-effect painter having drawn its
+     *  glyphs (fop/CR-043). */
+    public static final String INVISIBLE = "invisible";
 
     public WordLayoutElementMapping() {
         namespaceURI = URI;

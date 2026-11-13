@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook text-effects, a text drawn invisibly marked docx4j:invisible (fop/CR-043). See README.md,
+ * "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.intermediate;
@@ -724,6 +728,10 @@ implements IFConstants, IFPainter, IFDocumentNavigationHandler {
             addStructureReference(atts);
             if (getContext().isHyphenated()) {
                 addAttribute(atts, "hyphenated", "true");
+            }
+            if (TextEffectPainting.isInvisible(getContext())) {
+                // fop/CR-043: a text-effect painter drew the glyphs (its drawing is the image before this text)
+                addAttribute(atts, TextEffectPainting.INVISIBLE, "true");
             }
             handler.startElement(EL_TEXT, atts);
             char[] chars = text.toCharArray();

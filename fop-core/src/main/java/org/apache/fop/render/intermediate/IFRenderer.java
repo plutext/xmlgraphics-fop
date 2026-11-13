@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook text-effects, the text-effect painter called under and over a run's text area, its drawing an
+ * artifact, and the text drawn invisibly where it drew the glyphs (fop/CR-043). See README.md, "Changes from Apache
+ * FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.intermediate;
@@ -27,11 +32,13 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Stack;
+import java.util.function.BiFunction;
 
 import javax.xml.transform.stream.StreamResult;
 
@@ -61,6 +68,7 @@ import org.apache.fop.area.BlockViewport;
 import org.apache.fop.area.BookmarkData;
 import org.apache.fop.area.CTM;
 import org.apache.fop.area.DestinationData;
+import org.apache.fop.area.LineArea;
 import org.apache.fop.area.OffDocumentExtensionAttachment;
 import org.apache.fop.area.OffDocumentItem;
 import org.apache.fop.area.PageSequence;
@@ -69,16 +77,19 @@ import org.apache.fop.area.RegionViewport;
 import org.apache.fop.area.Trait;
 import org.apache.fop.area.inline.AbstractTextArea;
 import org.apache.fop.area.inline.BasicLinkArea;
+import org.apache.fop.area.inline.FilledArea;
 import org.apache.fop.area.inline.ForeignObject;
 import org.apache.fop.area.inline.Image;
 import org.apache.fop.area.inline.InlineArea;
 import org.apache.fop.area.inline.InlineParent;
 import org.apache.fop.area.inline.InlineViewport;
 import org.apache.fop.area.inline.Leader;
+import org.apache.fop.area.inline.Space;
 import org.apache.fop.area.inline.SpaceArea;
 import org.apache.fop.area.inline.TextArea;
 import org.apache.fop.area.inline.WordArea;
 import org.apache.fop.datatypes.URISpecification;
+import org.apache.fop.docx4j.TextEffectKeys;
 import org.apache.fop.fo.extensions.ExtensionAttachment;
 import org.apache.fop.fo.extensions.xmp.XMPMetadata;
 import org.apache.fop.fonts.Font;
@@ -1067,10 +1078,213 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         documentHandler.getContext().setHyphenated(text.isHyphenated());
         super.renderText(text);
 
+        // fop/CR-043: a run's text effects, drawn by the text-effect painter under its group's text and over it
+        EffectGroup group = textEffectGroup(text, tf, triplet, ct, rx, bl, structElem);
+        if (group != null && group.invisible) {
+            establishForeignAttributes(TextEffectPainting.INVISIBLE_ATTRIBUTES);
+        }
         textUtil.flush();
-        renderTextDecoration(tf, size, text, bl, rx);
+        if (group != null && group.invisible) {
+            resetForeignAttributes();
+        }
+        if (group != null && group.areas.get(group.areas.size() - 1) == text) {
+            paintTextEffect(group.painter, group.id, group.run, TextEffectKeys.PHASE_OVER, group.x, group.y,
+                    structElem);
+            effectGroup = null;
+        }
+        if (group == null || !group.decorationsDrawn) {
+            renderTextDecoration(tf, size, text, bl, rx);
+        }
         documentHandler.getContext().setHyphenated(false);
         resetStructurePointer();
+    }
+
+    /** A run's text on a line in one font, which the text-effect painter draws as one (fop/CR-043). */
+    private static final class EffectGroup {
+        final String id;
+        final BiFunction<String, Map<String, Object>, Map<String, Object>> painter;
+        final List<TextArea> areas;
+        final Map<String, Object> run;
+        /** the group's start on its baseline, in the coordinates of the painter */
+        final int x;
+        final int y;
+        boolean invisible;
+        boolean decorationsDrawn;
+
+        EffectGroup(String id, BiFunction<String, Map<String, Object>, Map<String, Object>> painter,
+                List<TextArea> areas, Map<String, Object> run, int x, int y) {
+            this.id = id;
+            this.painter = painter;
+            this.areas = areas;
+            this.run = run;
+            this.x = x;
+            this.y = y;
+        }
+
+        boolean holds(TextArea text) {
+            for (TextArea a : areas) {
+                if (a == text) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** The text-effect group being drawn, from its first area's under call to its last area's over call. */
+    private EffectGroup effectGroup;
+
+    /**
+     * The text-effect group a text area belongs to: the one being drawn, or a new one this area starts, for which the
+     * painter's under call is made here, before the area's text (fop/CR-043). A group is the text areas of one inline
+     * on one line with the same id and font, consecutive but for leaders and spaces between them: Word's frame and
+     * pictures are one per run, per line, per font (docx4j's round cr083-phase5).
+     * @return the group, or null where the area has no id or the render no painter
+     */
+    private EffectGroup textEffectGroup(TextArea text, Typeface tf, FontTriplet triplet, Color color, int rx,
+            int bl, StructureTreeElement structElem) {
+        String id = text.getForeignAttributeValue(TextEffectPainting.TEXT_EFFECT);
+        BiFunction<String, Map<String, Object>, Map<String, Object>> fx
+                = id == null ? null : getUserAgent().getTextEffectPainter();
+        if (fx == null) {
+            return null;
+        }
+        if (effectGroup != null && effectGroup.holds(text)) {
+            return effectGroup;
+        }
+        List<TextArea> areas = new java.util.ArrayList<TextArea>();
+        List<TextEffectPainting.Part> parts = new java.util.ArrayList<TextEffectPainting.Part>();
+        String fontName = getInternalFontNameForArea(text);
+        Object size = text.getTrait(Trait.FONT_SIZE);
+        int lineStart = text.getBlockProgressionOffset() + text.getBaselineOffset();
+        int pos = 0;
+        for (InlineArea sibling : siblingsFrom(text)) {
+            if (sibling instanceof TextArea) {
+                TextArea t = (TextArea) sibling;
+                if (t != text && (!id.equals(t.getForeignAttributeValue(TextEffectPainting.TEXT_EFFECT))
+                        || !fontName.equals(getInternalFontNameForArea(t))
+                        || !size.equals(t.getTrait(Trait.FONT_SIZE)))) {
+                    break;
+                }
+                TextUtil u = collectText(t);
+                String s = u.text.toString();
+                areas.add(t);
+                parts.add(new TextEffectPainting.Part(t, StringUtils.processSoftHyphen(s, painter),
+                        u.trimAdjustments(u.dp, s.length()),
+                        pos + t.getBorderAndPaddingWidthStart() - text.getBorderAndPaddingWidthStart(),
+                        t.getBlockProgressionOffset() + t.getBaselineOffset() - lineStart));
+            } else if (!(sibling instanceof Leader || sibling instanceof Space || sibling instanceof FilledArea)) {
+                break;
+            }
+            pos += sibling.getAllocIPD();
+        }
+        // trailing tabs and spaces are not the group's
+        Map<String, Object> run = TextEffectPainting.describe(parts, tf, getFontFromArea(text), triplet, color);
+        effectGroup = new EffectGroup(id, fx, areas, run, rx, bl);
+        Map<String, Object> under = paintTextEffect(fx, id, run, TextEffectKeys.PHASE_UNDER, rx, bl, structElem);
+        if (under != null) {
+            effectGroup.invisible = Boolean.TRUE.equals(under.get(TextEffectKeys.GLYPHS_DRAWN));
+            effectGroup.decorationsDrawn = Boolean.TRUE.equals(under.get(TextEffectKeys.DECORATIONS_DRAWN));
+        }
+        return effectGroup;
+    }
+
+    /** The inline areas from a text area to the end of its parent's, the text area first. */
+    private static List<InlineArea> siblingsFrom(TextArea text) {
+        Area parent = text.getParentArea();
+        List<?> children = parent instanceof InlineParent ? ((InlineParent) parent).getChildAreas()
+                : parent instanceof LineArea ? ((LineArea) parent).getInlineAreas() : null;
+        List<InlineArea> from = new java.util.ArrayList<InlineArea>();
+        boolean found = false;
+        if (children != null) {
+            for (Object c : children) {
+                found |= c == text;
+                if (found && c instanceof InlineArea) {
+                    from.add((InlineArea) c);
+                }
+            }
+        }
+        if (!found) {
+            from.clear();
+            from.add(text);
+        }
+        return from;
+    }
+
+    /** A text area's text and position adjustments as {@link #renderWord} and {@link #renderSpace} gather them, for
+     *  an area not yet drawn (fop/CR-043). */
+    private TextUtil collectText(TextArea t) {
+        TextUtil u = new TextUtil();
+        for (Object child : t.getChildAreas()) {
+            if (child instanceof WordArea) {
+                WordArea word = (WordArea) child;
+                String s = word.getWord();
+                int[][] dp = word.getGlyphPositionAdjustments();
+                if (dp == null || IFUtil.isDPOnlyDX(dp)) {
+                    int[] dx = dp == null ? word.getLetterAdjustArray() : IFUtil.convertDPToDX(dp);
+                    for (int i = 0; i < s.length(); i++) {
+                        u.addChar(s.charAt(i));
+                        if (dx != null && i < dx.length) {
+                            u.adjust(dx[i]);
+                        }
+                    }
+                } else {
+                    for (int i = 0; i < s.length(); i++) {
+                        u.addChar(s.charAt(i));
+                        if (i < dp.length) {
+                            u.adjust(dp[i]);
+                        }
+                    }
+                }
+            } else if (child instanceof SpaceArea) {
+                String s = ((SpaceArea) child).getSpace();
+                for (int i = 0; i < s.length(); i++) {
+                    u.addChar(s.charAt(i));
+                }
+            }
+        }
+        return u;
+    }
+
+    /**
+     * Calls the text-effect painter for a group and draws what it returns, an SVG document, as an artifact: with
+     * no structure element, which the PDF painter marks {@code /Artifact} (fop/CR-043).
+     * @return what the painter returned, or null
+     */
+    private Map<String, Object> paintTextEffect(BiFunction<String, Map<String, Object>, Map<String, Object>> effects,
+            String id, Map<String, Object> run, String phase, int x, int y, StructureTreeElement structElem) {
+        Map<String, Object> call = new HashMap<String, Object>(run);
+        call.put(TextEffectKeys.PHASE, phase);
+        Map<String, Object> result;
+        try {
+            result = effects.apply(id, call);
+        } catch (RuntimeException e) {
+            log.warn("The text-effect painter failed on " + id + " (" + phase + "); the text is drawn without it", e);
+            return null;
+        }
+        if (result == null) {
+            return null;
+        }
+        Object svg = result.get(TextEffectKeys.SVG);
+        Object r = result.get(TextEffectKeys.RECT);
+        if (svg instanceof Document && r instanceof Rectangle2D) {
+            if (!(svg instanceof org.w3c.dom.svg.SVGDocument)) {
+                // FOP's SVG preloader takes Batik's documents only: a plain DOM one is cloned into Batik's
+                svg = org.apache.fop.image.loader.batik.BatikUtil.cloneSVGDocument((Document) svg);
+            }
+            Rectangle2D rr = (Rectangle2D) r;
+            Rectangle rect = new Rectangle(x + (int) Math.round(rr.getX() * 1000),
+                    y + (int) Math.round(rr.getY() * 1000), (int) Math.round(rr.getWidth() * 1000),
+                    (int) Math.round(rr.getHeight() * 1000));
+            resetStructurePointer();
+            try {
+                painter.drawImage((Document) svg, rect);
+            } catch (IFException e) {
+                handleIFException(e);
+            }
+            establishStructureTreeElement(structElem);
+        }
+        return result;
     }
 
     /** {@inheritDoc} */

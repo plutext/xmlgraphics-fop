@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook text-effects, a text marked docx4j:invisible drawn invisibly (fop/CR-043). See README.md,
+ * "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.intermediate;
@@ -684,9 +688,18 @@ public class IFParser implements IFConstants {
                     documentHandler.getContext().setHyphenated(isHyphenated);
                 }
                 boolean nextIsSpace = Boolean.valueOf(lastAttributes.getValue("next-is-space"));
+                // fop/CR-043: a text whose glyphs a text-effect painter drew, drawn invisibly
+                boolean invisible = "true".equals(lastAttributes.getValue(
+                        TextEffectPainting.INVISIBLE.getNamespaceURI(), TextEffectPainting.INVISIBLE.getLocalName()));
+                if (invisible) {
+                    documentHandler.getContext().setForeignAttributes(TextEffectPainting.INVISIBLE_ATTRIBUTES);
+                }
 
                 painter.drawText(x, y, letterSpacing, wordSpacing, dp,
                         StringUtils.processSoftHyphen(content.toString(), painter), nextIsSpace);
+                if (invisible) {
+                    documentHandler.getContext().resetForeignAttributes();
+                }
                 documentHandler.getContext().setHyphenated(false);
                 resetStructureTreeElement();
             }

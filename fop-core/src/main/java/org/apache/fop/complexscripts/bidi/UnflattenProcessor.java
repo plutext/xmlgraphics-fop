@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook text-effects, a text area rebuilt for bidi reordering keeps its foreign attributes
+ * (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.complexscripts.bidi;
@@ -298,6 +302,8 @@ class UnflattenProcessor {
             tc.setBaselineOffset(t.getBaselineOffset());
             tc.setTextWordSpaceAdjust(t.getTextWordSpaceAdjust());
             tc.setTextLetterSpaceAdjust(t.getTextLetterSpaceAdjust());
+            // fop/CR-043: and its foreign attributes, a run's text-effect id among them, which were lost here
+            tc.setForeignAttributes(t.getForeignAttributes());
         }
         return tc;
     }

@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: text drawn with glyph position adjustments keeps its letter spacing (fop/CR-005); and a
- * simulated style drawn per face, the stroke 1/35 em (fop/CR-021). See README.md, "Changes from Apache FOP 2.11". */
+ * simulated style drawn per face, the stroke 1/35 em (fop/CR-021); and a text drawn invisibly for the text-effect
+ * painter, in mode 3 and not stroked (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -100,6 +101,7 @@ import org.apache.fop.render.ImageHandlerRegistry;
 import org.apache.fop.render.RenderingContext;
 import org.apache.fop.render.intermediate.IFContext;
 import org.apache.fop.render.intermediate.IFException;
+import org.apache.fop.render.intermediate.TextEffectPainting;
 import org.apache.fop.traits.BorderProps;
 import org.apache.fop.traits.BorderStyle;
 import org.apache.fop.util.CharUtilities;
@@ -354,6 +356,32 @@ public class PDFPainterTestCase {
     public void testSimulateStyleStrokeScalesWithSize() throws IFException {
         simulateStyle(new MultiByteFont(null, null), 22080);
         verify(pdfContentGenerator).add("2 Tr 0.63086 w\n");
+    }
+
+    /**
+     * A text whose glyphs a text-effect painter drew is drawn in mode 3, and its simulated bold is not stroked, which
+     * would draw it over the painter's glyphs; the mode is back at 0 after it (fop/CR-043).
+     * @throws IFException if the painting fails
+     */
+    @Test
+    public void testInvisibleTextIsModeThreeAndNotStroked() throws IFException {
+        final StringBuilder sb = new StringBuilder();
+        pdfDocumentHandler = makePDFDocumentHandler(sb);
+        FontInfo fi = new FontInfo();
+        fi.addFontProperties("f1", new FontTriplet("a", "italic", 700));
+        MultiByteFont font = new MultiByteFont(null, null);
+        font.setSimulateStyle(true);
+        fi.addMetrics("f1", font);
+        pdfDocumentHandler.setFontInfo(fi);
+        MyPDFPainter pdfPainter = new MyPDFPainter(pdfDocumentHandler, null);
+        pdfPainter.setFont("a", "italic", 700, null, 11040, null);
+        pdfDocumentHandler.getContext().setForeignAttributes(
+                java.util.Collections.singletonMap(TextEffectPainting.INVISIBLE, "true"));
+        pdfPainter.drawText(0, 0, 0, 0, null, "test");
+        pdfDocumentHandler.getContext().resetForeignAttributes();
+        assertEquals("BT\n3 Tr\n/f1 11.04 Tf\n1 0 0.3333 -1 0 0 Tm [<0000000000000000>] TJ\n0 Tr\n", sb.toString());
+        verify(pdfContentGenerator, never()).add(contains(" Tr "));
+        verify(pdfContentGenerator, never()).add("0 Tr\n");
     }
 
     @Test

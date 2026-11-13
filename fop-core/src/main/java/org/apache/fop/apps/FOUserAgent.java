@@ -19,8 +19,8 @@
  * Apache FOP 2.11: hook page-number-zero, an option to number a page 0 (fop/CR-012); and hook
  * measured-region-extents, events muted while a header or footer is measured (fop/CR-018); and hook
  * row-first-part-room, a table row's first part at a page's foot needing room for its bottom margin (fop/CR-025); and
- * the option svg-embedded-resources-only (fop/CR-028); and Word mode's settings (fop/CR-031). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * the option svg-embedded-resources-only (fop/CR-028); and Word mode's settings (fop/CR-031); and hook text-effects,
+ * the text-effect painter (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -33,6 +33,7 @@ import java.io.OutputStream;
 import java.net.URISyntaxException;
 import java.util.Date;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 import javax.xml.transform.Source;
 import javax.xml.transform.stream.StreamSource;
@@ -596,6 +597,31 @@ public class FOUserAgent {
      */
     public boolean isRowFirstPartRoom() {
         return rowFirstPartRoom;
+    }
+
+    /** Hook text-effects (fop/CR-043): see {@link #setTextEffectPainter(BiFunction)}. */
+    private BiFunction<String, Map<String, Object>, Map<String, Object>> textEffectPainter;
+
+    /**
+     * docx4j-fo-renderer hook {@code text-effects}: the painter of a run's text effects, for this render only. It is
+     * called for each text area whose run carries {@code docx4j:text-effect}, with that id and a map describing the
+     * area's glyphs as placed, before the area's text and after it; it returns null, or a map holding an SVG document
+     * and the rectangle to draw it at, which the renderer draws as an artifact, and whether it drew the glyphs, in
+     * which case the text is drawn invisibly. The keys are {@link org.apache.fop.docx4j.TextEffectKeys}'. JDK types
+     * only, so that a consumer sets it by reflection. Null, the default, draws text as FOP does (fop/CR-043).
+     *
+     * @param painter the painter, or null
+     */
+    public void setTextEffectPainter(BiFunction<String, Map<String, Object>, Map<String, Object>> painter) {
+        this.textEffectPainter = painter;
+    }
+
+    /**
+     * docx4j-fo-renderer hook {@code text-effects}: see {@link #setTextEffectPainter(BiFunction)}.
+     * @return the text-effect painter, or null
+     */
+    public BiFunction<String, Map<String, Object>, Map<String, Object>> getTextEffectPainter() {
+        return textEffectPainter;
     }
 
     /** Hook measured-region-extents: whether events are being dropped, not reported. */

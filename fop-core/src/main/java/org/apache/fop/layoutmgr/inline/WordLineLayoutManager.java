@@ -22,7 +22,9 @@
  * overflow, Word letting white space hang (beside an obstacle, everywhere in Word mode since §13.11, decorated white
  * space excepted), and the skip rule's restart reads a paragraph's first box again (fop/CR-024 phase B); and hook
  * fixed-tab-beside-obstacle: a leading tab docx4j measured, measured again beside an obstacle, the tab stops from the
- * margin in a band laid as an intrusion, and the restart reading a leading tab or picture again (fop/CR-024 §13.10).
+ * margin in a band laid as an intrusion, and the restart reading a leading tab or picture again (fop/CR-024 §13.10);
+ * and hook text-effects: a run's effect room in its line, and its text areas marked for the text-effect painter with
+ * Word's box for the run (fop/CR-043).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1246,11 +1248,13 @@ public class WordLineLayoutManager extends LineLayoutManager {
         private int[] wordLine(KnuthSequence par, int firstElementIndex, int lastElementIndex) {
             int blockAscent = wordBaseline > 0 ? wordBaseline : lead;
             int blockDescent = wordLineBox - blockAscent;
-            double ratio = (double) blockAscent / wordLineBox;
             // from the runs on the line only: a line holding just a picture has no
             // descent in Word (its bottom is the picture's), text runs bring theirs
             int ascent = 0;
             int descent = 0;
+            // the line's reach with its runs' text effects (fop/CR-043), 0 where none has room
+            int roomAscent = 0;
+            int roomDescent = 0;
             if (wordLineRule != RULE_EXACT && fobj.getLineStackingStrategy() != EN_FONT_HEIGHT) {
                 ListIterator inlineIterator = par.listIterator(firstElementIndex);
                 AlignmentContext lastAC = null;
@@ -1271,99 +1275,34 @@ public class WordLineLayoutManager extends LineLayoutManager {
                         continue;
                     }
                     lastAC = ac;
-                    if (ac.usesInitialBaselineTable()
-                            && (ac.getAlignmentBaselineIdentifier() == EN_BEFORE_EDGE
-                                || ac.getAlignmentBaselineIdentifier() == EN_AFTER_EDGE)) {
+                    String docFont = innermostForeignAttribute(element, "font");
+                    int[] run = runBox(ac, element.getLayoutManager(), docFont);
+                    if (run == null) {
                         continue;
                     }
-                    int h = ac.getHeight();
-                    if (h <= 0) {
+                    ascent = Math.max(ascent, run[0]);
+                    if (run[2] == 1) {
                         continue;
                     }
-                    /* A small-caps run's glyphs are drawn at 80% of the run's size, but
-                     * Word's line is the declared size's: measured on a table cell whose
-                     * only content is such a span, Word puts it on the same baseline as
-                     * the two cells beside it (123.2) where FOP took the ascent from the
-                     * 8pt inline and put it 3pt high, splitting one row into three.  The
-                     * span says what it was scaled by, so the line reads its height at
-                     * the size the run declares.  @since 17.1.0 */
-                    String smallCaps = foreignAttribute(element.getLayoutManager().getFObj(),
-                            WordLayoutElementMapping.SMALL_CAPS);
-                    if (smallCaps != null) {
-                        try {
-                            double scale = Double.parseDouble(smallCaps);
-                            if (scale > 0 && scale < 1) {
-                                h = (int) Math.round(h / scale);
-                            }
-                        } catch (NumberFormatException e) { /* leave h alone */ }
+                    descent = Math.max(descent, run[1]);
+                    /* fop/CR-043: a run's text effects (a shadow, a glow, a reflection) take room in Word's line beyond
+                     * the run's box, as in WordArt (docx4j CR-083 phase 3, D13 and D22): each run's own reach, the
+                     * line taking the most.  Kept apart from the line's plain ascent and descent, which the declared
+                     * baseline and the list label's rule read below. */
+                    String room = innermostForeignAttribute(element, WordLayoutElementMapping.EFFECT_ROOM);
+                    if (room != null) {
+                        int[] reach = effectRoom(room);
+                        roomAscent = Math.max(roomAscent, run[0] + reach[0]);
+                        roomDescent = Math.max(roomDescent, run[1] + reach[1]);
                     }
-                    if (ac.getDepth() == 0) {
-                        // bottom on the baseline (a picture): FOP's altitude is the height
-                        ascent = Math.max(ascent, ac.getAltitude());
-                        continue;
-                    }
-                    // Word's pitch for the run: its fo:inline's own line-height (docx4j puts
-                    // Word's single-spacing pitch on every run's span); an inherited value
-                    // is the block's line-height, in which case FOP's content height for
-                    // the run is scaled by the block font's pitch : content ratio
-                    int pitch = ac.getLineHeight();
-                    /* A span naming its document font (docx4j:font) carries Word's pitch for
-                     * it explicitly, so a pitch equal to the block's is the block's and not
-                     * an inherited value: the run's natural pitch is the block's box, and
-                     * FOP's content height does not come into it.  It differs by face where
-                     * the font's typo metrics do: Liberation Serif Bold's sTypoAscender is
-                     * 1387 to the Regular's 1420, so a line of bold runs only was 1829/1862
-                     * of the block's box.  Measured on the line-box-bold-run probe (CR-001
-                     * batch 53; corpus documents 4025, 13321): Liberation Serif 12pt lines
-                     * all bold pitch 13.80 in Word as regular ones do (15.84 at 1.15), where
-                     * docx4j's were 13.55 (15.59).  Auto spacing only: atLeast keeps FOP's.
-                     * @since 17.3.1 */
-                    if (pitch == lineHeight && wordLineRule == RULE_AUTO && wordLineBox > 0
-                            && innermostForeignAttribute(element, "font") != null) {
-                        pitch = wordLineBox;
-                    } else if (pitch <= 0 || pitch == lineHeight) {
-                        pitch = (int) Math.round(h * (double) wordLineBox / (lead + follow));
-                    } else if (wordLineRule == RULE_AUTO && wordLineBox > 0 && lineHeight > wordLineBox) {
-                        // the span's pitch carries the paragraph's auto multiple, applied
-                        // once below to the whole line: take the run's natural pitch
-                        pitch = (int) Math.round(pitch * (double) wordLineBox / lineHeight);
-                    }
-                    // the run font's own ascent share when it can be read, else the block's
-                    double r = ratio;
-                    org.apache.fop.fonts.Font f = WordLeaders.inlineFont(element.getLayoutManager());
-                    if (f != null && f.getFontMetrics() != null) {
-                        // the span's docx4j:font names the document font a substitute renders.  Read off
-                        // the innermost inline: the element's own manager is the outermost inline's once
-                        // positions are wrapped, and the run's span is usually inside another, so until
-                        // 17.3.1 this found nothing and took the substitute's own ascent share.
-                        String docFont = innermostForeignAttribute(element, "font");
-                        /* An element naming no document font in the block's own font is the
-                         * block's text (or a bookmark's empty inline), and the block's declared
-                         * baseline is already Word's split for it.  The substitute's own share
-                         * is not: Nimbus Sans Narrow's is 0.7917 where Arial Narrow's is 0.8166,
-                         * so beside a run naming Arial Narrow the line took one's ascent and the
-                         * other's descent, 0.51pt over Word's box at 18pt (corpus document 9623,
-                         * its headings and running head).  Not on a picture-only line, whose
-                         * baseline is its box.  @since 17.3.1 */
-                        boolean blockText = docFont == null && wordBaseline > 0 && wordBaseline < wordLineBox
-                                && f.getFontMetrics().getFullName().equals(blockFontName());
-                        // docx4j's answer (its WordLineMetrics for the document font, else the physical one's):
-                        // WordLayoutSettings.ascentShare, through FopFactoryBuilder.setWordLayoutFontMetrics
-                        Double share = blockText ? null
-                                : settings.ascentShare(docFont, f.getFontMetrics().getFullName());
-                        if (share != null) {
-                            r = share;
-                        }
-                    }
-                    int alt = (int) Math.round(pitch * r);
-                    if (WordLineLayoutManager.log.isDebugEnabled()) {
-                        WordLineLayoutManager.log.debug("wordLine inline: fop height=" + h + " pitch=" + pitch
-                                + " ascent=" + alt
-                                + " shift=" + ac.getBaselineShiftValue() + " font=" + (f == null ? "-"
-                                : f.getFontMetrics().getFullName() + "/" + f.getFontSize()));
-                    }
-                    ascent = Math.max(ascent, alt);
-                    descent = Math.max(descent, pitch - alt);
+                }
+                /* An empty paragraph whose mark has an effect: Word gives its line the room as a run's (docx4j's round
+                 * cr083-phase5, wb81: 3.86pt at 14pt), and docx4j, having no run to put it on, puts it on the block. */
+                String blockRoom = foreignAttribute(fobj, WordLayoutElementMapping.EFFECT_ROOM);
+                if (blockRoom != null) {
+                    int[] reach = effectRoom(blockRoom);
+                    roomAscent = Math.max(roomAscent, blockAscent + reach[0]);
+                    roomDescent = Math.max(roomDescent, blockDescent + reach[1]);
                 }
             }
             if (ascent + descent == 0) {
@@ -1406,6 +1345,16 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (labelAscent > labelAgainst && wordLineRule != RULE_EXACT && knuthParagraphs.indexOf(par) == 0
                     && firstElementIndex <= ((Paragraph) par).ignoreAtStart) {
                 labelExtra = labelAscent - labelAgainst;
+            }
+            /* fop/CR-043: the room the line's runs' effects take, beyond the plain line and the label's rise: the
+             * line's ascent is the most of its plain ascent (raised by the label) and any run's reach above, its
+             * descent likewise below.  The label's rise stays outside auto's multiple, as above; the room is inside
+             * it (D22, until docx4j's round says otherwise). */
+            if (roomAscent > ascent || roomDescent > descent) {
+                int raised = Math.max(ascent + labelExtra, roomAscent);
+                ascent = Math.max(ascent, roomAscent);
+                labelExtra = raised - ascent;
+                descent = Math.max(descent, roomDescent);
             }
             if (WordLineLayoutManager.log.isDebugEnabled()) {
                 WordLineLayoutManager.log.debug("wordLine: box=" + wordLineBox + " baseline=" + wordBaseline
@@ -2469,6 +2418,198 @@ public class WordLineLayoutManager extends LineLayoutManager {
             }
         }
         return null;
+    }
+
+    /**
+     * Word's box for one run (fop/CR-031's line rule, factored out of {@code wordLine} for fop/CR-043, which gives the
+     * same measure to the run's text areas as the text-effect painter's frame).
+     * @param ac the run's alignment context
+     * @param elementLM the layout manager of the run's elements in the line, the outermost inline below the line
+     * @param docFont the run's {@code docx4j:font}, read off its innermost inline, or null
+     * @return {ascent, descent, 0} in millipoints; {altitude, 0, 1} for a box whose bottom sits on the baseline (a
+     *         picture); or null where the run brings no height
+     */
+    int[] runBox(AlignmentContext ac, LayoutManager elementLM, String docFont) {
+        // the breaking algorithm's line height, which wordLine read
+        int lh = lineHeight.getValue(this);
+        int blockAscent = wordBaseline > 0 ? wordBaseline : lead;
+        double ratio = (double) blockAscent / wordLineBox;
+        if (ac.usesInitialBaselineTable()
+                && (ac.getAlignmentBaselineIdentifier() == EN_BEFORE_EDGE
+                    || ac.getAlignmentBaselineIdentifier() == EN_AFTER_EDGE)) {
+            return null;
+        }
+        int h = ac.getHeight();
+        if (h <= 0) {
+            return null;
+        }
+        /* A small-caps run's glyphs are drawn at 80% of the run's size, but
+         * Word's line is the declared size's: measured on a table cell whose
+         * only content is such a span, Word puts it on the same baseline as
+         * the two cells beside it (123.2) where FOP took the ascent from the
+         * 8pt inline and put it 3pt high, splitting one row into three.  The
+         * span says what it was scaled by, so the line reads its height at
+         * the size the run declares.  @since 17.1.0 */
+        String smallCaps = foreignAttribute(elementLM.getFObj(),
+                WordLayoutElementMapping.SMALL_CAPS);
+        if (smallCaps != null) {
+            try {
+                double scale = Double.parseDouble(smallCaps);
+                if (scale > 0 && scale < 1) {
+                    h = (int) Math.round(h / scale);
+                }
+            } catch (NumberFormatException e) { /* leave h alone */ }
+        }
+        if (ac.getDepth() == 0) {
+            // bottom on the baseline (a picture): FOP's altitude is the height
+            return new int[] {ac.getAltitude(), 0, 1};
+        }
+        // Word's pitch for the run: its fo:inline's own line-height (docx4j puts
+        // Word's single-spacing pitch on every run's span); an inherited value
+        // is the block's line-height, in which case FOP's content height for
+        // the run is scaled by the block font's pitch : content ratio
+        int pitch = ac.getLineHeight();
+        /* A span naming its document font (docx4j:font) carries Word's pitch for
+         * it explicitly, so a pitch equal to the block's is the block's and not
+         * an inherited value: the run's natural pitch is the block's box, and
+         * FOP's content height does not come into it.  It differs by face where
+         * the font's typo metrics do: Liberation Serif Bold's sTypoAscender is
+         * 1387 to the Regular's 1420, so a line of bold runs only was 1829/1862
+         * of the block's box.  Measured on the line-box-bold-run probe (CR-001
+         * batch 53; corpus documents 4025, 13321): Liberation Serif 12pt lines
+         * all bold pitch 13.80 in Word as regular ones do (15.84 at 1.15), where
+         * docx4j's were 13.55 (15.59).  Auto spacing only: atLeast keeps FOP's.
+         * @since 17.3.1 */
+        if (pitch == lh && wordLineRule == RULE_AUTO && wordLineBox > 0
+                && docFont != null) {
+            pitch = wordLineBox;
+        } else if (pitch <= 0 || pitch == lh) {
+            pitch = (int) Math.round(h * (double) wordLineBox / (lead + follow));
+        } else if (wordLineRule == RULE_AUTO && wordLineBox > 0 && lh > wordLineBox) {
+            // the span's pitch carries the paragraph's auto multiple, applied
+            // once below to the whole line: take the run's natural pitch
+            pitch = (int) Math.round(pitch * (double) wordLineBox / lh);
+        }
+        // the run font's own ascent share when it can be read, else the block's
+        double r = ratio;
+        org.apache.fop.fonts.Font f = WordLeaders.inlineFont(elementLM);
+        if (f != null && f.getFontMetrics() != null) {
+            // the span's docx4j:font names the document font a substitute renders.  Read off
+            // the innermost inline: the element's own manager is the outermost inline's once
+            // positions are wrapped, and the run's span is usually inside another, so until
+            // 17.3.1 this found nothing and took the substitute's own ascent share.
+            /* An element naming no document font in the block's own font is the
+             * block's text (or a bookmark's empty inline), and the block's declared
+             * baseline is already Word's split for it.  The substitute's own share
+             * is not: Nimbus Sans Narrow's is 0.7917 where Arial Narrow's is 0.8166,
+             * so beside a run naming Arial Narrow the line took one's ascent and the
+             * other's descent, 0.51pt over Word's box at 18pt (corpus document 9623,
+             * its headings and running head).  Not on a picture-only line, whose
+             * baseline is its box.  @since 17.3.1 */
+            boolean blockText = docFont == null && wordBaseline > 0 && wordBaseline < wordLineBox
+                    && f.getFontMetrics().getFullName().equals(blockFontName());
+            // docx4j's answer (its WordLineMetrics for the document font, else the physical one's):
+            // WordLayoutSettings.ascentShare, through FopFactoryBuilder.setWordLayoutFontMetrics
+            Double share = blockText ? null
+                    : settings.ascentShare(docFont, f.getFontMetrics().getFullName());
+            if (share != null) {
+                r = share;
+            }
+        }
+        int alt = (int) Math.round(pitch * r);
+        if (WordLineLayoutManager.log.isDebugEnabled()) {
+            WordLineLayoutManager.log.debug("wordLine inline: fop height=" + h + " pitch=" + pitch
+                    + " ascent=" + alt
+                    + " shift=" + ac.getBaselineShiftValue() + " font=" + (f == null ? "-"
+                    : f.getFontMetrics().getFullName() + "/" + f.getFontSize()));
+        }
+        return new int[] {alt, pitch - alt, 0};
+    }
+
+    /**
+     * A run's {@code docx4j:effect-room}: "above below" in points, a unit "pt" allowed, one value for both; a value
+     * that is not a length, or is below 0, counts as 0 (fop/CR-043).
+     * @param value the attribute
+     * @return {above, below} in millipoints
+     */
+    static int[] effectRoom(String value) {
+        String[] parts = value.trim().split("[\\s,]+");
+        int above = pointsToMillipoints(parts.length > 0 ? parts[0] : "");
+        int below = parts.length > 1 ? pointsToMillipoints(parts[1]) : above;
+        return new int[] {above, below};
+    }
+
+    private static int pointsToMillipoints(String v) {
+        if (v.endsWith("pt")) {
+            v = v.substring(0, v.length() - 2);
+        }
+        try {
+            double d = Double.parseDouble(v);
+            return d > 0 && d < 1e6 ? (int) Math.round(d * 1000) : 0;
+        } catch (NumberFormatException ex) {
+            return 0;
+        }
+    }
+
+    /** The foreign attribute of the innermost inline above a leaf manager which has it, as
+     *  {@link #innermostForeignAttribute(KnuthElement, String)} reads it from an element (fop/CR-043). */
+    static String innermostForeignAttribute(LayoutManager leaf, String localName) {
+        for (LayoutManager lm = leaf; lm != null && !(lm instanceof LineLayoutManager); lm = lm.getParent()) {
+            org.apache.fop.fo.FObj fobj = lm.getFObj();
+            if (fobj instanceof Block) {
+                break;
+            }
+            String v = foreignAttribute(fobj, localName);
+            if (v != null) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    private static final org.apache.xmlgraphics.util.QName TEXT_EFFECT_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.TEXT_EFFECT);
+    private static final org.apache.xmlgraphics.util.QName TRAILING_SPACE_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.TRAILING_SPACE);
+    private static final org.apache.xmlgraphics.util.QName SPAN_BOX_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.SPAN_BOX);
+
+    /**
+     * Marks a run's text area for the text-effect painter (fop/CR-043): the {@code docx4j:text-effect} of the
+     * innermost inline above the text that carries one, and in Word mode the run's box as the line measures it
+     * ({@link #runBox}), "ascent descent" in millipoints. Nothing where no inline carries an id.
+     * @param text the text's layout manager
+     * @param ac the text's alignment context
+     * @param area the text area
+     * @param trailingSpace the width of the space suppressed after the area at its line's break, millipoints, 0 where
+     *     none; Word's frame includes it (docx4j's round cr083-phase5, wb80-02)
+     */
+    public static void markTextEffect(LayoutManager text, AlignmentContext ac,
+            org.apache.fop.area.inline.TextArea area, int trailingSpace) {
+        String id = innermostForeignAttribute(text, WordLayoutElementMapping.TEXT_EFFECT);
+        if (id == null || id.length() == 0) {
+            return;
+        }
+        area.setForeignAttribute(TEXT_EFFECT_QNAME, id);
+        if (trailingSpace > 0) {
+            area.setForeignAttribute(TRAILING_SPACE_QNAME, Integer.toString(trailingSpace));
+        }
+        LayoutManager elementLM = text;
+        LayoutManager parent = text.getParent();
+        while (parent != null && !(parent instanceof LineLayoutManager)) {
+            elementLM = parent;
+            parent = parent.getParent();
+        }
+        if (parent instanceof WordLineLayoutManager && ac != null) {
+            int[] box = ((WordLineLayoutManager) parent).runBox(ac, elementLM,
+                    innermostForeignAttribute(text, "font"));
+            if (box != null && box[2] == 0) {
+                area.setForeignAttribute(SPAN_BOX_QNAME, box[0] + " " + box[1]);
+            }
+        }
     }
 
     private static int foreignLength(Block block, String localName) {

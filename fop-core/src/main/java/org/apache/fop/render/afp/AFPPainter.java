@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook text-effects, a text whose glyphs a text-effect painter drew is not drawn (fop/CR-043). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.afp;
@@ -82,6 +86,7 @@ import org.apache.fop.render.intermediate.GraphicsPainter;
 import org.apache.fop.render.intermediate.IFException;
 import org.apache.fop.render.intermediate.IFState;
 import org.apache.fop.render.intermediate.IFUtil;
+import org.apache.fop.render.intermediate.TextEffectPainting;
 import org.apache.fop.traits.BorderProps;
 import org.apache.fop.traits.BorderStyle;
 import org.apache.fop.util.CharUtilities;
@@ -907,6 +912,10 @@ public class AFPPainter extends AbstractIFPainter<AFPDocumentHandler> {
     public void drawText(int x, int y,
             final int letterSpacing, final int wordSpacing, final int[][] dp,
             final String text) throws IFException {
+        if (TextEffectPainting.isInvisible(getContext())) {
+            // fop/CR-043: a text-effect painter drew the glyphs, and AFP has no invisible text: not drawn
+            return;
+        }
         new DefaultPtocaProducer(x, y, letterSpacing, wordSpacing, dp, text);
     }
 

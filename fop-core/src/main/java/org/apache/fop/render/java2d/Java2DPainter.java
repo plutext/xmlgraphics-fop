@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook text-effects, a text whose glyphs a text-effect painter drew is not drawn (fop/CR-043). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.java2d;
@@ -44,6 +48,7 @@ import org.apache.fop.render.intermediate.IFContext;
 import org.apache.fop.render.intermediate.IFDocumentHandler;
 import org.apache.fop.render.intermediate.IFException;
 import org.apache.fop.render.intermediate.IFState;
+import org.apache.fop.render.intermediate.TextEffectPainting;
 import org.apache.fop.traits.BorderProps;
 import org.apache.fop.traits.BorderStyle;
 import org.apache.fop.util.CharUtilities;
@@ -228,6 +233,10 @@ public class Java2DPainter extends AbstractIFPainter<IFDocumentHandler> {
     /** {@inheritDoc} */
     public void drawText(int x, int y, int letterSpacing, int wordSpacing, int[][] dp, String text)
             throws IFException {
+        if (TextEffectPainting.isInvisible(getContext())) {
+            // fop/CR-043: a text-effect painter drew the glyphs; Java2D has no invisible text, so not drawn
+            return;
+        }
         g2dState.updateColor(state.getTextColor());
         FontTriplet triplet = new FontTriplet(
                 state.getFontFamily(), state.getFontStyle(), state.getFontWeight());

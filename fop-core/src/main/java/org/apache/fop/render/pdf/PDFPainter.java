@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: text drawn with glyph position adjustments keeps its letter spacing (fop/CR-005); and a
  * simulated style is drawn as Word draws it, per face: an italic face not sheared, a bold face not stroked, the
- * stroke 1/35 em (fop/CR-021). See README.md, "Changes from Apache FOP 2.11". */
+ * stroke 1/35 em (fop/CR-021); and hook text-effects, a text drawn invisibly (mode 3) where a text-effect painter
+ * drew its glyphs, its simulated bold not stroked (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -69,6 +70,7 @@ import org.apache.fop.render.intermediate.IFContext;
 import org.apache.fop.render.intermediate.IFException;
 import org.apache.fop.render.intermediate.IFState;
 import org.apache.fop.render.intermediate.IFUtil;
+import org.apache.fop.render.intermediate.TextEffectPainting;
 import org.apache.fop.render.pdf.PDFLogicalStructureHandler.MarkedContentInfo;
 import org.apache.fop.traits.BorderProps;
 import org.apache.fop.traits.BorderStyle;
@@ -516,18 +518,25 @@ public class PDFPainter extends AbstractIFPainter<PDFDocumentHandler> {
                 state.getFontFamily(), state.getFontStyle(), state.getFontWeight());
         String fontKey = getFontInfo().getInternalFontKey(triplet);
         Typeface typeface = getTypeface(fontKey);
-        if (typeface instanceof MultiByteFont && ((MultiByteFont) typeface).hasSVG()) {
+        boolean invisible = TextEffectPainting.isInvisible(getContext());
+        if (typeface instanceof MultiByteFont && ((MultiByteFont) typeface).hasSVG() && !invisible) {
             boolean success = drawSVGText((MultiByteFont) typeface, triplet, x, y, text, state);
             if (success) {
                 return;
             }
         }
+        // fop/CR-043: a text whose glyphs a text-effect painter drew is drawn invisibly (text rendering mode 3), so it
+        // is still there to search, copy and tag
+        generator.getTextUtil().setTextRenderingMode(invisible ? PDFTextUtil.TR_INVISIBLE : PDFTextUtil.TR_FILL);
         if ((dp == null) || IFUtil.isDPOnlyDX(dp)) {
             drawTextWithDX(x, y, text, triplet, letterSpacing,
                              wordSpacing, IFUtil.convertDPToDX(dp));
         } else {
             drawTextWithDP(x, y, text, triplet, letterSpacing,
                              wordSpacing, dp);
+        }
+        if (invisible) {
+            generator.getTextUtil().setTextRenderingMode(PDFTextUtil.TR_FILL);
         }
     }
 
@@ -623,7 +632,8 @@ public class PDFPainter extends AbstractIFPainter<PDFDocumentHandler> {
         boolean simulateStyle = tf instanceof CustomFont && ((CustomFont) tf).getSimulateStyle();
         if (simulateStyle) {
             CustomFont face = (CustomFont) tf;
-            if (simulatesBold(face, triplet)) {
+            // not on invisible text (fop/CR-043): its "2 Tr" would draw the text the painter drew
+            if (simulatesBold(face, triplet) && !TextEffectPainting.isInvisible(getContext())) {
                 generator.updateColor(state.getTextColor(), false, null);
                 generator.add("2 Tr " + PDFNumber.doubleOut(state.getFontSize() / 1000.0 / 35, 5) + " w\n");
             }
@@ -636,7 +646,7 @@ public class PDFPainter extends AbstractIFPainter<PDFDocumentHandler> {
 
     private void endSimulateStyle(Typeface tf, FontTriplet triplet) {
         boolean simulateStyle = tf instanceof CustomFont && ((CustomFont) tf).getSimulateStyle();
-        if (simulateStyle && simulatesBold((CustomFont) tf, triplet)) {
+        if (simulateStyle && simulatesBold((CustomFont) tf, triplet) && !TextEffectPainting.isInvisible(getContext())) {
             generator.add("0 Tr\n");
         }
     }

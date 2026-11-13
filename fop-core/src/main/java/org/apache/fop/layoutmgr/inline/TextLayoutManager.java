@@ -17,8 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: hook inline-access, getMappings, getLetterSpaceIPD, getSpaceCharIPD, getFOText; a
- * word is not split between a high surrogate and its low surrogate. See README.md, "Changes from Apache
- * FOP 2.11". */
+ * word is not split between a high surrogate and its low surrogate; and hook text-effects, a run's text areas marked
+ * for the text-effect painter (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -409,6 +409,14 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
                 TraitSetter.addStructureTreeElement(textArea, foText.getStructureTreeElement());
             }
             textArea.completeTraits(userAgent);
+            // fop/CR-043: the run's text-effect id, for the text-effect painter, and the space suppressed after the
+            // area where the line breaks at it (the last area on its line, the mapping after it a space)
+            int trailingSpace = 0;
+            if (isLastArea && lastIndex + 1 < mappings.size() && mappings.get(lastIndex + 1).isSpace
+                    && mappings.get(lastIndex + 1).areaIPD != null) {
+                trailingSpace = mappings.get(lastIndex + 1).areaIPD.getOpt();
+            }
+            WordLineLayoutManager.markTextEffect(TextLayoutManager.this, alignmentContext, textArea, trailingSpace);
             return textArea;
         }
 

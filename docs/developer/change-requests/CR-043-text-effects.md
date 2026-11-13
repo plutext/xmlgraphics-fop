@@ -1,8 +1,11 @@
 # CR-043: text effects on body text, painted by the consumer through a callback
 
-- **Status:** DRAFT 2026-11-14, a design only, not ordered for building. Nothing is built. docx4j-cc answered the
-  same day (§6): it accepts §2's corrections and agrees with the design as §3 now has it. The design is ready for
-  Jason's review.
+- **Status:** BUILT 2026-11-14 on branch `CR-043-text-effects`, cut from `2.12-docx4j.2` at 45687e5c7 (§9); not yet
+  gated, not merged.
+  - Drafted the same day, and docx4j-cc agreed the draft (§6).
+  - Then docx4j's round (cr083-phase5, 88 probes) corrected it, and the build follows the round (§9).
+  - **§9 is the design as built.** Where §3 differs, §9 holds.
+- **Ordered:** 2026-11-14 by Jason in this session ("do CR-043").
 - **Requested:** 2026-11-14 by docx4j-cc, for docx4j CR-083 phase 5 (WordArt effects on body text), which Jason
   started there ("commence phase 5"). It is a request to draft from docx4j's committed design:
   - CR-083 §6 phase 5, the "Designed 2026-11-14" bullet;
@@ -99,7 +102,7 @@ are corrected or added here.
     - atLeast at 1425;
     - auto's leading at 1433.
 
-## 3. Design
+## 3. Design (as drafted; §9 as built)
 
 ### 3.1 The capability
 
@@ -355,3 +358,138 @@ Two things push it past three:
 - the room kept apart from the declared-baseline and label rules (§3.2).
 
 Mode 2, if wanted, is half a day more.
+
+## 9. As built
+
+docx4j-cc read its round, cr083-phase5 (88 probes, Word 365), on 2026-11-14 while the build was under way. Its
+corrections are in docx4j's `CR-083-notes/phase5-findings.md` §6. The build follows them.
+
+### 9.1 The room (`WordLineLayoutManager.wordLine`)
+
+- **The run's box** is measured by `runBox`. This is `wordLine`'s per-run code moved into a method of its own,
+  unchanged, so that the run's text areas get the same measure (§9.2).
+- **Each run's reach** is the run's box plus its `docx4j:effect-room`. The line takes the most above and the most
+  below, separately. That is kept apart from the plain line's ascent and descent: those go through
+  `declaredBaselineLine` and the list label's rule first. Then the line's ascent is the most of its plain ascent
+  (raised by the label) and the reach above, and its descent likewise below.
+- **The spacing rules** are as built in the draft. The round measured each one as Word's:
+  - **Exact:** no room (wb81: every pitch 24.0).
+  - **Auto's multiple** applies to the room (wb81-13: 1.15 measured 22.08, predicted 22.07). The leading below a 24pt
+    line at 1.15 is 3.6pt.
+  - **AtLeast under the natural height:** the room as at single spacing.
+  - **AtLeast with slack:** the line keeps its height, and its baseline moves up by the room below, Word's rule. The
+    code puts atLeast's baseline at the line height less the descent, and the room below is in the descent.
+- **A raised run** (a superscript) takes the room of its unraised box. Word does (1.92pt above and below at 14pt),
+  and the run box already leaves the shift out.
+- **An empty paragraph whose mark has an effect** takes the room (3.86pt at 14pt). docx4j has no run to put it on, so
+  it writes `docx4j:effect-room` on the `fo:block`. Each line the block lays takes the block's box plus that room.
+- **A paragraph of spaces alone** takes none, as in Word. Preserved spaces make no box, so no run is measured.
+
+### 9.2 The text areas (`TextLayoutManager`, `WordLineLayoutManager.markTextEffect`)
+
+Each text area of a run whose innermost inline carries `docx4j:text-effect` gets three foreign attributes, all in
+the `docx4j:` namespace:
+- `text-effect`: the id.
+- `span-box`: in Word mode, the run's box as `runBox` measures it. Elsewhere the renderer uses the font's ascender
+  and descender.
+- `trailing-space`: the width of a space FOP suppressed at the line's break after the area. It is set where the
+  area is the last on its line and the next glyph mapping is a space.
+  - Word's frame includes that space (wb80-02: the frame to 508.08, the glyphs to 503.1).
+  - The painter can't know a space was dropped, so docx4j-cc asked for it.
+
+The area tree XML writes them, as it writes every area's foreign attributes.
+
+**Found in the build, Apache's:** `UnflattenProcessor`, which rebuilds a line's areas for bidi reordering, copied a
+text area's traits but not its foreign attributes. So any reordered line lost its ids, and right-to-left text never
+reached the painter. It now copies them. Stock FOP puts no foreign attributes on text areas, so for stock FOP this
+changes nothing.
+
+### 9.3 The painter (`IFRenderer`, `TextEffectPainting`, `TextEffectKeys`)
+
+**Groups, not areas** (the round, wb80-12, -13, wb82-23 to -25): Word's frame and pictures are one per run, per line,
+per font. A run's part on a line spans:
+- a tab;
+- soft hyphens;
+- the line-end hyphen;
+- trailing spaces.
+
+A font fallback starts a part of its own. So the painter is called once per group: the text areas of one inline on
+one line, with one id and one font, consecutive except for leaders and spaces between them.
+- **Under** is called when the group's first area is drawn, after its background and before its text. Its
+  glyphs, positions and frame cover the whole group, gathered ahead from the later areas the way `renderWord` and
+  `renderSpace` gather them.
+- **Over** is called after the group's last area's text.
+- A run's highlight is its `fo:inline`'s background, which the renderer draws before the inline's children, so
+  before the picture, as in Word (wb80-20).
+
+**The keys** (`org.apache.fop.docx4j.TextEffectKeys`). FRAME replaces the draft's AREA and RUN_ON_LINE.
+
+Given:
+- PHASE: `under` or `over`.
+- GLYPHS: the font file's ids, from `findGlyphIndex`; null for a single-byte or Type 1 face.
+- X and Y: each glyph's origin in points from the group's start on its baseline, y down.
+- TEXT.
+- FONT_URI, FONT_NAME, FONT_SIZE.
+- BOLD_SIMULATED, ITALIC_SHEAR.
+- COLOR.
+- RTL: the first area's bidi level is odd. Word reverses a 0° gradient on a right-to-left run (wb82-28).
+- FRAME: across, from the first area's start to the last area's end; down, the run's box.
+- TRAILING_SPACE.
+- TEXT_SPANS: each area's {start, width}, where FOP draws each decoration.
+- UNDERLINE, OVERLINE, LINE_THROUGH: each {centre, thickness} from the baseline, exactly as
+  `AbstractPathOrientedRenderer.renderTextDecoration` draws them.
+- UNDERLINE_COLOR, OVERLINE_COLOR, LINE_THROUGH_COLOR.
+
+Returned:
+- SVG and RECT.
+- GLYPHS_DRAWN and DECORATIONS_DRAWN, both on the under call.
+
+**Decorations are in the first build.** The round found that Word paints an underline and a strike-through with the
+run's fill and strokes them with its outline, after the text (wb80-17, -18), and only strokes them on a hollow run
+(wb80-19). Where the painter says it drew them, FOP draws none for the group.
+
+**The SVG:**
+- It is drawn with `IFPainter.drawImage(Document, Rectangle)`, with no structure element, so the PDF painter marks
+  it `/Artifact`.
+- FOP's SVG preloader takes only Batik's documents. A plain DOM document was refused with an "Image not available"
+  event, and caught in the tests. So the fork now clones such a document into Batik's (`BatikUtil.cloneSVGDocument`)
+  before drawing it.
+- A painter that throws is logged, and the text is drawn as if it had returned nothing.
+
+**Invisible text** is as §3.5 has it:
+- PDF mode 3, with simulated bold not stroked and the SVG-table path skipped;
+- Java2D, PostScript, AFP and PCL: not drawn;
+- `docx4j:invisible` on the intermediate format's `<text>`, read back by `IFParser`.
+
+The flag is a foreign attribute in the painter's context, set only around the group's text.
+
+### 9.4 Not built
+
+- Word's highlight spans the line box with the room (wb80-20: 51.36 at 36pt). FOP's background stays the run's box.
+  docx4j-cc: low priority.
+- Mode 2 for a solid outline over a solid fill (D20): only if the gate's PDF sizes call for it.
+- The area tree parser still doesn't read a text area's foreign attributes back (`-atin` only).
+- **Unexplained, docx4j's:** one probe where a glow on a numbered paragraph's mark gave the line room above but none
+  below.
+
+### 9.5 Tests
+
+- **`EffectRoomTestCase`, 12 tests**, Word mode, Courier 12pt, Word box 14pt with the baseline at 11pt.
+  - The room under auto, auto 1.15, exact, atLeast with and without slack.
+  - Two runs' unequal reaches, a raised run.
+  - The empty paragraph, a paragraph of spaces alone.
+  - The id and the span box on the run's areas only; the id outside Word mode; the trailing space.
+- **`TextEffectPainterTestCase`, 13 tests**, DejaVu LGC Serif, with a recording painter.
+  - One call pair per group, with the file's glyph ids, checked against AWT's for the same file.
+  - The positions equal PDFBox's glyph positions, within 0.01pt, across six shapes: three runs (plain,
+    letter-spaced, kerned), each start-aligned and justified.
+  - **PDF:** the drawing under and over, then `3 Tr` and `0 Tr`, the text still extracted.
+  - No glyphs drawn means visible text. Without a painter, page content is identical to the same FO without the ids.
+  - **Accessibility:** `/Artifact BMC`, the text keeping its MCID, no Figure.
+  - **Groups:** a run split by a leader is one group, two runs are two, a run across two lines is a group on each.
+  - **Decorations:** described, and FOP draws two fewer lines when the painter draws them.
+  - **The intermediate format** keeps the SVG and `docx4j:invisible`, and renders them again to PDF.
+  - Java2D draws no invisible text.
+  - The Word-mode frame is the run's box, and a right-to-left run says so.
+- **`PDFPainterTestCase`:** mode 3 with a simulated bold, no `2 Tr`, back to `0 Tr`.
+- **`Docx4jHooksTestCase`:** 37 capabilities.

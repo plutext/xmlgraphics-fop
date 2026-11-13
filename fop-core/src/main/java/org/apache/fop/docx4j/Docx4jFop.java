@@ -345,6 +345,16 @@ public final class Docx4jFop {
      */
     public static final String FIXED_TAB_BESIDE_OBSTACLE = "fixed-tab-beside-obstacle";
 
+    /**
+     * Text effects on body text (Enterprise CR-001 item 70, docx4j CR-083 phase 5): a run's {@code docx4j:text-effect}
+     * id is put on its text areas, and a painter set per render with {@code FOUserAgent.setTextEffectPainter} is called
+     * under and over each such area with its glyphs as placed ({@link TextEffectKeys}); what it returns, an SVG
+     * document, is drawn as an artifact, and where it says it drew the glyphs the text is drawn invisibly (PDF text
+     * rendering mode 3). In Word mode a run's {@code docx4j:effect-room} (above and below, in points) is room its line
+     * gives it, each run's own reach, the line taking the most (fop/CR-043).
+     */
+    public static final String TEXT_EFFECTS = "text-effects";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -385,6 +395,7 @@ public final class Docx4jFop {
         caps.add(TAB_PAST_CELL);
         caps.add(LINE_SEGMENTS);
         caps.add(FIXED_TAB_BESIDE_OBSTACLE);
+        caps.add(TEXT_EFFECTS);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 
