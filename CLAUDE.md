@@ -208,6 +208,31 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14, later. **`fop/CR-043` (text effects on body text) is BUILT on branch `CR-043-text-effects`
+(code c53ccc6a7 and 55f0e39f5, cut from `2.12-docx4j.2` at 45687e5c7), drop r85 handed to docx4j-cc for the gate; not
+merged.**
+- **Ordered by Jason:** "do CR-043".
+- **Built to docx4j's round cr083-phase5:**
+  - one painter call per group (one inline, one line, one id, one font);
+  - decorations;
+  - an RTL flag;
+  - the trailing space;
+  - an empty paragraph's room on its block.
+
+  CR-043 §9 is the design as built.
+- **Found:**
+  - Apache's `UnflattenProcessor` dropped text areas' foreign attributes on bidi-reordered lines; it now copies them.
+  - FOP's SVG preloader takes Batik documents only, so a plain DOM is cloned.
+  - The first r85 cut (never sent) moved 6116 and 8236: the room step raised `wordLine`'s negative fallback
+    descent. It is now gated on an attribute.
+- **Measured:** drop r85 at `~/fop-renderers/r85-CR-043-55f0e39f5/` (core sha256 3478af2f...). 68 renders, 0 movers
+  against r84, events equal; a marked run in corpus 330 moves as designed.
+- **Next:** docx4j-cc's control gate against b453 on r84. Then the merge, on Jason's word.
+- **Lesson:** run the corpus renders against the previous drop before handing a drop over, even when no consumer
+  writes the new attributes.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-14. **`fop/CR-043` (text effects on body text, for docx4j CR-083 phase 5) is DRAFTED, not
 ordered, nothing built** (`docs/developer/change-requests/CR-043-text-effects.md`), at docx4j-cc's request.
 - **The design:**
