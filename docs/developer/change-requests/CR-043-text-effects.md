@@ -1,7 +1,7 @@
 # CR-043: text effects on body text, painted by the consumer through a callback
 
-- **Status:** BUILT 2026-11-14 on branch `CR-043-text-effects`, cut from `2.12-docx4j.2` at 45687e5c7 (§9); not yet
-  gated, not merged.
+- **Status:** BUILT 2026-11-14 on branch `CR-043-text-effects`, cut from `2.12-docx4j.2` at 45687e5c7: code
+  c53ccc6a7 and 55f0e39f5, drop r85 (§9.6). Handed to docx4j-cc for the gate; not merged.
   - Drafted the same day, and docx4j-cc agreed the draft (§6).
   - Then docx4j's round (cr083-phase5, 88 probes) corrected it, and the build follows the round (§9).
   - **§9 is the design as built.** Where §3 differs, §9 holds.
@@ -501,3 +501,22 @@ The flag is a foreign attribute in the painter's context, set only around the gr
   - The Word-mode frame is the run's box, and a right-to-left run says so.
 - **`PDFPainterTestCase`:** mode 3 with a simulated bold, no `2 Tr`, back to `0 Tr`.
 - **`Docx4jHooksTestCase`:** 37 capabilities.
+
+### 9.6 Build and drop
+
+- **Code:** c53ccc6a7 and 55f0e39f5, the room gate of §9.1.
+- **CI's command:** 4190 tests, 0 failures, 5 skipped; checkstyle 0; spotbugs 0.
+- **Drop r85** at `~/fop-renderers/r85-CR-043-55f0e39f5/`: the jars that build made.
+  - Core sha256 3478af2f...; util and events byte for byte r84's.
+  - The renderer line reads `2.12-docx4j.2-SNAPSHOT` with 37 hooks, `text-effects` last.
+  - A first cut from c53ccc6a7, never handed over, is set aside as `superseded-r85-CR-043-c53ccc6a7-never-sent`.
+- **Measured** through RenderFo on b444's classpath with the drop's jars swapped in, every exit code read:
+  - **The 68 renders of `fop/CR-042` §5** (the 50 documents and 17 probes of CR-024 §13.11, and 2823): against r84,
+    0 movers, every page count and every event count equal. docx4j writes no attribute yet, so nothing should move.
+    The first cut moved 6116 and 8236 (§9.1); r84 rendered again was identical to itself.
+  - **One run of corpus 330 marked** with `docx4j:effect-room="6 4"` and an id, in docx4j's own FO: its line drops
+    6pt, the room above. Every line after it in the column drops 12.29pt, which is (6 + 4) × 1.2292, the paragraph's
+    auto multiple (13.428 / 10.924). No line above it moves, and the page count is unchanged.
+  - **With assertions on**, that render is the same, and its log holds only the font scan's warnings that r84's
+    holds.
+- **Not measured here:** the painter in docx4j's render. docx4j's painter is its step 2, built on this drop.
