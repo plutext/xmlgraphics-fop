@@ -2,8 +2,8 @@
 
 - **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce.
   - Code 91d62638a, drop r88 (§8.5): docx4j-cc's gate b495 found corpus 1806 off by the shift's base (§8.6).
-  - The base is now the stated box, `docx4j:margin-box`: code 60ee4c103, drop r89 (§8.7). Handed to docx4j-cc for
-    the gate; not merged.
+  - The base is now the stated box, `docx4j:margin-box`: code 60ee4c103, drop r89 (§8.7). **Gated PASS** by docx4j-cc
+    (b496 on r89 against b495, §8.8). Not merged.
   - Fable reviewed the design the same day (§7). docx4j-cc's Word round settled the rule (§8.1).
   - **§8 is the design as built.** Where §3 differs, §8 holds.
 - **Ordered:** 2026-11-14 by Jason in this session, after docx4j-cc asked whether anything had been done on docx4j
@@ -345,3 +345,23 @@ the document's stated margins.
 - **Drop r89** at `~/fop-renderers/r89-CR-045-60ee4c103/`: core sha256 d6616421...; util and events byte for byte
   r88's. 38 hooks.
 - **The four corpora's b485 FOs, 556 documents, against r88:** 0 change. They carry no hint.
+
+### 8.8 Gate: PASS, b496 on r89 against b495 (docx4j-cc, 2026-11-14)
+
+- **The builds:** docx4j's writer with `margin-box` on r89, against b495 (r88).
+- **Line scores:** 0 movers. Events equal, all 324 probes the same.
+- **PDFs** the same apart from the time fields (5361, 11875) and 1806. **1806's watermark is at 99.66 on all four
+  pages, against Word's 99.70.** Its box is "51.1 828.25".
+- **8785, 6864, 9454, wv51 and wv47:** as on r88.
+
+**Against b493** (r87, no hint):
+
+| document | off before | off now |
+|---|---|---|
+| 8785 | 5.37 | 0.06 |
+| 6864 | 22.19 | 0 |
+| 9454's box | 11.6 | 0.37 |
+| 1806 | 5.57 | 0.04 |
+| wv47-14 | 12.37 | 0.05 |
+
+wv51's margin-relative probes went from 31.65 and 63.25 off to within 0.94 and 1.93, docx4j's own header heights.
