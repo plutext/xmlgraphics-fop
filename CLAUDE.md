@@ -208,6 +208,18 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14, end of the day. **`fop/CR-043.1` (CR-043 §10, a run's text-effect group across its chunks
+and tabs) is MERGED to `2.12-docx4j.2` by fast-forward at 20fd4fd4c**, on Jason's word ("Merge now").
+- **Built** on branch `CR-043-group-across-inlines`, code 80f9ce4ab, drop r86.
+- **Gated by docx4j-cc:** the control b485 on r86 against b482 (0 movers, events equal, PDFs the same), and docx4j's
+  step 2 b486 (its painter on r86, the probes' frames and pictures as Word's).
+- **b485 on r86 is the fork's baseline.**
+- Unreleased, local.
+- **Enterprise §6.6 item 70's status** (CR-043 merged) and the Open tally are to be updated. The file holds
+  docx4j-cc's uncommitted item 71, so the text goes to docx4j-cc rather than into the file.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-14, latest. **`fop/CR-043` is MERGED to `2.12-docx4j.2` by fast-forward at a3a0ceb10**, on
 Jason's word ("Merge now"), after docx4j-cc's control gate passed:
 - b482 on r85 against b481: 0 movers, events equal, PDFs the same.
