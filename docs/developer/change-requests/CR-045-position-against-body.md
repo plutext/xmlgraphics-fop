@@ -3,7 +3,8 @@
 - **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce.
   - Code 91d62638a, drop r88 (§8.5): docx4j-cc's gate b495 found corpus 1806 off by the shift's base (§8.6).
   - The base is now the stated box, `docx4j:margin-box`: code 60ee4c103, drop r89 (§8.7). **Gated PASS** by docx4j-cc
-    (b496 on r89 against b495, §8.8). Not merged.
+    (b496 on r89 against b495, §8.8) and **MERGED to `2.12-docx4j.2` by fast-forward at 5beea3b2d** on Jason's word
+    ("Merge now"); unreleased, local. b496 on r89 is the fork's baseline.
   - Fable reviewed the design the same day (§7). docx4j-cc's Word round settled the rule (§8.1).
   - **§8 is the design as built.** Where §3 differs, §8 holds.
 - **Ordered:** 2026-11-14 by Jason in this session, after docx4j-cc asked whether anything had been done on docx4j

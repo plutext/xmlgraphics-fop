@@ -208,6 +208,20 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14, last. **`fop/CR-045` (docx4j CR-083 phase 4b: a shape positioned relative to the margin
+follows the body as laid out) is MERGED to `2.12-docx4j.2` by fast-forward at 5beea3b2d**, on Jason's word ("Merge
+now").
+- **Ordered:** "let's do it, delegating to fable as appropriate". Designed here; a Fable session reviewed it
+  read-only (CR-045 §7); docx4j-cc's Word round (cr083-phase4b-margin, 23 probes) settled the rule.
+- **The hint:** `docx4j:margin-y="top|center|bottom"` with `docx4j:margin-box="<top> <bottom>"`.
+  - In the `docx4j:` namespace by Jason's rule: "fox is appropriate for fop and for PRs fop might accept".
+  - It moves a fixed container by the body as laid out less the box docx4j aligned to.
+  - The `margin-box` base came from gate b495, where 1806's clamped master body showed r88's base wrong.
+- **Gates:** b495 on r88, b496 on r89. **b496 on r89 is the fork's baseline.**
+- Enterprise item 73 is closed in the fork.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-14, later still. **`fop/CR-044` (a Word-mode list label on its paragraph's first baseline,
 Enterprise §6.6 item 72) is MERGED to `2.12-docx4j.2` by fast-forward at 182624cb0**, on Jason's word ("Merge now").
 - **Ordered:** Jason's "fix it", after the measurement he asked for ("measure that gap please", CR-043 §11.1). 70 of
