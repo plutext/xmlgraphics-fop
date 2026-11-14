@@ -19,7 +19,8 @@
  * Apache FOP 2.11: hook obstacles-in-the-line, an absolutely positioned container with fox:wrap registered as an
  * obstacle the lines of its page wrap around (fop/CR-024 phase A); hooks box-x-from-column and box-top-space, what
  * such a container's left and top are measured from (fop/CR-038); and an obstacle drawn from the column, where its
- * room is (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * room is (fop/CR-024 phase B); and hook margin-y, a fixed container placed against the margin moved with the body as
+ * laid out (fop/CR-045). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -805,7 +806,42 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
             y = getReferenceAreaBPD()
                 - abProps.bottom.getValue(this) - height.getValue(this);
         }
+        y += marginYShift();
         return new Point(x, y);
+    }
+
+    /**
+     * Hook margin-y (fop/CR-045): Word places a shape positioned relative to the margin against the body as laid out,
+     * the top margin or the header's bottom, whichever is lower, and the bottom margin or the footer's top, whichever
+     * is higher; top, centre, bottom and an offset alike, page by page (docx4j CR-083 phase 4b, its round
+     * cr083-phase4b-margin; wv47-14). A consumer writes the container's place from the stated margins, before the
+     * header's height is known, and {@code docx4j:margin-y} the edge of the margin box it was aligned to; the place
+     * moves with that edge of the body as {@code fop/CR-018}'s measured extents laid it out, by half of each for
+     * {@code center}. A fixed container only, which is how a consumer places a page- or margin-anchored shape.
+     * @return the move, millipoints down the page; 0 without the attribute or a page
+     */
+    private int marginYShift() {
+        if (!isFixed() || getCurrentPV() == null) {
+            return 0;
+        }
+        String edge = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(getBlockContainerFO(),
+                org.apache.fop.layoutmgr.word.WordLayoutElementMapping.MARGIN_Y);
+        if (edge == null) {
+            return 0;
+        }
+        org.apache.fop.area.Page page = getCurrentPV().getPage();
+        if (page == null) {
+            return 0;
+        }
+        if ("top".equals(edge)) {
+            return page.getBodyTopMove();
+        } else if ("bottom".equals(edge)) {
+            return page.getBodyBottomMove();
+        } else if ("center".equals(edge)) {
+            return (page.getBodyTopMove() + page.getBodyBottomMove()) / 2;
+        }
+        log.warn("docx4j:margin-y=\"" + edge + "\" is not top, center or bottom; the container is placed as written");
+        return 0;
     }
 
     /** {@inheritDoc} */

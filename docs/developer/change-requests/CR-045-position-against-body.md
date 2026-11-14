@@ -1,10 +1,9 @@
 # CR-045: a positioned shape centred on the margin, resolved against the body as laid out
 
-- **Status:** DESIGN 2026-11-14, reviewed the same day by a Claude Fable 5.1 session, read-only (§7). Its verdict:
-  build with changes. Not built.
-  - docx4j-cc has staged a Word round, cr083-phase4b-margin (wv51-margin.docx, 23 probes). It covers top, centre,
-    bottom and offset, footers, a first page, columns and DrawingML margin anchors.
-  - The portfolio submits the round when Jason starts the bridge.
+- **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce (§8). Not gated,
+  not merged.
+  - Fable reviewed the design the same day (§7). docx4j-cc's Word round settled the rule (§8.1).
+  - **§8 is the design as built.** Where §3 differs, §8 holds.
 - **Ordered:** 2026-11-14 by Jason in this session, after docx4j-cc asked whether anything had been done on docx4j
   CR-083 phase 4b (registry `docx4j/CR-083.4b`). Nothing had.
 - **Serves:** docx4j CR-083 phase 4b. No Enterprise CR-001 §6.6 item yet; §6 proposes one.
@@ -55,7 +54,7 @@ measured header.
   - The page-anchored obstacle (`fop/CR-024`, `registerObstacle(offset)`) takes its band from the same offset. A
     resolved place moves a wrapped shape's band with it.
 
-## 3. Design
+## 3. Design (as drafted; §8 as built)
 
 ### 3.1 The hint
 
@@ -204,3 +203,84 @@ filled paths' boxes through their transforms.
   boxes and shapes, DrawingML pictures and shapes, frames, and floating tables at `tblpY`. `absolute` is
   paragraph-relative or in a cell. So `fixed` alone takes the hint.
 - **DrawingML:** the same writer path and container, so the hint serves it, with the offset of finding 2.
+
+## 8. As built
+
+### 8.1 Word's rule: docx4j-cc's round cr083-phase4b-margin
+
+The round is wv51-margin.docx, 23 probes, read silently on bridge 22479f7 with Word 16.0.20326.20318. Details are in
+docx4j's `CR-083-notes/phase4-findings.md` §11.
+
+**The rule.** A shape positioned relative to the margin is placed against the body as laid out, in VML
+(`mso-position-vertical-relative:margin`) and DrawingML (`relativeFrom="margin"`) alike.
+- **Its top** is the top margin or the header's bottom, whichever is lower.
+- **Its bottom** is the bottom margin or the footer's top, whichever is higher.
+- **Each alignment follows it:** top, centre, bottom and an offset.
+- **Page by page:** a titlePg first page's tall header moves its shape, and the second page's short one doesn't.
+- **No effect:** two columns change nothing, and a shape relative to the page doesn't move.
+
+**Word's moves against the controls.** The tall header's bottom is 63.24 past the 72 margin.
+
+| case | Word's move |
+|---|---|
+| VML centre | +31.65 |
+| VML top, and an offset of 100 | +63.25 |
+| VML bottom | 0 |
+| tall footer: centre / bottom | -31.65 / -63.25 |
+| both tall | 0 |
+| titlePg page 1 / page 2 | +31.65 / 0 |
+| two columns | +31.65 |
+| diagonal, read by ink | +31.82 |
+| DrawingML centre / top / offset / bottom / page / tall footer | +31.64 / +63.27 / +63.27 / 0 / 0 / -31.64 |
+
+### 8.2 The hint: `docx4j:margin-y="top|center|bottom"`
+
+**The namespace, by Jason's rule:** "fox is appropriate for fop and for PRs fop might accept. if it won't be a FOP
+PR, then maybe docx4j namespace is better". This hint means something only on the fork's measured extents
+(`fop/CR-018`, a docx4j-only hook), so it is `docx4j:`. That is against the review's finding 5, which went by the fork's
+existing block-container hooks.
+
+**Its meaning is a shift, not a re-centring.**
+- The consumer writes the container's place from the stated margins, exactly as it does today, its own arithmetic
+  included: padding as a text box's insets, DrawingML's effect extents.
+- `docx4j:margin-y` names the edge of the margin box it aligned that place to.
+- The fork moves the place by how far that edge of the body moved as laid out:
+  - `top`, and an offset from the margin's top: by the body's top move, the header's overflow;
+  - `bottom`: by the body's bottom move, the footer's overflow, upward;
+  - `center`: by half the two.
+- So the review's two "must" findings, the border box against the content edge (1) and the effect extents (2), don't
+  arise: the fork changes no part of the arithmetic.
+- **Against the round:** centre +31.62, top +63.24, bottom 0, a tall footer -31.62 and -63.24, both tall 0. Each is
+  within 0.05 of Word's, short of docx4j's own header height.
+- **docx4j's header height.** docx4j's tall header is 1.8 taller than Word's (docx4j-cc's aside: 25.44 against 24.96 a
+  line). The fork moves the shape by its own measured header, so that difference shows.
+
+### 8.3 Where
+
+- **`Page`:** made with measured extents, it records the region-body's top and bottom moves. Those are the adjusted
+  rectangle against the region's own, in the page's block-progression direction (`getBodyTopMove`,
+  `getBodyBottomMove`).
+  - It is measured only at reference-orientation 0, where that direction is down the page. A rotated master measures
+    nothing, so it moves nothing: the review's finding 6.
+- **`BlockContainerLayoutManager.getAbsOffset`:** for a fixed container with the attribute, adds the move to the
+  written `top`, or to the place `bottom` gives (`marginYShift`).
+  - Both the viewport and a wrapped container's obstacle take it.
+  - The move is the page's on which `getAbsOffset` runs. For static content that is the page itself, master by
+    master. For a fixed container in the flow, the obstacle's band is read on the list's page and the box on the page
+    it lands on: the review's finding 3, a limit only across masters of different header heights.
+- **An unknown value:** the place as written, with one warning.
+
+### 8.4 Tests
+
+**`MarginYTestCase`, 8 tests.** 72pt margins, the header and footer at 35.4pt, Courier 12pt on a 16pt line. The
+body's moves are read off the area tree's region-body rectangle.
+- the capability;
+- centre under a tall header, at half the top move;
+- top, and an offset, at the whole move;
+- bottom under a tall header, unmoved;
+- a tall footer: bottom raised by the whole bottom move, centre by half;
+- both tall: the mean;
+- **the controls:** a header inside the margin, no measured extents, no attribute, an unknown value;
+- a place written with `bottom`, moving the same.
+
+With the shift disabled, 5 fail. `Docx4jHooksTestCase`: 38 capabilities.

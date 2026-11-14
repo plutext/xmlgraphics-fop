@@ -74,7 +74,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.LINE_SEGMENTS));
         assertTrue(Docx4jFop.has(Docx4jFop.FIXED_TAB_BESIDE_OBSTACLE));
         assertTrue(Docx4jFop.has(Docx4jFop.TEXT_EFFECTS));
-        assertEquals(37, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.MARGIN_Y));
+        assertEquals(38, Docx4jFop.capabilities().size());
     }
 
     @Test

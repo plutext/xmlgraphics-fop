@@ -140,6 +140,9 @@ public class WordLayoutElementMapping extends ElementMapping {
     /** on the intermediate format's text element: the text is drawn invisibly, a text-effect painter having drawn its
      *  glyphs (fop/CR-043). */
     public static final String INVISIBLE = "invisible";
+    /** on a fixed fo:block-container placed against the margin: "top", "center" or "bottom", the edge of the margin box
+     *  its written place was aligned to, which moves with that edge of the body as laid out (fop/CR-045). */
+    public static final String MARGIN_Y = "margin-y";
 
     public WordLayoutElementMapping() {
         namespaceURI = URI;

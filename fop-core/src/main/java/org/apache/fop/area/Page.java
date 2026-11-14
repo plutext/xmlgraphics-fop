@@ -17,8 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook measured-region-extents, a page made with its header and footer extents measured (fop/CR-018);
- * and hook column-widths, a page's body given its column widths (fop/CR-026). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * and hook column-widths, a page's body given its column widths (fop/CR-026); and hook margin-y, how far the measured
+ * extents moved the body's top and bottom (fop/CR-045). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -74,6 +74,10 @@ public class Page extends AreaTreeObject implements Serializable {
 
     /** Set to true to make this page behave as if it were not empty. */
     private boolean fakeNonEmpty;
+
+    /** Hook margin-y (fop/CR-045): how far the measured extents moved the region-body's top and its bottom. */
+    private int bodyTopMove;
+    private int bodyBottomMove;
 
     /**
      *  Empty constructor
@@ -145,6 +149,14 @@ public class Page extends AreaTreeObject implements Serializable {
         for (Region r : spm.getRegions().values()) {
             RegionViewport rvp = makeRegionViewport(r, reldims, pageCTM, measured);
             if (r.getNameId() == FO_REGION_BODY) {
+                // hook margin-y (fop/CR-045): how far the measured header and footer moved the body, in the page's
+                // block-progression direction, measured only at reference-orientation 0 (fop/CR-018)
+                if (measured != null) {
+                    Rectangle2D stated = r.getViewportRectangle(reldims);
+                    Rectangle2D laid = measured.adjust(r, (Rectangle) stated, reldims);
+                    bodyTopMove = (int) Math.round(laid.getY() - stated.getY());
+                    bodyBottomMove = (int) Math.round(laid.getMaxY() - stated.getMaxY());
+                }
                 rr = new BodyRegion((RegionBody) r, rvp);
             } else {
                 rr = new RegionReference(r, rvp);
@@ -163,6 +175,24 @@ public class Page extends AreaTreeObject implements Serializable {
             rvp.setRegionReference(rr);
             setRegionViewport(r.getNameId(), rvp);
         }
+    }
+
+    /**
+     * Hook margin-y (fop/CR-045): how far the measured header lowered the region-body's top from the master's, in
+     * millipoints down the page; 0 where nothing was measured or the header fits the stated margin.
+     * @return the move
+     */
+    public int getBodyTopMove() {
+        return bodyTopMove;
+    }
+
+    /**
+     * Hook margin-y (fop/CR-045): how far the measured footer moved the region-body's bottom from the master's, in
+     * millipoints down the page (so 0 or less, a footer that runs past the stated margin raising it).
+     * @return the move
+     */
+    public int getBodyBottomMove() {
+        return bodyBottomMove;
     }
 
     /**

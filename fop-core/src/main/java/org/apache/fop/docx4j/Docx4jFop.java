@@ -355,6 +355,15 @@ public final class Docx4jFop {
      */
     public static final String TEXT_EFFECTS = "text-effects";
 
+    /**
+     * A shape centred on, or aligned to, the margin under a header or footer that runs past it (docx4j CR-083 phase
+     * 4b): {@code docx4j:margin-y="top|center|bottom"} on an {@code fo:block-container} with
+     * {@code absolute-position="fixed"} names the edge of the margin box its written place was aligned to, and the
+     * place moves with that edge of the body as laid out under the measured header and footer
+     * ({@code measured-region-extents}), by half of each for {@code center}, as Word places it (fop/CR-045).
+     */
+    public static final String MARGIN_Y = "margin-y";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -396,6 +405,7 @@ public final class Docx4jFop {
         caps.add(LINE_SEGMENTS);
         caps.add(FIXED_TAB_BESIDE_OBSTACLE);
         caps.add(TEXT_EFFECTS);
+        caps.add(MARGIN_Y);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 
