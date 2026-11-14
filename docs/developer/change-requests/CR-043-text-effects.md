@@ -636,6 +636,58 @@ follow-up.
 - **docx4j's fix, no fork change:** the first line's room above written on the label's `fo:block` as a block-level
   `docx4j:effect-room` (`"2.781 0"`, §9.1's empty-paragraph room). On r86 that puts the number at 148.21 with the text
   at 148.20, and leaves the next paragraph where it was. Sent to docx4j-cc.
-- **Wider, not measured or ordered:** a body first line taller above than its label for any other reason (a bigger
-  run). Word puts the number on that line's baseline. A fork-side alignment of the label's first baseline to the
-  body's (`WordListItemLayoutManager`) would cover it, as a layout change across the corpora.
+- **Wider:** a body first line taller above than its label for any other reason. Measured below (§11.1); not
+  ordered.
+
+### 11.1 Measured: a label above its first line's baseline (2026-11-14, Jason: "measure that gap please")
+
+**Method.**
+- **The probe:** a temporary one in `WordListItemLayoutManager.addAreas` (reverted, not committed). For each list item
+  it printed the baseline of the label's first text and of the body's first text, each from its block's top, with
+  each first line's height.
+- **The run:** through docx4j's render (RenderFo, b444's classpath with r86's jars), over the four corpora's b485 FOs.
+- **The check against Word:** each item with the body's baseline 0.25pt or more below the label's was looked up in
+  Word's PDF and in ours. The script found the body's first word and the nearest glyph left of it.
+- **Tools and the full output:** `~/fop-session-tools/2026-11-14-list-label-gap/`.
+
+**Result.**
+- **Corpus:** 556 documents, 19,083 list items.
+  - 19,013 have the label and the body on one baseline, within 0.25pt.
+  - None has the label below.
+  - **70 items, in 14 corpus documents (10 distinct)**, have the body's first baseline 0.26 to 11.0pt below the label's.
+    The label is drawn that much too high.
+- **Word**, wherever the script found the item in both PDFs (32 items, in 7 documents): **the number is on the first
+  line's baseline, 0.00 every time.** Ours is 0.46 to 3.12pt above it, the probe's offset. The other items' text
+  wasn't found by the script in one PDF or the other: 13383's Cyrillic (6.6pt), 545, 6826, 12013.
+- **The cause:** in every flagged item the body's first line is taller than the label's line (6541: 14.36 against
+  12.16; 3630: 16.54 against 13.43; 13383: 18.77 against 12.17). Two ways:
+  - an inline picture on the first line (13383's pictogram; 6541, 3630);
+  - a taller run (194: a 12pt run in 11.5pt text; 3115: a run whose pitch is 16.46 against 14.23).
+
+  The label is a block of its own, laid on its own `docx4j:baseline`, and nothing brings it down to the body's.
+- **The documents:**
+
+  | document | items | label too high by |
+  |---|---|---|
+  | 6541 | 21 | 0.26 to 2.88 |
+  | 13383 | 1 | 6.6 and 11.0 |
+  | 3630 | 1 | 3.12 |
+  | 545 | 1 | 1.69 |
+  | 3115 | 2 | 1.08, 1.55 |
+  | 10244 | 1 | 1.40 |
+  | 6826 | 1 | 0.94 |
+  | 12013 | 2 | 0.93 |
+  | 9919 | 1 | 0.60 |
+  | 194 | 1 | 0.46 |
+
+  6541, 13383, 3115 and 10244 are each in two corpora.
+
+**A fix, not ordered.** In `WordListItemLayoutManager`, once both blocks' areas exist, a label whose first baseline is
+above the body's first baseline moves down by the difference.
+- It is a draw-time shift, like the label suffix space and the leader grid there.
+- The item's height doesn't change where the label's descent is no more than the body first line's. In every flagged
+  item the label is one line shorter than the body's first line by more than the shift (13383: 12.17 + 6.6 = 18.77,
+  the body line exactly).
+- Gate: the 10 documents should move only their labels, down to Word's baselines, and nothing else should move.
+- About half a day, and a drop and a gate after it.
+
