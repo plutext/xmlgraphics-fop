@@ -615,3 +615,27 @@ across the inlines inside the run and the leaders and spaces between them. A fon
   - **wb82-24, -25:** one group per font, as Word has.
 - **Open, phase 7's (docx4j CR-083), not the fork's:** the numbered paragraph's mark, and the highlight over the room
   (§9.4).
+
+## 11. Traced, not the fork's: a numbered paragraph's room (wb84-09, 2026-11-14)
+
+docx4j-cc reported a defect from its round cr083-phase5b. On wb84-09, a numbered paragraph whose text run has a glow
+(8pt at 24pt) and whose number is plain, it read no room above on r86 and the room twice below. It asked for a
+follow-up.
+
+**Traced** through docx4j's render (RenderFo, r86, its FO for wb84-mark-room), page 9:
+
+| | "7." | "The…" | next paragraph |
+|---|---|---|---|
+| room removed | 145.42 | 145.42 | 174.72 |
+| as written | 145.42 | 148.20 (+2.78) | 180.28 |
+
+- **The room is applied as designed.** The text drops 2.78, against Word's 2.67. From its baseline the next paragraph
+  is 32.08 below, against Word's 32.16.
+- **What doesn't move is the number.** The list label is a block of its own, with its own `docx4j:baseline`. It
+  stays where it was, and measured from it the room looked lost above and doubled below.
+- **docx4j's fix, no fork change:** the first line's room above written on the label's `fo:block` as a block-level
+  `docx4j:effect-room` (`"2.781 0"`, §9.1's empty-paragraph room). On r86 that puts the number at 148.21 with the text
+  at 148.20, and leaves the next paragraph where it was. Sent to docx4j-cc.
+- **Wider, not measured or ordered:** a body first line taller above than its label for any other reason (a bigger
+  run). Word puts the number on that line's baseline. A fork-side alignment of the label's first baseline to the
+  body's (`WordListItemLayoutManager`) would cover it, as a layout change across the corpora.
