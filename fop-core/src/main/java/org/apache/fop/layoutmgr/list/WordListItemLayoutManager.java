@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's list-item manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout
-  * (fop/CR-031, docx4j CR-071).
+  * (fop/CR-031, docx4j CR-071); and the label drawn on its paragraph's first baseline where the first line is
+  * taller than the label's (fop/CR-044).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -179,6 +180,12 @@ public class WordListItemLayoutManager extends ListItemLayoutManager {
         bodyArea = null;
         super.addAreas(parentIter, layoutContext);
         try {
+            labelOnFirstBaseline();
+        } catch (RuntimeException e) {
+            // the label's place is not worth failing a render for
+            log.warn("list label baseline: " + e.getMessage(), e);
+        }
+        try {
             gridLabelLeader();
         } catch (RuntimeException e) {
             // the leader's phase is not worth failing a render for
@@ -207,6 +214,85 @@ public class WordListItemLayoutManager extends ListItemLayoutManager {
         } else if (bodyArea == null) {
             bodyArea = (Block) childArea;
         }
+    }
+
+    /** The least a label is moved down to its paragraph's first baseline, in millipoints: below it the two blocks'
+     *  declared boxes round apart (18,942 of the corpora's 19,083 list items within 10, 55 within 50; fop/CR-044). */
+    static final int LABEL_BASELINE_MIN_SHIFT = 50;
+
+    /**
+     * Word puts a list's number on its paragraph's first baseline. The label here is a block of its own, laid on its
+     * own {@code docx4j:baseline}, so where the body's first line is taller above than the label's line (an inline
+     * picture on it, or a taller run) the label was drawn above that baseline: 70 of the four corpora's 19,083 list
+     * items, in 10 documents, 0.26 to 11pt too high, where Word's number was on the baseline in every one measured
+     * (fop/CR-044, CR-043 §11.1; Enterprise CR-001 item 72). The label's block is moved down by the difference: it is
+     * absolutely positioned in the item, so nothing else moves. Only down: a label below the body's first baseline is
+     * the label's own taller line, which the body's first line already takes (docx4j:label-ascent).
+     */
+    private void labelOnFirstBaseline() {
+        if (labelArea == null || bodyArea == null) {
+            return;
+        }
+        int label = firstBaseline(labelArea, 0);
+        int body = firstBaseline(bodyArea, 0);
+        if (label < 0 || body < 0 || body - label < LABEL_BASELINE_MIN_SHIFT) {
+            return;
+        }
+        labelArea.setYOffset(labelArea.getYOffset() + body - label);
+    }
+
+    /**
+     * The baseline of a block's first text, from the block's top, as the renderer reaches it: each block's border and
+     * padding before and its space-before, a nested block's height where it holds no line, the first line's own
+     * space-before, and the offsets of the inline parents above the text.
+     * @return the baseline, millipoints, or -1 where the block's first line holds no text
+     */
+    static int firstBaseline(Block block, int top) {
+        top += block.getBorderAndPaddingWidthBefore() + intTrait(block, Trait.SPACE_BEFORE);
+        List<?> children = block.getChildAreas();
+        if (children == null) {
+            return -1;
+        }
+        for (Object child : children) {
+            if (child instanceof LineArea) {
+                LineArea line = (LineArea) child;
+                int baseline = textBaseline(line.getInlineAreas(), 0);
+                return baseline < 0 ? -1 : top + intTrait(line, Trait.SPACE_BEFORE) + baseline;
+            } else if (child instanceof Block) {
+                int found = firstBaseline((Block) child, top);
+                if (found >= 0) {
+                    return found;
+                }
+                top += ((Block) child).getAllocBPD();
+            }
+        }
+        return -1;
+    }
+
+    /** The baseline of the first text holding more than white space among inline areas, from their line's top, or
+     *  -1. */
+    private static int textBaseline(List<?> areas, int offset) {
+        for (Object o : areas) {
+            if (o instanceof TextArea) {
+                TextArea t = (TextArea) o;
+                if (t.getText().trim().length() > 0) {
+                    return offset + t.getBlockProgressionOffset() + t.getBaselineOffset();
+                }
+            } else if (o instanceof InlineParent && !(o instanceof org.apache.fop.area.inline.FilledArea)) {
+                // not into a leader's pattern, whose characters hang on the rule's thickness, not the baseline
+                InlineParent p = (InlineParent) o;
+                int found = textBaseline(p.getChildAreas(), offset + p.getBlockProgressionOffset());
+                if (found >= 0) {
+                    return found;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static int intTrait(Area area, Integer trait) {
+        Object v = area.getTrait(trait);
+        return v instanceof Number ? ((Number) v).intValue() : 0;
     }
 
     /**
