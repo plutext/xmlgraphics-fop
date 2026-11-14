@@ -1,7 +1,10 @@
 # CR-045: a positioned shape centred on the margin, resolved against the body as laid out
 
-- **Status:** DESIGN 2026-11-14, for review by a Claude Fable 5.1 session (Jason: "let's do it, delegating to fable as
-  appropriate"); not built.
+- **Status:** DESIGN 2026-11-14, reviewed the same day by a Claude Fable 5.1 session, read-only (§7). Its verdict:
+  build with changes. Not built.
+  - docx4j-cc has staged a Word round, cr083-phase4b-margin (wv51-margin.docx, 23 probes). It covers top, centre,
+    bottom and offset, footers, a first page, columns and DrawingML margin anchors.
+  - The portfolio submits the round when Jason starts the bridge.
 - **Ordered:** 2026-11-14 by Jason in this session, after docx4j-cc asked whether anything had been done on docx4j
   CR-083 phase 4b (registry `docx4j/CR-083.4b`). Nothing had.
 - **Serves:** docx4j CR-083 phase 4b. No Enterprise CR-001 §6.6 item yet; §6 proposes one.
@@ -122,3 +125,82 @@ A proposed item, to agree with docx4j-cc:
 - **The limitation:** XSL-FO positions a fixed container from the page, with no way to name the body region as laid
   out.
 - **What follows:** a shape centred on the margin under a header that overflows is drawn as if the header fitted.
+
+## 7. The review (Claude Fable 5.1, read-only, 2026-11-14)
+
+Jason's "delegating to fable as appropriate". Its tool: `perpath.py` in `~/fop-session-tools/2026-11-14-cr045/`,
+filled paths' boxes through their transforms.
+
+**Measured, confirming §1.**
+- **wv47-14:**
+  - Word's ink centre is (234.51, 397.32); docx4j's is 384.95, 12.37 off, vertical only.
+  - (T + 733.9) / 2 = 397.32 gives T = 60.74. docx4j's body top on that page, as laid out, is 60.842: a 15.442 line and
+    the retained 10pt space-after on 35.4. **The body-as-laid-out rule fits to 0.1pt.**
+- **wv50-03, the header inside the margin:**
+  - Word 457.12, against the stated margins' 456.96. The rule "header bottom to bottom margin" would give 433.4.
+  - So Word's reference top is the larger of the stated margin and the header's bottom: `MeasuredExtents.adjust`'s
+    `Math.max(top, before)` (`area/MeasuredExtents.java:111`).
+  - wv50-04 agrees: Word 444.03, docx4j 444.04.
+- **No footer** in any wv47 or wv50 section, so a footer that overflows is unmeasured by them.
+
+**The coordinate claim, confirmed.**
+- While static content is laid out, the region-body's view area is the body as laid out below the measured header.
+  - `finishPage` lays the side regions on the current page (`PageSequenceLayoutManager:307-331`), made with its
+    master's measured extents (`PageProvider:186-190`, per master).
+  - The region rectangles are in page-media coordinates for reference-orientation 0 (`Page:140-146, 183-192`,
+    `CTM:314`).
+- A fixed viewport's offset is applied in the same coordinates (`IFRenderer.renderBlockViewport:781, 785`). docx4j's
+  render shows it: the container's transform is `1 0 0 1 9.65 326.4507`.
+- `topSpaceGivenBack` and `intrusionLeftOut` are 0 for `fixed`.
+
+**Traps checked.**
+- **A rotated page:** `measureRegions` refuses one.
+- **The scratch page** of the measuring pass: the stated body, events muted, and the container's box of 0 adds nothing.
+- **First and even masters:** each is measured and cached apart, so the hint resolves per master. That is better than
+  docx4j's writer, which takes the section's `pgMar` for every master.
+- **Columns:** the view area spans them, so vertical centring is unaffected.
+
+**Findings and what they change:**
+1. **(must) The rectangle.** `top` places the content rectangle, padding and border going outward
+   (`IFRenderer.java:788`). docx4j's VML text box has its insets as padding. So the border box is centred, and `top`
+   lands at its content edge:
+
+   `y = bodyTop + (bodyH - (vpContentBPD + getBPIndents())) / 2 + borderAndPaddingBefore`
+
+   That is the allocation `registerObstacle` takes.
+2. **(must) DrawingML's effect extents.**
+   - `WordXmlPictureE20.stampAnchorHints` centres the box with its effect extents:
+     `py = (refTop + refBottom - (eT + h + eB)) / 2 + eT`.
+   - A bare `center` can't say `eT - (eT + eB) / 2`, so the hint takes an optional offset, added after the alignment.
+3. **(should) Which page.** `getAbsOffset` runs at element-list time, for the obstacle, and at `addAreas`, for the
+   viewport. For a fixed container in the flow, the first sees the list's page and the second the page the box lands
+   on.
+   - The box resolves at `addAreas` against its own page.
+   - The obstacle's band resolves at list time. The two differ only where a list crosses to a page of another master
+     with another header height.
+   - This is recorded as a limit, and a header's watermark has no wrap.
+4. **(should) The footer.** Taking the view area moves the bottom for a footer that overflows. That is inference, and
+   the round's probes 10, 11, 12 and 23 decide it. If Word keeps the stated bottom, the box's bottom becomes the page
+   height less the stated margin.
+5. **(should) Name and binding.**
+   - The fork's block-container hooks are `fox:` properties bound through the property list: `fox:wrap`,
+     `fox:x-reference`, `fox:top-space` (`FOPropertyMapping:2753-2764`, `BlockContainer.bind:119-122`).
+   - The `docx4j:` namespace is Word mode's, read as foreign attributes by the line managers.
+   - So `fox:y-reference="body"` with `fox:y-align`, beside CR-038's `fox:x-reference="column"`.
+6. **(should) Rotated masters.** Where the page's reference orientation or the region-body's isn't 0, the written
+   `top` and one event.
+7. **(could) Frames:** `w:framePr vAnchor="margin" yAlign="center|bottom"` is written at the margin's top as a
+   placeholder (`WordLayoutFixups:1392-1397`), a third user once `bottom` and `center` are measured.
+8. **(could) The obstacle test.** A header's obstacle registers after the page's flow is broken, so §4's band test
+   means something only for a flow container.
+9. **(could) More tests:**
+   - unequal padding before and after;
+   - a first-page master with a taller header;
+   - a hinted container written with `bottom` instead of `top`.
+
+**§3.5's answers.**
+- **The box:** the view area, right for the top (measured) and per master. The bottom waits on the round.
+- **The trigger:** every page- or margin-relative position docx4j writes is `fixed`. That covers VML pictures, text
+  boxes and shapes, DrawingML pictures and shapes, frames, and floating tables at `tblpY`. `absolute` is
+  paragraph-relative or in a cell. So `fixed` alone takes the hint.
+- **DrawingML:** the same writer path and container, so the hint serves it, with the offset of finding 2.
