@@ -1,7 +1,7 @@
 # CR-045: a positioned shape centred on the margin, resolved against the body as laid out
 
-- **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce (§8). Not gated,
-  not merged.
+- **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce: code 91d62638a,
+  drop r88 (§8.5). Handed to docx4j-cc for the gate; not merged.
   - Fable reviewed the design the same day (§7). docx4j-cc's Word round settled the rule (§8.1).
   - **§8 is the design as built.** Where §3 differs, §8 holds.
 - **Ordered:** 2026-11-14 by Jason in this session, after docx4j-cc asked whether anything had been done on docx4j
@@ -284,3 +284,17 @@ body's moves are read off the area tree's region-body rectangle.
 - a place written with `bottom`, moving the same.
 
 With the shift disabled, 5 fail. `Docx4jHooksTestCase`: 38 capabilities.
+
+### 8.5 Build and drop
+
+- **Code:** 91d62638a.
+- **CI's command:** 4204 tests, 0 failures, 5 skipped; checkstyle 0; spotbugs 0.
+- **Drop r88** at `~/fop-renderers/r88-CR-045-91d62638a/`: core sha256 dfce6392...; util and events byte for byte
+  r87's. The renderer line has 38 hooks.
+- **The four corpora's b485 FOs, 556 documents,** through docx4j's render against r87, every glyph matched: **0
+  documents change.** docx4j writes no hint yet.
+- **wv47-14 with the hint**, end to end. Section 14's fixed container in docx4j's own FO got
+  `docx4j:margin-y="center"` and was rendered through docx4j's render on r88.
+  - The watermark's ink centre is **397.37**, against Word's 397.32. Without the hint it is 384.95.
+  - The container lands at 338.87: the written 326.45 plus half the fork's measured header overflow, 24.84.
+  - Files: `~/fop-session-tools/2026-11-14-cr045/` (`wv47-hint.fo`, both PDFs, `perpath.py`).
