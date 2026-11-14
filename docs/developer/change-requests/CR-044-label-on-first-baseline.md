@@ -1,7 +1,7 @@
 # CR-044: a list label on its paragraph's first baseline
 
-- **Status:** BUILT 2026-11-14 on branch `CR-044-label-on-first-baseline`, cut from `2.12-docx4j.2` at b714a973d (§4);
-  not gated, not merged.
+- **Status:** BUILT 2026-11-14 on branch `CR-044-label-on-first-baseline`, cut from `2.12-docx4j.2` at b714a973d: code
+  3bd86a494, drop r87 (§4). Handed to docx4j-cc for the gate; not merged.
 - **Ordered:** 2026-11-14 by Jason in this session ("fix it"), after the measurement he asked for ("measure that gap
   please", `fop/CR-043` §11.1).
 - **Serves:** Enterprise CR-001 §6.6 item 72 (Enterprise 015b18e), found from docx4j-cc's wb84-09 (CR-043 §11).
@@ -69,3 +69,23 @@ It runs first in `addAreas`, before the label's leader grid and suffix space, wh
 - **An inline container 30pt high** on the first line: the label on the body's baseline, 30.
 
 With the shift disabled, the last two fail: the label stays at 11.0. `WordListItemTestCase` passes unchanged.
+
+## 4. Build and drop
+
+- **Code:** 3bd86a494.
+- **CI's command:** 4196 tests, 0 failures, 5 skipped; checkstyle 0; spotbugs 0.
+- **Drop r87** at `~/fop-renderers/r87-CR-044-3bd86a494/`: core sha256 e6b820d4...; util and events byte for byte
+  r86's. The renderer line has 37 hooks.
+
+**Measured against r86** through docx4j's render (RenderFo, b444's classpath), on all four corpora's b485 FOs, 556
+documents. The r86 side is the measurement run's renders, the probe build being r86's layout. Every glyph was matched
+by page, character and x (`glyphs.py` in `~/fop-session-tools/2026-11-14-list-label-gap/`):
+- **What changed:** 20 corpus documents.
+  - In each, only list labels' glyphs moved, and only down, by the measured offsets.
+  - 6541: 54 glyphs, 0.26 to 2.88.
+  - 13383: 6.6 and 11.0.
+  - 3630, 545, 3115, 10244, 6826, 12013, 9919, 194: as §1 has them.
+  - Six of them have offsets of 0.09 to 0.17 in the 50-to-249mpt band: 9808, 12363, 13749, the other corpus's 9919.
+- **What didn't:** no page count changed, no event count changed, no other glyph moved, and no glyph was lost.
+- **Against Word:** the items found in both PDFs before (§1), checked again on r87. All 30 that could be found have
+  the number on the first line's baseline, 0.00, as Word has it. On r86 they were 0.26 to 3.12.
