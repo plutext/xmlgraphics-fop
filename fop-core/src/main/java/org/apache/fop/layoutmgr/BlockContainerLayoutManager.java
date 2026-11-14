@@ -833,15 +833,50 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         if (page == null) {
             return 0;
         }
+        int topMove = page.getBodyTopMove();
+        int bottomMove = page.getBodyBottomMove();
+        /* The box the place was aligned to, where the consumer states it: a master's region-body states the
+         * document's margin only where no header or footer distance exceeds it (corpus 1806, a footer 36pt up over a
+         * 13.7pt margin, the master's body bottom 22.3 above the margin docx4j centred on). The body as laid out is
+         * Word's box either way: the margin or the header's bottom, whichever is lower, and likewise below. */
+        String box = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(getBlockContainerFO(),
+                org.apache.fop.layoutmgr.word.WordLayoutElementMapping.MARGIN_BOX);
+        if (box != null) {
+            int[] tb = marginBox(box);
+            if (tb == null || page.getBodyTop() < 0) {
+                log.warn("docx4j:margin-box=\"" + box + "\" not used: not two lengths, or a rotated page");
+                return 0;
+            }
+            topMove = page.getBodyTop() - tb[0];
+            bottomMove = page.getBodyBottom() - tb[1];
+        }
         if ("top".equals(edge)) {
-            return page.getBodyTopMove();
+            return topMove;
         } else if ("bottom".equals(edge)) {
-            return page.getBodyBottomMove();
+            return bottomMove;
         } else if ("center".equals(edge)) {
-            return (page.getBodyTopMove() + page.getBodyBottomMove()) / 2;
+            return (topMove + bottomMove) / 2;
         }
         log.warn("docx4j:margin-y=\"" + edge + "\" is not top, center or bottom; the container is placed as written");
         return 0;
+    }
+
+    /** "top bottom" in points, a unit "pt" allowed: {top, bottom} in millipoints, or null */
+    static int[] marginBox(String value) {
+        String[] parts = value.trim().split("[\\s,]+");
+        if (parts.length != 2) {
+            return null;
+        }
+        int[] mpt = new int[2];
+        for (int i = 0; i < 2; i++) {
+            String v = parts[i].endsWith("pt") ? parts[i].substring(0, parts[i].length() - 2) : parts[i];
+            try {
+                mpt[i] = (int) Math.round(Double.parseDouble(v) * 1000);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return mpt;
     }
 
     /** {@inheritDoc} */

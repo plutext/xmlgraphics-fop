@@ -78,6 +78,10 @@ public class Page extends AreaTreeObject implements Serializable {
     /** Hook margin-y (fop/CR-045): how far the measured extents moved the region-body's top and its bottom. */
     private int bodyTopMove;
     private int bodyBottomMove;
+    /** Hook margin-y (fop/CR-045): the region-body's top and bottom as laid out, in page coordinates, at
+     *  reference-orientation 0; -1 otherwise. */
+    private int bodyTop = -1;
+    private int bodyBottom = -1;
 
     /**
      *  Empty constructor
@@ -157,6 +161,10 @@ public class Page extends AreaTreeObject implements Serializable {
                     bodyTopMove = (int) Math.round(laid.getY() - stated.getY());
                     bodyBottomMove = (int) Math.round(laid.getMaxY() - stated.getMaxY());
                 }
+                if (spm.getReferenceOrientation() == 0) {
+                    bodyTop = (int) Math.round(rvp.getViewArea().getY());
+                    bodyBottom = (int) Math.round(rvp.getViewArea().getMaxY());
+                }
                 rr = new BodyRegion((RegionBody) r, rvp);
             } else {
                 rr = new RegionReference(r, rvp);
@@ -193,6 +201,24 @@ public class Page extends AreaTreeObject implements Serializable {
      */
     public int getBodyBottomMove() {
         return bodyBottomMove;
+    }
+
+    /**
+     * Hook margin-y (fop/CR-045): the region-body's top as laid out, under a measured header, in millipoints from the
+     * page's top; -1 where the page's reference orientation isn't 0.
+     * @return the top
+     */
+    public int getBodyTop() {
+        return bodyTop;
+    }
+
+    /**
+     * Hook margin-y (fop/CR-045): the region-body's bottom as laid out, above a measured footer, in millipoints from
+     * the page's top; -1 where the page's reference orientation isn't 0.
+     * @return the bottom
+     */
+    public int getBodyBottom() {
+        return bodyBottom;
     }
 
     /**

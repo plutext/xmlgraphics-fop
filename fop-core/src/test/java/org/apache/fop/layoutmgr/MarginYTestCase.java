@@ -190,6 +190,37 @@ public class MarginYTestCase {
                 true))[0]);
     }
 
+    /** corpus 1806's page: the top margin 51.1 over a header 9.35 down, the bottom margin 13.7 under a footer 36 up,
+     *  so the master's region-body bottom is clamped 22.3 above the margin docx4j centred on. The box it aligned to
+     *  is stated, and the place moves by the body as laid out less that box. */
+    private static String fo1806(String marginBox) {
+        String shape = LINE + "<fo:block-container height=\"0pt\"><fo:block-container absolute-position=\"fixed\" "
+                + "top=\"94.18pt\" left=\"63.65pt\" width=\"468pt\" height=\"117pt\" docx4j:margin-y=\"center\""
+                + (marginBox == null ? "" : " docx4j:margin-box=\"" + marginBox + "\"")
+                + "><fo:block>shape</fo:block></fo:block-container></fo:block-container></fo:block>";
+        return "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\" " + NS + ">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"m\" page-width=\"595.3pt\" "
+                + "page-height=\"841.9pt\" margin-top=\"9.35pt\" margin-bottom=\"36pt\" margin-left=\"72pt\" "
+                + "margin-right=\"72pt\"><fo:region-body margin-top=\"41.75pt\" margin-bottom=\"0pt\"/>"
+                + "<fo:region-before extent=\"420pt\" fox:extent=\"measured\"/>"
+                + "<fo:region-after extent=\"420pt\" fox:extent=\"measured\"/>"
+                + "</fo:simple-page-master></fo:layout-master-set><fo:page-sequence master-reference=\"m\">"
+                + "<fo:static-content flow-name=\"xsl-region-before\">" + shape + "</fo:static-content>"
+                + "<fo:static-content flow-name=\"xsl-region-after\">" + lines(1, "footer") + "</fo:static-content>"
+                + "<fo:flow flow-name=\"xsl-region-body\">" + LINE + "body</fo:block></fo:flow>"
+                + "</fo:page-sequence></fo:root>";
+    }
+
+    /** the stated box is the base: laid-out top 51.1 (the margin) and bottom 841.9 - 36 - 16 = 789.9, against the
+     *  box 51.1 and 828.2, so the centre moves (0 - 38.3) / 2; without it the master's clamped body is the base */
+    @Test
+    public void theStatedBoxIsTheBase() throws Exception {
+        assertEquals(94180 - 19150, shapeTops(areaTree(fo1806("51.1 828.2"))).get(0).intValue());
+        assertEquals(94180 - 19150, shapeTops(areaTree(fo1806("51.1pt 828.2pt"))).get(0).intValue());
+        assertEquals(94180 - 8000, shapeTops(areaTree(fo1806(null))).get(0).intValue());
+        assertEquals(94180, shapeTops(areaTree(fo1806("51.1"))).get(0).intValue());
+    }
+
     /** a place written with bottom rather than top moves the same */
     @Test
     public void aPlaceWrittenFromTheBottomMovesTheSame() throws Exception {

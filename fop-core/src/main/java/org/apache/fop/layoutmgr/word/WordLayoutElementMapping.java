@@ -143,6 +143,11 @@ public class WordLayoutElementMapping extends ElementMapping {
     /** on a fixed fo:block-container placed against the margin: "top", "center" or "bottom", the edge of the margin box
      *  its written place was aligned to, which moves with that edge of the body as laid out (fop/CR-045). */
     public static final String MARGIN_Y = "margin-y";
+    /** with {@link #MARGIN_Y}: "top bottom", the margin box the container's written place was aligned to, in points
+     *  from the page's top (the document's stated margins, which a master's region-body may not state where a
+     *  header or footer distance exceeds its margin); the place moves by the body as laid out less that box
+     *  (fop/CR-045). */
+    public static final String MARGIN_BOX = "margin-box";
 
     public WordLayoutElementMapping() {
         namespaceURI = URI;

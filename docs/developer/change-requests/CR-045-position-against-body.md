@@ -1,7 +1,8 @@
 # CR-045: a positioned shape centred on the margin, resolved against the body as laid out
 
-- **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce: code 91d62638a,
-  drop r88 (§8.5). Handed to docx4j-cc for the gate; not merged.
+- **Status:** BUILT 2026-11-14 on branch `CR-045-margin-y`, cut from `2.12-docx4j.2` at 9ef3b71ce.
+  - Code 91d62638a, drop r88 (§8.5): docx4j-cc's gate b495 found corpus 1806 off by the shift's base (§8.6).
+  - The base is now the stated box, `docx4j:margin-box`, in drop r89. Not merged.
   - Fable reviewed the design the same day (§7). docx4j-cc's Word round settled the rule (§8.1).
   - **§8 is the design as built.** Where §3 differs, §8 holds.
 - **Ordered:** 2026-11-14 by Jason in this session, after docx4j-cc asked whether anything had been done on docx4j
@@ -298,3 +299,40 @@ With the shift disabled, 5 fail. `Docx4jHooksTestCase`: 38 capabilities.
   - The watermark's ink centre is **397.37**, against Word's 397.32. Without the hint it is 384.95.
   - The container lands at 338.87: the written 326.45 plus half the fork's measured header overflow, 24.84.
   - Files: `~/fop-session-tools/2026-11-14-cr045/` (`wv47-hint.fo`, both PDFs, `perpath.py`).
+
+### 8.6 r88's gate, and the stated box (`docx4j:margin-box`)
+
+**b495** is b494's docx4j builds on r88, docx4j writing the hint, against b494 (docx4j-cc, 2026-11-14).
+- **The control:** 0 line movers. The two scorer "movers" are b494's load timeouts recovering. Events equal, the 324
+  probes the same, 38 hooks.
+- **PDFs changed in 4 documents:**
+  - **8785:** a picture relative to the margin, now at Word's within 0.06 (was 5.37 off).
+  - **6864:** a picture, now at Word's (was 22.19 off).
+  - **9454:** a header text box, now within 0.37 (was 11.6).
+  - **1806:** worse.
+- **wv51:** every margin-relative probe within docx4j's own header and footer height difference of Word's, 0.94 on
+  centre and 1.93 on top. The controls and page-relative probes 0.00.
+- **wv47-14:** 397.37 to Word's 397.32.
+
+**1806's defect: the base.**
+- The page has a top margin of 51.1 with the header 9.35 down, and a bottom margin of 13.7 with the footer 36 up.
+- docx4j centres its watermark on the stated margins, but its FO master can't state a bottom margin above the footer:
+  `margin-bottom="36pt"` and the region-body's `margin-bottom="0"` (docx4j's `askRendererToMeasure`, clamped).
+- So the master's body bottom is 22.3 above the margin docx4j aligned to. r88's bottom move, measured against the
+  master, missed that 22.3, and the centre came out half of it, 11.1, low.
+
+**The laid-out body is Word's box in every case.**
+- Its top is the header distance plus the larger of the region-body's margin and the header.
+- Where the margin is at least the header distance, that is the larger of the margin and the header's bottom.
+- Where it isn't, it is the header's bottom, which Word's "whichever is lower" gives too. The same holds below.
+- So only the base was wrong.
+
+**The fix.** docx4j writes the box it aligned to: `docx4j:margin-box="<top> <bottom>"`, points from the page's top,
+the document's stated margins.
+- The move is the laid-out body less that box: top less top, bottom less bottom, and half the two for `center`.
+- `Page` keeps the laid-out body's top and bottom in page coordinates, only at reference-orientation 0, so a rotated
+  page moves nothing.
+- Without `margin-box`, r88's base, the master's region-body, stays.
+- A malformed box: the place as written, with a warning.
+- **The test:** `MarginYTestCase.theStatedBoxIsTheBase`, on 1806's page. Its centre moves -19.15 against the stated
+  box, -8.0 against the master's.
