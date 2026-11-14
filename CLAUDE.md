@@ -208,6 +208,15 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14, after the push. **`2.12-docx4j.2` is PUSHED** to origin at 693886f8b on Jason's word ("push
+2.12-docx4j.2").
+- It went from a6af8f737, a fast-forward of 75 commits: CR-039 to CR-045, CR-043.1 and CR-024 phase B.
+- CI is green on Java 8, 11, 17, 21 and 25 (run 43581603712).
+- The feature branches are local, not pushed.
+- **Still unreleased:** the `.2` release is Jason's (`docs/developer/releasing.md`).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-14, last. **`fop/CR-045` (docx4j CR-083 phase 4b: a shape positioned relative to the margin
 follows the body as laid out) is MERGED to `2.12-docx4j.2` by fast-forward at 5beea3b2d**, on Jason's word ("Merge
 now").
