@@ -1,7 +1,7 @@
 # CR-044: a list label on its paragraph's first baseline
 
 - **Status:** BUILT 2026-11-14 on branch `CR-044-label-on-first-baseline`, cut from `2.12-docx4j.2` at b714a973d: code
-  3bd86a494, drop r87 (§4). Handed to docx4j-cc for the gate; not merged.
+  3bd86a494, drop r87 (§4). **Gated PASS** by docx4j-cc (b493 on r87 against b492, §5); not merged.
 - **Ordered:** 2026-11-14 by Jason in this session ("fix it"), after the measurement he asked for ("measure that gap
   please", `fop/CR-043` §11.1).
 - **Serves:** Enterprise CR-001 §6.6 item 72 (Enterprise 015b18e), found from docx4j-cc's wb84-09 (CR-043 §11).
@@ -89,3 +89,13 @@ by page, character and x (`glyphs.py` in `~/fop-session-tools/2026-11-14-list-la
 - **What didn't:** no page count changed, no event count changed, no other glyph moved, and no glyph was lost.
 - **Against Word:** the items found in both PDFs before (§1), checked again on r87. All 30 that could be found have
   the number on the first line's baseline, 0.00, as Word has it. On r86 they were 0.26 to 3.12.
+
+## 5. Gate: PASS, b493 on r87 against b492 (docx4j-cc, 2026-11-14)
+
+- **The builds:** b492's docx4j builds (CR-083 phase 5's step 2 and the label-block room, uncommitted there) on r87,
+  against the same builds on r86. The core's sha256 matches (e6b820d4).
+- **Movers:** two, both up: real3's and real-c2's 13383, +2 lines each (0.9519 to 0.9529).
+- **Events:** every count equal. 37 hooks.
+- **PDFs changed:** exactly the documents of §4 (194, 9808, 6826, 3115, 12013, 10244, 6541, 12363, 545, 13749, 13383,
+  9919, 3630), plus the time fields (5361, 11875). The probes' 324 PDFs are unchanged.
+- Recorded in Enterprise's register, uncommitted there until Jason's next commit.
