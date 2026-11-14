@@ -208,6 +208,19 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-14, later still. **`fop/CR-044` (a Word-mode list label on its paragraph's first baseline,
+Enterprise §6.6 item 72) is MERGED to `2.12-docx4j.2` by fast-forward at 182624cb0**, on Jason's word ("Merge now").
+- **Ordered:** Jason's "fix it", after the measurement he asked for ("measure that gap please", CR-043 §11.1). 70 of
+  19,083 corpus list items, in 10 documents, had the number 0.26 to 11pt above a taller first line's baseline, where
+  Word's is on it.
+- **The fix:** `WordListItemLayoutManager.labelOnFirstBaseline` moves the label's block down to the body's first
+  baseline, by 0.05pt or more, never up.
+- **Gate:** b493 on r87 against b492: 13383 +2 in two corpora, events equal, PDFs changed only in the measured
+  documents. **b493 on r87 is the fork's baseline.**
+- **Tools:** `~/fop-session-tools/2026-11-14-list-label-gap/`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-14, end of the day. **`fop/CR-043.1` (CR-043 §10, a run's text-effect group across its chunks
 and tabs) is MERGED to `2.12-docx4j.2` by fast-forward at 20fd4fd4c**, on Jason's word ("Merge now").
 - **Built** on branch `CR-043-group-across-inlines`, code 80f9ce4ab, drop r86.
