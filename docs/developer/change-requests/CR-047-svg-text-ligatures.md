@@ -190,6 +190,13 @@ Change notices go in `MultiByteFont` (it carries CR-002's already).
   docx4j can also tell from it that an SVG ligature publishes its letters.
 - **Charts (docx4j-chart-render):** they can do the same if their text reaches FOP as SVG `text`. Their effect is
   unmeasured.
+- **Built in docx4j, 2026-11-16,** on Jason's "do the docx4j side of CR-047" in docx4j-cc's session (docx4j CR-083 §9).
+  docx4j-cc's report; uncommitted there, the commit being Jason's word there:
+  - Each WordArt SVG `text` carries the run's `fox:gsub-features`. The delta is computed as for the FO inline
+    (`RunFontSelector.gsubFeaturesDelta`): `-liga`, with `-ccmp` where the text takes no composition.
+  - It is gated on `FopCapabilities.Capability.SVG_GSUB_FEATURES`.
+  - `docx4j.convert.out.fo.gsubFeatures` forces it either way, and it is never written under
+    `docx4j.convert.out.fo.ligatures=true`.
 
 ## 4. Capability
 
@@ -233,6 +240,10 @@ The font is DejaVuLGCSerif from FOP's test tree (GDEF, `liga` with fi, fl, ffi, 
 3. **docx4j-cc's gate:** 0 movers and events equal against b508 on r90.
    - Jason's `__tmp/WordArt.docx` should then read like Word's text layer.
    - With docx4j writing the attribute (its side, on its own word): ligatures only where `w14:ligatures` asks.
+   - **Read 2026-11-16 by docx4j-cc:** gate b510 (docx4j writing the attribute) against b509, both on r91: 0 movers,
+     events equal, the probe scoreboard byte-identical.
+     - On r91 WordArt's "office reflection" is drawn as single letters, in the same subset font as the body text.
+     - With the attribute off, FOP draws ffi, fl and ti as one glyph each.
 
 ## 7. Size
 
