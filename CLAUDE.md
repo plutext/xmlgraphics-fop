@@ -208,6 +208,31 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-15. **`fop/CR-046` (Enterprise §6.6 item 74: a colour's alpha in PDF output never set back) is
+BUILT on branch `CR-046-color-alpha`, cut from `2.12-docx4j.2` at 66d745d7c (code 0c569060d), drop r90 handed to
+docx4j-cc for the gate; not merged.**
+- **Ordered by Jason:** "draft a CR for the fix, have fable review it, then implement". This came after docx4j-cc's
+  report from CR-083 phase 7.
+- **The fault** is Apache's since FOP-3091, the same on `main`. `PDFColorHandler.writeAlpha`:
+  - wrote a `gs` only for a transparent colour, so the rest of the page kept its alpha;
+  - put a stroke colour's alpha in `ca`;
+  - ignored PDF/A-1 and PDF/X-3;
+  - wrote no alpha for ICC, Separation or Lab colours.
+- **Fable's review** found the draft's hole: those colour spaces would never set the alpha back. So the alpha is now
+  written once, in `establishColor`, from the colour itself.
+- **The fix:** the alpha is tracked in `PDFPaintingState` through `q`/`Q` and written where it changes, in `CA` for a
+  stroke. Under a forbidding profile it isn't written, and the new event `PDFEventProducer.transparencyIgnored` fires
+  once per document. No capability.
+- **Measured:**
+  - CI's command: 4213 tests, 0 failures.
+  - r90 against r89 on 556 corpus documents: 0 change, the PDFs byte for byte but for dates and IDs.
+  - docx4j's wb50-02 and wb91-02 FOs from before D32: the plain words at Word's 0, where they were 101.
+- **Jason's:**
+  - the profile rule (CR-046 §8: ignore with an event, as built, or fail);
+  - the upstream branch, and the JIRA, drafted in `docs/upstream/color-alpha-state.txt`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-14, after the push. **`2.12-docx4j.2` is PUSHED** to origin at 693886f8b on Jason's word ("push
 2.12-docx4j.2").
 - It went from a6af8f737, a fast-forward of 75 commits: CR-039 to CR-045, CR-043.1 and CR-024 phase B.
