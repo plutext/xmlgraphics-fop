@@ -208,6 +208,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-15, night. **`fop/CR-047` is BUILT on branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at
+5fa78b06b (code 4c60bbb55). Drop r91 is handed to docx4j-cc for the gate; not merged.**
+- **Ordered by Jason:** "CR-047 §8 decisions as recommended; Fable to review before build".
+- **Fable's review** (CR-047 §10) changed no decision. It found:
+  - a test gap: no mark was reordered, so the permutation went untested;
+  - ov3's size test, which was not today's;
+  - text inside a `use`, whose walk must climb the CSS parents;
+  - the empty-value rule;
+  - Java2D and AFP dropping the delta, now documented.
+- **Measured:**
+  - CI's command: 4228 tests, 0 failures.
+  - r91 against r90 on 556 corpus documents (25 with SVG text): 0 change.
+  - The reproducers and docx4j-cc's WordArt read right, the drawing byte-identical.
+  - The new tests fail on r90's code.
+- **FOP-3345:** the follow-up is db076fdbc in `../fop-upstream-wt`, local. The comment for #116 is drafted in
+  `../fop-upstream-prs/FOP-3345-reorder-comment.md`. Pushing and posting are Jason's.
+- **Next:** docx4j-cc's gate, then the merge on Jason's word.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-15, latest. **`fop/CR-047` (Enterprise §6.6 item 75: SVG text with a ligature publishes the wrong
 letters in ToUnicode) is DRAFTED, not built** (`docs/developer/change-requests/CR-047-svg-text-ligatures.md`).
 - **Ordered by Jason:** "write a fork CR for the fix and include SVG ligature work in it". Building needs his word.

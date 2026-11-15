@@ -1,9 +1,13 @@
 # CR-047: SVG text publishes its own letters, and can turn its ligatures off
 
-- **Status:** DRAFTED 2026-11-15, not built. The cause is confirmed and the fix's two forms are measured as scratch
-  overlays (§2), with nothing in the tree. **§8 decided by Jason, 2026-11-15: "CR-047 §8 decisions as recommended;
-  Fable to review before build."** On branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at 5fa78b06b. The build
-  follows Fable's read-only review (§10).
+- **Status:** BUILT 2026-11-15 on branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at 5fa78b06b, after Fable's
+  read-only review (§10).
+  - **Decided:** Jason took §8 "as recommended; Fable to review before build".
+  - **Code:** 4c60bbb55. Drop r91 (§11).
+  - **Measured:** 0 change on the 556 corpus documents against r90, the 25 with SVG text among them. The reproducers
+    and docx4j-cc's WordArt read right.
+  - **Upstream:** the FOP-3345 follow-up is committed locally at db076fdbc, not pushed.
+  - **Next:** docx4j-cc's gate. Not merged.
 - **Ordered:** 2026-11-15 by Jason in this session: "write a fork CR for the fix and include SVG ligature work in it".
   This came after docx4j-cc's finding, which this session confirmed read-only the same day.
 - **Serves:** Enterprise CR-001 §6.6 item 75, SVG text with a ligature publishing the wrong letters in ToUnicode.
@@ -273,3 +277,99 @@ The options as written for the decision follow, kept.
   second glyph. That is not needed here: with part A, a ligature's ToUnicode entry is its letters.
 - **A supplementary character in SVG text:** `buildGlyphs` maps it as two UTF-16 units, and `mapCharsToGlyphs` then
   drops the associations on the count test. That is Apache's, unmeasured here, and part A's step 2 leaves it as today.
+
+## 10. Fable's review (2026-11-15, read-only, before the build)
+
+A Fable session read the CR against the code and Batik 1.20, and probed r90 with scratch overlays. It changed no
+decision. It found one gap in the tests, three details the overlays had wrong or missed, and one limit to document.
+
+**Found:**
+1. **High: test 1 never ran the permutation.** `DefaultScriptProcessor` reorders only a glyph of class MARK whose
+   GPOS x placement is non-zero (`isReorderedMark`). "office reflection" has no mark, so a permutation written
+   `associations.get(k)` would pass. **Taken:**
+   - "fi á" in DejaVuLGCSerif reorders its acute before its base.
+   - Its associations as r90 returns them, `0+2 2+1 4+1 3+1`, are pinned.
+   - The wrong permutation was measured to fail the test (§11).
+2. **Medium: ov3's size test was not today's.** Today the caller's associations are kept only if their count equals
+   `cs.length()`, the UTF-16 length. ov3 compared the glyph count, which differs when the characters hold a
+   surrogate pair. **Taken:** the build permutes only when the count equals both, and otherwise gives the caller the
+   pass's own associations. That is today's exactly; a test pins the mismatch case.
+3. **Medium: `getParentNode()` does not leave a `use` shadow tree.** Measured: `-liga` on a `g` around a `use` had
+   no effect, because the shadow root's DOM parent is null. **Taken:** the walk climbs
+   `CSSNavigableNode.getCSSParentNode()`, which for the shadow root is the `use` element, as Batik's CSS inheritance
+   does. The end-to-end test has the case.
+4. **Medium: the empty-value rule needs `hasAttributeNS`.** ov2 skipped an empty value and kept walking. The design
+   was right, the overlay wasn't. **Taken:** built with `hasAttributeNS`, and tested in both test classes. Fable also
+   checked that FO's explicit empty value overrides the inherited one, so the two hooks agree.
+5. **Medium: Java2D and AFP already drop the delta.** `CustomFontMetricsMapper` and `AFPFontConfig`'s wrapper
+   delegate to the five-argument `performSubstitution`. So the FO hook is inert there today, and part B will be too.
+   **Taken as a documented limit:** the README rows and `Docx4jFop`'s javadoc say so. docx4j's output is PDF.
+6. **Low: part A applies to FOP-3345 as designed.** `reorderCombiningMarks` and `recordGlyphMeaning` are
+   byte-identical there. The branch's base is 23 commits behind Apache `main`.
+7. **Low: the guard as a parameter, not a field.** **Taken:** `mapGlyphsToChars(gs, recordMeanings)`.
+8. **Low: more tests.**
+   - **Taken:** the end-to-end test reads the FO text's glyphs as well as the SVG's.
+   - **Taken:** the per-character x is pinned with ligatures off.
+   - **Not taken:** a surrogate pair in SVG text end to end. The tree's fonts that have GDEF have no supplementary
+     glyphs; the unit test pins the branch instead.
+9. **Low: say in the capability's javadoc** that "has part A" holds because the two ship in one change. **Taken.**
+
+**Checked and right:**
+- the associations returned are today's for every processor that reorders (Default; Arabic and Khmer return the
+  sequence; Indic, Thai and Hebrew inherit Default's);
+- the guard changes nothing for FO text, whose reorder pass is in step and never fails `findUnsubstitutedCharacter`;
+- no other pass reads out of step (Khmer's `preProcess`, `decompose`, `elideControls`, `maybeMirror`);
+- the element arrives for `tspan`, `tref`, `a`, `textPath` and `altGlyph`, and flowRoot's bridge stamps it too;
+- one glyph vector per run serves layout, bounds, `textLength` and painting;
+- §1.2's chain.
+
+## 11. As built
+
+On branch `CR-047-svg-ligatures`, with §10's changes:
+
+- **`MultiByteFont.reorderCombiningMarks`:**
+  - It builds its sequence from `cs` with no associations.
+  - Where the caller's associations number both `cs.length()` and the glyphs, it permutes them by the reorder;
+    otherwise it gives the pass's own, as before.
+  - It maps back with `mapGlyphsToChars(ogs, false)`; `performSubstitution` passes true.
+- **`FOPGVTGlyphVector.gsubFeaturesOf`** reads `fox:gsub-features` from the `TEXT_COMPOUND_ID` referent. It climbs the
+  CSS parents, and an attribute that is present but empty ends the walk. `SVGTextFragment.getGsubFeatures()` returns
+  the result.
+- **`TextFragment.parseGsubFeatures`** is the one parser; FOText uses it too.
+- **`Docx4jFop.SVG_GSUB_FEATURES`**, the 39th capability.
+- **README:** the hooks row, the changes row, and the wrapper limit on the `gsub-features` row. Release note entry.
+- **Tests:**
+  - `ReorderPassTestCase` (4): letters after a ligature keep no meaning; the reordered associations are
+    `0+2 2+1 4+1 3+1`; FO text maps the same characters; the count mismatch keeps the pass's associations.
+  - `SvgTextLigaturesTestCase` (6): one PDF read through PDFBox, with FO text before and after SVG text, covering
+    `text`, `tspan`, an ancestor `g`, an empty `tspan`, a `use` under a `-liga` `g`, and an x list.
+  - `SvgGsubFeaturesTestCase` (5): the lookup on a plain DOM.
+  - `Docx4jHooksTestCase`: 39.
+- **The tests against the code they guard:**
+  - With r90's `MultiByteFont`, 7 of the 10 new font and PDF tests fail. The FO text before the SVG reads
+    "Befoﬂeeoﬃceeﬂeﬂecnion".
+  - With the permutation written `associations.get(k)`, the association test fails.
+- **CI's command** (`mvn -B package checkstyle:check spotbugs:check`): 4228 tests, 0 failures, checkstyle 0, spotbugs
+  0. The first run found one import out of order in `FOPGVTGlyphVector`, fixed before the commit.
+- **Drop r91** at `~/fop-renderers/r91-CR-047-4c60bbb55/`:
+  - core sha256 16a0dfe450b253fe07a0a0324afa4d348e993947bf5930369ac5816e50510aba;
+  - the util and events jars are r90's;
+  - the renderer line names 39 hooks, `svg-gsub-features` among them.
+- **r91 against r90** on the 556 corpus documents (the CR-044 runner, b485's FOs):
+  - 556 of 556 PDFs are the same byte for byte, apart from dates and IDs;
+  - not one ToUnicode moved;
+  - 25 of those FOs hold SVG `text`.
+- **This session's reproducers on r91:**
+  - `svgtext`, `mixed` (Carlito), `mixed-dv` (DejaVuLGCSerif) and docx4j-cc's WordArt.fo all read right;
+  - each content stream is byte-identical to r90's.
+
+  The tools are in `~/fop-session-tools/2026-11-15-item75/`; `cp91.txt` is the drop's classpath.
+- **Upstream, decision 5:**
+  - Part A is a follow-up commit on FOP-3345 in `../fop-upstream-wt`: db076fdbc, local, not pushed. It carries the
+    same change without the notice, with `ReorderPassTestCase` and `SvgTextToUnicodeTestCase` (FO and SVG text only,
+    no hook).
+  - Its tests fail without it. On #116's code over Apache `main`, the FO text reads "Befoﬂeeoﬃceeﬂeﬂecnion".
+  - fop-core: 3689 tests, 0 failures; checkstyle clean.
+  - The comment for #116 is drafted in `../fop-upstream-prs/FOP-3345-reorder-comment.md`, not posted.
+- **The gate asked of docx4j-cc:** b5xx on r91 against b508 on r90, 0 movers and events equal. With it, Jason's
+  `__tmp/WordArt.docx` should read like Word's text layer. Writing the attribute is docx4j's side, on its own word.
