@@ -208,6 +208,17 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-16. **`fop/CR-047` is MERGED to `2.12-docx4j.2` by fast-forward at 2f2577163**, on Jason's word
+("Merge now"), after docx4j-cc's gate b509 on r91 (0 movers, events equal, WordArt.docx right). **b509 on r91 is the
+fork's baseline.** Unreleased, local: `2.12-docx4j.2` is past origin's 693886f8b.
+- **Upstream, on Jason's word ("Push and post"):** FOP-3345 pushed 696830652..db076fdbc, which updates #116. The
+  comment was posted (#116, comment 6899201453).
+- **Open, Jason's:**
+  - the push of `2.12-docx4j.2` and the `.2` release;
+  - docx4j's side, `w14:ligatures` on SVG text (CR-047 §3.3), in docx4j-cc's session.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-15, night. **`fop/CR-047` is BUILT on branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at
 5fa78b06b (code 4c60bbb55). Drop r91 is handed to docx4j-cc for the gate; not merged.**
 - **Ordered by Jason:** "CR-047 §8 decisions as recommended; Fable to review before build".

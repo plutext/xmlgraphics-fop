@@ -9,7 +9,11 @@
   - **Upstream:** the FOP-3345 follow-up is committed locally at db076fdbc, not pushed.
   - **Gated PASS by docx4j-cc:** b509 on r91 against b508 on r90: 0 movers, events equal; WordArt.docx reads right
     (§11). b509 on r91 is the fork's baseline.
-  - **Next:** the merge, on Jason's word.
+  - **MERGED to `2.12-docx4j.2` by fast-forward at 2f2577163, 2026-11-16, on Jason's word ("Merge now").**
+    Unreleased, local.
+  - **Upstream, on Jason's word ("Push and post"), 2026-11-16:** FOP-3345 pushed 696830652..db076fdbc, which updates
+    #116. The comment was posted as
+    https://github.com/apache/xmlgraphics-fop/pull/116#issuecomment-6899201453.
 - **Ordered:** 2026-11-15 by Jason in this session: "write a fork CR for the fix and include SVG ligature work in it".
   This came after docx4j-cc's finding, which this session confirmed read-only the same day.
 - **Serves:** Enterprise CR-001 §6.6 item 75, SVG text with a ligature publishing the wrong letters in ToUnicode.
