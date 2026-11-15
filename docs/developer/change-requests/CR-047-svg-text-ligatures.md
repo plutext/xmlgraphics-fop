@@ -7,7 +7,9 @@
   - **Measured:** 0 change on the 556 corpus documents against r90, the 25 with SVG text among them. The reproducers
     and docx4j-cc's WordArt read right.
   - **Upstream:** the FOP-3345 follow-up is committed locally at db076fdbc, not pushed.
-  - **Next:** docx4j-cc's gate. Not merged.
+  - **Gated PASS by docx4j-cc:** b509 on r91 against b508 on r90: 0 movers, events equal; WordArt.docx reads right
+    (§11). b509 on r91 is the fork's baseline.
+  - **Next:** the merge, on Jason's word.
 - **Ordered:** 2026-11-15 by Jason in this session: "write a fork CR for the fix and include SVG ligature work in it".
   This came after docx4j-cc's finding, which this session confirmed read-only the same day.
 - **Serves:** Enterprise CR-001 §6.6 item 75, SVG text with a ligature publishing the wrong letters in ToUnicode.
@@ -373,3 +375,13 @@ On branch `CR-047-svg-ligatures`, with §10's changes:
   - The comment for #116 is drafted in `../fop-upstream-prs/FOP-3345-reorder-comment.md`, not posted.
 - **The gate asked of docx4j-cc:** b5xx on r91 against b508 on r90, 0 movers and events equal. With it, Jason's
   `__tmp/WordArt.docx` should read like Word's text layer. Writing the attribute is docx4j's side, on its own word.
+- **Gated PASS, 2026-11-15, by docx4j-cc:**
+  - **b509** (docx4j as at b508) on r91 against b508 on r90: 0 movers and every event count equal. The renderer line
+    names 39 hooks, ending `svg-gsub-features`. The core sha256 is as sent; util and events are r90's.
+  - **Jason's `__tmp/WordArt.docx`** through docx4j's fidelity render (Carlito for Calibri):
+    - on r90, "Hclln Wnrld - plain" … "Hclln Wnrld - rcﬂcnn";
+    - on r91, every line right ("Hello World - reflection", "Hello World – 3D rotation"), with no ligature code
+      point left in the text;
+    - the page pixel-identical between the two at 100 dpi.
+  - docx4j's side (§3.3) is not started; it waits on Jason's word there.
+  - **b509 on r91 is the fork's baseline.**

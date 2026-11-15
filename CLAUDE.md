@@ -224,7 +224,9 @@ Last updated 2026-11-15, night. **`fop/CR-047` is BUILT on branch `CR-047-svg-li
   - The new tests fail on r90's code.
 - **FOP-3345:** the follow-up is db076fdbc in `../fop-upstream-wt`, local. The comment for #116 is drafted in
   `../fop-upstream-prs/FOP-3345-reorder-comment.md`. Pushing and posting are Jason's.
-- **Next:** docx4j-cc's gate, then the merge on Jason's word.
+- **Gated PASS by docx4j-cc:** b509 on r91 against b508 on r90: 0 movers, events equal; WordArt.docx reads right,
+  the page pixel-identical. **b509 on r91 is the fork's baseline.**
+- **Next:** the merge, on Jason's word.
 
 The paragraph that follows is the state before it, kept.
 
