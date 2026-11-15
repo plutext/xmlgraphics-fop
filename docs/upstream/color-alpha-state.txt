@@ -1,0 +1,57 @@
+JIRA, NOT FILED: drafted 2026-11-15 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-046 (docs/developer/change-requests/CR-046-color-alpha-state.md), for Enterprise CR-001 §6.6 item 74.
+- The upstream branch isn't cut yet. When it is: FOP-color-alpha-state in ../fop-upstream-wt, against Apache main.
+  Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component renderer/pdf. Affects 2.8 to 2.12 and main. Bug, Major: it changes the colour of content the FO never
+  made transparent.
+- Related: FOP-3091, which introduced it.
+- FO reproducer: docs/upstream/repro/FOP-color-alpha-state.fo (base-14 fonts, no configuration).
+- The fix section below is for after the build. Re-measure on main before posting.
+
+Summary
+-------
+PDF: a colour's alpha (FOP-3091) is never reset, so all later content on the page is drawn transparent; a stroke
+colour's alpha is applied to fills
+
+Description
+-----------
+Since FOP-3091, a colour with an alpha channel (#RRGGBBAA) is drawn translucent in PDF output: PDFColorHandler.writeAlpha writes an ExtGState with /ca before the colour operator. Nothing is written for an opaque colour, and the IF painter does not wrap text or most fills in q/Q, so the alpha stays in force for the rest of the page.
+
+FO (attached; base-14 fonts, no configuration): a block of black text holding one inline with color="#C0000099", then a second block of black text, a block with a green background, a block with border="2pt solid #0000FF80", and a block with a black background. Rendered on main, the content stream reads:
+
+{noformat}
+1 0 0 -1 0 10.266 Tm [(BEFORE plain )] TJ
+/GS1 gs                                  (ca .6, CA 1)
+0.7529 0 0 rg
+1 0 0 -1 81.36 10.266 Tm [(TRANSPARENT)] TJ
+0 g
+1 0 0 -1 170.7 10.266 Tm [( AFTER plain)] TJ
+1 0 0 -1 0 24.666 Tm [(NEXT block plain black)] TJ
+{noformat}
+
+with no gs before " AFTER plain". Painted at 72 dpi (mutool draw), the darkest pixel of each part (0 black, 255 white):
+
+{noformat}
+"BEFORE plain"                 0   0   0
+" AFTER plain"               101 101 101
+"NEXT block plain black"     101 101 101
+green background             101 255 101
+black background             101 101 101
+border, #0000FF80              0   0 254   (should be about 127 127 255)
+{noformat}
+
+Everything after the transparent inline is at 60%, to the end of the page.
+
+Two more faults are in the same method:
+
+# writeAlpha puts the colour's alpha in /ca and sets /CA to 1 whether the colour is for filling or stroking. So a translucent border is stroked opaque (the last row above), and its alpha is applied to fills instead. Simulated bold text, whose outline PDFPainter strokes in the text colour, gets an opaque outline.
+# The PDF profile is not consulted. With -pdfprofile PDF/A-1b, and an embedded font, the same FO still writes /ca .6, which PDF/A-1 forbids (ISO 19005-1, 6.4). PDFGraphics2D.applyAlpha checks PDFProfile.isTransparencyAllowed(); this path does not.
+
+The DeviceCMYK branch also calls writeAlpha without looking at the alpha flag, which PDFGraphics2D passes as false because it writes its own gs first.
+
+Fix (pull request to follow)
+----------------------------
+PDFPaintingState tracks the fill and stroke alpha set by gs, saved and restored with q/Q as the colours are. PDFContentGenerator gives its state to PDFColorHandler, which writes a gs only when a colour's alpha differs from the state's, in either direction, so an opaque colour after a transparent one sets /ca back to 1. A fill colour sets /ca, a stroke colour /CA. Where the profile forbids transparency, the alpha is not written. The DeviceCMYK path honours the alpha flag. Callers without a state (PDFGraphics2D, PDFDocumentGraphics2D) paint inside their own q/Q and keep today's behaviour but for the stroke key.
+
+[Measured on main with the change: to be filled in after the build.]

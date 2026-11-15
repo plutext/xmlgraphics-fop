@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A colour's alpha in PDF output (FOP-3091's #RRGGBBAA): the text after a transparent run, the next block and
+     the backgrounds should be opaque, and the border should be drawn at alpha 128. Base-14 fonts, no configuration.
+     fop -fo FOP-color-alpha-state.fo -pdf out.pdf -->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="m" page-width="300pt" page-height="400pt" margin="20pt">
+      <fo:region-body/>
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:page-sequence master-reference="m">
+    <fo:flow flow-name="xsl-region-body" font-family="Helvetica" font-size="12pt">
+      <fo:block>BEFORE plain <fo:inline color="#C0000099">TRANSPARENT</fo:inline> AFTER plain</fo:block>
+      <fo:block>NEXT block plain black</fo:block>
+      <fo:block background-color="#00FF00">GREEN background block</fo:block>
+      <fo:block border="2pt solid #0000FF80" space-before="6pt">BLUE border at alpha 128</fo:block>
+      <fo:block background-color="#000000" color="#FFFFFF" space-before="6pt">BLACK background after the border</fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>
