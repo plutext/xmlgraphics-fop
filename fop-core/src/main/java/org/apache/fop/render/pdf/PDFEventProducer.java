@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the event for a colour's alpha that the PDF profile forbids (fop/CR-046). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.pdf;
@@ -100,4 +104,14 @@ public interface PDFEventProducer extends EventProducer {
      * @event.severity WARN
      */
     void languageChanged(Object source, Object oldLang, String newLang);
+
+    /**
+     * A colour's transparency was ignored, the colour drawn opaque, because the PDF profile does not allow
+     * transparency (fop/CR-046).
+     *
+     * @param source the event source
+     * @param pdfProfile the PDF profile that disallows transparency
+     * @event.severity WARN
+     */
+    void transparencyIgnored(Object source, Object pdfProfile);
 }

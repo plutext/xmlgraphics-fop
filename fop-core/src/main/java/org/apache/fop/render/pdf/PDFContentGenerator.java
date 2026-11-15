@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the colour handler tracks the alpha in the painting state, so an opaque colour after a
+ * transparent one sets it back (fop/CR-046). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.pdf;
@@ -96,8 +101,18 @@ public class PDFContentGenerator {
         };
 
         this.currentState = new PDFPaintingState();
-        this.colorHandler = new PDFColorHandler(document.getResources(), resourceContext);
+        //The handler tracks the alpha in the state, saved and restored with q/Q (fop/CR-046)
+        this.colorHandler = new PDFColorHandler(document.getResources(), resourceContext, currentState);
         this.context = context;
+    }
+
+    /**
+     * Sets the listener told when a colour's alpha is ignored because the PDF profile forbids transparency
+     * (fop/CR-046).
+     * @param listener the listener
+     */
+    void setTransparencyIgnoredListener(PDFColorHandler.TransparencyIgnoredListener listener) {
+        colorHandler.setTransparencyIgnoredListener(listener);
     }
 
     public AffineTransform getAffineTransform() {

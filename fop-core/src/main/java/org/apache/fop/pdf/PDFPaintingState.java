@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the fill and stroke alpha set by gs are kept, saved and restored with q/Q (fop/CR-046). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.pdf;
@@ -148,6 +152,37 @@ public class PDFPaintingState extends org.apache.fop.util.AbstractPaintingState 
     }
 
     /**
+     * Returns the alpha last set with the gs operator, for filling ({@code ca}) or stroking ({@code CA}); 1 where
+     * none was set (fop/CR-046).
+     * @param fill true for the non-stroking alpha, false for the stroking alpha
+     * @return the alpha, from 0 to 1
+     */
+    public float getAlpha(boolean fill) {
+        PDFData data = getPDFData();
+        return fill ? data.fillAlpha : data.strokeAlpha;
+    }
+
+    /**
+     * Records the alpha set with the gs operator, for filling ({@code ca}) or stroking ({@code CA}) (fop/CR-046).
+     * Like the colours, it is saved and restored with the state, as PDF's q and Q do.
+     * @param alpha the alpha, from 0 to 1
+     * @param fill true for the non-stroking alpha, false for the stroking alpha
+     * @return true if the value was changed with respect to the previous value
+     */
+    public boolean setAlpha(float alpha, boolean fill) {
+        PDFData data = getPDFData();
+        if (alpha == (fill ? data.fillAlpha : data.strokeAlpha)) {
+            return false;
+        }
+        if (fill) {
+            data.fillAlpha = alpha;
+        } else {
+            data.strokeAlpha = alpha;
+        }
+        return true;
+    }
+
+    /**
      * Get the current stack level.
      *
      * @return the current stack level
@@ -260,6 +295,10 @@ public class PDFPaintingState extends org.apache.fop.util.AbstractPaintingState 
         //text state
         private float characterSpacing;
 
+        //the alpha set by gs (fop/CR-046)
+        private float fillAlpha = 1f;
+        private float strokeAlpha = 1f;
+
         /** {@inheritDoc} */
         @Override
         public Object clone() {
@@ -273,6 +312,8 @@ public class PDFPaintingState extends org.apache.fop.util.AbstractPaintingState 
             obj.clip = this.clip;
             obj.gstate = this.gstate;
             obj.characterSpacing = this.characterSpacing;
+            obj.fillAlpha = this.fillAlpha;
+            obj.strokeAlpha = this.strokeAlpha;
             return obj;
         }
 
@@ -286,7 +327,9 @@ public class PDFPaintingState extends org.apache.fop.util.AbstractPaintingState 
                 //+ ", miterLimit=" + miterLimit
                 //+ ", dashOffset=" + dashOffset
                 + ", clip=" + clip
-                + ", gstate=" + gstate;
+                + ", gstate=" + gstate
+                + ", fillAlpha=" + fillAlpha
+                + ", strokeAlpha=" + strokeAlpha;
         }
 
         /** {@inheritDoc} */

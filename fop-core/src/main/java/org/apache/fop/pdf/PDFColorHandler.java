@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: a colour's alpha is written from the colour itself whatever its colour space, set back where an
+ * opaque colour follows, put on the stroke for a stroke colour, and not written where the PDF profile forbids
+ * transparency (fop/CR-046). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.pdf;
@@ -50,13 +55,54 @@ public class PDFColorHandler {
 
     private Map<String, PDFCIELabColorSpace> cieLabColorSpaces;
 
+    /** The state whose alpha the gs operators written here set; null where the caller paints inside its own q/Q. */
+    private final PDFPaintingState paintingState;
+
+    private TransparencyIgnoredListener transparencyIgnoredListener;
+    private boolean transparencyIgnoredLogged;
+
+    /**
+     * Told when a colour's alpha is not written because the PDF profile forbids transparency (fop/CR-046).
+     */
+    public interface TransparencyIgnoredListener {
+
+        /**
+         * A colour's alpha was ignored, the colour drawn opaque.
+         * @param pdfProfile the profile that forbids transparency
+         */
+        void transparencyIgnored(Object pdfProfile);
+    }
+
     /**
      * Create a new instance for the given {@link PDFResources}
      * @param resources the PDF resources
      */
     public PDFColorHandler(PDFResources resources, PDFResourceContext resourceContext) {
+        this(resources, resourceContext, null);
+    }
+
+    /**
+     * Create a new instance for the given {@link PDFResources}, tracking the alpha in the given painting state: a
+     * colour's alpha is written only where it differs from the state's, an opaque colour after a transparent one
+     * setting it back (fop/CR-046).
+     * @param resources the PDF resources
+     * @param resourceContext the resource context the ExtGStates are added to
+     * @param paintingState the painting state of the stream the code is written to, or null
+     */
+    public PDFColorHandler(PDFResources resources, PDFResourceContext resourceContext,
+            PDFPaintingState paintingState) {
         this.resources = resources;
         this.resourceContext = resourceContext;
+        this.paintingState = paintingState;
+    }
+
+    /**
+     * Sets the listener told when a colour's alpha is ignored because the PDF profile forbids transparency. Without
+     * one, the first such colour is logged (fop/CR-046).
+     * @param listener the listener, or null
+     */
+    public void setTransparencyIgnoredListener(TransparencyIgnoredListener listener) {
+        this.transparencyIgnoredListener = listener;
     }
 
     private PDFDocument getDocument() {
@@ -69,8 +115,13 @@ public class PDFColorHandler {
      * @param codeBuffer the target buffer to receive the color selection code
      * @param color the color
      * @param fill true for fill color, false for stroke color
+     * @param alpha true to write the color's alpha, false where the caller applies it
      */
     public void establishColor(StringBuffer codeBuffer, Color color, boolean fill, boolean alpha) {
+        if (alpha) {
+            //The colour's own alpha, whichever of its alternatives is drawn (fop/CR-046)
+            writeAlpha(color, fill, codeBuffer);
+        }
         if (color instanceof ColorWithAlternatives) {
             ColorWithAlternatives colExt = (ColorWithAlternatives)color;
             //Alternate colors have priority
@@ -90,7 +141,7 @@ public class PDFColorHandler {
         //Fallback
         boolean established = establishColorFromColor(codeBuffer, color, fill);
         if (!established) {
-            establishDeviceRGB(codeBuffer, color, fill, alpha);
+            establishDeviceRGB(codeBuffer, color, fill);
         }
     }
 
@@ -191,7 +242,7 @@ public class PDFColorHandler {
         }
     }
 
-    private void establishDeviceRGB(StringBuffer codeBuffer, Color color, boolean fill, boolean alpha) {
+    private void establishDeviceRGB(StringBuffer codeBuffer, Color color, boolean fill) {
         float[] comps;
         if (color.getColorSpace().isCS_sRGB()) {
             comps = color.getColorComponents(null);
@@ -202,9 +253,6 @@ public class PDFColorHandler {
             ColorSpace sRGB = ColorSpace.getInstance(ColorSpace.CS_sRGB);
             comps = color.getColorComponents(sRGB, null);
         }
-        if (alpha) {
-            writeAlpha(color, codeBuffer);
-        }
         if (ColorUtil.isGray(color)) {
             comps = new float[] {comps[0]}; //assuming that all components are the same
             writeColor(codeBuffer, comps, 1, (fill ? "g" : "G"));
@@ -213,20 +261,55 @@ public class PDFColorHandler {
         }
     }
 
-    private void writeAlpha(Color color, StringBuffer codeBuffer) {
+    /**
+     * Writes the gs operator that sets a colour's alpha: {@code ca} for a fill colour, {@code CA} for a stroke
+     * colour. An alpha of 255, or of 0, is opaque, as FOP-3091 drew it. With a painting state, the alpha is written
+     * only where it differs from the state's, so an opaque colour after a transparent one sets it back; without one
+     * (the caller painting inside its own q/Q), only an alpha below 1 is written (fop/CR-046).
+     */
+    private void writeAlpha(Color color, boolean fill, StringBuffer codeBuffer) {
+        if (resourceContext == null) {
+            return;
+        }
         int alpha = color.getAlpha();
-        if (alpha != 255 && alpha != 0 && resourceContext != null) {
-            Map<String, Float> vals = new HashMap<>();
-            vals.put(PDFGState.GSTATE_ALPHA_NONSTROKE, alpha / 255f);
-            vals.put(PDFGState.GSTATE_ALPHA_STROKE, 1.0f);
-            PDFGState gState = getDocument().getFactory().makeGState(vals, PDFGState.DEFAULT);
-            resourceContext.addGState(gState);
-            codeBuffer.append("/").append(gState.getName()).append(" gs\n");
+        float value = alpha == 255 || alpha == 0 ? 1f : alpha / 255f;
+        if (value < 1f) {
+            Object profile = getDocument().getProfile().isTransparencyAllowed();
+            if (profile != null) {
+                transparencyIgnored(profile);
+                value = 1f;
+            }
+        }
+        float other;
+        if (paintingState == null) {
+            if (value == 1f) {
+                return;
+            }
+            other = 1f;
+        } else {
+            if (!paintingState.setAlpha(value, fill)) {
+                return;
+            }
+            other = paintingState.getAlpha(!fill);
+        }
+        Map<String, Float> vals = new HashMap<>();
+        vals.put(fill ? PDFGState.GSTATE_ALPHA_NONSTROKE : PDFGState.GSTATE_ALPHA_STROKE, value);
+        vals.put(fill ? PDFGState.GSTATE_ALPHA_STROKE : PDFGState.GSTATE_ALPHA_NONSTROKE, other);
+        PDFGState gState = getDocument().getFactory().makeGState(vals, PDFGState.DEFAULT);
+        resourceContext.addGState(gState);
+        codeBuffer.append("/").append(gState.getName()).append(" gs\n");
+    }
+
+    private void transparencyIgnored(Object profile) {
+        if (transparencyIgnoredListener != null) {
+            transparencyIgnoredListener.transparencyIgnored(profile);
+        } else if (!transparencyIgnoredLogged) {
+            transparencyIgnoredLogged = true;
+            log.warn("A color's transparency is ignored because " + profile + " does not allow it.");
         }
     }
 
     private void establishDeviceCMYK(StringBuffer codeBuffer, Color color, boolean fill) {
-        writeAlpha(color, codeBuffer);
         writeColor(codeBuffer, color, 4, (fill ? "k" : "K"));
     }
 

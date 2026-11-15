@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: a colour's alpha that the PDF profile forbids is reported once per document
+ * (fop/CR-046). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.pdf;
@@ -44,6 +49,7 @@ import org.apache.fop.apps.MimeConstants;
 import org.apache.fop.fo.extensions.xmp.XMPMetadata;
 import org.apache.fop.pdf.PDFAnnotList;
 import org.apache.fop.pdf.PDFArray;
+import org.apache.fop.pdf.PDFColorHandler;
 import org.apache.fop.pdf.PDFDocument;
 import org.apache.fop.pdf.PDFPage;
 import org.apache.fop.pdf.PDFReference;
@@ -110,6 +116,20 @@ public class PDFDocumentHandler extends AbstractBinaryWritingIFDocumentHandler {
     private PDFSignature pdfSignature;
     private URI signTempURI;
     private OutputStream orgOutputStream;
+
+    /** A colour's alpha the PDF profile forbids, reported once per document (fop/CR-046). */
+    private final PDFColorHandler.TransparencyIgnoredListener colorTransparencyIgnored
+            = new PDFColorHandler.TransparencyIgnoredListener() {
+                private boolean reported;
+
+                public void transparencyIgnored(Object pdfProfile) {
+                    if (!reported) {
+                        reported = true;
+                        PDFEventProducer.Provider.get(getUserAgent().getEventBroadcaster())
+                                .transparencyIgnored(PDFDocumentHandler.this, pdfProfile);
+                    }
+                }
+            };
 
     /**
      * Default constructor.
@@ -292,6 +312,7 @@ public class PDFDocumentHandler extends AbstractBinaryWritingIFDocumentHandler {
         this.pageReferences.put(index, currentPageRef);
 
         this.generator = new PDFContentGenerator(this.pdfDoc, this.outputStream, this.currentPage, getContext());
+        generator.setTransparencyIgnoredListener(colorTransparencyIgnored);
         // Transform the PDF's default coordinate system (0,0 at lower left) to the PDFPainter's
         AffineTransform basicPageTransform = new AffineTransform(1, 0, 0, -1, 0,
                 (scaleY * size.height) / 1000f);
