@@ -208,6 +208,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-15, latest. **`fop/CR-047` (Enterprise §6.6 item 75: SVG text with a ligature publishes the wrong
+letters in ToUnicode) is DRAFTED, not built** (`docs/developer/change-requests/CR-047-svg-text-ligatures.md`).
+- **Ordered by Jason:** "write a fork CR for the fix and include SVG ligature work in it". Building needs his word.
+- **The cause** is ours, from `fop/CR-002`:
+  - `MultiByteFont.reorderCombiningMarks` pairs substitution's associations (the original text's indexes) with the
+    substituted characters;
+  - so after a ligature, `recordGlyphMeaning` gives a glyph its neighbour's text (e as "c").
+  - FO text passes no associations and is clean.
+  - The CMap is one per document, so FO body text in the same font is garbled too.
+- **Pull request #116 (FOP-3345)** carries it, measured over Apache `main`.
+- **Part A, the fix:** the pass reads in step and records no meanings. No capability.
+- **Part B, the hook:** `fox:gsub-features` on SVG `text`, `tspan` and their ancestors, read through Batik's
+  `TEXT_COMPOUND_ID`. Capability `svg-gsub-features`, the 39th.
+- **Measured as scratch overlays on r90:** every reproducer and docx4j-cc's WordArt.fo read right, content streams
+  byte-identical. Tools: `~/fop-session-tools/2026-11-15-item75/`.
+- **Open, Jason's:** CR-047 §8. That covers the name, the capability, inheritance, part A's form, a Fable review, and
+  the #116 follow-up and any comment there.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-15, later. **`fop/CR-046` is MERGED to `2.12-docx4j.2` by fast-forward at 0e3c70a39**, on
 Jason's word ("Merge now"), after docx4j-cc's gate b508 on r90 (against b507 and b496: 0 movers, events equal).
 **b508 on r90 is the fork's baseline.** Unreleased, local: origin is at 693886f8b.
