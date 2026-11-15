@@ -364,6 +364,17 @@ public final class Docx4jFop {
      */
     public static final String MARGIN_Y = "margin-y";
 
+    /**
+     * A GSUB feature delta on SVG text: {@code fox:gsub-features} ({@code -liga}, {@code -liga +clig}, the syntax of
+     * {@link #GSUB_FEATURES}) on an SVG {@code text}, {@code tspan} or any ancestor, the nearest that carries it
+     * winning and an empty value meaning none, applies to the text it holds where that text is in a FOP font. So
+     * WordArt can turn ligatures off where Word draws none. A renderer with this capability also publishes the right
+     * letters for SVG text after a ligature, which it did not before (the reorder pass's fix, shipped with this
+     * hook in one change). The delta reaches the PDF and PostScript output; the Java2D and AFP font wrappers drop it,
+     * on FO text too (fop/CR-047).
+     */
+    public static final String SVG_GSUB_FEATURES = "svg-gsub-features";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -406,6 +417,7 @@ public final class Docx4jFop {
         caps.add(FIXED_TAB_BESIDE_OBSTACLE);
         caps.add(TEXT_EFFECTS);
         caps.add(MARGIN_Y);
+        caps.add(SVG_GSUB_FEATURES);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

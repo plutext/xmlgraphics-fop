@@ -16,8 +16,9 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
- * from Apache FOP 2.11: hook gsub-features, implementing the interface method that carries the delta. See
- * README.md, "Changes from Apache FOP 2.11". */
+ * from Apache FOP 2.11: hook gsub-features, implementing the interface method that carries the delta; and hook
+ * svg-gsub-features, the delta read from fox:gsub-features on the run's SVG element or its nearest ancestor that
+ * carries it (fop/CR-047). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -33,18 +34,24 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.lang.ref.Reference;
 import java.text.AttributedCharacterIterator;
 import java.text.CharacterIterator;
 import java.text.StringCharacterIterator;
 import java.util.Arrays;
 import java.util.List;
 
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+
+import org.apache.batik.css.engine.CSSNavigableNode;
 import org.apache.batik.gvt.font.GVTFont;
 import org.apache.batik.gvt.font.GVTGlyphMetrics;
 import org.apache.batik.gvt.font.GVTGlyphVector;
 import org.apache.batik.gvt.font.GVTLineMetrics;
 import org.apache.batik.gvt.text.GVTAttributedCharacterIterator;
 
+import org.apache.fop.fo.extensions.ExtensionElementMapping;
 import org.apache.fop.fonts.Font;
 import org.apache.fop.fonts.FontMetrics;
 import org.apache.fop.fonts.GlyphMapping;
@@ -126,6 +133,8 @@ public class FOPGVTGlyphVector implements GVTGlyphVector {
 
         private int level = -1;
 
+        private String[] gsubFeatures;
+
         SVGTextFragment(CharacterIterator charIter) {
             this.charIter = charIter;
             if (charIter instanceof AttributedCharacterIterator) {
@@ -137,6 +146,8 @@ public class FOPGVTGlyphVector implements GVTGlyphVector {
                 if (level != null) {
                     this.level = level;
                 }
+                this.gsubFeatures = gsubFeaturesOf(
+                        aci.getAttribute(GVTAttributedCharacterIterator.TextAttribute.TEXT_COMPOUND_ID));
             }
         }
 
@@ -163,8 +174,8 @@ public class FOPGVTGlyphVector implements GVTGlyphVector {
         }
 
         public String[] getGsubFeatures() {
-        return null;
-    }
+            return gsubFeatures;
+        }
 
     /** {@inheritDoc} */
     public String getScript() {
@@ -190,6 +201,36 @@ public class FOPGVTGlyphVector implements GVTGlyphVector {
         public char charAt(int index) {
             return charIter.setIndex(index - charIter.getBeginIndex());
         }
+    }
+
+    /** The attribute that carries a GSUB feature delta on SVG text, as {@code fox:gsub-features} does on FO. */
+    static final String GSUB_FEATURES_ATTRIBUTE = "gsub-features";
+
+    /**
+     * Hook svg-gsub-features: the GSUB feature delta for a run of SVG text, from {@code fox:gsub-features} on the
+     * element that holds the run (a {@code text}, {@code tspan}, {@code tref}, {@code textPath} or {@code a}) or
+     * on the nearest ancestor that carries the attribute, in the FO property's syntax ({@code -liga},
+     * {@code -liga +clig}). An empty value means no delta and ends the search, as an explicit empty value does on
+     * FO. The search climbs the CSS parents, as Batik's own inheritance does, so text drawn through a {@code use}
+     * reaches the {@code use} element and its ancestors (fop/CR-047).
+     * @param compoundId the run's {@code TEXT_COMPOUND_ID} attribute: Batik's reference to the element
+     * @return the tokens, or null for no delta
+     */
+    static String[] gsubFeaturesOf(Object compoundId) {
+        Object referent = (compoundId instanceof Reference) ? ((Reference<?>) compoundId).get() : null;
+        Node node = (referent instanceof Node) ? (Node) referent : null;
+        while (node != null) {
+            if (node instanceof Element) {
+                Element element = (Element) node;
+                if (element.hasAttributeNS(ExtensionElementMapping.URI, GSUB_FEATURES_ATTRIBUTE)) {
+                    return TextFragment.parseGsubFeatures(
+                            element.getAttributeNS(ExtensionElementMapping.URI, GSUB_FEATURES_ATTRIBUTE));
+                }
+            }
+            node = (node instanceof CSSNavigableNode) ? ((CSSNavigableNode) node).getCSSParentNode()
+                    : node.getParentNode();
+        }
+        return null;
     }
 
     private int[] buildGlyphs(Font font, final CharacterIterator glyphAsCharIter) {

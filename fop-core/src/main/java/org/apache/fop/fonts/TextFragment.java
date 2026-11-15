@@ -16,8 +16,9 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
- * from Apache FOP 2.11: hook gsub-features, getGsubFeatures as a default method. See README.md, "Changes from
- * Apache FOP 2.11". */
+ * from Apache FOP 2.11: hook gsub-features, getGsubFeatures as a default method; and parseGsubFeatures, the one
+ * reading of a fox:gsub-features value for FO and SVG text (fop/CR-047). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -85,4 +86,17 @@ public interface TextFragment {
      * @return the delta tokens, or null
      */
     String[] getGsubFeatures();
+
+    /**
+     * Splits a {@code fox:gsub-features} value into its tokens: the one reading of the value, for the FO property
+     * and for the attribute on SVG text (fop/CR-047).
+     * @param value the value
+     * @return the tokens, or null when there are none
+     */
+    static String[] parseGsubFeatures(String value) {
+        if (value == null || value.trim().length() == 0) {
+            return null;
+        }
+        return value.trim().split("\\s+");
+    }
 }
