@@ -162,6 +162,19 @@ the first time, once per document. Without a listener, the handler logs its firs
 event over the draft's log line, and its once-per-document flag on the document handler rather than the per-page
 colour handler (§7). Failing the document instead is Jason's call (§8).
 
+**What Word does,** measured 2026-11-15:
+- **Word's ordinary PDF** of wb50 writes, before the run, `/GS16 gs` (`/ca .6`), and after it `/GS10 gs` (`/ca 1`) to
+  set it back. Each dictionary carries only the key it changes, with `/BM /Normal`. That is §3.2's pattern.
+- **Word 365's "PDF/A compliant"** save, which Jason made from the same docx (`wb50-body-effects-word365-pdfa.pdf`
+  in the bridge's `portfolio/wb50-body-effects/`), writes **PDF/A-3a** (`pdfaid:part` 3, conformance A, output intent
+  sRGB), not PDF/A-1. Page 2 is drawn exactly as in the ordinary PDF: `ca .6`, then `ca 1` back. PDF/A-2 and PDF/A-3
+  allow transparency.
+- **The fork under those profiles:** `isTransparencyAllowed` forbids transparency only for PDF/A-1 and
+  PDF/X-3:2003, so r90 does what Word does. The reproducer under `-pdfprofile PDF/A-2b` and `PDF/A-3b` writes
+  `/ca .6`, `/ca 1` back and the border's `/CA .5019608`, with no warning. Under PDF/A-1b it writes none, with one
+  warning.
+- **So Word gives no rule for PDF/A-1,** since it doesn't write it.
+
 ### 3.5 What doesn't change
 
 - Layout: nothing.
