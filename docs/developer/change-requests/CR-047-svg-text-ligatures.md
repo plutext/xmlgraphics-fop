@@ -1,18 +1,16 @@
 # CR-047: SVG text publishes its own letters, and can turn its ligatures off
 
-- **Status:** BUILT 2026-11-15 on branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at 5fa78b06b, after Fable's
-  read-only review (§10).
-  - **Decided:** Jason took §8 "as recommended; Fable to review before build".
+- **Status:** **MERGED to `2.12-docx4j.2` by fast-forward at 2f2577163, 2026-11-16, on Jason's word ("Merge now").**
+  Unreleased, local. b509 on r91 is the fork's baseline.
+  - **Built** 2026-11-15 on branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at 5fa78b06b, after Fable's
+    read-only review (§10). Jason took §8 "as recommended; Fable to review before build".
   - **Code:** 4c60bbb55. Drop r91 (§11).
   - **Measured:** 0 change on the 556 corpus documents against r90, the 25 with SVG text among them. The reproducers
     and docx4j-cc's WordArt read right.
-  - **Upstream:** the FOP-3345 follow-up is committed locally at db076fdbc, not pushed.
   - **Gated PASS by docx4j-cc:** b509 on r91 against b508 on r90: 0 movers, events equal; WordArt.docx reads right
-    (§11). b509 on r91 is the fork's baseline.
-  - **MERGED to `2.12-docx4j.2` by fast-forward at 2f2577163, 2026-11-16, on Jason's word ("Merge now").**
-    Unreleased, local.
-  - **Upstream, on Jason's word ("Push and post"), 2026-11-16:** FOP-3345 pushed 696830652..db076fdbc, which updates
-    #116. The comment was posted as
+    (§11).
+  - **Upstream, on Jason's word ("Push and post"), 2026-11-16:** the FOP-3345 follow-up, db076fdbc, pushed
+    (696830652..db076fdbc), which updates #116. The comment was posted as
     https://github.com/apache/xmlgraphics-fop/pull/116#issuecomment-6899201453.
 - **Ordered:** 2026-11-15 by Jason in this session: "write a fork CR for the fix and include SVG ligature work in it".
   This came after docx4j-cc's finding, which this session confirmed read-only the same day.
