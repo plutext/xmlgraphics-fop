@@ -208,6 +208,16 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-15, later. **`fop/CR-046` is MERGED to `2.12-docx4j.2` by fast-forward at 0e3c70a39**, on
+Jason's word ("Merge now"), after docx4j-cc's gate b508 on r90 (against b507 and b496: 0 movers, events equal).
+**b508 on r90 is the fork's baseline.** Unreleased, local: origin is at 693886f8b.
+- **The PDF/A-1 rule, Jason's:** "Ignore + warn", as built.
+- **Word's measurement behind it:** Word 365's "PDF/A compliant" writes PDF/A-3a and keeps the alpha (`ca .6`, then
+  `ca 1` back), as r90 does under PDF/A-2b and 3b. Word writes no PDF/A-1.
+- **Open, Jason's:** the upstream branch and the JIRA (`docs/upstream/color-alpha-state.txt`).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-15. **`fop/CR-046` (Enterprise §6.6 item 74: a colour's alpha in PDF output never set back) is
 BUILT on branch `CR-046-color-alpha`, cut from `2.12-docx4j.2` at 66d745d7c (code 0c569060d), drop r90 handed to
 docx4j-cc for the gate; not merged.**

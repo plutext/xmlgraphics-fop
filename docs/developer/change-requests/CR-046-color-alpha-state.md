@@ -3,7 +3,8 @@
 - **Status:** BUILT 2026-11-15 on branch `CR-046-color-alpha`, cut from `2.12-docx4j.2` at 66d745d7c, after Fable's
   read-only review (§7). Code 0c569060d, drop r90 (§6.1): 0 change on the 556 corpus documents against r89, and
   docx4j's two probes at Word's. **Gated PASS by docx4j-cc** (b508 on r90 against b507 and b496: 0 movers,
-  events equal, §6.2). Not merged: the merge is Jason's word.
+  events equal, §6.2). **MERGED to `2.12-docx4j.2` by fast-forward at 0e3c70a39 on Jason's word ("Merge now"),
+  2026-11-15; unreleased, local.** b508 on r90 is the fork's baseline.
 - **Ordered:** 2026-11-15 by Jason in this session: "draft a CR for the fix, have fable review it, then implement".
   This came after docx4j-cc's report from docx4j CR-083 phase 7.
 - **Serves:** Enterprise CR-001 §6.6 item 74, a text colour's alpha staying on for the rest of the page. docx4j-cc
@@ -271,8 +272,9 @@ r89's jars. Its findings, and what was done with each:
 - **API:** compatible. The two-argument constructor stays, `establishColor`'s signature is unchanged, and
   `writeAlpha` and `PDFData` are private. No subclass of either class is in the tree.
 
-## 8. Open for Jason
+## 8. Decided, and open for Jason
 
-- The profile rule (§3.4): ignore with an event, as built, or fail the document as images do.
-- The upstream branch (`FOP-color-alpha-state` in `../fop-upstream-wt`, cut against `main`) and the JIRA. The text
+- **The profile rule (§3.4): decided 2026-11-15,** after Word's PDF/A-3a reading: "Ignore + warn". Under PDF/A-1 and
+  PDF/X-3:2003 the alpha is dropped, with the event once per document, as built.
+- **Open:** the upstream branch (`FOP-color-alpha-state` in `../fop-upstream-wt`, cut against `main`) and the JIRA. The text
   is drafted; filing needs his OK.
