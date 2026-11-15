@@ -1,7 +1,9 @@
 # CR-047: SVG text publishes its own letters, and can turn its ligatures off
 
 - **Status:** DRAFTED 2026-11-15, not built. The cause is confirmed and the fix's two forms are measured as scratch
-  overlays (§2), with nothing in the tree. Building needs Jason's word.
+  overlays (§2), with nothing in the tree. **§8 decided by Jason, 2026-11-15: "CR-047 §8 decisions as recommended;
+  Fable to review before build."** On branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at 5fa78b06b. The build
+  follows Fable's read-only review (§10).
 - **Ordered:** 2026-11-15 by Jason in this session: "write a fork CR for the fix and include SVG ligature work in it".
   This came after docx4j-cc's finding, which this session confirmed read-only the same day.
 - **Serves:** Enterprise CR-001 §6.6 item 75, SVG text with a ligature publishing the wrong letters in ToUnicode.
@@ -235,7 +237,18 @@ The font is DejaVuLGCSerif from FOP's test tree (GDEF, `liga` with fi, fl, ffi, 
 
 ## 8. Decisions
 
-These are open, Jason's.
+**Decided 2026-11-15 by Jason, in this session: "CR-047 §8 decisions as recommended; Fable to review before build."**
+So:
+
+1. The attribute is `fox:gsub-features`, the FO hook's name and syntax.
+2. It gets a capability of its own, `svg-gsub-features`.
+3. The attribute inherits from ancestor elements, nearest wins, an empty value stopping the walk.
+4. Part A takes both forms: the in-step pass, and no meanings recorded in it.
+5. Part A goes onto FOP-3345 as a follow-up commit, made locally in `../fop-upstream-wt`. Pushing it, and any comment
+   on #116 or FOP-3345, wait on Jason's word.
+6. Fable reviews the CR read-only before the build (§10).
+
+The options as written for the decision follow, kept.
 
 1. **The attribute's name:** `fox:gsub-features` on SVG elements, the FO hook's own name and syntax (recommended,
    one syntax for both), or a `docx4j:` name. Jason's rule of 2026-11-14: "fox is appropriate for fop and for PRs fop
