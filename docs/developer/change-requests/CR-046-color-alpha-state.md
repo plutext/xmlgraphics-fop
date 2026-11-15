@@ -2,7 +2,8 @@
 
 - **Status:** BUILT 2026-11-15 on branch `CR-046-color-alpha`, cut from `2.12-docx4j.2` at 66d745d7c, after Fable's
   read-only review (§7). Code 0c569060d, drop r90 (§6.1): 0 change on the 556 corpus documents against r89, and
-  docx4j's two probes at Word's. Handed to docx4j-cc for the gate. Not merged.
+  docx4j's two probes at Word's. **Gated PASS by docx4j-cc** (b508 on r90 against b507 and b496: 0 movers,
+  events equal, §6.2). Not merged: the merge is Jason's word.
 - **Ordered:** 2026-11-15 by Jason in this session: "draft a CR for the fix, have fable review it, then implement".
   This came after docx4j-cc's report from docx4j CR-083 phase 7.
 - **Serves:** Enterprise CR-001 §6.6 item 74, a text colour's alpha staying on for the rest of the page. docx4j-cc
@@ -221,10 +222,17 @@ alpha colours elsewhere (shading, borders) and needs to know the renderer sets t
 
 Tools: `~/fop-session-tools/2026-11-15-cr046/` (README there).
 
-### 6.2 docx4j-cc's gate
+### 6.2 docx4j-cc's gate: PASS
 
-The control gate against b496 on r89 is expected to show 0 movers and events equal, since D32 means docx4j writes no
-alpha.
+2026-11-15, b508 against b507 and b496:
+- **b508:** docx4j as in b507 (CR-083 D31 to D33, uncommitted there) on r90. The core sha256 was checked; the events
+  and util jars are r89's.
+- **Against the control b507,** the same docx4j on r89: 0 movers, every event count equal. Against b496: the same.
+- **Independently,** docx4j's pre-D32 wb50 FO through FOP's command line: page 2's plain words darkest 101 on r89, 0
+  on r90.
+
+Recorded in the Enterprise register's attempts.md, uncommitted there. **b508 on r90 is the fork's baseline once
+merged.**
 
 ## 7. Review
 
