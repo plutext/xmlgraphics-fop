@@ -229,10 +229,15 @@ drafted at docx4j-cc's request for docx4j CR-086 phase 4b, whose docx4j side Jas
   - the recorded height is `vpContentBPD`;
   - CR-045 reads the body two ways, both from one rectangle;
   - a marked container with `docx4j:margin-y` is not counted.
-- **Registry:** `fop/CR-048` proposed, depending on `docx4j/CR-086.4b0`, docx4j-cc's Word round cr086-phase4b. That
-  round needs Jason's word in docx4j-cc's session.
-- **Next:** the probe readings, then the build on Jason's word. `2.12-docx4j.2`'s push and the `.2` release are still
-  his.
+- **Registry:** `fop/CR-048` proposed, depending on `docx4j/CR-086.4b0`, docx4j-cc's Word round cr086-phase4b.
+- **Word's round is in (§10, 2026-11-17).**
+  - A header's wrapped shape is an obstacle to the body wherever it lies: below the margin, mid-page, and beside a
+    narrow square box.
+  - CR-045 stays on the text's edges.
+  - A box in a header table's cell doesn't move the body.
+  - §2's latent floating-table claim is retracted.
+- **Next, Jason's:** decision 6 (§8.7), design A now (recommended, 3 to 3.5 days; B later changes the fork alone) or
+  design B (1 to 2 weeks). Then the build on his word. `2.12-docx4j.2`'s push and the `.2` release are still his.
 
 The paragraph that follows is the state before it, kept.
 

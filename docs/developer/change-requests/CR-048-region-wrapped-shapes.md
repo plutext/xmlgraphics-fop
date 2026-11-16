@@ -1,7 +1,10 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
 - **Status:** DRAFTED 2026-11-16. §8 DECIDED by Jason the same day (§8.6), nothing built.
-  - Fable's review is in (§9), and §3.4 to §3.6 and §5 to §7 are revised by it. Word's probes (§8.4) come next.
+  - Fable's review is in (§9).
+  - Word's probes are in (§10, round cr086-phase4b, 2026-11-17). D3 is answered: CR-045 stays on the text's edges.
+  - A header's shape is an obstacle to the body wherever it is, so decision 6 is Jason's: this design (A) now, or
+    design B (§8).
   - The build then needs his word here.
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
@@ -43,8 +46,11 @@ bottom, p4a-41 square, p4a-43 DrawingML.
   that round could not tell whether the shape bounds the body. Round 2 shows that it does.
 
 **Distances.** In the body, the band is the box grown by its wrap distances: p4a-47 (VML
-`mso-wrap-distance-top`/`-bottom`, 12pt) and p4a-48 (DrawingML `distT`/`distB`). This was not measured in a header or
-footer.
+`mso-wrap-distance-top`/`-bottom`, 12pt) and p4a-48 (DrawingML `distT`/`distB`). Round cr086-phase4b measured the same
+in a header and a footer (§10).
+
+**Round cr086-phase4b** (2026-11-17), the probes of §8.4, is §10. It shows a header's wrapped shape to be an obstacle
+to the body wherever it is, not only an edge the body starts below.
 
 ## 2. What the fork does
 
@@ -66,12 +72,13 @@ stack, by design: CR-018 §3.2, and its layout test `measured-region-extents_abs
   near line 785.
 - So writing `fox:wrap` in a header today would change the body's element lists and breaking, and would not move the
   body's edge.
-- **docx4j doesn't write it there today, with one latent exception** (docx4j-cc, 2026-11-16).
+- **docx4j doesn't write it there today** (docx4j-cc, 2026-11-16 and 17).
   - b517's FOs (docx4j 6ba966dfc on r91), 556 across the four corpora, have no `fox:wrap` inside static content.
   - Text boxes, groups, pictures and frames get it in the body only.
-  - `WordLayoutFixups.anchorFloatingTable` can mark a page-anchored floating table without asking where it is, so a
-    header's or footer's floating table could carry it. No corpus document has one. docx4j guards that path itself,
-    ahead of this CR.
+  - **Retracted 2026-11-17:** this section said that `WordLayoutFixups.anchorFloatingTable` could mark a header's
+    floating table, a latent exception that docx4j would guard. That was wrong. All three floating-table paths
+    (`anchorFloatingTable`, `floatFloatingTable`, `inFlowOffset`) return unless the table's parent is the `fo:flow`,
+    since docx4j d5f067249 (2026-09-06). docx4j's FO for p4b-16 and 17 has no `fox:wrap`. No guard is needed.
   - So §3.5's guards move nothing that docx4j writes.
 
 ## 3. The change
@@ -80,7 +87,7 @@ stack, by design: CR-018 §3.2, and its layout test `measured-region-extents_abs
 
 `fox:wrap` on an absolutely positioned or fixed `fo:block-container` inside `fo:static-content`, for a region that
 carries `fox:extent="measured"`. Any value but `none` marks the container. `fox:wrap-distances` (before, after, start,
-end) grows its band, as in the body. `fox:wrap-sides` is not read.
+end) grows its band, as in the body. `fox:wrap-sides` is read only for a square band's room (§3.2).
 
 Inside static content, this CR gives the marker its meaning: the body keeps clear of the container where it reaches
 the body's edge (§3.2). That is what Word does with the shapes it measured. It reuses the vocabulary docx4j already
@@ -106,8 +113,18 @@ of bands, each reaching the edge the one before it set, moves the edge to the la
 edge moves that edge up to the band's top.
 
 **A band that doesn't reach the edge is ignored, as now.** An example is a header shape placed below the body's top.
-Word's rule in the body is that the lines meeting the band go below it (findings §13.1), and a region's extent can't
-express that. §6 lists this case with the others that are not measured.
+Word clears such a band as it clears a body obstacle's (§10, p4b-04 to 08), and a region's extent can't express that.
+Design B does (§6).
+
+**Not counted, though marked** (D2, from §10). docx4j can then mark every shape Word wraps, and design B changes the
+fork alone.
+- **A container inside an `fo:table-cell`.** Word doesn't clear a box in a header table's cell: the body's first line
+  runs under it (§10, p4b-18 and 19).
+- **A square band that leaves room beside it in the body's column**, on the sides `fox:wrap-sides` allows. "Room" is
+  as CR-024 measures it: at least `Obstacle.MIN_SEGMENT` (18pt) where text runs on both sides, at least
+  `Obstacle.MIN_ROOM` (1pt) on one side. Word runs the body's lines beside a narrow square box (§10, p4b-01 and 02),
+  where this design would put the whole body below it. A top-and-bottom band counts at any width (p4b-03).
+- **A container with `docx4j:margin-y`** (§3.6).
 
 ### 3.3 The region keeps its text's extent
 
@@ -189,19 +206,21 @@ CR-045 reads the body through `area.Page` in two forms (§9, finding 1):
 Both come from `adjust`. So with the reach in `adjust`, every margin-relative shape would follow the body as a
 header's shape moved it. Leaving the moves alone would not prevent that.
 
-Item 73's rule is Word's against "the header's bottom", measured with headers of text. Whether a wrapped shape moves
-Word's margin box is to be measured (decision 3), so the build carries either answer:
-- **On the text's edges:** `MeasuredExtents` also gives a body rectangle without the reach. `Page` computes both
-  forms from it.
-- **Following the shape:** `Page` computes both from the body's rectangle with the reach.
+**Measured (decision 3, §10, p4b-12 to 15 and 21): on the text's edges.**
+- A margin-relative shape stays at the stated margin under a wrapped header box at the top or below the margin.
+- It follows a header of text, as item 73 has it.
+- In mode 15 it follows the text that the box pushed down.
+
+So `MeasuredExtents` also gives a body rectangle without the reach, and `Page` computes both forms from it. The
+moves, and the body's top and bottom, are the text's.
 
 **A marked container that also carries `docx4j:margin-y` is not counted.**
 - The measuring page is made with no measured extents, so during the measurement the container is shifted from the
   stated margins. On the real page it is shifted from the text's edges, or from the reach.
 - Its band would be measured in the wrong place by that difference, and with the reach it would be circular.
 - docx4j writes neither together; such a shape is relative to the margin, and Word's measured ones are relative to
-  their paragraph. If the fourth probe and the corpus show the case, a second pass (the reach measured on a page made
-  with the text's extents) is the way to count it.
+  their paragraph. If the corpus shows the case, a second pass is the way to count it: the reach measured on a page
+  made with the text's extents.
 
 ### 3.7 Capability
 
@@ -239,7 +258,7 @@ Layout tests, each checking the region-body's viewport and the regions' rectangl
    - a holder after two header paragraphs, one with `space-before`, one relatively positioned;
    - an absolute container inside a plain block that is stacked below other content, which must take the nearest
      viewport's origin, not the block's place;
-   - a holder in a table cell of a letterhead table, in its second row;
+   - a marked container in a letterhead table's cell: not counted (§3.2), whatever its band;
    - an absolute container directly under the static content, with the region's border and padding;
    - an auto-height container with `block-progression-dimension.minimum` above its content.
 9. **Two masters with different marked headers:** each measured on its own (CR-018 test 3's shape).
@@ -247,27 +266,47 @@ Layout tests, each checking the region-body's viewport and the regions' rectangl
 11. **Side effects.** A marked header in a page-sequence whose body has no obstacle. `PageSequence.hasObstacles()`
     stays false and the registry stays empty. The body's lines are the same as without the marker, but for the edge.
     A test case class, since a layout test can't read either.
-12. **CR-045** under a marked header, in both forms (`margin-y` alone, and with `margin-box`), as decision 3 settles.
-    A marked container with `docx4j:margin-y` is not counted.
+12. **CR-045** under a marked header, in both forms (`margin-y` alone, and with `margin-box`): the shape at the
+    text's edge, not the reach (§10). A marked container with `docx4j:margin-y` is not counted.
 13. **The capability count:** 40.
+14. **A square band at the top:**
+    - 144pt wide, with `fox:wrap-sides` both: not counted, since room is left beside it;
+    - the column's width: counted;
+    - 144pt wide, top and bottom: counted (p4b-01 to 03's shapes).
 
 ## 6. Not addressed, and what Word hasn't shown
 
-- **A band that doesn't reach the body's edge.** Word's rule in the body is that lines meeting the band go below it.
-  The general answer is design B: a region's marked shapes as obstacles on every page made with the master, through
-  CR-024's machinery. That is larger, one to two weeks, given CR-024's history. Worth doing only if Word's probes and
-  the corpus show such shapes.
-- **A narrow shape wrapped square.** The probes' shapes span the column. With room beside a narrow one, Word may run
-  the body's text beside it, as in the body (CR-024 phase B). §3.2 would move the body below it. docx4j can leave such
-  a shape unmarked until a probe says.
-- **A shape outside the column**, in a page margin. Not read here: §3.2 counts by the vertical band alone. docx4j
-  decides what to mark.
-- **The rule is discontinuous at the edge** (§9, finding 7). A column-wide band whose top is a tenth of a point below
-  the body's top is ignored, so it overlaps the body's first line, where Word would put that line below it. §8.4's
-  second probe (a header box below the margin) is the test. If Word clears it, the choice is a tolerance of about a
-  line or design B, and that goes to Jason with the reading.
-- Distances in a header or footer, tight and through wrapping, a footer in mode 15, and a shape relative to the page or
-  the margin in a header or footer (findings §13.5).
+**What this design (A) leaves as today, where Word differs** (§10). The body runs under the box in both cases:
+- **A band below the body's edge**, just below the margin (p4b-04 to 07, 20) or mid-page (p4b-08). Word clears it as
+  a body obstacle's band.
+- **A narrow box wrapped square at the top** (p4b-01, 02). Word runs two lines beside it.
+
+**Design B covers both.** A region's marked shapes become obstacles on every page made with the master, in page
+coordinates from §3.4's walk, through CR-024's machinery: the band cleared, the segments beside a square box, the
+distances.
+- It subsumes A's reach: a band at the body's top is an obstacle whose first lines go below it.
+- It reuses A's recording, walk and guards, and the CR-045 rectangle. A's reach in `MeasuredExtents`, about half a
+  day, would be replaced.
+- Its own part:
+  - seeding each new page's obstacle set from its master's shapes. A fresh element list after a forced break drops
+    the set (CR-024 §11.11), so it is seeded again there;
+  - an identity per page for each obstacle, since the registry keys on layout managers;
+  - CR-024's restart and edge rules at a page's top.
+- Size: one to two weeks, given CR-024's history of gate rounds.
+- docx4j's side is the same marker for A and B. A shape that A ignores, B counts.
+
+**The rule is discontinuous at the edge** (§9, finding 7). Word clears a box whose top is 1pt below the margin (p4b-05),
+which A ignores. A tolerance of about a line would cover p4b-04 and 05, not p4b-08. Design B needs no tolerance, so
+none is proposed.
+
+**Other limits:**
+- **A shape outside the column,** in a page margin. Not read here: §3.2 counts by the vertical band alone. Design B
+  would read it as CR-024 reads a body obstacle's.
+- **A header's floating table.** Word clears it as it clears a shape (§10, p4b-16 and 17). docx4j keeps it in the
+  region's flow today, so the header's text goes below it. Positioning it and marking it would be docx4j's change; the
+  fork's side is the same.
+- **Not measured:** tight and through wrapping, a footer in mode 15, and a shape relative to the page or the margin in
+  a footer (findings §13.5). A page-relative header box mid-page is measured (p4b-08).
 - **Not read by the walk:** `fox:transform` on a marked container, and a holder that is an `fo:inline-container` in a
   line. docx4j writes neither: its holder is a block child.
 - **Side regions under `precedence="true"`** lie between the regions' rectangles, and so above a band's reach. docx4j
@@ -280,7 +319,7 @@ About three to three and a half days to a drop. Fable's review added half a day:
 body rectangle and its tests.
 - the recording, the walk and the reach in `MeasuredExtents`, with CR-045's body rectangle: a day and a half;
 - the two guards of §3.5 and the capability: half a day;
-- the thirteen tests: a day;
+- the fourteen tests, with §10's table-cell and square-room rules: a day;
 - CI's command, the corpus render against the previous drop, and the hand-off: half a day.
 
 ## 8. Decisions for Jason
@@ -319,12 +358,37 @@ Jason, 2026-11-16, in this session: "CR-048's §8 decisions: D1, D2, D4, D5 as r
    if cheap (§2).
 5. **A Fable review:** before the build. Done the same day, §9.
 
+D3's measurement is in (§10): the text's edges. §3.6 is now that rule, not a default.
+
+### 8.7 Decision 6, after Word's probes: design A now, or design B
+
+Word treats a header's wrapped shape as an obstacle to the body wherever it lies (§10). Design A models a band that
+reaches the body's edge: the shapes of 4a's round, a top-and-bottom box at the top at any width, a footer's shape, and
+the distances. It leaves the rest as today (§6).
+- **Recommended: A now**, about three to three and a half days, with B as a follow-up CR if the corpus calls for it.
+  - docx4j's marker is the same for both. So B, when it comes, changes the fork alone.
+  - A's recording, walk, guards and CR-045 rectangle are B's first half.
+  - A's reach (half a day) is the only part B would replace.
+  - What A leaves is today's output, so nothing A ships is worse than now.
+- **B now**, one to two weeks, covers every probe of §10.
+- **Either way, a count first, if Jason wants one:** docx4j-cc can count the corpora's wrapped header and footer shapes
+  outside table cells, by class:
+  - bands reaching the body's edge, which A models;
+  - narrow square boxes at the top;
+  - bands below the edge.
+
+  That says what B would gain in the corpus. It need not hold A.
+
 **The gate** (docx4j-cc), on a drop:
 - **The control** (docx4j writing no marker), against the baseline: 0 movers, events equal.
 - **The candidate** (docx4j marking):
   - p4a-10, 11, 12, 44 and 46: the body's first line at Word's;
   - p4a-40, 41 and 43: the body's last line above the shape's top;
   - p4a-42 and 45 unchanged;
+  - from §10, under design A:
+    - p4b-03, 09, 10, 11 and 12 at Word's;
+    - p4b-12 to 15 and 21's margin-relative box at the text's edge;
+    - p4b-01, 02, 04 to 08, 18 and 19 unchanged, as today;
   - no corpus document moving but those with a marked shape, each read.
 
 ## 9. Fable's review, 2026-11-16
@@ -371,3 +435,51 @@ was checked against the code here. Findings 1 to 3 changed the design; 4 to 8 co
    - No signature change reaches docx4j: `docx4j-export-fo` subclasses no layout manager since `fop/CR-031`.
    - Word mode's line areas need nothing.
    - `fox:transform` and an inline-level holder go unread; now in §6.
+
+## 10. Word's probes: round cr086-phase4b, 2026-11-17
+
+Jason ordered the round in docx4j-cc's session ("Run Word round cr086-phase4b"), as decision 4 asked.
+- 21 probes, Word 16.0.20326.20318, all opened silently.
+- Mode 12 unless stated; A4, 72pt margins, the header and footer at 35.4pt.
+- The source is docx4j `CR-086-notes/phase0-findings.md` §15, read from the file here, uncommitted in docx4j's tree
+  at the time.
+- The control body's first line ends at 85.45, its top at 72. A line is 13.44pt.
+
+1. **A narrow box at the header's top**, 144 by 54 at 35.4 to 89.4.
+   - **Wrapped square** (p4b-01 VML, p4b-02 DrawingML): the body's lines run beside it. L01's two lines start at
+     x 225.9 and 225.2, the box's right edge plus its 9pt distance, at their usual heights. L02 is back at x 72 below
+     the box's foot.
+   - **Top and bottom** (p4b-03): the body goes below it, its top at 90.25. The width is irrelevant.
+2. **A header box below the margin: Word clears it wherever it is.**
+   - At 80 to 134, the body's top is at 134.44: p4b-04 (VML, top and bottom), p4b-06 (VML, square, column-wide) and
+     p4b-20 (mode 15). It is at 133.96 for p4b-07 (DrawingML).
+   - At 73 to 127 (p4b-05), the body's top is at 127.72.
+   - Relative to the page at 300 to 354 (p4b-08), L16 ends at 286.89 and L17 starts at 354.83. The lines skip the
+     band mid-page, as they skip a body obstacle's.
+3. **Distances, 12pt.**
+   - **A header box** with distance after: the body's top is at 102.25 (VML, p4b-09) and 101.29 (DrawingML, p4b-10),
+     against 90.25 and 89.29 without the distance.
+   - **A footer box** with distance before (p4b-11): the last line ends at 622.74, against 636.2 without it, one line
+     fewer.
+   - The band includes the distances in both regions.
+4. **A margin-relative shape** (decision 3).
+   - It is at 72.0, the stated margin, under a wrapped header box at the top (p4b-12 VML, p4b-13 DrawingML) and under
+     one below the margin (p4b-14).
+   - Under four header lines ending at 102.49 (p4b-15), it is at 102.55, item 73's rule.
+   - In mode 15 (p4b-21), the header's text goes below the box to 117.37 and the shape follows it, to 117.48.
+   - So it keeps to the text's edges.
+5. **A header's floating table**, one cell 54pt high: Word clears it as it clears a shape.
+   - At the page's 35.4 (p4b-16), the body's top is at 89.77.
+   - At its paragraph (p4b-17), the body's top is at 90.01.
+   - The header's paragraph after it stays on its line (48.73).
+6. **A box in a letterhead table's cell** (one row exactly 30pt; a 200 by 60 box wrapped top and bottom in cell 2;
+   p4b-18 VML, p4b-19 DrawingML): the body is not moved by the box.
+   - The body starts below the header's text, at 79.21.
+   - Its first line runs under the box.
+
+**What it changed here:**
+- §3.2: a container in a table cell isn't counted, and a square band leaving room beside it isn't counted.
+- §3.6: CR-045 is on the text's edges.
+- §2's latent floating-table claim is retracted.
+- §6: what design A leaves, and design B.
+- §8.7: decision 6.
