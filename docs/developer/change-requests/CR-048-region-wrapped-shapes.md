@@ -2,8 +2,8 @@
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at ff79057d3 on 2026-11-17, on Jason's word ("Merge now"),
   after docx4j-cc's control gate b520 on r92 (0 movers, events equal; §11). Unreleased, local.
-  - The candidate gate waits on docx4j CR-086 phase 4b, which writes the marker. A fault it finds comes as a follow-up
-    drop on a new branch.
+  - The candidate gate PASSED the same day. docx4j CR-086 phase 4b (97a318f39) writes the marker; its b523 on r92
+    against b520 had one mover, corpus 12363, its page 1 body to within 2pt of Word's (§11).
   - Drafted 2026-11-16, §8 decided by Jason the same day (§8.6), built 2026-11-17.
   - Fable's review is in (§9).
   - Word's probes are in (§10, round cr086-phase4b, 2026-11-17). D3 is answered: CR-045 stays on the text's edges.
@@ -584,3 +584,26 @@ docx4j writes.
 
 **The candidate** is docx4j CR-086 phase 4b marking header and footer shapes. It is not built yet, and needs Jason's
 word in docx4j-cc's session.
+
+**Gate, candidate: PASS** (docx4j-cc, 2026-11-17). Jason gave the word for docx4j CR-086 phase 4b in that session.
+- **What docx4j writes** (97a318f39, VERSION_17_3_7), on `region-wrapped-shapes` with measured extents:
+  - It marks a header's or footer's shape wrapped square or top and bottom, with `fox:wrap`, its sides and its
+    distances. There is no inset adjustment, since the band includes padding.
+  - The shape is positioned so that it takes no room in its region.
+  - It doesn't mark a shape in a table cell, a margin-relative one, a mode 15 header's, a band docx4j estimates
+    doesn't reach the body's edge, or one after a table in the region.
+  - A footer's shape that would run off the page is fixed with its foot at the page's foot, and a header's that would
+    start above the page is fixed at the page's top. Word's round cr086-phase4b2 confirmed the header rule.
+- **The gates:**
+  - b521 (without the header's move down) against b520: 0 movers, events equal.
+  - b523 (as committed) against b520: one mover, 15_fr-BE_num_tbl_12363 in real2 and real-c2. Its page 1 body went
+    from 37.4pt high to within 2pt of Word's. Its line parity went 0.9380 to 0.9351, from pages 2 and 3, which are off
+    for another reason. Events equal; the probes' scoreboard unchanged.
+- **The probes on r92:**
+  - the header's bands at Word's to 0.7pt;
+  - the footers line for line;
+  - p4b-12's margin-relative box at 72, on the text's edge as Word's;
+  - p4b-01 and 02, the narrow square box, as designed: no line beside it under design A.
+- **docx4j's load survey:** 397 documents with wrapped header or footer shapes, 74 marked, 7 moved. All seven are
+  letterhead banners wrapped square across the column, each consistent with Word's rule.
+- Recorded in Enterprise `attempts.md` at 349bea1.
