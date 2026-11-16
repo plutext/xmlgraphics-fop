@@ -208,6 +208,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-16, later. **`fop/CR-048` (a header's or footer's wrapped shape in CR-018's measured extents) is
+DRAFTED, not ordered, nothing built** (`docs/developer/change-requests/CR-048-region-wrapped-shapes.md`). It was
+drafted at docx4j-cc's request for docx4j CR-086 phase 4b, whose docx4j side Jason agreed there.
+- **Word** (findings §13): a wrapped header shape puts the body below its foot, and the header's text stays put. A
+  wrapped footer shape, moved up to the page's foot, bounds the body's foot.
+- **The design:**
+  - `fox:wrap` on a positioned container in static content;
+  - its band counts where it reaches the body's edge;
+  - the region keeps its text's extent, and the body's margin takes the reach;
+  - two guards, since `fox:wrap` in a header today flags the whole page-sequence as holding obstacles and leaves a
+    never-started obstacle pending.
+- **Capability:** `region-wrapped-shapes`, the 40th. Size: 2.5 to 3 days.
+- **Jason's:** CR-048 §8 (the marker's namespace, CR-045's interaction, Word's probes first, a Fable review) and the
+  build. `2.12-docx4j.2`'s push and the `.2` release are still his.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-16. **`fop/CR-047` is MERGED to `2.12-docx4j.2` by fast-forward at 2f2577163**, on Jason's word
 ("Merge now"), after docx4j-cc's gate b509 on r91 (0 movers, events equal, WordArt.docx right). **b509 on r91 is the
 fork's baseline.** Unreleased, local: `2.12-docx4j.2` is past origin's 693886f8b.
