@@ -1,7 +1,7 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
 - **Status:** DRAFTED 2026-11-16. §8 DECIDED by Jason the same day (§8.6), nothing built.
-  - Word's probes (§8.4) and a Fable review (§8.5) come first.
+  - Fable's review is in (§9), and §3.4, §3.6, §5 and §6 are revised by it. Word's probes (§8.4) come next.
   - The build then needs his word here.
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
@@ -124,17 +124,38 @@ does today. A region with `overflow="hidden"` would clip it, as it would now.
 
 ### 3.4 The measurement
 
-1. **Recording.** While `measureRegion` runs, a marked container's `BlockContainerLayoutManager` records its viewport
-   area and its distances in the measuring context. It registers no obstacle.
-2. **The walk.** After the layout, a walk of the scratch block's areas finds each recorded area's rectangle. It uses
-   the path-oriented renderer's arithmetic (`AbstractPathOrientedRenderer.renderBlockViewport`,
-   `AbstractRenderer.renderBlocks` and `renderBlock`):
-   - stacked blocks advance by their allocation, after their space-before;
-   - a stacked viewport's content rectangle, or a reference area's, is the origin for what it holds;
-   - an absolute viewport sits at its offsets from that origin, less its border and padding before.
+1. **Recording.** While `measureRegion` runs, a marked container's `BlockContainerLayoutManager` records three things
+   in a list on the page-sequence layout manager, set up for each `measureRegion` call. It registers no obstacle.
+   - **Its viewport area,** used only to find the viewport in the walk. It is recorded in `addAreas` before
+     `viewportBlockArea` is cleared.
+   - **Its height:** `vpContentBPD` plus its border and padding, as `registerObstacle` takes it, not the area's BPD.
+     An auto-height viewport is made with a BPD of 0 and grows by its content alone, so the area falls short of CR-024
+     §11.18's minimum, where the obstacle doesn't (§9, finding 3).
+   - **Its distances.**
 
-   The scratch block has no border or padding of the region's, so the region's border and padding before are added,
-   as `measureRegion` already adds them to the extent.
+   The layout manager knows it is measured from the page-sequence layout manager's `measuring` field, which is in the
+   same package. A measurement makes fresh layout managers and adds each one's areas once. The list is still
+   deduplicated by layout manager, as `ObstacleRegistry.register` does.
+2. **The walk.** After the layout, a walk of the scratch block's areas finds each recorded viewport. It follows the
+   path-oriented renderer (`AbstractPathOrientedRenderer.renderBlockViewport` and `renderReferenceArea`,
+   `AbstractRenderer.renderBlocks` and `renderBlock`). The rule for an absolute viewport is not the stacking position
+   (§9, finding 2).
+   - **Its origin** is the content rectangle of its nearest ancestor viewport or reference area. The renderer
+     translates the graphics state that the ancestor established. The plain blocks stacked in between don't count.
+   - **A stacked viewport** establishes its content rectangle at its stacking position: after its space-before, its
+     border and padding before, and its start indent.
+   - **A reference area** establishes its rectangle at its stacking position plus its own x and y offsets and its
+     space-before. Its border and padding before are then added, since it isn't a viewport. A table cell is such an
+     area, positioned absolutely by its y offset within its row, and a header's letterhead is often a table.
+   - **A plain block** advances the stacking by its allocation, after its space-before. A relatively positioned one
+     is shifted by its offsets.
+   - **An absolute viewport** sits at its x and y offsets from its origin, less its border and padding before. Its
+     band runs from there for its recorded height.
+   - **A container directly under the static content,** with no holder, takes the region viewport's corner as its
+     origin, not the content rectangle. The region's border and padding before count only for what is stacked. For
+     what is stacked, they are added, as `measureRegion` adds them to the extent.
+   - **`fox:transform`** is concatenated onto the position by the renderer, and the walk doesn't read it. docx4j
+     writes none (§6).
 3. **A fixed container** is placed in page coordinates. Its band is taken against the region's viewport on the
    measuring page. The edge that viewport is anchored at doesn't depend on the extent: region-before's top, or
    region-after's foot.
@@ -151,14 +172,36 @@ When static content is laid out on a page:
 So the marker changes only the body's edge, as §3.3 moves it, and §2's side effects can't arise. Where the region
 isn't measured, the marker does nothing.
 
+**Where the guards go** (§9, finding 5):
+- **`BlockContainer.bind`:** its walk up to the page-sequence stops at an `fo:static-content`.
+- **`registerObstacle`:** it does nothing under a `StaticContentLayoutManager`. Each page's static content gets fresh
+  layout managers, so without this guard the registry would grow by one pending obstacle a page.
+- **No other reader needs one.** `intrusionLeftOut` also reads `getWrap()`, but only under `handlingFloat()`, which is
+  false in static content. Everything else reads through `hasObstacles()` or the registry.
+
 ### 3.6 `fop/CR-045` (item 73)
 
-`Page.getBodyTopMove` and `getBodyBottomMove` read the body's rectangle as `MeasuredExtents.adjust` gives it. With the
-reach in `adjust`, a shape positioned relative to the margin would follow the body as the header's shape moved it.
-- Item 73's rule is Word's against "the header's bottom", measured with headers of text.
-- Whether a wrapped shape moves Word's margin box is not measured.
-- Recommended: keep CR-045 on the text's edges, so that nothing gated moves, until a probe says otherwise (§8,
-  decision 3).
+CR-045 reads the body through `area.Page` in two forms (§9, finding 1):
+- `getBodyTopMove` and `getBodyBottomMove`, from `MeasuredExtents.adjust`;
+- `getBodyTop` and `getBodyBottom`, from the body's viewport as laid out, which `marginYShift` prefers wherever
+  `docx4j:margin-box` is written. docx4j writes it with every `margin-y`.
+
+Both come from `adjust`. So with the reach in `adjust`, every margin-relative shape would follow the body as a
+header's shape moved it. Leaving the moves alone would not prevent that.
+
+Item 73's rule is Word's against "the header's bottom", measured with headers of text. Whether a wrapped shape moves
+Word's margin box is to be measured (decision 3), so the build carries either answer:
+- **On the text's edges:** `MeasuredExtents` also gives a body rectangle without the reach. `Page` computes both
+  forms from it.
+- **Following the shape:** `Page` computes both from the body's rectangle with the reach.
+
+**A marked container that also carries `docx4j:margin-y` is not counted.**
+- The measuring page is made with no measured extents, so during the measurement the container is shifted from the
+  stated margins. On the real page it is shifted from the text's edges, or from the reach.
+- Its band would be measured in the wrong place by that difference, and with the reach it would be circular.
+- docx4j writes neither together; such a shape is relative to the margin, and Word's measured ones are relative to
+  their paragraph. If the fourth probe and the corpus show the case, a second pass (the reach measured on a page made
+  with the text's extents) is the way to count it.
 
 ### 3.7 Capability
 
@@ -191,14 +234,21 @@ Layout tests, each checking the region-body's viewport and the regions' rectangl
    footer's text stays at the foot.
 7. **A footer box, absolute**, in a holder in the footer's paragraph: the same rule, through §3.4's region-after
    placement.
-8. **A holder after two header paragraphs**, one of them with `space-before`, and one relatively positioned. This
-   checks the walk.
+8. **The walk** (§3.4 step 2), with a case for each origin. Test 1's holder can't tell a wrong walk from a right one,
+   since there the origin and the stacking position coincide.
+   - a holder after two header paragraphs, one with `space-before`, one relatively positioned;
+   - an absolute container inside a plain block that is stacked below other content, which must take the nearest
+     viewport's origin, not the block's place;
+   - a holder in a table cell of a letterhead table, in its second row;
+   - an absolute container directly under the static content, with the region's border and padding;
+   - an auto-height container with `block-progression-dimension.minimum` above its content.
 9. **Two masters with different marked headers:** each measured on its own (CR-018 test 3's shape).
 10. **A marked container in a region not measured:** nothing changes.
 11. **Side effects.** A marked header in a page-sequence whose body has no obstacle. `PageSequence.hasObstacles()`
     stays false and the registry stays empty. The body's lines are the same as without the marker, but for the edge.
     A test case class, since a layout test can't read either.
-12. **CR-045** under a marked header, as decision 3 settles.
+12. **CR-045** under a marked header, in both forms (`margin-y` alone, and with `margin-box`), as decision 3 settles.
+    A marked container with `docx4j:margin-y` is not counted.
 13. **The capability count:** 40.
 
 ## 6. Not addressed, and what Word hasn't shown
@@ -212,14 +262,23 @@ Layout tests, each checking the region-body's viewport and the regions' rectangl
   a shape unmarked until a probe says.
 - **A shape outside the column**, in a page margin. Not read here: §3.2 counts by the vertical band alone. docx4j
   decides what to mark.
+- **The rule is discontinuous at the edge** (§9, finding 7). A column-wide band whose top is a tenth of a point below
+  the body's top is ignored, so it overlaps the body's first line, where Word would put that line below it. §8.4's
+  second probe (a header box below the margin) is the test. If Word clears it, the choice is a tolerance of about a
+  line or design B, and that goes to Jason with the reading.
 - Distances in a header or footer, tight and through wrapping, a footer in mode 15, and a shape relative to the page or
   the margin in a header or footer (findings §13.5).
+- **Not read by the walk:** `fox:transform` on a marked container, and a holder that is an `fo:inline-container` in a
+  line. docx4j writes neither: its holder is a block child.
+- **Side regions under `precedence="true"`** lie between the regions' rectangles, and so above a band's reach. docx4j
+  writes no region-start or region-end.
 - **Per-page measurement.** CR-018 measures once per master, and so does this.
 
 ## 7. Size
 
-About two and a half to three days to a drop:
-- the recording, the walk and the reach in `MeasuredExtents`: a day;
+About three to three and a half days to a drop. Fable's review added half a day: the walk's origins, the reach-free
+body rectangle and its tests.
+- the recording, the walk and the reach in `MeasuredExtents`, with CR-045's body rectangle: a day and a half;
 - the two guards of §3.5 and the capability: half a day;
 - the thirteen tests: a day;
 - CI's command, the corpus render against the previous drop, and the hand-off: half a day.
@@ -258,7 +317,7 @@ Jason, 2026-11-16, in this session: "CR-048's §8 decisions: D1, D2, D4, D5 as r
 4. **Word's probes:** all four, from docx4j-cc, before the build. docx4j-cc agreed them the same day as the first step
    of docx4j CR-086 phase 4b, a round named cr086-phase4b. A header's floating table was suggested as a fifth case,
    if cheap (§2).
-5. **A Fable review:** before the build, §9 when it is in.
+5. **A Fable review:** before the build. Done the same day, §9.
 
 **The gate** (docx4j-cc), on a drop:
 - **The control** (docx4j writing no marker), against the baseline: 0 movers, events equal.
@@ -267,3 +326,48 @@ Jason, 2026-11-16, in this session: "CR-048's §8 decisions: D1, D2, D4, D5 as r
   - p4a-40, 41 and 43: the body's last line above the shape's top;
   - p4a-42 and 45 unchanged;
   - no corpus document moving but those with a marked shape, each read.
+
+## 9. Fable's review, 2026-11-16
+
+Jason's decision 5. It was a read-only reading against `2.12-docx4j.2` at c87353c5c, with nothing run. Each finding below
+was checked against the code here. Findings 1 to 3 changed the design; 4 to 8 confirmed it or added limits.
+
+1. **§3.6 didn't keep CR-045 on the text's edges, and the measurement misplaces a margin-relative shape.**
+   - `marginYShift` prefers `Page.getBodyTop()` and `getBodyBottom()` wherever `docx4j:margin-box` is present
+     (`BlockContainerLayoutManager`, lines 842 to 852). Those come from the body's viewport as laid out
+     (`area.Page`, lines 164 to 167), so the reach would reach them whatever was done to the moves.
+   - The measuring page is made with no extents (`PageSequenceLayoutManager` line 126, `layoutmgr.Page` line 55). So a
+     `margin-y` container is shifted from the stated margins while measured, and from the edges when drawn.
+   - Now §3.6: both forms come from one rectangle, chosen by decision 3's reading; a marked container with `margin-y`
+     isn't counted.
+2. **The walk's origin.**
+   - An absolute viewport is placed from the graphics state that its nearest viewport or reference area established,
+     not from the stacking position (`AbstractPathOrientedRenderer`, lines 597 to 690 and 741 to 744).
+   - Table cells are reference areas positioned absolutely by a y offset (`RowPainter`, lines 475 to 481).
+   - A container directly under the static content is placed from the region viewport's corner (line 118).
+   - docx4j's holder makes the origin and the stacking position coincide, so test 1 can't catch a wrong walk.
+   - Now §3.4 step 2, and test 8's five cases.
+3. **The recorded height.**
+   - An auto-height viewport is made with a BPD of 0 (`BlockContainerLayoutManager`, lines 999 to 1003) and grows by
+     its content.
+   - The body's obstacle takes `vpContentBPD`, which holds CR-024 §11.18's minimum (lines 551 to 558).
+   - So a marked at-least frame would have had a shorter band in a header than in the body. Now §3.4 step 1 records
+     the layout manager's height.
+4. **The recording seam is clean.**
+   - `measuring` is reachable from `BlockContainerLayoutManager`.
+   - A measurement makes fresh layout managers, so masters don't share recordings.
+   - Areas are added once (`LocalBreaker.doPhase3`).
+5. **§3.5's two guards are the right two, and §2's account holds.** Now with where each goes. `hasPending()` is
+   "registered and not started".
+6. **A reach fits `MeasuredExtents` and `Page`.**
+   - `adjust` is the one consumer of the extents.
+   - The cache holds the `MeasuredExtents` object, so the reach travels with it to CR-017's fresh pages.
+   - Column widths and `getLastPageIPD` read only the inline direction.
+   - No constructor changes. Side regions under `precedence` are now noted in §6.
+7. **§3.2's arithmetic matches Word's probes:** the header's body at 89.4, where Word's is 89.3 to 90.3, and the
+   footer's foot at 641.9. The chain is defined once bands are taken in order of their tops. The rule is discontinuous
+   at the edge, now in §6 with what the second probe decides.
+8. **Others.**
+   - No signature change reaches docx4j: `docx4j-export-fo` subclasses no layout manager since `fop/CR-031`.
+   - Word mode's line areas need nothing.
+   - `fox:transform` and an inline-level holder go unread; now in §6.
