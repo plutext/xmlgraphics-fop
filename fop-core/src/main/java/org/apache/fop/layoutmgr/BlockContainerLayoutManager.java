@@ -20,7 +20,8 @@
  * obstacle the lines of its page wrap around (fop/CR-024 phase A); hooks box-x-from-column and box-top-space, what
  * such a container's left and top are measured from (fop/CR-038); and an obstacle drawn from the column, where its
  * room is (fop/CR-024 phase B); and hook margin-y, a fixed container placed against the margin moved with the body as
- * laid out (fop/CR-045). See README.md, "Changes from Apache FOP 2.11". */
+ * laid out (fop/CR-045); and hook region-wrapped-shapes, such a container in a measured header or footer recorded for
+ * its band, and no obstacle (fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -752,7 +753,9 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
      */
     private void registerObstacle(Point offset) {
         BlockContainer fo = getBlockContainerFO();
-        if (fo.getWrap() == EN_NONE) {
+        if (fo.getWrap() == EN_NONE || fo.isInStaticContent()) {
+            // hook region-wrapped-shapes (fop/CR-048): no body box holds a header's container, which would stay
+            // pending, one more on every page; its band moves the body's edge instead
             return;
         }
         int width = getContentAreaIPD() + getIPIndents();
@@ -762,6 +765,31 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         }
         getPSLM().getObstacleRegistry().register(new Obstacle(this, isFixed(), offset.y, offset.x, width, height,
                 fo.getWrap(), fo.getWrapSides(), parseWrapDistances(fo.getWrapDistances())));
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): while a header or footer is measured, a positioned container with
+     * {@code fox:wrap} records its viewport and the height of its border box, the minimum of CR-024 §11.18 included,
+     * which an auto-height viewport's area doesn't carry. Not one in a table cell, which Word lays out in the cell,
+     * nor one placed against the margin ({@code docx4j:margin-y}), which the measuring page would misplace.
+     */
+    private void recordRegionShape() {
+        BlockContainer fo = getBlockContainerFO();
+        if (fo.getWrap() == EN_NONE || !isAbsoluteOrFixed() || viewportBlockArea == null
+                || !fo.isInStaticContent() || fo.isInTableCell()) {
+            return;
+        }
+        PageSequenceLayoutManager pslm = getPSLM();
+        RegionShapes shapes = (pslm != null) ? pslm.getRegionShapes() : null;
+        if (shapes == null) {
+            return;
+        }
+        if (org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(fo,
+                org.apache.fop.layoutmgr.word.WordLayoutElementMapping.MARGIN_Y) != null) {
+            return;
+        }
+        shapes.record(this, viewportBlockArea, isFixed(), vpContentBPD + getBPIndents(),
+                parseWrapDistances(fo.getWrapDistances()), fo.getWrap(), fo.getWrapSides());
     }
 
     private static final java.util.regex.Pattern LENGTH
@@ -967,6 +995,8 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         TraitSetter.addSpaceBeforeAfter(viewportBlockArea, layoutContext.getSpaceAdjust(),
                 effSpaceBefore, effSpaceAfter);
         flush();
+
+        recordRegionShape();
 
         viewportBlockArea = null;
         referenceArea = null;

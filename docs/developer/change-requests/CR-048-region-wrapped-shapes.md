@@ -486,3 +486,75 @@ Jason ordered the round in docx4j-cc's session ("Run Word round cr086-phase4b"),
 - §2's latent floating-table claim is retracted.
 - §6: what design A leaves, and design B.
 - §8.7: decision 6.
+
+## 11. As built, 2026-11-17
+
+Branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2` at 4401c4b78, on Jason's decision 6 ("D6: A as
+recommended"). It is §3 as revised by §9 and §10, with these particulars.
+
+**The classes.**
+- `layoutmgr.RegionShapes` (new).
+  - It records each marked container once, by layout manager: its viewport, whether it is fixed, its height
+    (`vpContentBPD` plus border and padding), its distances, `fox:wrap` and `fox:wrap-sides`.
+  - Its walk places them, following `AbstractRenderer.renderBlocks` and `renderBlock`,
+    `AbstractPathOrientedRenderer.renderReferenceArea` and `IFRenderer.renderBlockViewport`.
+  - An absolute viewport takes the transform of its nearest viewport or reference area, and a fixed one the page's.
+    A stacked viewport establishes `CTM(containingIP, currentBP) × its CTM`, a reference area its offsets and
+    space-before. Plain blocks and lines advance the stacking.
+- `PageSequenceLayoutManager`.
+  - `measureRegion` sets the record while the region's static content is laid out.
+  - `addBands` turns each placed container into a band from the region's anchored edge, in page coordinates from the
+    measuring page's region and body viewports. Region-after's top is its foot less the extent.
+  - `hasRoomBeside` is the square rule: with `fox:wrap-sides` both, either side at least `Obstacle.MIN_SEGMENT`;
+    left, right or largest, that side at least `Obstacle.MIN_ROOM`. It reads room against the body's whole width.
+- `BlockContainerLayoutManager`.
+  - `recordRegionShape`, called in `addAreas` after `flush()`, while the viewport is alive.
+  - `registerObstacle` returns for a container in static content.
+- `fo.flow.BlockContainer`: `isInStaticContent()` and `isInTableCell()`, and `bind`'s walk stops at
+  `fo:static-content`.
+- `area.MeasuredExtents`.
+  - `addBand(regionId, near, far)`.
+  - `reach(edge, bands)`, a loop to a fixed point, so that a chain needs no sort.
+  - `adjust` takes the reach for the body; `adjustText` leaves it out.
+- `area.Page` computes CR-045's moves and its body top and bottom from `adjustText`. Without bands that is
+  `adjust`'s rectangle, so nothing gated moves.
+- `docx4j.Docx4jFop.REGION_WRAPPED_SHAPES`, the fortieth capability.
+
+**What building it found.**
+- **Relative positioning is out of the walk's reach.** FOP's layout never sets `Block.RELATIVE`, so §5 test 8's
+  relatively positioned case can't arise. The walk follows the renderer's offsets for it all the same.
+- **Room is read against the body's whole width,** not its columns.
+- **In `rl-tb`, room is read as laid out.** With text on both sides, which is the default, the rule is the same mirrored.
+  One-sided room in `rl-tb` is untested.
+
+**Tests.** `RegionWrappedShapesTestCase`, 19 tests on Word's page of round cr086-phase4a: A4, 72pt margins, the header and
+footer at 35.4pt. §5's fourteen are merged into them:
+
+| §5 | test |
+|---|---|
+| 1 | `aBoxAtTheHeadersTopPutsTheBodyBelowIt`: 89.4 (Word 89.3 to 90.3), the header 16pt; square the same |
+| 2 | `anUnmarkedBoxMovesNothing` |
+| 3 | `aBandThatDoesNotReachTheEdgeMovesNothing` |
+| 4 | `theDistancesGrowTheBand`: 101.4 (Word 101.29 to 102.25) |
+| 5 | `aChainOfBands` |
+| 6 | `aFootersFixedBoxBoundsTheBody`: 641.9, and 629.9 with a distance |
+| 7 | `aFootersAbsoluteBoxIsPlacedFromTheRegionsTop` |
+| 8 | `theWalkCountsSpaceBefore` (after and inside a spaced paragraph), `anAbsoluteContainerInAPlainBlockTakesTheNearestViewportsOrigin`, `aContainerDirectlyInTheRegionIgnoresItsPadding`, `anAutoHeightContainerKeepsItsMinimum`, `aBoxInATableCellIsNotCounted` |
+| 9 | `eachPageSequenceIsMeasuredOnItsOwn` |
+| 10 | `aRegionNotMeasuredIsUnchanged` |
+| 11 | `inAHeaderTheMarkerIsNoObstacle`: `hasObstacles()` false and nothing pending, measured or not; a body container still an obstacle |
+| 12 | `aBoxWithMarginYIsNotCounted`, `aMarginRelativeShapeKeepsToTheTextsEdge` (72 under a body at 89.4, with and without `margin-box`) |
+| 13 | `theCapabilityIsAdvertised`, and `Docx4jHooksTestCase` at 40 |
+| 14 | `aNarrowSquareBoxIsNotCountedATopAndBottomOneIs`, with `fox:wrap-sides` right and left |
+
+**CI's command** (`mvn -B package checkstyle:check spotbugs:check`): 4247 tests, 0 failures, 5 skipped; checkstyle 0;
+spotbugs 0. A first run found two lines over 120 characters, now rewrapped.
+
+**Checked that the tests can fail:**
+- On `2.12-docx4j.2`'s main code, 13 of the 19 fail. The other six pin what doesn't move, and the capability.
+- Four mutations of the walk are each caught:
+  - an absolute container placed at the stacking position;
+  - the region's padding in the origin;
+  - the area's height in place of the layout manager's;
+  - a plain block's space-before dropped. The first version of `theWalkCountsSpaceBefore` missed this one, because the
+    stacking after a spaced block counts the space anyway. So the holder inside the spaced paragraph was added.

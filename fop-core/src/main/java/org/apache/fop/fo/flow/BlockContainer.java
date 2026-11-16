@@ -20,7 +20,9 @@
  * content starts at the float's foot (fop/CR-022); and fox:wrap, fox:wrap-sides and fox:wrap-distances, read on an
  * absolutely positioned container so that the lines of its page wrap around it (hook obstacles-in-the-line,
  * fop/CR-024); and fox:x-reference and fox:top-space, read on one to say what its left and top are measured from
- * (hooks box-x-from-column and box-top-space, fop/CR-038). See README.md, "Changes from Apache FOP 2.11". */
+ * (hooks box-x-from-column and box-top-space, fop/CR-038); and in fo:static-content, fox:wrap marks no obstacle in
+ * the body's lines, its band moving the body's edge instead where the region is measured (hook region-wrapped-shapes,
+ * fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -123,14 +125,49 @@ public class BlockContainer extends FObj implements BreakPropertySet, WritingMod
         topSpace = pList.get(PR_X_TOP_SPACE).getLength();
         if (wrap != EN_NONE && (commonAbsolutePosition.absolutePosition == EN_ABSOLUTE
                 || commonAbsolutePosition.absolutePosition == EN_FIXED)) {
-            // the page-sequence's line managers then emit the break elements an obstacle's edge may need
+            // the page-sequence's line managers then emit the break elements an obstacle's edge may need; not for a
+            // container in a header or footer, whose band moves the body's edge (hook region-wrapped-shapes,
+            // fop/CR-048)
             for (FONode node = getParent(); node != null; node = node.getParent()) {
+                if (node instanceof org.apache.fop.fo.pagination.StaticContent) {
+                    break;
+                }
                 if (node instanceof org.apache.fop.fo.pagination.PageSequence) {
                     ((org.apache.fop.fo.pagination.PageSequence) node).noteObstacle();
                     break;
                 }
             }
         }
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048).
+     * @return whether this container is in an fo:static-content: a header's or footer's
+     */
+    public boolean isInStaticContent() {
+        for (FONode node = getParent(); node != null; node = node.getParent()) {
+            if (node instanceof org.apache.fop.fo.pagination.StaticContent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): Word lays a shape anchored in a table's cell out in the cell, so it
+     * doesn't move the body (round cr086-phase4b).
+     * @return whether an fo:table-cell holds this container, within its flow or static content
+     */
+    public boolean isInTableCell() {
+        for (FONode node = getParent(); node != null; node = node.getParent()) {
+            if (node instanceof org.apache.fop.fo.flow.table.TableCell) {
+                return true;
+            }
+            if (node instanceof org.apache.fop.fo.pagination.Flow) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /** {@inheritDoc} */

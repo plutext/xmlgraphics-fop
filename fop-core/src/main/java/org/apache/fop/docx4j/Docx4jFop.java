@@ -375,6 +375,18 @@ public final class Docx4jFop {
      */
     public static final String SVG_GSUB_FEATURES = "svg-gsub-features";
 
+    /**
+     * A wrapped shape in a measured header or footer ({@code measured-region-extents}): {@code fox:wrap} on an
+     * absolutely positioned or fixed {@code fo:block-container} in {@code fo:static-content} moves the body's edge
+     * past the shape's band, grown by {@code fox:wrap-distances}, where the band reaches the edge the region's text
+     * sets; the region keeps its text's extent, so the text stays where it is. Not counted: a band below the edge, a
+     * square one leaving room beside it in the body, a container in a table cell or with {@code docx4j:margin-y}.
+     * A shape placed against the margin ({@link #MARGIN_Y}) keeps to the text's edges. Without this capability,
+     * {@code fox:wrap} in static content marks the page-sequence as holding obstacles and moves nothing
+     * (fop/CR-048).
+     */
+    public static final String REGION_WRAPPED_SHAPES = "region-wrapped-shapes";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -418,6 +430,7 @@ public final class Docx4jFop {
         caps.add(TEXT_EFFECTS);
         caps.add(MARGIN_Y);
         caps.add(SVG_GSUB_FEATURES);
+        caps.add(REGION_WRAPPED_SHAPES);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

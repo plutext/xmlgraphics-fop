@@ -17,13 +17,16 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook measured-region-extents, a page's header and footer extents measured from their static
- * content (fop/CR-018). See README.md, "Changes from Apache FOP 2.11". */
+ * content (fop/CR-018); and hook region-wrapped-shapes, the bands of their wrapped shapes, which move the body's edge
+ * and not the regions' (fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.area;
 
 import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.xmlgraphics.util.QName;
 
@@ -52,6 +55,14 @@ public final class MeasuredExtents {
     private int before = -1;
 
     private int after = -1;
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): the counted bands of each region's wrapped shapes, each {near, far},
+     * measured from the region's anchored edge (region-before's top, region-after's foot) into the page.
+     */
+    private final List<int[]> beforeBands = new ArrayList<int[]>();
+
+    private final List<int[]> afterBands = new ArrayList<int[]>();
 
     /**
      * @param region a region of a simple-page-master
@@ -84,6 +95,46 @@ public final class MeasuredExtents {
     }
 
     /**
+     * Hook region-wrapped-shapes (fop/CR-048): records the band of a wrapped shape in a measured region, its edges
+     * measured from the region's anchored edge into the page: from region-before's top down, from region-after's
+     * foot up. The band moves the body's edge if it reaches it ({@link #adjust}), and leaves the region as tall as
+     * its text.
+     * @param regionId {@link Constants#FO_REGION_BEFORE} or {@link Constants#FO_REGION_AFTER}
+     * @param near the band's edge nearer the region's anchored edge, in millipoints
+     * @param far its other edge, in millipoints
+     */
+    public void addBand(int regionId, int near, int far) {
+        if (regionId == Constants.FO_REGION_BEFORE) {
+            beforeBands.add(new int[] {near, far});
+        } else if (regionId == Constants.FO_REGION_AFTER) {
+            afterBands.add(new int[] {near, far});
+        }
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): the body's edge moved past the bands that reach it. A band reaches the
+     * edge where its near edge is at or above it; the edge then moves to its far edge, and a band reaching the edge
+     * the one before it set moves it on.
+     * @param edge the body's edge as the text sets it, measured as the bands are
+     * @param bands the region's bands
+     * @return the edge
+     */
+    static int reach(int edge, List<int[]> bands) {
+        int reached = edge;
+        boolean moved = true;
+        while (moved) {
+            moved = false;
+            for (int[] band : bands) {
+                if (band[0] <= reached && band[1] > reached) {
+                    reached = band[1];
+                    moved = true;
+                }
+            }
+        }
+        return reached;
+    }
+
+    /**
      * @param regionId {@link Constants#FO_REGION_BEFORE} or {@link Constants#FO_REGION_AFTER}
      * @return the region's measured extent, or -1 where it was not measured
      */
@@ -106,20 +157,43 @@ public final class MeasuredExtents {
         case Constants.FO_REGION_AFTER:
             return (after >= 0) ? new Rectangle(rect.x, reldims.bpd - after, rect.width, after) : rect;
         case Constants.FO_REGION_BODY:
-            int top = rect.y;
-            int bottom = reldims.bpd - rect.y - rect.height;
-            int newTop = (before >= 0) ? Math.max(top, before) : top;
-            int newBottom = (after >= 0) ? Math.max(bottom, after) : bottom;
-            if (newTop == top && newBottom == bottom) {
-                return rect;
-            }
-            return new Rectangle(rect.x, newTop, rect.width, Math.max(0, reldims.bpd - newTop - newBottom));
+            return adjustBody(rect, reldims, true);
         case Constants.FO_REGION_START:
         case Constants.FO_REGION_END:
             return adjustSide(region, rect, reldims);
         default:
             return rect;
         }
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): the region-body's rectangle as the regions' text alone moves it, the
+     * wrapped shapes' bands left out. A shape positioned relative to the margin is placed against it (hook margin-y,
+     * fop/CR-045): Word keeps such a shape on the header's text, not on the body's edge a wrapped shape moves (round
+     * cr086-phase4b).
+     * @param region the region-body
+     * @param rect its rectangle from its own properties
+     * @param reldims the page reference area's relative dimensions
+     * @return the rectangle
+     */
+    Rectangle adjustText(Region region, Rectangle rect, FODimension reldims) {
+        return (region.getNameId() == Constants.FO_REGION_BODY) ? adjustBody(rect, reldims, false)
+                : adjust(region, rect, reldims);
+    }
+
+    private Rectangle adjustBody(Rectangle rect, FODimension reldims, boolean withBands) {
+        int top = rect.y;
+        int bottom = reldims.bpd - rect.y - rect.height;
+        int newTop = (before >= 0) ? Math.max(top, before) : top;
+        int newBottom = (after >= 0) ? Math.max(bottom, after) : bottom;
+        if (withBands) {
+            newTop = reach(newTop, beforeBands);
+            newBottom = reach(newBottom, afterBands);
+        }
+        if (newTop == top && newBottom == bottom) {
+            return rect;
+        }
+        return new Rectangle(rect.x, newTop, rect.width, Math.max(0, reldims.bpd - newTop - newBottom));
     }
 
     /**
@@ -146,6 +220,7 @@ public final class MeasuredExtents {
 
     /** {@inheritDoc} */
     public String toString() {
-        return "MeasuredExtents[before=" + before + ", after=" + after + "]";
+        return "MeasuredExtents[before=" + before + ", after=" + after + ", bands before=" + beforeBands.size()
+                + ", after=" + afterBands.size() + "]";
     }
 }

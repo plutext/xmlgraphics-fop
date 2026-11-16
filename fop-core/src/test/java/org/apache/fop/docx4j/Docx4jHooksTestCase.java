@@ -76,7 +76,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.TEXT_EFFECTS));
         assertTrue(Docx4jFop.has(Docx4jFop.MARGIN_Y));
         assertTrue(Docx4jFop.has(Docx4jFop.SVG_GSUB_FEATURES));
-        assertEquals(39, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.REGION_WRAPPED_SHAPES));
+        assertEquals(40, Docx4jFop.capabilities().size());
     }
 
     @Test

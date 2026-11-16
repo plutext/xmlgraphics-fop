@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook measured-region-extents, a page made with its header and footer extents measured (fop/CR-018);
  * and hook column-widths, a page's body given its column widths (fop/CR-026); and hook margin-y, how far the measured
- * extents moved the body's top and bottom (fop/CR-045). See README.md, "Changes from Apache FOP 2.11". */
+ * extents moved the body's top and bottom (fop/CR-045), by the regions' text alone (hook region-wrapped-shapes,
+ * fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -154,16 +155,20 @@ public class Page extends AreaTreeObject implements Serializable {
             RegionViewport rvp = makeRegionViewport(r, reldims, pageCTM, measured);
             if (r.getNameId() == FO_REGION_BODY) {
                 // hook margin-y (fop/CR-045): how far the measured header and footer moved the body, in the page's
-                // block-progression direction, measured only at reference-orientation 0 (fop/CR-018)
+                // block-progression direction, measured only at reference-orientation 0 (fop/CR-018); by their text
+                // alone, without the bands of their wrapped shapes, which Word doesn't place such a shape against
+                // (hook region-wrapped-shapes, fop/CR-048)
+                Rectangle2D stated = r.getViewportRectangle(reldims);
+                Rectangle2D text = stated;
                 if (measured != null) {
-                    Rectangle2D stated = r.getViewportRectangle(reldims);
-                    Rectangle2D laid = measured.adjust(r, (Rectangle) stated, reldims);
-                    bodyTopMove = (int) Math.round(laid.getY() - stated.getY());
-                    bodyBottomMove = (int) Math.round(laid.getMaxY() - stated.getMaxY());
+                    text = measured.adjustText(r, (Rectangle) stated, reldims);
+                    bodyTopMove = (int) Math.round(text.getY() - stated.getY());
+                    bodyBottomMove = (int) Math.round(text.getMaxY() - stated.getMaxY());
                 }
                 if (spm.getReferenceOrientation() == 0) {
-                    bodyTop = (int) Math.round(rvp.getViewArea().getY());
-                    bodyBottom = (int) Math.round(rvp.getViewArea().getMaxY());
+                    Rectangle2D textArea = pageCTM.transform(text);
+                    bodyTop = (int) Math.round(textArea.getY());
+                    bodyBottom = (int) Math.round(textArea.getMaxY());
                 }
                 rr = new BodyRegion((RegionBody) r, rvp);
             } else {

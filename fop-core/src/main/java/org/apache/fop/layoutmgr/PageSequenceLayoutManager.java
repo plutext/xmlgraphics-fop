@@ -22,13 +22,15 @@
  * registry and the geometry of a part's column in its page (fop/CR-024 phase A); and the space-before a block keeps
  * at a float's start edge passed to the page breaker (fop/CR-023 §11); and the length of the footnotes before a float's
  * page relayed to the page breaker (fop/CR-040); and the free segments of a band with text on both sides of an
- * obstacle, published with the intrusions, and whether the lines are narrowed by an obstacle (fop/CR-024 phase B).
- * See README.md, "Changes from Apache FOP 2.11". */
+ * obstacle, published with the intrusions, and whether the lines are narrowed by an obstacle (fop/CR-024 phase B);
+ * and hook region-wrapped-shapes, a measured region's wrapped shapes placed and their bands moving the body's edge
+ * (fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
 
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -106,6 +108,9 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
         });
     }
 
+    /** Hook region-wrapped-shapes (fop/CR-048): set while a region is measured. */
+    private RegionShapes regionShapes;
+
     /**
      * Hook measured-region-extents (fop/CR-018): measures a master's region-before and region-after, where they
      * carry fox:extent="measured", by laying out the page-sequence's static content for each into a scratch block
@@ -156,9 +161,91 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
         Block block = new Block();
         block.setIPD(reference.getIPD());
         StaticContentLayoutManager lm = getLayoutManagerMaker().makeStaticContentLayoutManager(this, content, block);
-        lm.doLayout();
-        extents.setExtent(regionId, block.getBPD() + reference.getBorderAndPaddingWidthBefore()
-                + reference.getBorderAndPaddingWidthAfter());
+        RegionShapes shapes = new RegionShapes();
+        RegionShapes previousShapes = regionShapes;
+        regionShapes = shapes;
+        try {
+            lm.doLayout();
+        } finally {
+            regionShapes = previousShapes;
+        }
+        int extent = block.getBPD() + reference.getBorderAndPaddingWidthBefore()
+                + reference.getBorderAndPaddingWidthAfter();
+        extents.setExtent(regionId, extent);
+        if (!shapes.isEmpty() && block.getChildAreas() != null) {
+            addBands(regionId, measuringPage, reference, block, shapes, extent, extents);
+        }
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): the bands of a measured region's wrapped shapes, as the renderer
+     * places them, recorded on the extents. Each is measured from the region's anchored edge, region-before's top or
+     * region-after's foot, which the extent doesn't move; region-after's top, from which its stacked content and
+     * absolute containers are placed, is its foot less the extent. A band is grown by the container's distances. A
+     * square one that leaves room beside it in the body is not counted: Word runs the body's lines beside a narrow
+     * box (round cr086-phase4b), which a region's extent can't give.
+     */
+    private void addBands(int regionId, Page measuringPage, RegionReference reference, Block block,
+            RegionShapes shapes, int extent, MeasuredExtents extents) {
+        org.apache.fop.area.Page page = measuringPage.getPageViewport().getPage();
+        RegionViewport regionViewport = page.getRegionViewport(regionId);
+        RegionViewport bodyViewport = page.getRegionViewport(Constants.FO_REGION_BODY);
+        if (regionViewport == null || bodyViewport == null) {
+            return;
+        }
+        Rectangle2D region = regionViewport.getViewArea();
+        Rectangle2D body = bodyViewport.getViewArea();
+        boolean before = (regionId == Constants.FO_REGION_BEFORE);
+        int anchoredEdge = (int) Math.round(before ? region.getY() : region.getMaxY());
+        int regionTop = before ? anchoredEdge : anchoredEdge - extent;
+        int regionLeft = (int) Math.round(region.getX());
+        for (RegionShapes.Placed placed : shapes.place(block.getChildAreas(),
+                reference.getBorderAndPaddingWidthBefore(), reference.getBorderAndPaddingWidthStart())) {
+            RegionShapes.Shape shape = placed.getShape();
+            int[] distances = shape.getDistances();
+            int x = shape.isFixed() ? placed.getX() : regionLeft + placed.getX();
+            int y = shape.isFixed() ? placed.getY() : regionTop + placed.getY();
+            int top = y - distances[0];
+            int foot = y + shape.getHeight() + distances[1];
+            if (shape.getWrap() == Constants.EN_SQUARE && hasRoomBeside(shape.getSides(), x - distances[2],
+                    x + placed.getWidth() + distances[3], body)) {
+                continue;
+            }
+            if (before) {
+                extents.addBand(regionId, top - anchoredEdge, foot - anchoredEdge);
+            } else {
+                extents.addBand(regionId, anchoredEdge - foot, anchoredEdge - top);
+            }
+        }
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): whether a square band leaves the body room for its lines beside it,
+     * as CR-024 measures room: a segment of {@link Obstacle#MIN_SEGMENT} on either side where text runs on both
+     * sides, {@link Obstacle#MIN_ROOM} on the side the text keeps to.
+     */
+    private static boolean hasRoomBeside(int sides, int left, int right, Rectangle2D body) {
+        int roomLeft = (int) Math.round(left - body.getX());
+        int roomRight = (int) Math.round(body.getMaxX() - right);
+        switch (sides) {
+        case Constants.EN_LEFT:
+            return roomLeft >= Obstacle.MIN_ROOM;
+        case Constants.EN_RIGHT:
+            return roomRight >= Obstacle.MIN_ROOM;
+        case Constants.EN_LARGEST:
+            return Math.max(roomLeft, roomRight) >= Obstacle.MIN_ROOM;
+        default:
+            return Math.max(roomLeft, roomRight) >= Obstacle.MIN_SEGMENT;
+        }
+    }
+
+    /**
+     * Hook region-wrapped-shapes (fop/CR-048): the record of a measured region's wrapped shapes, set only while
+     * its static content is laid out to be measured.
+     * @return the record, or null
+     */
+    RegionShapes getRegionShapes() {
+        return regionShapes;
     }
 
     /** @return the PageProvider applicable to this page-sequence. */
