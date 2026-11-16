@@ -220,8 +220,19 @@ drafted at docx4j-cc's request for docx4j CR-086 phase 4b, whose docx4j side Jas
   - two guards, since `fox:wrap` in a header today flags the whole page-sequence as holding obstacles and leaves a
     never-started obstacle pending.
 - **Capability:** `region-wrapped-shapes`, the 40th. Size: 2.5 to 3 days.
-- **Jason's:** CR-048 §8 (the marker's namespace, CR-045's interaction, Word's probes first, a Fable review) and the
-  build. `2.12-docx4j.2`'s push and the `.2` release are still his.
+- **§8 decided by Jason the same day (§8.6):**
+  - `fox:wrap` is the marker, and the fork decides reach;
+  - CR-045's interaction is to be measured;
+  - Word's probes and a Fable review come before the build.
+- **Fable's review is in (§9).** It revised §3.4 to §3.6 and §5 to §7:
+  - the walk's origin is the nearest viewport or reference area, table cells included;
+  - the recorded height is `vpContentBPD`;
+  - CR-045 reads the body two ways, both from one rectangle;
+  - a marked container with `docx4j:margin-y` is not counted.
+- **Registry:** `fop/CR-048` proposed, depending on `docx4j/CR-086.4b0`, docx4j-cc's Word round cr086-phase4b. That
+  round needs Jason's word in docx4j-cc's session.
+- **Next:** the probe readings, then the build on Jason's word. `2.12-docx4j.2`'s push and the `.2` release are still
+  his.
 
 The paragraph that follows is the state before it, kept.
 
