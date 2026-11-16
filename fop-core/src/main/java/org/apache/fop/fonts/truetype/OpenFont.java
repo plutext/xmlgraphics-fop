@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: FOP-3330: glyph bounding boxes packed as ints; and an OS/2 typo descender above the
  * baseline is not taken as the descender, nor are an ascender and descender guessed from 'd' and 'p' glyphs the
- * font lacks (fop/CR-015, FOP-1896). See README.md, "Changes from Apache FOP 2.11". */
+ * font lacks (fop/CR-015, FOP-1896); and the ascent and descent Word declares in a PDF's font descriptor
+ * (fop/CR-049). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -219,6 +220,8 @@ public abstract class OpenFont {
     //Ascender/descender from OS/2 table
     private int os2Ascender;
     private int os2Descender;
+    /** fop/CR-049: whether the OS/2 table's typo metrics were read */
+    private boolean os2TypoRead;
     private int usWeightClass;
 
     private short lastChar;
@@ -1105,6 +1108,30 @@ public abstract class OpenFont {
     }
 
     /**
+     * fop/CR-049: the ascent Word declares in a PDF's font descriptor, hhea's ascender (in the fonts measured the
+     * same as usWinAscent); the font's ascender where hhea gives none. Word's PDFs declare Cambria 950 and Segoe UI
+     * 1079 per 1000 units, their hhea ascenders, where FOP's ascender is their typo one, 777 and 728.
+     * @return the ascent, in 1000ths of the em
+     */
+    public int getWordAscent() {
+        return (hheaAscender > 0) ? convertTTFUnit2PDFUnit(hheaAscender) : getLowerCaseAscent();
+    }
+
+    /**
+     * fop/CR-049: the descent Word declares in a PDF's font descriptor, the OS/2 typo descender, not hhea's (Segoe
+     * UI: -210, where hhea's is -251); hhea's where the font has no OS/2 table or its typo descender lies above the
+     * baseline (a sign error, CR-015), and the font's descender where neither is usable.
+     * @return the descent, in 1000ths of the em
+     */
+    public int getWordDescent() {
+        if (os2TypoRead && os2Descender <= 0) {
+            return convertTTFUnit2PDFUnit(os2Descender);
+        }
+        return (hheaDescender <= 0 && hheaAscender > 0) ? convertTTFUnit2PDFUnit(hheaDescender)
+                : getLowerCaseDescent();
+    }
+
+    /**
      * Returns the index of the last character, but this is for WinAnsiEncoding
      * only, so the last char is &lt; 256.
      * @return short Index of the last character (&lt;256)
@@ -1551,6 +1578,7 @@ public abstract class OpenFont {
             int v;
             os2Ascender = fontFile.readTTFShort(); //sTypoAscender
             os2Descender = fontFile.readTTFShort(); //sTypoDescender
+            os2TypoRead = true;
             if (log.isDebugEnabled()) {
                 log.debug("sTypoAscender: " + os2Ascender
                         + " -> internal " + convertTTFUnit2PDFUnit(os2Ascender));

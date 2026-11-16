@@ -17,8 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: FOP-3330: glyph bounding boxes packed as ints; and the configuration's kerning flag is
- * recorded on the font, so that it can gate GPOS kerning too (fop/CR-003). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * recorded on the font, so that it can gate GPOS kerning too (fop/CR-003); and the ascent and descent Word declares
+ * in a PDF's font descriptor recorded on it (fop/CR-049). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -177,6 +177,7 @@ public class OFFontLoader extends FontLoader {
         returnFont.setXHeight(otf.getXHeight());
         returnFont.setAscender(otf.getLowerCaseAscent());
         returnFont.setDescender(otf.getLowerCaseDescent());
+        returnFont.setWordAscentDescent(otf.getWordAscent(), otf.getWordDescent()); // fop/CR-049
         returnFont.setFontBBox(otf.getFontBBox());
         returnFont.setUnderlinePosition(otf.getUnderlinePosition() - otf.getUnderlineThickness() / 2);
         returnFont.setUnderlineThickness(otf.getUnderlineThickness());

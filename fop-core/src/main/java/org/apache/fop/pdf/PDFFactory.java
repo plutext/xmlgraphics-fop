@@ -17,7 +17,9 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: the ToUnicode CMap of a CID font is built from the subset's per-selector text
- * (fop/CR-002). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-002); and a CID font's descriptor declares the font's ascent and descent, not its bounding box's, and a
+ * TrueType or OpenType font's those Word declares: hhea's ascender, the OS/2 typo descender (fop/CR-049, Enterprise
+ * CR-001 item 77). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1310,10 +1312,23 @@ public class PDFFactory {
     private PDFFontDescriptor makeFontDescriptor(FontDescriptor desc, String fontPrefix) {
         PDFFontDescriptor descriptor = null;
 
+        // fop/CR-049: the ascent and descent Word declares, where the font has them (a TrueType or OpenType font's
+        // hhea ascender and OS/2 typo descender), so that a viewer's selection and text extraction take a line's
+        // text as tall as in Word's PDF; otherwise the font's own, which FOP lays text out with
+        int ascent = desc.getAscender();
+        int descent = desc.getDescender();
+        CustomFont custom = customFontOf(desc);
+        if (custom != null && custom.hasWordAscentDescent()) {
+            ascent = custom.getWordAscent();
+            descent = custom.getWordDescent();
+        }
+
         if (desc.getFontType() == FontType.TYPE0 || desc.getFontType() == FontType.CIDTYPE0) {
-            // CID Font
+            // CID Font: its own ascent and descent, as for any other font (fop/CR-049), not its bounding box's
             descriptor = new PDFCIDFontDescriptor(fontPrefix + desc.getEmbedFontName(),
                                             desc.getFontBBox(),
+                                            ascent,
+                                            descent,
                                             desc.getCapHeight(),
                                             desc.getFlags(),
                                             desc.getItalicAngle(),
@@ -1321,8 +1336,8 @@ public class PDFFactory {
         } else {
             // Create normal FontDescriptor
             descriptor = new PDFFontDescriptor(fontPrefix + desc.getEmbedFontName(),
-                                         desc.getAscender(),
-                                         desc.getDescender(),
+                                         ascent,
+                                         descent,
                                          desc.getCapHeight(),
                                          desc.getFlags(),
                                          new PDFRectangle(desc.getFontBBox()),
@@ -1501,6 +1516,12 @@ public class PDFFactory {
             ((PDFTTFStream) embeddedFont).setData(fontBytes, fontBytes.length);
         }
         return embeddedFont;
+    }
+
+    /** fop/CR-049: the custom font a descriptor stands for, or null where it stands for none. */
+    private static CustomFont customFontOf(FontDescriptor desc) {
+        Object font = (desc instanceof LazyFont) ? ((LazyFont) desc).getRealFont() : desc;
+        return (font instanceof CustomFont) ? (CustomFont) font : null;
     }
 
     private CustomFont getCustomFont(FontDescriptor desc) {

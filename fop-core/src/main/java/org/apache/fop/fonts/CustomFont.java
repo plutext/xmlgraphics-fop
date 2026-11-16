@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
+ * from Apache FOP 2.12: the ascent and descent Word declares in a PDF's font descriptor, kept beside the font's own
+ * (fop/CR-049). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.fonts;
@@ -58,6 +62,10 @@ public abstract class CustomFont extends Typeface
     private int xHeight;
     private int ascender;
     private int descender;
+    /* fop/CR-049: the ascent and descent Word declares in a PDF's font descriptor, where the loader knows them */
+    private int wordAscent;
+    private int wordDescent;
+    private boolean wordAscentDescent;
     private int[] fontBBox = {0, 0, 0, 0};
     private int flags = 4;
     private int weight; //0 means unknown weight
@@ -413,6 +421,33 @@ public abstract class CustomFont extends Typeface
      */
     public void setDescender(int descender) {
         this.descender = descender;
+    }
+
+    /**
+     * fop/CR-049: records the ascent and descent Word declares in a PDF's font descriptor, which a PDF's descriptor
+     * then declares in place of the font's own ascender and descender. They change nothing laid out or drawn.
+     * @param ascent the ascent, in 1000ths of the em
+     * @param descent the descent, in 1000ths of the em
+     */
+    public void setWordAscentDescent(int ascent, int descent) {
+        this.wordAscent = ascent;
+        this.wordDescent = descent;
+        this.wordAscentDescent = true;
+    }
+
+    /** @return whether the ascent and descent Word declares are known (fop/CR-049) */
+    public boolean hasWordAscentDescent() {
+        return wordAscentDescent;
+    }
+
+    /** @return the ascent Word declares, in 1000ths of the em (fop/CR-049) */
+    public int getWordAscent() {
+        return wordAscent;
+    }
+
+    /** @return the descent Word declares, in 1000ths of the em (fop/CR-049) */
+    public int getWordDescent() {
+        return wordDescent;
     }
 
     /**

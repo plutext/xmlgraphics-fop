@@ -1,0 +1,28 @@
+JIRA, NOT FILED: drafted 2026-11-17 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-049 part A (docs/developer/change-requests/CR-049-font-descriptor-metrics.md), for Enterprise CR-001 §6.6
+  item 77.
+- The upstream branch is FOP-cid-descriptor-ascent in ../fop-upstream-wt, cut from Apache main at fef45a4e4. Rename
+  it, and its commit's subject, to FOP-NNNN once filed. The pull request text is in
+  ../fop-upstream-prs/FOP-cid-descriptor-ascent.md.
+- Component renderer/pdf. Affects 2.12 and main; the constructor is unchanged since it was written. Bug, Minor: no
+  effect on layout or drawing, only on text selection and extraction.
+- Reproducer: the test case's FO, with FOP's test font DejaVu LGC Serif. Re-measure on main before posting.
+
+Summary
+-------
+PDF: a CID font's FontDescriptor declares its bounding box's top and bottom as /Ascent and /Descent
+
+Description
+-----------
+PDFFactory.makeFontDescriptor gives a CID font (Type0, the default for a TrueType or OpenType font) a PDFCIDFontDescriptor. Its constructor passes fontBBox[3] and fontBBox[1] as /Ascent and /Descent. The font's ascender and descender (FontDescriptor.getAscender() and getDescender()), which the single-byte branch passes, are never used.
+
+/Ascent and /Descent don't change FOP's layout or what is drawn, but viewers and text extractors take a glyph box's height from them: a viewer's selection highlight, and the word boxes of pdftotext and similar tools. A bounding box is taller than the ascent and descent, and in a TrueType collection it can be much taller: the faces of Windows' cambria.ttc share one box, which Cambria Math sets, so FOP declares Cambria's ascent as 3116 and its descent as -2463 per 1000 units, where its ascender and descender are 777 and -222. pdftotext gives an 11pt Cambria word a box 37.5pt tall.
+
+With DejaVu LGC Serif from FOP's test tree, embedded the default way, on main fef45a4e4:
+{noformat}
+CID (default)     /Ascent 1242 /Descent -347    the bounding box
+single-byte       /Ascent 759  /Descent -240    the font's ascender and descender
+{noformat}
+
+Fix (pull request to follow): the CID branch passes the font's ascender and descender, as the single-byte branch does. PDFCIDFontDescriptor gains a constructor taking them; the existing one keeps its behaviour. CidFontDescriptorTestCase renders the font both ways and reads the descriptors back with PDFBox; on main its CID case fails, declaring 1242.

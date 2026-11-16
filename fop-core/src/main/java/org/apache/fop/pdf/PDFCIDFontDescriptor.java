@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
+ * from Apache FOP 2.12: a constructor taking the font's own ascent and descent, which the bounding box stood for
+ * (fop/CR-049, Enterprise CR-001 item 77). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.pdf;
@@ -29,7 +33,7 @@ package org.apache.fop.pdf;
 public class PDFCIDFontDescriptor extends PDFFontDescriptor {
 
     /**
-     * Create a /FontDescriptor object.
+     * Create a /FontDescriptor object whose ascent and descent are the bounding box's top and bottom.
      *
      * @param basefont the base font name
      * @param fontBBox the bounding box for the described font
@@ -42,8 +46,28 @@ public class PDFCIDFontDescriptor extends PDFFontDescriptor {
     public PDFCIDFontDescriptor(String basefont, int[] fontBBox,
                                 int capHeight, int flags, int italicAngle,
                                 int stemV, String lang) {
+        this(basefont, fontBBox, fontBBox[3], fontBBox[1], capHeight, flags, italicAngle, stemV, lang);
+    }
 
-        super(basefont, fontBBox[3], fontBBox[1], capHeight, flags,
+    /**
+     * Create a /FontDescriptor object.
+     *
+     * @param basefont the base font name
+     * @param fontBBox the bounding box for the described font
+     * @param ascent the font's ascent, as {@link PDFFontDescriptor}'s: not the bounding box's top, which a font
+     * collection may share with a math face many times taller
+     * @param descent the font's descent
+     * @param flags various characteristics of the font
+     * @param capHeight height of the capital letters
+     * @param stemV the width of the dominant vertical stems of glyphs
+     * @param italicAngle the angle of the vertical dominant strokes
+     * @param lang the language
+     */
+    public PDFCIDFontDescriptor(String basefont, int[] fontBBox, int ascent, int descent,
+                                int capHeight, int flags, int italicAngle,
+                                int stemV, String lang) {
+
+        super(basefont, ascent, descent, capHeight, flags,
               new PDFRectangle(fontBBox), italicAngle, stemV);
 
         put("MissingWidth", Integer.valueOf(500));
