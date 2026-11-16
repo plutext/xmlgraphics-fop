@@ -125,3 +125,15 @@ docx4j-cc, on a drop:
 - 0 movers and events equal, since nothing laid out moves;
 - every embedded font's descriptor changed;
 - its sample's words selected and extracted at Word's heights.
+
+**Gate: PASS** (docx4j-cc, 2026-11-17).
+- b525 is b524's docx4j classes (2e83be83b) with r93's core in place of r92's, util and events byte-identical. Against
+  b524: 0 movers, every event count equal, 561 documents scored, 40 capabilities on the scoreboard.
+- **Item 77's sample on r93:**
+  - Cambria and Cambria Bold 950/-222;
+  - Georgia 916/-216 (§3's 917/-217 was rounded from the tables);
+  - Segoe UI 1079/-210;
+  - Akasia 938/-281, against Word's Aptos 939/-282;
+  - Arimo 905/-211.
+- pdftotext's Cambria word is 12.9pt tall, where it was 37.5pt on r92. The page renders pixel for pixel as on r92.
+- Recorded in Enterprise `attempts.md` and item 77's Fork line, uncommitted there.
