@@ -3,9 +3,9 @@
 - **Status:** DRAFTED 2026-11-16. §8 DECIDED by Jason the same day (§8.6), nothing built.
   - Fable's review is in (§9).
   - Word's probes are in (§10, round cr086-phase4b, 2026-11-17). D3 is answered: CR-045 stays on the text's edges.
-  - A header's shape is an obstacle to the body wherever it is, so decision 6 is Jason's: this design (A) now, or
-    design B (§8).
-  - The build then needs his word here.
+  - A header's shape is an obstacle to the body wherever it is. Decision 6, Jason 2026-11-17: "D6: A as recommended",
+    so design A is built now, and design B is a later CR if the corpus calls for it (§8.7).
+  - BUILDING on branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2`.
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
 - **Serves:** docx4j CR-086 phase 4b, on `fop/CR-018`'s hook `measured-region-extents`.
@@ -378,6 +378,9 @@ the distances. It leaves the rest as today (§6).
   - bands below the edge.
 
   That says what B would gain in the corpus. It need not hold A.
+
+**Decided:** Jason, 2026-11-17, in this session: "D6: A as recommended". Design A is built now, and B is a follow-up CR
+if the corpus calls for it.
 
 **The gate** (docx4j-cc), on a drop:
 - **The control** (docx4j writing no marker), against the baseline: 0 movers, events equal.
