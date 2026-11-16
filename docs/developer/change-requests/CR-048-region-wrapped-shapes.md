@@ -570,3 +570,13 @@ docx4j writes.
   - the area's height in place of the layout manager's;
   - a plain block's space-before dropped. The first version of `theWalkCountsSpaceBefore` missed this one, because the
     stacking after a spaced block counts the space anyway. So the holder inside the spaced paragraph was added.
+
+**Gate, control: PASS** (docx4j-cc, 2026-11-17).
+- b520 is docx4j HEAD 4a009ee45, writing no marker, on r92. Its comparison is b519, the same classes on r91.
+- Over the four corpora and the probes: 0 movers, every event class equal.
+- The drop's three jar hashes matched.
+- The scoreboard's renderer line names 40 hooks, `region-wrapped-shapes` among them.
+- It is recorded in Enterprise `attempts.md`, uncommitted there.
+
+**The candidate** is docx4j CR-086 phase 4b marking header and footer shapes. It is not built yet, and needs Jason's
+word in docx4j-cc's session.
