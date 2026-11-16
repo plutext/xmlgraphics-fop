@@ -1,11 +1,12 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
-- **Status:** DRAFTED 2026-11-16. §8 DECIDED by Jason the same day (§8.6), nothing built.
+- **Status:** DRAFTED 2026-11-16, §8 DECIDED by Jason the same day (§8.6), BUILT 2026-11-17, not merged.
   - Fable's review is in (§9).
   - Word's probes are in (§10, round cr086-phase4b, 2026-11-17). D3 is answered: CR-045 stays on the text's edges.
   - A header's shape is an obstacle to the body wherever it is. Decision 6, Jason 2026-11-17: "D6: A as recommended",
     so design A is built now, and design B is a later CR if the corpus calls for it (§8.7).
-  - BUILDING on branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2`.
+  - BUILT on branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2` at 4401c4b78 (code 83d1e75a7, §11).
+    Drop r92 is handed to docx4j-cc for the gate; not merged.
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
 - **Serves:** docx4j CR-086 phase 4b, on `fop/CR-018`'s hook `measured-region-extents`.
@@ -549,6 +550,17 @@ footer at 35.4pt. §5's fourteen are merged into them:
 
 **CI's command** (`mvn -B package checkstyle:check spotbugs:check`): 4247 tests, 0 failures, 5 skipped; checkstyle 0;
 spotbugs 0. A first run found two lines over 120 characters, now rewrapped.
+
+**Drop r92**, at `~/fop-renderers/r92-CR-048-83d1e75a7/`:
+- core sha256 d5bd5498...: the build of 83d1e75a7's code;
+- util and events: r91's, carried from r90.
+- The core jar holds `RegionShapes`, and `Docx4jFop` reports 40 capabilities, `region-wrapped-shapes` among them.
+
+**Corpus, r92 against r91** (the 556 documents of the four corpora, b485's FOs, through RenderFo on r92's classpath):
+- every one rendered with exit 0, the renderer line naming 40 hooks;
+- the PDFs byte for byte r91's, but for dates and IDs: 556 the same.
+No corpus FO carries `fox:wrap` in static content (§2), so nothing reaches the new path. The guards change nothing that
+docx4j writes.
 
 **Checked that the tests can fail:**
 - On `2.12-docx4j.2`'s main code, 13 of the 19 fail. The other six pin what doesn't move, and the capability.

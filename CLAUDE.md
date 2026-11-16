@@ -236,9 +236,15 @@ drafted at docx4j-cc's request for docx4j CR-086 phase 4b, whose docx4j side Jas
   - CR-045 stays on the text's edges.
   - A box in a header table's cell doesn't move the body.
   - §2's latent floating-table claim is retracted.
-- **Decision 6, Jason 2026-11-17:** "D6: A as recommended". Design A is BUILDING on branch
-  `CR-048-region-wrapped-shapes`, and B is a later CR if the corpus calls for it. `2.12-docx4j.2`'s push and the `.2`
-  release are still his.
+- **Decision 6, Jason 2026-11-17:** "D6: A as recommended". B is a later CR if the corpus calls for it.
+- **BUILT** on branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2` at 4401c4b78, code 83d1e75a7.
+  - `RegionWrappedShapesTestCase`: 19 tests on Word's page. 13 fail on the old code, and four walk mutations are
+    each caught.
+  - CI's command: 4247 tests, 0 failures; checkstyle 0; spotbugs 0.
+  - Drop r92 at `~/fop-renderers/r92-CR-048-83d1e75a7/` (core sha256 d5bd5498...). Against r91 on the 556 corpus
+    documents, the PDFs are the same.
+  - **Handed to docx4j-cc for the gate; not merged.** Then the merge, on Jason's word.
+- `2.12-docx4j.2`'s push and the `.2` release are still his.
 
 The paragraph that follows is the state before it, kept.
 
