@@ -208,6 +208,21 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-17, later. **`fop/CR-049` (Enterprise §6.6 item 77: a font descriptor's ascent and descent) is
+BUILT on branch `CR-049-font-descriptor-metrics`, cut from `2.12-docx4j.2` at 04781e1fa (code d6b0dc9ae). Drop r93 is
+handed to docx4j-cc for the gate; not merged.**
+- **Ordered by Jason here:** "do both as per your recommendation".
+- **Part A, upstream-bound:** a CID font's descriptor declares the font's ascent and descent, not its box's. It is on
+  branch `FOP-cid-descriptor-ascent` (c9a25dc19, local) in `../fop-upstream-wt`, with the JIRA drafted in
+  `docs/upstream/cid-descriptor-ascent.txt`.
+- **Part B, the fork:** Word's values, hhea's ascender and the OS/2 typo descender, for TrueType and OpenType fonts.
+- **Measured:**
+  - CI's command: 4250 tests, 0 failures.
+  - r93 against r92 on 556 corpus documents: descriptors only.
+- **Jason's:** the merge after the gate; the JIRA, the push and the pull request.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-17. **`fop/CR-048` is MERGED to `2.12-docx4j.2` by fast-forward at ff79057d3**, on Jason's word
 ("Merge now").
 - **What it does:** a wrapped header or footer shape (`fox:wrap` on a positioned container in measured static content)

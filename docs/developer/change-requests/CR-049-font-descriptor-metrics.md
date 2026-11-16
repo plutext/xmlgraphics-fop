@@ -1,7 +1,7 @@
 # CR-049: a font descriptor's ascent and descent
 
-- **Status:** BUILT 2026-11-17 on branch `CR-049-font-descriptor-metrics`, cut from `2.12-docx4j.2` at 04781e1fa;
-  not merged.
+- **Status:** BUILT 2026-11-17 on branch `CR-049-font-descriptor-metrics`, cut from `2.12-docx4j.2` at 04781e1fa
+  (code d6b0dc9ae). Drop r93 is handed to docx4j-cc for the gate; not merged.
 - **Ordered:** by Jason in this session: "do both as per your recommendation". That came after docx4j-cc's report of
   Enterprise CR-001 §6.6 item 77 (Jason there: "follow the FOP procedure"), his check of the effect in Chrome's PDF
   viewer, and his question on Word's values ("tell me more about Word's taller values").
@@ -87,6 +87,29 @@ Without the `PDFFactory` change, the first two fail (1242, and 759).
 
 CI's command (`mvn -B package checkstyle:check spotbugs:check`): 4250 tests, 0 failures, 5 skipped; checkstyle 0;
 spotbugs 0.
+
+**Drop r93**, at `~/fop-renderers/r93-CR-049-d6b0dc9ae/`:
+- core sha256 e904ab0e...: the build of d6b0dc9ae's code;
+- util and events: r92's.
+
+**Corpus, r93 against r92** (the 556 documents of the four corpora, b485's FOs, through RenderFo):
+- every one rendered;
+- every one differs from r92 only in its descriptors' `/Ascent` and `/Descent`, and in the cross-reference offsets
+  those shift.
+- 86 embedded fonts changed. By count:
+
+| Font | Before | After |
+|---|---|---|
+| Carlito | 1014 / -258 | 952 / -250 |
+| Tinos | 981 / -303 | 891 / -215 |
+| Arimo | 1042 / -389 | 905 / -211 |
+| Cambria | 3116 / -2463 | 950 / -222 |
+| Cambria Bold | 1046 / -298 | 950 / -222 |
+| Tahoma | 1034 / -418 | 1000 / -206 |
+| Calibri Light | 952 / -268 | 750 / -250 |
+
+- A Type1 font keeps its values (NimbusSansNarrow 718 / -282), as does Wingdings, its typo descender above the
+  baseline (898 / -210).
 
 ## 5. Not addressed
 
