@@ -64,6 +64,13 @@ stack, by design: CR-018 §3.2, and its layout test `measured-region-extents_abs
   near line 785.
 - So writing `fox:wrap` in a header today would change the body's element lists and breaking, and would not move the
   body's edge.
+- **docx4j doesn't write it there today, with one latent exception** (docx4j-cc, 2026-11-16).
+  - b517's FOs (docx4j 6ba966dfc on r91), 556 across the four corpora, have no `fox:wrap` inside static content.
+  - Text boxes, groups, pictures and frames get it in the body only.
+  - `WordLayoutFixups.anchorFloatingTable` can mark a page-anchored floating table without asking where it is, so a
+    header's or footer's floating table could carry it. No corpus document has one. docx4j guards that path itself,
+    ahead of this CR.
+  - So §3.5's guards move nothing that docx4j writes.
 
 ## 3. The change
 
