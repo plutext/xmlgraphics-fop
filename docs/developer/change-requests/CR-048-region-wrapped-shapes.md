@@ -1,12 +1,16 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
-- **Status:** DRAFTED 2026-11-16, §8 DECIDED by Jason the same day (§8.6), BUILT 2026-11-17, not merged.
+- **Status:** MERGED to `2.12-docx4j.2` by fast-forward at ff79057d3 on 2026-11-17, on Jason's word ("Merge now"),
+  after docx4j-cc's control gate b520 on r92 (0 movers, events equal; §11). Unreleased, local.
+  - The candidate gate waits on docx4j CR-086 phase 4b, which writes the marker. A fault it finds comes as a follow-up
+    drop on a new branch.
+  - Drafted 2026-11-16, §8 decided by Jason the same day (§8.6), built 2026-11-17.
   - Fable's review is in (§9).
   - Word's probes are in (§10, round cr086-phase4b, 2026-11-17). D3 is answered: CR-045 stays on the text's edges.
   - A header's shape is an obstacle to the body wherever it is. Decision 6, Jason 2026-11-17: "D6: A as recommended",
     so design A is built now, and design B is a later CR if the corpus calls for it (§8.7).
-  - BUILT on branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2` at 4401c4b78 (code 83d1e75a7, §11).
-    Drop r92 is handed to docx4j-cc for the gate; not merged.
+  - Built on branch `CR-048-region-wrapped-shapes`, cut from `2.12-docx4j.2` at 4401c4b78 (code 83d1e75a7, drop r92,
+    §11).
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
 - **Serves:** docx4j CR-086 phase 4b, on `fop/CR-018`'s hook `measured-region-extents`.

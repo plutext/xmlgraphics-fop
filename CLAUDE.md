@@ -208,6 +208,19 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-17. **`fop/CR-048` is MERGED to `2.12-docx4j.2` by fast-forward at ff79057d3**, on Jason's word
+("Merge now").
+- **What it does:** a wrapped header or footer shape (`fox:wrap` on a positioned container in measured static content)
+  moves the body's edge. It is design A, on Jason's "D6: A as recommended".
+- **The control gate:** docx4j-cc's b520 on r92 against b519 on r91, 0 movers and events equal. **b520 on r92 is the
+  fork's baseline.**
+- **The candidate gate** waits on docx4j CR-086 phase 4b, which writes the marker and needs Jason's word in docx4j-cc's
+  session. A fault it finds comes as a follow-up drop on a new branch.
+- Unreleased, local: `2.12-docx4j.2` is 26 commits and more past origin's 693886f8b. The push and the `.2` release are
+  Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-16, later. **`fop/CR-048` (a header's or footer's wrapped shape in CR-018's measured extents) is
 DRAFTED, not ordered, nothing built** (`docs/developer/change-requests/CR-048-region-wrapped-shapes.md`). It was
 drafted at docx4j-cc's request for docx4j CR-086 phase 4b, whose docx4j side Jason agreed there.
