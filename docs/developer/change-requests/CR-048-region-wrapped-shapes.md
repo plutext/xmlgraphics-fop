@@ -1,6 +1,8 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
-- **Status:** DRAFTED 2026-11-16, not ordered, nothing built. Building needs Jason's word here (§8).
+- **Status:** DRAFTED 2026-11-16. §8 DECIDED by Jason the same day (§8.6), nothing built.
+  - Word's probes (§8.4) and a Fable review (§8.5) come first.
+  - The build then needs his word here.
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
 - **Serves:** docx4j CR-086 phase 4b, on `fop/CR-018`'s hook `measured-region-extents`.
@@ -245,6 +247,18 @@ About two and a half to three days to a drop:
    The first two say whether design B is needed. The last settles decision 3.
 5. **A Fable review before the build**, as CR-045 to CR-047 had. Recommended, since the walk mirrors the renderer's
    arithmetic and a slip there is silent.
+
+### 8.6 Decided
+
+Jason, 2026-11-16, in this session: "CR-048's §8 decisions: D1, D2, D4, D5 as recommended. D3: measure it."
+1. **The marker:** `fox:wrap`, as §3.1 has it.
+2. **Who decides what reaches the edge:** the fork, as §3.2 has it.
+3. **CR-045:** measured before it is built. The fourth probe of §8.4 settles it, and §3.6 follows the reading. Until
+   then, §3.6's recommendation stands as the default, not as a decision.
+4. **Word's probes:** all four, from docx4j-cc, before the build. docx4j-cc agreed them the same day as the first step
+   of docx4j CR-086 phase 4b, a round named cr086-phase4b. A header's floating table was suggested as a fifth case,
+   if cheap (§2).
+5. **A Fable review:** before the build, §9 when it is in.
 
 **The gate** (docx4j-cc), on a drop:
 - **The control** (docx4j writing no marker), against the baseline: 0 movers, events equal.
