@@ -1,7 +1,7 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
 - **Status:** DRAFTED 2026-11-16. §8 DECIDED by Jason the same day (§8.6), nothing built.
-  - Fable's review is in (§9), and §3.4, §3.6, §5 and §6 are revised by it. Word's probes (§8.4) come next.
+  - Fable's review is in (§9), and §3.4 to §3.6 and §5 to §7 are revised by it. Word's probes (§8.4) come next.
   - The build then needs his word here.
 - **Requested:** by docx4j-cc for docx4j CR-086 phase 4b. Jason agreed the docx4j side in that session; this CR is the
   fork side, for his review as usual.
