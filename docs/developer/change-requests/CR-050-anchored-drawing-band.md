@@ -1,17 +1,18 @@
 # CR-050: an anchored drawing's band, placed once and kept below the top margin
 
-- **Status:** ORDERED 2026-11-18: Jason, "CR-050 §8 decisions as recommended" (§8.5). Nothing built yet.
+- **Status:** BUILT 2026-11-18 on branch `CR-050-anchored-drawing-band` (code 6db117ba2), drop r94; not merged (§11).
+  - Ordered 2026-11-18: Jason, "CR-050 §8 decisions as recommended" (§8.5).
   - Fable's review is in (§9), and so is Word's round cr050-probes (§10). Both revised §3 and §5 to §7: square wrap
     is in, the clamp's edge is the body's top as laid out, a paragraph's drawings settle in turn, and the page's
-    first line needs a restart the breaker lacked. Size six to eight days.
-  - Next: the build on a branch cut from `2.12-docx4j.2`.
+    first line needs a restart the breaker lacked.
+  - Next: docx4j-cc's gate on r94, then the merge on Jason's word.
 - **Requested:** docx4j-cc raised Enterprise items 78 and 79 (Enterprise ecd63cb) from docx4j CR-082's Word round
   anchor-top. Jason in that session: "raise it with the fork session".
 - **Serves:** Enterprise CR-001 §6.6 items 78 and 79. It touches item 10 and CR-024's obstacles (§3).
 - **Capability:** a new one, `anchored-drawing-band` (proposed), the 41st. docx4j writes the marker only where the fork
   reports it.
 - **Upstream:** none. Word's rule, a docx4j hook.
-- **Registry:** `fop/CR-050`, to be registered.
+- **Registry:** `fop/CR-050`, in_progress (docx4j-portfolio's `tasks.yaml`).
 
 ## 1. What Word does
 
@@ -173,6 +174,11 @@ docx4j-cc's marked FOs of both rounds are the corpus reproducers: `~/fop-session
 - **A turned shape's band** (an08): docx4j's FO states the unturned box as the band, so the fork's label would go to
   108, not Word's 224. The band of a turned shape is the writer's to state (§9, finding 8).
 - **Table cells:** the marker is ignored there.
+- **A retained space-before below a band** (§11 item 5): a paragraph moved below a top-and-bottom band at the page's
+  top keeps its retained space-before above its first line, as the list was first read. Word is unmeasured.
+- **A list that can't be read again from its start** (§11 item 4): one begun inside a flow child, after a nested
+  block's break-before, or a restart that carried a non-restartable manager's elements over, takes no edge at its
+  start, and its band is CR-024's.
 
 ## 7. Size
 
@@ -332,3 +338,87 @@ docx4j-cc wrote the marked FOs from a scratch build (`docx4j-fos-cr050-probes/`,
 paragraph-anchored line-segments obstacle (`fox:wrap="square"`, `fox:wrap-sides="both"`), c04 to c07 top and bottom,
 c06 and c07 with the header as docx4j writes it today. On r93 the label stays at the body's top in each. c06 and c07's
 body starts at 66 there, the measured extents' edge Word clamps to.
+
+## 11. As built, 2026-11-18
+
+Branch `CR-050-anchored-drawing-band`, cut from `2.12-docx4j.2` at dae465776; code 6db117ba2. Drop r94 is at
+`~/fop-renderers/r94-CR-050-6db117ba2/` (core sha256 f9c8aaf3...; version `2.12-docx4j.2-SNAPSHOT`, 41 capabilities).
+
+**The trace (§2, §9 finding 1), confirmed by running.** On r93 the breaker's debug log for an02 reads "Obstacle armed
+... band 6000..112000 in list ... read again from 0": the list's start, which is no break, so the edge fell after the
+label.
+
+**What was built:**
+1. **The marker** (`BlockContainerLayoutManager.markWordBand`): `docx4j:anchored-band="word"`, and on an absolute
+   container `docx4j:top-clamp`, one length of 0 or more (a warning and no clamp otherwise). Ignored in a table cell.
+   `Obstacle` carries the mark, the clamp and the settled place.
+2. **The clamp** (`Obstacle.clampShift`): `max(0, clamp - (holder + top))` in the page's flow, applied in
+   `armObstacleHeldBy` before the band is used and again in `takeDeferredObstacle` on the page the paragraph lands on.
+   The deferral keeps the band's top unclamped, so the clamp isn't taken twice.
+3. **Settled once** (`settleWordBand`): where an anchored drawing's row is made, its box's place on that page is
+   recorded, from `columnGeometryInPage` on the page the part lies on. `moveAnchoredBands` and
+   `deferUnreadAnchoredBands` skip a marked band.
+4. **The page's first line:**
+   - Where a marked band is the page's first obstacle and the page's first line's text crosses its top, the page's
+     start is the edge: `takePageTopEdge` at a break, as before.
+   - At a list's start, the edge's part adds nothing (`addAreasForFloats`). `PageBreaker.handleFloatLayout` then reads
+     the list again from where it began, using CR-026's `ListOrigin`: a flow child from its start, or the position it
+     was read again from.
+   - Only where the list can be read so (`PageBreaker.listRestartable`). That is a list begun at a flow child's start,
+     the child before finished or having given only the break-before the list before ended at; or a restart that
+     carried nothing over. Otherwise the band is CR-024's.
+5. **The restart at a list's start is a plain one, not CR-034's float restart.** The first version used the float
+   restart, which keeps a block's space-before as the list before resolved it. At a list's start nothing had resolved
+   it: a retained 10pt space-before on c01's label was lost, the label drawn at 36 beside the band where it had been at
+   46. Now the flow reads the child as a fresh list at the page's top, its break-before suppressed
+   (`FlowLayoutManager`, `restartAtStartLM`): the label is at 46 beside a square band, and 10pt below a top-and-bottom
+   band's foot.
+6. **In turn:**
+   - A marked drawing whose holder lies at or below the top of a marked band armed in the same reading waits for the
+     list after that band's edge (`wordBandTopInFlow`). Its holder has no height and the edge is the first break
+     after which a line crosses the band's top, so the holder lies after the edge.
+   - A marked drawing met once the edge is taken (the first page's scan goes on after an edge at the page's top) is
+     left pending, where an unmarked one is given up. c09 found that: the scan took A's edge and then gave B up, so
+     B was drawn at its holder and the label went below A's band only.
+7. **Drawn where settled** (`BlockContainerLayoutManager.settledDrawing`): on the settled page, the viewport is made
+   fixed at the settled place. On another page it is drawn at its holder, absolute, as before.
+8. **The capability** `anchored-drawing-band`, the 41st, and the README's rows.
+
+**Departures from §3:**
+- The restart at a list's start is the plain one of item 5, not CR-034's form, so that the first block's space is the
+  list's first reading's.
+- The registry stays keyed by layout manager (§9 finding 7).
+- The settle-order rule is inclusive: a holder exactly at the earlier band's top waits.
+
+**Measured: docx4j-cc's marked FOs of both rounds through `RenderFo` on r94, against Word's PDFs**
+(`~/fop-session-tools/2026-11-18-cr050/build/out94-vs-word.txt`):
+- **At Word's places,** the pictures' boxes and the label's and anchor paragraph's line tops within 0.2pt: an01,
+  an02, an04, an05, an06; c01, c03 to c05, c07 to c09.
+- **an08 and an09 at Word's lines** with docx4j-cc's corrected FOs, which carry the stated effect extent in
+  `fox:wrap-distances`. an08's label is at 211.2, Word's 211.2. Its first FO stated no distance, and the label went to
+  108, the unturned box's foot, as §9 finding 8 expected. docx4j's `anchorTextBox` left the effect extent out of a text
+  box's band where `anchorImage` adds it; docx4j-cc fixed the FOs and takes the writer change, and the unmarked text
+  boxes, to Jason.
+- **Not CR-050's:** an03, an07 (unmarked, no wrap), c02 and c06. Word's Aptos label wraps to a second line and the
+  substitute font's doesn't. an03's paragraph therefore lies 12pt higher and its drawing is clamped to 56 where
+  Word's sits unclamped at 60; the others' anchor paragraphs are 12pt higher.
+
+**Tests:** `AnchoredDrawingBandTestCase`, 16 tests on the rounds' page, each in both modes, each asserting the
+drawing's viewport on the page with the lines.
+- Of the first 15 tests, with the marker unread, 12 failed: all but the capability, the unmarked case and the no-wrap
+  guard.
+- Of the same 15, drawn at the holder, 11 failed.
+- Without the settle-order rule all 15 passed: c08 and c09 go through item 6's second rule. So a 16th test was added,
+  two paragraphs' drawings, which fails without it.
+
+**CI's command:** 4266 tests, 0 failures; checkstyle 0; spotbugs 0.
+
+**The corpus:** r94 against r93 on the 556 documents through `RenderFo`, whose FOs carry no marker: all 556 the same,
+byte for byte but for dates, IDs and stream lengths (`corpus/cmp94.py`), every render exiting 0 with r94 alone on the
+classpath, 41 hooks.
+
+**Added to §6** (below):
+- A paragraph moved below a top-and-bottom band at the page's top keeps its retained space-before above its first
+  line, as the list was first read. What Word does is unmeasured.
+- A list that began inside a flow child (after a nested block's break-before), or a restart that carried a
+  non-restartable manager's elements over, takes no edge at its start; its band is CR-024's.

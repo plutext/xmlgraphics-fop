@@ -208,6 +208,30 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, latest. **`fop/CR-050` (Enterprise §6.6 items 78 and 79) is BUILT on branch
+`CR-050-anchored-drawing-band`, cut from `2.12-docx4j.2` at dae465776 (code 6db117ba2). Drop r94 is handed to
+docx4j-cc for the gate; not merged.**
+- **Before the build:** Fable's review (CR-050 §9) and docx4j-cc's Word round cr050-probes (§10) revised the design:
+  - square wrap is in, its lines beside the band;
+  - the clamp's edge is the body's top as laid out;
+  - a paragraph's drawings are placed in turn.
+- **Built (§11):**
+  - `docx4j:anchored-band="word"` and `docx4j:top-clamp`, capability `anchored-drawing-band`, the 41st;
+  - the page's top an edge for a marked band, at a list's start too, the list read again from its `ListOrigin` by a
+    plain restart;
+  - the drawing settled once and drawn fixed there.
+- **Measured:**
+  - CI's command: 4266 tests, 0 failures;
+  - the 18 marked probes on r94 at Word's places but for the substitute font's label wraps;
+  - r94 against r93 on 556 corpus documents: all the same.
+- **For docx4j:** `anchorTextBox` left the effect extent out of a text box's band. docx4j-cc fixed an08's and an09's FOs
+  and takes the writer change to Jason.
+- **Tools:** `~/fop-session-tools/2026-11-18-cr050/build/`.
+- **Next:** docx4j-cc's gate on r94, then the merge on Jason's word. Enterprise items 78 and 79's Fork lines at the
+  merge.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, later. **`fop/CR-050` (Enterprise §6.6 items 78 and 79: an anchored drawing's band) is
 ORDERED** (Jason: "CR-050 §8 decisions as recommended"), nothing built
 (`docs/developer/change-requests/CR-050-anchored-drawing-band.md`).
