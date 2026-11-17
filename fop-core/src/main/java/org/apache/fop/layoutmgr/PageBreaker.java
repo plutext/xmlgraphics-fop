@@ -33,7 +33,8 @@
  * with text on both sides of an obstacle, its widest the intrusions, published for its lines, and at a foot an
  * anchored band whose holder is unread put off the page, and a band cleared for a first word wider than every
  * segment (fop/CR-024 phase B); and hook anchored-drawing-band, an edge at a list's start, a page's top a drawing's
- * band meets, the list read again from where it began (fop/CR-050).
+ * band meets, the list read again from where it began; and a list read again in the page's current span, not the
+ * context's (fop/CR-050).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -253,6 +254,14 @@ public class PageBreaker extends AbstractBreaker {
     protected int getNextBlockList(LayoutContext childLC, int nextSequenceStartsOn,
             Position positionAtIPDChange, LayoutManager restartLM, List<ListElement> firstElements) {
         recordListOrigin(positionAtIPDChange, restartLM, firstElements);
+        if (positionAtIPDChange != null || firstElements != null) {
+            // a list read again from inside the list before is in the span that list was laid in, the page's
+            // current one. The context's current span says otherwise once the list before has been read to a span
+            // change: a span="all" block read again after an obstacle's edge then took the two-column content after
+            // it into its list, signalling no change there, and it was laid in one column (corpus 3236, docx4j's
+            // marked drawing at the top of a one-column section; fop/CR-050 §12). AbstractBreaker restores this.
+            childLC.restoreSpan(spanAllActive ? Constants.EN_ALL : Constants.EN_NONE);
+        }
         if (!layoutRedone && !handlingFloat()) {
             if (!firstPart) {
                 // if this is the first page that will be created by

@@ -433,6 +433,45 @@ public class AnchoredDrawingBandTestCase {
         }
     }
 
+    /**
+     * A band in a span="all" block followed by two columns, marked or not: the list read again after the band's edge
+     * is the block's, in one column, and the paragraphs after it are laid in two. The span was taken from the
+     * context, which had been read to the change to two columns, and the paragraphs were laid in the block's one
+     * column (corpus 3236 at docx4j-cc's gate b533; fop/CR-050 §12).
+     */
+    @Test
+    public void bandInASpanAllBlockBeforeTwoColumns() throws Exception {
+        StringBuilder columns = new StringBuilder();
+        for (int i = 0; i < 30; i++) {
+            columns.append(open(false)).append("COLUMN text ").append(i + 1).append("</fo:block>");
+        }
+        for (boolean word : new boolean[] {false, true}) {
+            for (boolean marked : new boolean[] {false, true}) {
+                String d = drawing("absolute", "0pt", "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", marked);
+                String fo = "<fo:root " + NS + "><fo:layout-master-set><fo:simple-page-master master-name=\"m\""
+                        + " page-width=\"544pt\" page-height=\"544pt\" margin=\"36pt\"><fo:region-body"
+                        + " column-count=\"2\" column-gap=\"36pt\"/></fo:simple-page-master></fo:layout-master-set>"
+                        + "<fo:page-sequence master-reference=\"m\"><fo:flow flow-name=\"xsl-region-body\">"
+                        + "<fo:block span=\"all\">" + body(word, LABEL, d) + "</fo:block>" + columns
+                        + "</fo:flow></fo:page-sequence></fo:root>";
+                Document doc = areaTree(fo, word);
+                NodeList all = doc.getElementsByTagName("lineArea");
+                int seen = 0;
+                for (int i = 0; i < all.getLength(); i++) {
+                    Element l = (Element) all.item(i);
+                    if (l.getTextContent().trim().startsWith("COLUMN")) {
+                        seen++;
+                        assertTrue("in a column of 218pt (word " + word + ", marked " + marked + "): "
+                                + l.getAttribute("ipd"), intAttr(l, "ipd") <= 218000);
+                    } else if (l.getTextContent().trim().startsWith("AFTER two")) {
+                        assertEquals("the block in one column", 472000, intAttr(l, "ipd"));
+                    }
+                }
+                assertEquals(30, seen);
+            }
+        }
+    }
+
     /** unmarked, an02's shape: as before, the label stays and the drawing goes with its holder (CR-024) */
     @Test
     public void unmarkedAsBefore() throws Exception {
