@@ -670,3 +670,39 @@ docx4j-cc as one drop and one merge.
 - Word's placement with `allowOverlap="0"` is unmeasured. docx4j-cc's round cr050-overlap (sb02 and o01 to o05, FOs in
   `docx4j-fos-cr050-overlap/`) is built and not staged; it waits for Jason's word in docx4j-cc's session. The fork's
   half waits on its readings.
+
+**Word's round cr050-overlap** (docx4j-cc; Word 16.0.20326.20318, bridge 958f35f, all silent). The pair is in one
+paragraph mid-page at V 0, 200 by 100, at H 0 and 150.
+
+| probe | allowOverlap | Word | r97 | r98 plus the change |
+|---|---|---|---|---|
+| sb02 | 1, 1 | x 36 and 186, both at 96; the line at 196 | the second at 196 | Word's |
+| o01 | 0, 0 | x 36 and **236**, both at 96 | the second at 186/196 | Word's |
+| o02 | 1, 0 | x 36 and 236 | as o01 | Word's |
+| o03 | 0, 1 | x 36 and 236 | as o01 | Word's |
+| o04 | 0, 0, two paragraphs | x 186 at 208, below the first band in its own paragraph, not overlapping | Word's | Word's |
+| o05 | 0, 0, page y 100 | x 36 and 236, both at 100 | x 186 | Word's |
+
+**Word's rule:** where a pair would overlap and either says `allowOverlap="0"`, the later one in document order moves
+right, to the earlier one's right edge, at its height. The band is the same, and so are the lines. Word's save keeps
+the offset; the move is made at layout only.
+
+**Built** (d64c0e8aa):
+- `docx4j:allow-overlap="0"` is read onto the drawing's `Obstacle`.
+- `PageBreakingAlgorithm.overlapShift` compares the drawing's box with the marked drawings settled before it on the
+  page (`ObstacleRegistry.settledOn`), and moves it right to the edge of each it would overlap where either forbids
+  it. Its band's room moves with it.
+- Page-relative marked drawings are now recorded as settled too, and drawn where settled: the same place unless moved.
+- Where the move would pass the column's end, the drawing stays.
+- Measured: the six at Word's places; every probe of the earlier rounds unchanged; an04 and an08 identical to r97.
+- Test `allowOverlapMovesTheLaterRight`, both modes; it fails without the move. CI's command: 4272 tests, 0 failures.
+
+**Not measured, now probed:** Jason, here: "Let's measure the unmeasured 3 cases". docx4j-cc's round cr050-overlap2
+asks three questions:
+- a move to the left: d01 has B overlapping A from the left, with room on both sides; d02 is its mirror;
+- no room to the right: r01 has room on the left, r02 none on either side;
+- wrap distances in the clearance: t01 to t03. docx4j writes no start or end distance on a top-and-bottom band, so if
+  Word counts them, its writer adds them.
+
+r98 plus the change reads them as the rule above: d01 at 322, d02 at 272, r01 and r02 left overlapping, t01 to t03 at
+236. The round waits for Jason's word in docx4j-cc's session.
