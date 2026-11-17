@@ -44,7 +44,8 @@
  * its paragraph, the page's top in a list read again after a foot, and an anchored band moved with its holder; a list
  * item's step of no height read past for an edge, and the first run after an edge measured (fop/CR-024 phase B);
  * and hook anchored-drawing-band, a word processor's drawing placed once, kept below the flow's top, its band
- * meeting the page's first line, and a paragraph's drawings placed in turn (fop/CR-050).
+ * meeting the page's first line, and a paragraph's drawings placed in turn (fop/CR-050); and a paragraph an
+ * unmarked band pushes below it keeps only its share of the gap (fop/CR-051).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1340,14 +1341,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     /**
-     * Hook anchored-drawing-band (fop/CR-050): at the start edge of a word processor's drawing's band, how much of
-     * the space the first block after the edge keeps is the space-after of the block before it. A paragraph a band
-     * pushes below it keeps only its own share of the gap (round cr050-share, p04: a label with 24 before after a
-     * line with 18 after, at the band's foot plus 6), and the block keeps the gap as resolved; the clearance gives
-     * the rest back. 0 for any other band, or where no block precedes the edge in this list.
+     * At an obstacle's start edge, how much of the space the first block after the edge keeps is the space-after of
+     * the block before it. A paragraph a band pushes below it keeps only its own share of the gap, and the block keeps
+     * the gap as resolved; the clearance gives the rest back. Word's, for a drawing's band (fop/CR-050, round
+     * cr050-share, p04: a label with 24 before after a line with 18 after, at the band's foot plus 6) and for a
+     * frame's (fop/CR-051, round cr050-frame, f02: the foot plus 6 where the fork had 24), marked or not. 0 at any
+     * other edge, or where no block precedes the edge in this list.
      */
     int keptSpaceOfBlockBeforeEdge() {
-        if (armedObstacle == null || !armedObstacle.isWordBand() || bestFloatEdgeNode == null) {
+        if (!obstacleEdge || bestFloatEdgeNode == null) {
             return 0;
         }
         int edge = bestFloatEdgeNode.position;
@@ -1359,24 +1361,42 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 break;
             }
         }
-        KnuthElement next = null;
+        // the space laid below the band before the pushed paragraph's text: the space the first block read again
+        // keeps, as the list before resolved it, and the glue after that block's first box up to the text (a frame's
+        // own paragraph of no height before the pushed one, cr050-frame f02)
+        int first = -1;
+        int next = -1;
+        int laid = 0;
         for (int i = edge + 1; i < par.size(); i++) {
             KnuthElement e = getElement(i);
-            if (e.isBox() && e.getWidth() > 0) {
-                next = e;
-                break;
+            if (e.isBox()) {
+                if (first < 0) {
+                    first = i;
+                }
+                if (e.getWidth() > 0) {
+                    next = i;
+                    break;
+                }
+            } else if (e.isGlue() && first >= 0) {
+                laid += e.getWidth();
             } else if (e.isForcedBreak()) {
                 break;
             }
         }
-        BlockLayoutManager pushed = next == null ? null : blockOf(next);
-        if (previous < 0 || pushed == null || pushed.effSpaceBefore == null) {
+        if (previous < 0 || next < 0) {
             return 0;
         }
-        int kept = pushed.effSpaceBefore.getOpt();
+        BlockLayoutManager restarted = blockOf(getElement(first));
+        BlockLayoutManager pushed = blockOf(getElement(next));
+        if (pushed == null) {
+            return 0;
+        }
+        if (restarted != null && restarted.effSpaceBefore != null) {
+            laid += restarted.effSpaceBefore.getOpt();
+        }
         int before = pushed.getBlockFO().getCommonMarginBlock().spaceBefore.getOptimum(null).getLength().getValue();
         int share = Math.max(0, before - spaceAfterOfBlockOf(getElement(previous)));
-        return Math.max(0, kept - share);
+        return Math.max(0, laid - share);
     }
 
     /** @param restartable whether the page breaker can read this list again from where it began (fop/CR-050) */

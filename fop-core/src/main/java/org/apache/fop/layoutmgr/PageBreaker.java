@@ -34,7 +34,7 @@
  * anchored band whose holder is unread put off the page, and a band cleared for a first word wider than every
  * segment (fop/CR-024 phase B); and hook anchored-drawing-band, an edge at a list's start, a page's top a drawing's
  * band meets, the list read again from where it began; and a list read again in the page's current span, not the
- * context's (fop/CR-050).
+ * context's (fop/CR-050); and a paragraph any band pushes keeping only its share of the gap (fop/CR-051).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1249,8 +1249,9 @@ public class PageBreaker extends AbstractBreaker {
         // taken for and ends below the edge (§11.8); the lines are narrowed by all of them until the next event,
         // the first foot among them or the first top below
         pendingFloatClearance = 0;
-        // a paragraph a drawing's band pushes below it keeps its own share of the gap above it, not the space-after
-        // before it, which stays above the band; at a page's top nothing precedes it (fop/CR-050, cr050-share p04)
+        // a paragraph a band pushes below it keeps its own share of the gap above it, not the space-after before it,
+        // which stays above the band; at a page's top nothing precedes it (fop/CR-050, cr050-share p04; a frame's
+        // band too, fop/CR-051, cr050-frame f02)
         clearanceGivenBack = edgeY > 0 ? alg.keptSpaceOfBlockBeforeEdge() : 0;
         try {
             continueBesideObstacles(alg, alg.getArmedTopInFlow(), edgeY, false);

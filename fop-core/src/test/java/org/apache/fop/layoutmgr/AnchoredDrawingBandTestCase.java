@@ -672,6 +672,30 @@ public class AnchoredDrawingBandTestCase {
         }
     }
 
+    /**
+     * fop/CR-051, Word's round cr050-frame, f02: an unmarked frame relative to the page at y 100, its band 100 to 200,
+     * in a paragraph of its own after line 5 (18 after), then a paragraph with 24 before, which the band pushes below
+     * it: at its foot plus its share, 6, at 206, where CR-024 kept the whole 24.
+     */
+    @Test
+    public void frameBandPushedParagraphKeepsItsShare() throws Exception {
+        for (boolean word : new boolean[] {false, true}) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i <= 5; i++) {
+                sb.append(open(word).replace(">", i == 5 ? " space-after=\"18pt\">" : ">"))
+                        .append("Plain line ").append(i).append("</fo:block>");
+            }
+            sb.append(open(word)).append(drawing("fixed", "100pt", "36pt", "top-and-bottom", "0pt 0pt 0pt 0pt",
+                    null, false)).append("</fo:block>");
+            sb.append(open(word).replace(">", " space-before=\"24pt\">")).append("Anchor paragraph.</fo:block>")
+                    .append(open(word)).append("AFTER one.</fo:block>");
+            Document doc = areaTree(fo(sb.toString(), null), word);
+            assertEquals(100000, drawings(doc).get(0).top);
+            List<Line> p1 = lines(doc).get(0);
+            assertEquals("word " + word + ": " + texts(p1), 170000, line(p1, "Anchor").y);
+        }
+    }
+
     /** unmarked, an02's shape: as before, the label stays and the drawing goes with its holder (CR-024) */
     @Test
     public void unmarkedAsBefore() throws Exception {
