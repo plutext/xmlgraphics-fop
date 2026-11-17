@@ -1,7 +1,7 @@
 # CR-050: an anchored drawing's band, placed once and kept below the top margin
 
-- **Status:** BUILT 2026-11-18 on branch `CR-050-anchored-drawing-band`, drop r97 (952df3e7b), GATED PASS (b534 and b535
-  on r97, §15); not merged, on Jason's word. The
+- **Status:** MERGED to `2.12-docx4j.2` by fast-forward at 16e1f6e39 on 2026-11-18, on Jason's word ("yes"), after
+  docx4j-cc's gates on drop r97 (952df3e7b; b534 and b535, §15). Unreleased, local. The
   first drop was r94 (6db117ba2, §11); r95 fixed a span fault the gate found (§12); r96 and r97 measure from the
   paragraph's top and its share (§13, §14).
   - Ordered 2026-11-18: Jason, "CR-050 §8 decisions as recommended" (§8.5).
@@ -623,3 +623,6 @@ Word.
 
 **b535 on r97 is the candidate's baseline.** docx4j's side goes on with its writer change, its tests and a Fable
 review before its commit, gated on the capability. The merge is Jason's word.
+
+**Merged** to `2.12-docx4j.2` by fast-forward at 16e1f6e39 on Jason's word ("yes"). Unreleased, local. Enterprise items 78
+and 79 are closed in the fork.
