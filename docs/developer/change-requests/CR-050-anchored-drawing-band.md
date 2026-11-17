@@ -174,11 +174,11 @@ docx4j-cc's marked FOs of both rounds are the corpus reproducers: `~/fop-session
 - **A turned shape's band** (an08): docx4j's FO states the unturned box as the band, so the fork's label would go to
   108, not Word's 224. The band of a turned shape is the writer's to state (§9, finding 8).
 - **Table cells:** the marker is ignored there.
-- **A retained space-before below a band** (§11 item 5): a paragraph moved below a top-and-bottom band at the page's
-  top keeps its retained space-before above its first line, as the list was first read. Word is unmeasured. Jason
-  ordered a probe on 2026-11-18 ("probe Word for: when a paragraph with spacing before is pushed below a
-  top-and-bottom drawing at the page's top"). It went to docx4j-cc as cases s00 to s05: a control at the page's top,
-  an02's and an04's shapes, the anchor's own paragraph first, a mid-page control, and square.
+- **A retained space-before below a band** (§11 item 5): measured, Word's (§13): a paragraph moved below a band keeps
+  its space-before, at the page's top and in both modes.
+- **A drawing's origin mid-page** (§13): Word measures a drawing relative to its paragraph from the paragraph's top
+  above its space-before at the page's top (s03), and the fork does so everywhere, as CR-023 does for floats. Mid-page,
+  and with a space-after before it, is being probed (m01 to m04).
 - **A list that can't be read again from its start** (§11 item 4): one begun inside a flow child, after a nested
   block's break-before, or a restart that carried a non-restartable manager's elements over, takes no edge at its
   start, and its band is CR-024's.
@@ -425,3 +425,118 @@ classpath, 41 hooks.
   line, as the list was first read. What Word does is unmeasured.
 - A list that began inside a flow child (after a nested block's break-before), or a restart that carried a
   non-restartable manager's elements over, takes no edge at its start; its band is CR-024's.
+
+## 12. The gate on r94 (docx4j-cc, 2026-11-18), and a fault of the fork's in a span="all" block
+
+**Control b532:** docx4j bce5c4cf7, writing no marker, on r94 against b531 on r93: 0 movers, events equal, 41 hooks.
+PASS.
+
+**Candidate b533:** docx4j's writer change, uncommitted, on the capability, against b532: four movers.
+- **The writer change:**
+  - the marker and `docx4j:top-clamp`;
+  - the `off - distT >= linePitch` condition and the negative-offset branch dropped for marked drawings;
+  - square both-sides paragraph-anchored pictures marked;
+  - page-relative top-and-bottom ones marked, with no clamp;
+  - `anchorTextBox` always the obstacle, marked, its effect extent in the band;
+  - a paragraph's wrappers in document order.
+- **Toward Word:** 1137 +30, its pages 16 to 15 (Word's 15); 13232 +0, pages 5 to 4 (Word's 4); 5604 +1.
+- **The regression:** 3236 -20, pages 20 to 21 (Word's 20).
+- **The probes** by both routes on r94, with the real writer change: within 0.6pt of Word but for the label wraps of
+  an03, an07 and c06.
+
+**3236, traced here.** Its one drawing is a picture relative to its paragraph, +0, top and bottom, at the top of the
+document's first `span="all"` block, a one-column section before two columns, in one page-sequence. Page 1 was the
+control's; page 2 laid the two-column section in one column, so the page ended early.
+- **The candidate FO on r93**, where the marker is unread, does the same. So the fault isn't CR-050's code: it is
+  CR-024's band, which docx4j wrote here for the first time once the `off - distT >= linePitch` condition went.
+- **The mechanism:**
+  - The band's edge restarts the list inside the `span="all"` block.
+  - `AbstractBreaker.getNextBlockList` restores, for a list read again, the span the layout context reports (CR-026's
+    `restoreSpan`). The list before had been read to the change to two columns, and after a change the context
+    reports none.
+  - So the rest of the block was read as in two columns. Its own span was taken for a change, which a restart doesn't
+    act on, and the two-column paragraphs after it, now in the same span as the context, joined the list with no
+    change signalled. The break trait that makes the new span never came, and they were laid in the block's one
+    column.
+- **The fix** (967b452ad): `PageBreaker.getNextBlockList` restores the page's current span (`spanAllActive`) for any
+  list read again from inside the list before. For CR-026's restart between columns that is the span it already
+  restored, none.
+- **Test:** `AnchoredDrawingBandTestCase.bandInASpanAllBlockBeforeTwoColumns`, marked and unmarked, both modes. It fails
+  without the fix, unmarked too: the fault was there for any float's or obstacle's edge in a `span="all"` block whose
+  list runs to a change of span.
+- **Measured:**
+  - CI's command: 4267 tests, 0 failures; checkstyle 0; spotbugs 0.
+  - Drop r95 (`~/fop-renderers/r95-CR-050-967b452ad/`, core sha256 acc1ca86...): 3236's candidate FO at 20 pages, its
+    text the control's.
+  - The 18 probes as on r94.
+  - The corpus against r93: all 556 the same (`corpus/cmp95.py`). No corpus document holds an edge in a
+    `span="all"` list that runs to a change of span without the marker.
+- docx4j-cc confirmed 3236 on r95 with its candidate change: 20 pages, every page's text the control's.
+
+## 13. Word's round cr050-space, and a drawing measured from its paragraph's top (2026-11-18)
+
+Jason ordered the round in this session: "probe Word for: when a paragraph with spacing before is pushed below a
+top-and-bottom drawing at the page's top".
+- docx4j-cc built and ran it (Word 16.0.20326.20318, bridge 958f35f, all silent). The marked FOs came from docx4j's
+  writer change, in `docx4j-fos-cr050-space/`.
+- The setup is anchor-top's: 24pt before, retained (`space-before.conditionality="retain"`).
+- s00 and s03 were re-read here from Word's PDFs. Lines are line tops.
+
+| probe | Word | r95 |
+|---|---|---|
+| s00, no drawing | the label at 60: the 24pt kept at the page's top | 60 |
+| s01, s01m12: label 24pt before, picture +0, t=6 | picture 72 to 172; the label at 196, the foot plus 24 | the same |
+| s02, s02m12: label 24pt before, picture page +10 | picture 10 to 110; the label at 134 | the same |
+| s04, mid-page control | picture 96 to 196; the anchor paragraph at 196 | the same |
+| s05, square | picture 72 to 172; the label beside at x 236, at 60 | the same |
+| **s03: the anchor's own paragraph first, 24pt before, picture +0, t=6** | **picture 42** to 142; the line at 166 | picture 60; the line at 184 |
+
+**What it shows:**
+1. **Word keeps a pushed paragraph's space-before below a band,** at the page's top and in modes 15 and 12, as r94
+   does (§11 item 5). §6's point holds as built.
+2. **Word measures a drawing relative to its paragraph from the paragraph's top above its space-before.** s03: 36,
+   plus the offset 0, clamped to 36 + 6 = 42. r95 measured from the holder, after the 24pt, at 60, where the clamp
+   didn't act.
+
+**Decided by Jason, here:** "Fork now, probe in parallel".
+- The fork measures it, since only the fork knows whether a paragraph's space survived at a page break.
+- docx4j-cc probes mid-page (m01 to m04: after plain lines; after a paragraph with 18pt after; at -12; square).
+- docx4j-cc's gates wait for r96.
+
+**Built:** `PageBreakingAlgorithm.paragraphAboveHolder`.
+- A marked drawing's origin is its holder less what lies before the holder in its own paragraph: the paragraph's
+  space-before, border and padding as resolved, other holders read past.
+- It is capped at what the paragraph states, so a space-after before it is not taken, and at the page's top. That is
+  CR-023's reference for a float's anchor (§10 there).
+- The clamp acts from that origin, in `armObstacleHeldBy` and `takeDeferredObstacle`.
+
+**Measured:**
+- The round on the overlay: s03 at Word's 42, its line at 166; the other cases unchanged.
+- Tests s01 and s03 were added. The s03 test fails without the origin.
+
+**Word's round cr050-mid** (docx4j-cc, the same Word and bridge, all silent) was re-read here against r96 (87f3d1a19).
+The setup is five plain 12pt lines, then the anchor paragraph with 24pt before, the picture top and bottom, +0,
+nothing stated.
+
+| probe | Word | r96 |
+|---|---|---|
+| m01 | picture 96 to 196; the anchor's line at 220, the foot plus 24 | the same |
+| m02: the line before with 18pt after | picture **114** to 214; the line at 220, the foot plus 6 | picture 96; the line at 220 |
+| m03: the picture at -12 | picture 84 to 184; line 5 pushed to 184; the anchor at 220 | the same |
+| m04: square | picture 96 to 196; the paragraph beside at 120 | the same |
+
+**docx4j-cc's model fits every probe of both rounds:**
+- The gap between two paragraphs is the greater of the space after and the space before.
+- The paragraph's own share of it is that gap less the space after: 6 in m02.
+- A drawing is measured from above the share, and a paragraph pushed below a band keeps the share.
+
+r96 takes the whole resolved gap, 24 in m02, as both. So its picture is 18pt high, and its line is right only because
+the two errors cancel. The model rests on m02 alone. In the common case, a paragraph with no space-before after one
+with space-after, the share is 0, and r96 already measures from the holder.
+
+**Decided by Jason:** "Probe first, then decide". docx4j-cc's gates on r96 wait for a confirming round (p00 to p05),
+which asks:
+- whether the gap is the greater or the sum;
+- whether the share holds for after 12 with before 24, after 24 with before 12, and after 18 with before 18;
+- whether a pushed label keeps its share;
+- square.
