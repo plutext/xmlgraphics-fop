@@ -208,6 +208,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, end of the day. **`fop/CR-050` is at drop r96** (branch `CR-050-anchored-drawing-band`,
+87f3d1a19; `~/fop-renderers/r96-CR-050-87f3d1a19/`). Not gated, not merged.
+- **Since r94:**
+  - docx4j-cc's candidate gate b533 found 3236 laid in one column. That was the fork's fault, in a `span="all"` block
+    (CR-050 §12, 967b452ad, r95). The control b532 passed.
+  - Word's round cr050-space (Jason's order) confirmed the space-before kept below a band.
+  - Its s03 showed a drawing measured from its paragraph's top above its space-before. Jason: "Fork now, probe in
+    parallel" (§13, r96).
+- **Open:** cr050-mid's m02 (§13) fits a "share" model: the paragraph's own share of the gap above it is its
+  space-before less the previous paragraph's space-after. Jason: "Probe first, then decide".
+  - docx4j-cc's round cr050-share (p00 to p05) is built, not staged: the bridge is stopped on Jason's word.
+  - r96's readings of it are in `~/fop-session-tools/2026-11-18-cr050/build/out96-share.txt`.
+  - **docx4j-cc's gates on r96 are held** until the round and Jason's decision on the share.
+- **Measured:** r96 against r93 on 556 corpus documents: all the same; CI 4269/0.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, latest. **`fop/CR-050` (Enterprise §6.6 items 78 and 79) is BUILT on branch
 `CR-050-anchored-drawing-band`, cut from `2.12-docx4j.2` at dae465776 (code 6db117ba2). Drop r94 is handed to
 docx4j-cc for the gate; not merged.**
