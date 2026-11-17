@@ -208,8 +208,17 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-11-18. **`fop/CR-050` (Enterprise §6.6 items 78 and 79: an anchored drawing's band) is DRAFTED,
-not ordered, nothing built** (`docs/developer/change-requests/CR-050-anchored-drawing-band.md`). docx4j-cc raised it
+Last updated 2026-11-18, later. **`fop/CR-050` (Enterprise §6.6 items 78 and 79: an anchored drawing's band) is
+ORDERED** (Jason: "CR-050 §8 decisions as recommended"), nothing built
+(`docs/developer/change-requests/CR-050-anchored-drawing-band.md`).
+- **NEXT, in order:**
+  1. A Fable review of CR-050's design, read-only, as for CR-048 §9. It goes in as CR-050 §9.
+  2. The build on a branch `CR-050-anchored-drawing-band` cut from `2.12-docx4j.2`. It starts by tracing which CR-024
+     rule keeps the label in place (§2).
+  3. Ask docx4j-cc for the an01 to an09 FOs in the marked form (it offered).
+  4. CI's command, drop r94, the corpus against r93, and the hand-off.
+- Reproducers and Word's readings are in the session scratchpad's `cr050/` folder. They're gone after a restart:
+  rebuild them from CR-050 §1 and §2, and Word's PDFs in `~/vbShares/Office 2016/bridge/portfolio/an0*`. docx4j-cc raised it
 from docx4j CR-082's round anchor-top (Jason there: "raise it with the fork session").
 - **Word:** a wrapped drawing anchored in its paragraph is placed once, from where the paragraph lies before its own
   band applies, and kept below the top margin less its stated effect top. Every line meeting its band goes below it,
@@ -219,8 +228,7 @@ from docx4j CR-082's round anchor-top (Jason there: "raise it with the fork sess
   - a band starting at or above its holder drags the drawing down with it.
 - **Design:** `docx4j:anchored-band="word"` (drawings only; frames keep CR-024's "nothing moves", which docx4j-cc
   confirmed), `docx4j:top-clamp`, capability `anchored-drawing-band`. 4 to 6 days.
-- **Jason's:** §8 (take it on, the marker, a parallel probe round, a Fable review). The bridge is paused for the VM's
-  dry run.
+- **Decided (§8.5):** as recommended. The probe round waits on the bridge's pause for the VM's dry run.
 
 The paragraph that follows is the state before it, kept.
 

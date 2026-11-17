@@ -1,6 +1,8 @@
 # CR-050: an anchored drawing's band, placed once and kept below the top margin
 
-- **Status:** DRAFTED 2026-11-18, not ordered, nothing built. Building needs Jason's word here (§8).
+- **Status:** ORDERED 2026-11-18: Jason, "CR-050 §8 decisions as recommended" (§8.5). Nothing built yet.
+  - Next: Fable's review of this design, then the build on a branch cut from `2.12-docx4j.2`.
+  - docx4j-cc's probe round runs in parallel, once the bridge's pause ends.
 - **Requested:** docx4j-cc raised Enterprise items 78 and 79 (Enterprise ecd63cb) from docx4j CR-082's Word round
   anchor-top. Jason in that session: "raise it with the fork session".
 - **Serves:** Enterprise CR-001 §6.6 items 78 and 79. It touches item 10 and CR-024's obstacles (§3).
@@ -147,3 +149,15 @@ Four to six days to a drop, given CR-024's history:
    - a header that runs past the margin;
    - two drawings in one paragraph.
 4. **A Fable review before the build.** Recommended, since it changes how CR-024's obstacles are taken up again.
+
+### 8.5 Decided
+
+Jason, 2026-11-18, in this session: "CR-050 §8 decisions as recommended".
+1. **Taken on now.**
+2. **The marker:** `docx4j:anchored-band="word"` with `docx4j:top-clamp`, in the `docx4j:` namespace.
+3. **Word's probes in parallel, not blocking:** square wrap, a distT with an effect extent, a header running past the
+   margin, two drawings in one paragraph. docx4j-cc runs them once the bridge's pause for the VM's dry run ends.
+4. **A Fable review before the build.**
+
+docx4j-cc confirmed on 2026-11-18 that frames keep 5218's "nothing moves" and docx4j won't mark them. It will send
+the FOs for an01 to an09 in the marked obstacle form from a scratch build of its writer change.
