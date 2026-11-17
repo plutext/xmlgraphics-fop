@@ -658,11 +658,15 @@ in the list, it doesn't wait.
 - With the old rule, the sb02 test fails; with no waiting, the two-paragraph test does.
 
 **Measured, on r97 plus the change:** sb01 and sb02 at Word's places (the control's), the line at 196. Every probe of
-the four earlier rounds is unchanged.
+the four earlier rounds is unchanged. Drop r98 (291194001, `~/fop-renderers/r98-CR-050-291194001/`, core sha256
+10e9795e...): CI's command 4271 tests, 0 failures; against r93 on the 556 corpus documents all the same.
+
+**Jason, here: "Wait and gate both together".** r98's gate waits for the allowOverlap half, so that §16 goes to
+docx4j-cc as one drop and one merge.
 
 **allowOverlap, Jason's decision here: "Fix it and carry allowOverlap".**
 - docx4j writes `docx4j:allow-overlap="0"` on a marked drawing whose anchor states `allowOverlap="0"` (docx4j-cc; gate
-  b538 against b537, 0 movers). docx4j's model reads an anchor that omits the attribute as 0; Word always writes it.
+  b538 against b537, 0 movers; committed at docx4j 04608a440, for pictures, text boxes and WordArt). docx4j's model reads an anchor that omits the attribute as 0; Word always writes it.
 - Word's placement with `allowOverlap="0"` is unmeasured. docx4j-cc's round cr050-overlap (sb02 and o01 to o05, FOs in
   `docx4j-fos-cr050-overlap/`) is built and not staged; it waits for Jason's word in docx4j-cc's session. The fork's
   half waits on its readings.
