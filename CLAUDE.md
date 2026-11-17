@@ -208,13 +208,13 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-11-19, later. **CR-050 §16 is MERGED to `2.12-docx4j.2` by fast-forward at adda172dc**, on Jason's
+Last updated 2026-11-18, latest. **CR-050 §16 is MERGED to `2.12-docx4j.2` by fast-forward at adda172dc**, on Jason's
 "yes", after docx4j-cc's gates on drop r99 (control b539 0 movers; candidate b540 0 movers against b538). **b539 and
 b540 on r99 are the fork's baselines.** Unreleased, local. Next: `fop/CR-051`, drafted and ordered to build now.
 
 The paragraph that follows is the state before it, kept.
 
-Last updated 2026-11-19. **CR-050 §16 is at drop r99** (branch `CR-050-side-by-side`, 1bd1ad59f,
+Last updated 2026-11-18, later still. **CR-050 §16 is at drop r99** (branch `CR-050-side-by-side`, 1bd1ad59f,
 `~/fop-renderers/r99-CR-050-1bd1ad59f/`), handed to docx4j-cc for one gate; not merged.
 - **What it is:** the stacking fix (sb02) and Word's allowOverlap="0" (right edge, else left edge, else below).
 - **Measured:** every probe of Word's rounds cr050-overlap and cr050-overlap2 at Word's places; CI 4273/0; the corpus
