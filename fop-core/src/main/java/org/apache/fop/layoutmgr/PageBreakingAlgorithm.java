@@ -915,7 +915,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         } else {
             // a drawing relative to its paragraph is measured from the paragraph's top, above its space-before, and
             // kept below the flow's top, its band moved down with it (fop/CR-050)
-            int above = obstacle.isWordBand() ? Math.min(paragraphAboveHolder(box, obstacle), holderInFlow) : 0;
+            int above = obstacle.isWordBand()
+                    ? Math.min(paragraphAboveHolder(box, obstacle, pageStart.line == 0 ? -1 : pageStart.position),
+                            holderInFlow) : 0;
             int clamp = obstacle.clampShift(holderInFlow - above);
             bandTop = totalWidth - above + obstacle.getBandTop() + clamp;
             bandBottom = totalWidth - above + obstacle.getBandBottom() + clamp;
@@ -1182,37 +1184,101 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     /**
-     * Hook anchored-drawing-band (fop/CR-050): how far above a drawing's holder its paragraph begins: the paragraph's
-     * own space-before, border and padding, as resolved before the holder. Word measures a drawing relative to its
-     * paragraph from the paragraph's top above its space-before (round cr050-space, s03: the picture at 36 plus its
-     * clamp, 42, its holder 24pt lower), as CR-023 takes a float's anchor's top. Other holders before it in the
-     * paragraph are read past; no more is taken than the paragraph states, so a space-after before it stays.
+     * Hook anchored-drawing-band (fop/CR-050): how far above a drawing's holder its paragraph begins, its share of
+     * the gap above it. Word measures a drawing relative to its paragraph from the paragraph's top above its share:
+     * the gap between two paragraphs is the greater of the space after the one and the space before the other, the
+     * space after comes first, and the paragraph's share is the rest (rounds cr050-space s03, cr050-mid and
+     * cr050-share: after 12, before 24, the picture 12 above the holder; after 24, before 12, at it). Its border and
+     * padding before count with its space, as CR-023 takes a float's anchor's top. Other holders before it in the
+     * paragraph are read past; a space-after counts only from a block on the same page.
      * @param holder the box holding the drawing
      * @param obstacle the drawing
+     * @param pageStartIndex the index of the element the page begins at, -1 at the list's start
      * @return the height, 0 where the holder is not in a block of its own paragraph
      */
-    private int paragraphAboveHolder(KnuthBox holder, Obstacle obstacle) {
+    private int paragraphAboveHolder(KnuthBox holder, Obstacle obstacle, int pageStartIndex) {
         LayoutManager holderLM = obstacle.getLayoutManager().getParent();
         LayoutManager paragraph = holderLM == null ? null : holderLM.getParent();
         if (!(paragraph instanceof BlockLayoutManager)) {
             return 0;
         }
         int glue = 0;
+        int previous = -1;
         for (int i = par.indexOf(holder) - 1; i >= 0; i--) {
             KnuthElement e = getElement(i);
             if (e.isBox()) {
                 if (e.getWidth() > 0) {
+                    previous = i;
                     break;
                 }
             } else if (e.isGlue()) {
                 glue += e.getWidth();
             }
         }
+        int previousAfter = previous > pageStartIndex ? spaceAfterOfBlockOf(getElement(previous)) : 0;
         Block block = ((BlockLayoutManager) paragraph).getBlockFO();
         CommonBorderPaddingBackground borders = block.getCommonBorderPaddingBackground();
         int own = block.getCommonMarginBlock().spaceBefore.getOptimum(null).getLength().getValue()
                 + borders.getBorderBeforeWidth(false) + borders.getPaddingBefore(false, paragraph);
-        return Math.max(0, Math.min(glue, own));
+        return Math.max(0, Math.min(glue - previousAfter, own));
+    }
+
+    /** The innermost block a box lies in, as its position chain gives it, or null (fop/CR-050). */
+    private static BlockLayoutManager blockOf(KnuthElement e) {
+        BlockLayoutManager block = null;
+        for (Position p = e.getPosition(); p != null; p = p.getPosition() == p ? null : p.getPosition()) {
+            if (p.getLM() instanceof BlockLayoutManager) {
+                block = (BlockLayoutManager) p.getLM();
+            }
+        }
+        return block;
+    }
+
+    /** The space-after the innermost block a box lies in states, its optimum; 0 for none (fop/CR-050). */
+    private static int spaceAfterOfBlockOf(KnuthElement e) {
+        BlockLayoutManager block = blockOf(e);
+        return block == null ? 0
+                : block.getBlockFO().getCommonMarginBlock().spaceAfter.getOptimum(null).getLength().getValue();
+    }
+
+    /**
+     * Hook anchored-drawing-band (fop/CR-050): at the start edge of a word processor's drawing's band, how much of
+     * the space the first block after the edge keeps is the space-after of the block before it. A paragraph a band
+     * pushes below it keeps only its own share of the gap (round cr050-share, p04: a label with 24 before after a
+     * line with 18 after, at the band's foot plus 6), and the block keeps the gap as resolved; the clearance gives
+     * the rest back. 0 for any other band, or where no block precedes the edge in this list.
+     */
+    int keptSpaceOfBlockBeforeEdge() {
+        if (armedObstacle == null || !armedObstacle.isWordBand() || bestFloatEdgeNode == null) {
+            return 0;
+        }
+        int edge = bestFloatEdgeNode.position;
+        int previous = -1;
+        for (int i = edge; i >= 0; i--) {
+            KnuthElement e = getElement(i);
+            if (e.isBox() && e.getWidth() > 0) {
+                previous = i;
+                break;
+            }
+        }
+        KnuthElement next = null;
+        for (int i = edge + 1; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox() && e.getWidth() > 0) {
+                next = e;
+                break;
+            } else if (e.isForcedBreak()) {
+                break;
+            }
+        }
+        BlockLayoutManager pushed = next == null ? null : blockOf(next);
+        if (previous < 0 || pushed == null || pushed.effSpaceBefore == null) {
+            return 0;
+        }
+        int kept = pushed.effSpaceBefore.getOpt();
+        int before = pushed.getBlockFO().getCommonMarginBlock().spaceBefore.getOptimum(null).getLength().getValue();
+        int share = Math.max(0, before - spaceAfterOfBlockOf(getElement(previous)));
+        return Math.max(0, kept - share);
     }
 
     /** @param restartable whether the page breaker can read this list again from where it began (fop/CR-050) */
@@ -1252,7 +1318,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                         // page its paragraph lands on (fop/CR-050)
                         KnuthBox holder = (KnuthBox) getElement(deferredBoxIndex);
                         int above = obstacle.isWordBand()
-                                ? Math.min(paragraphAboveHolder(holder, obstacle), boxY) : 0;
+                                ? Math.min(paragraphAboveHolder(holder, obstacle, node.position), boxY) : 0;
                         int clamp = obstacle.clampShift(boxY - above);
                         int top = boxY - above + f[0] + clamp;
                         if (obstacle.isWordBand()) {

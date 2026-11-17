@@ -84,6 +84,8 @@ public class PageBreaker extends AbstractBreaker {
     private LayoutManager lastListBreakLM;
     /** Whether the list being read is read again from a flow child's start, at an edge at its start (fop/CR-050). */
     private boolean listStartRestart;
+    /** The part of the space kept below a drawing's band that is the space-after before it (fop/CR-050). */
+    private int clearanceGivenBack;
     /** The restarts each line manager has taken, in order (fop/CR-026 phase B). */
     private final Map<LayoutManager, List<LeafPosition>> lineRestarts
             = new IdentityHashMap<LayoutManager, List<LeafPosition>>();
@@ -1247,7 +1249,14 @@ public class PageBreaker extends AbstractBreaker {
         // taken for and ends below the edge (§11.8); the lines are narrowed by all of them until the next event,
         // the first foot among them or the first top below
         pendingFloatClearance = 0;
-        continueBesideObstacles(alg, alg.getArmedTopInFlow(), edgeY, false);
+        // a paragraph a drawing's band pushes below it keeps its own share of the gap above it, not the space-after
+        // before it, which stays above the band; at a page's top nothing precedes it (fop/CR-050, cr050-share p04)
+        clearanceGivenBack = edgeY > 0 ? alg.keptSpaceOfBlockBeforeEdge() : 0;
+        try {
+            continueBesideObstacles(alg, alg.getArmedTopInFlow(), edgeY, false);
+        } finally {
+            clearanceGivenBack = 0;
+        }
     }
 
     /**
@@ -1312,6 +1321,7 @@ public class PageBreaker extends AbstractBreaker {
         if (active == null) {
             // nothing beside the lines from the end of the clearance: the next list is read as after a float's
             // foot, with the page's later tops pending
+            clearance = Math.max(0, clearance - clearanceGivenBack);
             nextEventIsTop = false;
             pendingFloatClearance += clearance;
             if (ending) {

@@ -508,6 +508,61 @@ public class AnchoredDrawingBandTestCase {
         }
     }
 
+    /**
+     * Five plain lines, the fifth with a space after, then the anchor's paragraph with a space before, holding a
+     * drawing, top and bottom, nothing stated; a label with its own space before between them when given.
+     */
+    private static String shareBody(boolean word, int after, int labelBefore, int before, String top) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= 5; i++) {
+            sb.append(open(word).replace(">", i == 5 ? " space-after=\"" + after + "pt\">" : ">"))
+                    .append("Plain line ").append(i).append("</fo:block>");
+        }
+        if (labelBefore > 0) {
+            sb.append(open(word).replace(">", " space-before=\"" + labelBefore + "pt\">"))
+                    .append("LABEL line</fo:block>");
+        }
+        sb.append(open(word).replace(">", " space-before=\"" + before + "pt\">"))
+                .append(drawing("absolute", top, "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true))
+                .append("Anchor paragraph.</fo:block>").append(open(word)).append("AFTER one.</fo:block>");
+        return sb.toString();
+    }
+
+    /**
+     * Round cr050-share: the gap between two paragraphs is the greater of the space after and the space before, and
+     * the paragraph's share of it is the rest after the space after. A drawing is measured from above the share, and
+     * a paragraph its band pushes keeps only its share below it. Line 5's foot is at page 96.
+     * p01, after 12 before 24: the picture at 108, the anchor at the foot plus 12, 220.
+     * p02, after 24 before 12: the picture at 120, the anchor at the foot, 220.
+     * p03, after 18 before 18: the picture at 114, the anchor at the foot, 214.
+     * p04, after 18, a label with 24 before, the picture -30 from the anchor's paragraph (its holder at 132): the
+     * picture at 102, the label pushed to its foot plus 6, 208, the anchor at 220.
+     * The spaces mid-page as docx4j writes them, not retained: a retained space-before is lost by a block read
+     * again after a band's edge mid-page (CR-024's restart; §13).
+     */
+    @Test
+    public void shareOfTheGap() throws Exception {
+        int[][] cases = {
+            // after, label's before, before, top, picture, anchor's line in the page, label's line or 0
+            {12, 0, 24, 0, 108, 220, 0},
+            {24, 0, 12, 0, 120, 220, 0},
+            {18, 0, 18, 0, 114, 214, 0},
+            {18, 24, 0, -30, 102, 220, 208},
+        };
+        for (boolean word : new boolean[] {false, true}) {
+            for (int[] c : cases) {
+                String name = "after " + c[0] + " label " + c[1] + " before " + c[2] + " (word " + word + ")";
+                Document doc = areaTree(fo(shareBody(word, c[0], c[1], c[2], c[3] + "pt"), null), word);
+                assertEquals(name, c[4] * 1000, drawings(doc).get(0).top);
+                List<Line> p1 = lines(doc).get(0);
+                assertEquals(name + ": " + texts(p1), (c[5] - 36) * 1000, line(p1, "Anchor").y);
+                if (c[6] > 0) {
+                    assertEquals(name + ": " + texts(p1), (c[6] - 36) * 1000, line(p1, "LABEL").y);
+                }
+            }
+        }
+    }
+
     /** unmarked, an02's shape: as before, the label stays and the drawing goes with its holder (CR-024) */
     @Test
     public void unmarkedAsBefore() throws Exception {
