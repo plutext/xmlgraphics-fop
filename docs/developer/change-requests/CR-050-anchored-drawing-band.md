@@ -176,9 +176,13 @@ docx4j-cc's marked FOs of both rounds are the corpus reproducers: `~/fop-session
 - **Table cells:** the marker is ignored there.
 - **A retained space-before below a band** (§11 item 5): measured, Word's (§13): a paragraph moved below a band keeps
   its space-before, at the page's top and in both modes.
-- **A drawing's origin mid-page** (§13): Word measures a drawing relative to its paragraph from the paragraph's top
-  above its space-before at the page's top (s03), and the fork does so everywhere, as CR-023 does for floats. Mid-page,
-  and with a space-after before it, is being probed (m01 to m04).
+- **A drawing's origin and a pushed paragraph's space** (§13, §14): measured, Word's, for marked drawings. The
+  paragraph's share of the gap is its space-before less the space-after before it.
+- **A retained space-before mid-page** (§14): a block read again after a band's edge mid-page loses a retained
+  (`conditionality="retain"`) space-before, so it lies at the band's foot. That is CR-024's restart, for side floats
+  and unmarked bands too. docx4j writes retain only on a paragraph at a page's top, where nothing precedes it.
+- **Frames:** unmarked, CR-024's. Whether Word keeps the share below a frame is unmeasured. docx4j-cc has the frame round
+  (f00 to f02) for Jason's word; if Word keeps it, it is a fork CR of its own against CR-024.
 - **A list that can't be read again from its start** (§11 item 4): one begun inside a flow child, after a nested
   block's break-before, or a restart that carried a non-restartable manager's elements over, takes no edge at its
   start, and its band is CR-024's.
@@ -544,3 +548,47 @@ which asks:
 - whether the share holds for after 12 with before 24, after 24 with before 12, and after 18 with before 18;
 - whether a pushed label keeps its share;
 - square.
+
+## 14. Word's round cr050-share, and the share built (2026-11-18)
+
+Jason: "Probe first, then decide". docx4j-cc ran round cr050-share (Word 16.0.20326.20318, bridge 958f35f, all
+silent; FOs in `docx4j-fos-cr050-share/`). p01, p02 and p04 were re-read here from Word's PDFs. The setup is five plain
+lines, line 5's foot at 96, its space-after given; then the anchor paragraph, its space-before given, the picture top
+and bottom, +0, nothing stated.
+
+| probe | after / before | Word: picture; lines | r96 |
+|---|---|---|---|
+| p00, no drawing | 18 / 24 | the next line at 120: the gap is the greater, 24 | the same |
+| p01 | 12 / 24 | 108; the anchor at 220, the foot plus 12 | 96; 220 |
+| p02 | 24 / 12 | 120; the anchor at 220, the foot | 108; 208 |
+| p03 | 18 / 18 | 114; the anchor at 214 | 96; 214 |
+| p04: a label, 24 before after 18, the picture -30 from the anchor's paragraph | 18 / 24 | 102; the label at 208, the foot plus 6; the anchor at 220 | 102; the label at 226 |
+| p05: square | 12 / 24 | 108; beside at 120 | 96; beside at 120 |
+
+**The share model holds in all six:**
+- The gap between two paragraphs is the greater of the space after and the space before, the space after first.
+- A drawing relative to its paragraph is measured from the previous paragraph's foot plus its space-after, above the
+  paragraph's share of the gap: max(0, before less after).
+- A paragraph a top-and-bottom band pushes keeps only its share below the band, whether it holds the anchor or
+  precedes it.
+
+**Decided by Jason, here:** build the share for marked drawings now, as drop r97 ("go ahead with 1 and 2", 1 being
+this build). On frames see §6.
+
+**Built:**
+- `paragraphAboveHolder` takes the paragraph's share: the resolved gap before the holder less the space-after of the
+  block before it, where that block is on the same page, no more than the paragraph's own space-before, border and
+  padding.
+- At a marked band's start edge mid-page, `PageBreakingAlgorithm.keptSpaceOfBlockBeforeEdge` gives the part of the
+  space the block after the edge keeps that is the space-after before it. That is its resolved space-before less its
+  share. `PageBreaker.continueBesideObstacles` shortens the clearance by it, so the areas and the list after the edge
+  agree.
+- At a page's top nothing precedes the block, and nothing changes: s01 to s03.
+
+**Measured, on the overlay:** every probe of rounds cr050-space, cr050-mid and cr050-share at Word's places, the
+pictures and every line within 1pt. The one exception is s05's lines after the label, where Word's Aptos label wraps to
+two lines. The 18 probes of the first two rounds are unchanged, and 3236's candidate FO is the control's.
+
+**Tests:** `shareOfTheGap`, p01 to p04 in both modes, in docx4j's form, the spaces mid-page not retained. Without the
+pushed share it fails. With a retained space-before mid-page the pushed paragraph lies at the foot whatever its share
+(§6).
