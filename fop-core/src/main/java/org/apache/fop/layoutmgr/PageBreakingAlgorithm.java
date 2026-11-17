@@ -913,11 +913,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             roomEnd = obstacle.getRoomEnd() - geometry[1];
             columnWidth = geometry[2];
         } else {
-            // a drawing relative to its paragraph is kept below the flow's top, its band moved down with it
-            // (fop/CR-050)
-            int clamp = obstacle.clampShift(holderInFlow);
-            bandTop = totalWidth + obstacle.getBandTop() + clamp;
-            bandBottom = totalWidth + obstacle.getBandBottom() + clamp;
+            // a drawing relative to its paragraph is measured from the paragraph's top, above its space-before, and
+            // kept below the flow's top, its band moved down with it (fop/CR-050)
+            int above = obstacle.isWordBand() ? Math.min(paragraphAboveHolder(box, obstacle), holderInFlow) : 0;
+            int clamp = obstacle.clampShift(holderInFlow - above);
+            bandTop = totalWidth - above + obstacle.getBandTop() + clamp;
+            bandBottom = totalWidth - above + obstacle.getBandBottom() + clamp;
             roomStart = obstacle.getRoomStart();
             roomEnd = obstacle.getRoomEnd();
             columnWidth = pslm.getCurrentColumnWidth();
@@ -1005,7 +1006,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (obstacle.isWordBand()) {
             wordBandTopInFlow = Math.min(wordBandTopInFlow, bandTop - pageTopInList);
             if (!obstacle.isPageRelative()) {
-                int boxInFlow = holderInFlow + obstacle.getTop() + obstacle.clampShift(holderInFlow);
+                // the box lies its distance before below the band's top
+                int boxInFlow = bandTop - pageTopInList + obstacle.getTop() - obstacle.getBandTop();
                 settleWordBand(obstacle, pageStart, boxInFlow);
             }
         }
@@ -1179,6 +1181,40 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         }
     }
 
+    /**
+     * Hook anchored-drawing-band (fop/CR-050): how far above a drawing's holder its paragraph begins: the paragraph's
+     * own space-before, border and padding, as resolved before the holder. Word measures a drawing relative to its
+     * paragraph from the paragraph's top above its space-before (round cr050-space, s03: the picture at 36 plus its
+     * clamp, 42, its holder 24pt lower), as CR-023 takes a float's anchor's top. Other holders before it in the
+     * paragraph are read past; no more is taken than the paragraph states, so a space-after before it stays.
+     * @param holder the box holding the drawing
+     * @param obstacle the drawing
+     * @return the height, 0 where the holder is not in a block of its own paragraph
+     */
+    private int paragraphAboveHolder(KnuthBox holder, Obstacle obstacle) {
+        LayoutManager holderLM = obstacle.getLayoutManager().getParent();
+        LayoutManager paragraph = holderLM == null ? null : holderLM.getParent();
+        if (!(paragraph instanceof BlockLayoutManager)) {
+            return 0;
+        }
+        int glue = 0;
+        for (int i = par.indexOf(holder) - 1; i >= 0; i--) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                if (e.getWidth() > 0) {
+                    break;
+                }
+            } else if (e.isGlue()) {
+                glue += e.getWidth();
+            }
+        }
+        Block block = ((BlockLayoutManager) paragraph).getBlockFO();
+        CommonBorderPaddingBackground borders = block.getCommonBorderPaddingBackground();
+        int own = block.getCommonMarginBlock().spaceBefore.getOptimum(null).getLength().getValue()
+                + borders.getBorderBeforeWidth(false) + borders.getPaddingBefore(false, paragraph);
+        return Math.max(0, Math.min(glue, own));
+    }
+
     /** @param restartable whether the page breaker can read this list again from where it began (fop/CR-050) */
     void setListRestartable(boolean restartable) {
         listRestartable = restartable;
@@ -1212,12 +1248,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     if (deferredFromBox != null) {
                         // anchored in its paragraph: the band lies where the box landed (fop/CR-024 phase B)
                         int[] f = deferredFromBox;
-                        // a drawing kept below the flow's top, and settled on the page its paragraph lands on
-                        // (fop/CR-050)
-                        int clamp = obstacle.clampShift(boxY);
-                        int top = boxY + f[0] + clamp;
+                        // a drawing measured from its paragraph's top, kept below the flow's top, and settled on the
+                        // page its paragraph lands on (fop/CR-050)
+                        KnuthBox holder = (KnuthBox) getElement(deferredBoxIndex);
+                        int above = obstacle.isWordBand()
+                                ? Math.min(paragraphAboveHolder(holder, obstacle), boxY) : 0;
+                        int clamp = obstacle.clampShift(boxY - above);
+                        int top = boxY - above + f[0] + clamp;
                         if (obstacle.isWordBand()) {
-                            settleWordBand(obstacle, node, boxY + obstacle.getTop() + clamp);
+                            settleWordBand(obstacle, node, boxY - above + obstacle.getTop() + clamp);
                         }
                         boolean clears = deferredIntrusions[0] + deferredIntrusions[1] >= f[5];
                         int[] row = Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2], f[3],

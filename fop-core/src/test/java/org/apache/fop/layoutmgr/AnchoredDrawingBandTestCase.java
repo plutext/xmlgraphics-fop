@@ -183,9 +183,9 @@ public class AnchoredDrawingBandTestCase {
                 if (e.hasAttribute("positioning")) {
                     continue;
                 }
-                y += intAttr(e, "space-before");
-                stack(e, y, left0 + intAttr(e, "left-offset"), out);
-                y += bpda(e) + intAttr(e, "space-after");
+                // a block's allocation holds its spaces; its children begin below its space-before
+                stack(e, y + intAttr(e, "space-before"), left0 + intAttr(e, "left-offset"), out);
+                y += bpda(e);
             } else if ("lineArea".equals(e.getLocalName())) {
                 out.add(new Line(e.getTextContent().replaceAll("\\s+", " ").trim(), y, left0));
                 y += bpda(e);
@@ -469,6 +469,42 @@ public class AnchoredDrawingBandTestCase {
                 }
                 assertEquals(30, seen);
             }
+        }
+    }
+
+    private static final String BEFORE_24 = " space-before=\"24pt\" space-before.conditionality=\"retain\"";
+
+    /**
+     * cr050-space s01: a label with 24pt before (kept at the page's top, s00) puts the anchor's paragraph at 72; the
+     * drawing (+0, t=6) there, its band 66 to 172; the label goes below it and keeps its space, at 196.
+     */
+    @Test
+    public void s01LabelKeepsItsSpaceBelowTheBand() throws Exception {
+        for (boolean word : new boolean[] {false, true}) {
+            String body = body(word, LABEL, anchored("0pt", "6pt")).replaceFirst(">", BEFORE_24 + ">");
+            Document doc = areaTree(fo(body, null), word);
+            assertEquals(72000, drawings(doc).get(0).top);
+            List<Line> p1 = lines(doc).get(0);
+            assertEquals(texts(p1), 160000, line(p1, "LABEL").y);
+            assertEquals(texts(p1), 172000, line(p1, "Anchor").y);
+        }
+    }
+
+    /**
+     * cr050-space s03: the anchor's own paragraph first on the page with 24pt before: Word measures the drawing (+0,
+     * t=6) from the paragraph's top above its space, 36, clamped to 42; the paragraph's line goes below the band, 36
+     * to 142, and keeps its space, at 166.
+     */
+    @Test
+    public void s03MeasuredFromAboveTheSpaceBefore() throws Exception {
+        for (boolean word : new boolean[] {false, true}) {
+            String body = open(word).replace(">", BEFORE_24 + ">") + anchored("0pt", "6pt") + "Anchor paragraph."
+                    + "</fo:block>" + open(word) + "AFTER one.</fo:block>";
+            Document doc = areaTree(fo(body, null), word);
+            assertEquals(42000, drawings(doc).get(0).top);
+            List<Line> p1 = lines(doc).get(0);
+            assertEquals(texts(p1), 130000, line(p1, "Anchor").y);
+            assertEquals(texts(p1), 142000, line(p1, "AFTER one").y);
         }
     }
 
