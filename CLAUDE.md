@@ -208,6 +208,19 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, night. **`fop/CR-050` is at drop r97** (952df3e7b,
+`~/fop-renderers/r97-CR-050-952df3e7b/`), handed to docx4j-cc for both gates; not merged.
+- **The share, decided by Jason:** build it now, for marked drawings (CR-050 §14). Word's round cr050-share confirmed
+  it in all six probes.
+- **Measured:** every probe of four Word rounds at Word's places but for the substitute font's label wraps; r97
+  against r93 on 556 corpus documents all the same; CI 4270/0.
+- **Frames:** unmarked, CR-024's. docx4j-cc has a frame round (f00 to f02) for Jason's word. If Word keeps the share
+  below a frame, that is a fork CR of its own.
+- **Next:** docx4j-cc's gates on r97, then the merge on Jason's word, with Enterprise items 78 and 79's Fork lines and
+  the registry's done with a re-baseline.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, end of the day. **`fop/CR-050` is at drop r96** (branch `CR-050-anchored-drawing-band`,
 87f3d1a19; `~/fop-renderers/r96-CR-050-87f3d1a19/`). Not gated, not merged.
 - **Since r94:**

@@ -1,6 +1,8 @@
 # CR-050: an anchored drawing's band, placed once and kept below the top margin
 
-- **Status:** BUILT 2026-11-18 on branch `CR-050-anchored-drawing-band` (code 6db117ba2), drop r94; not merged (§11).
+- **Status:** BUILT 2026-11-18 on branch `CR-050-anchored-drawing-band`, drop r97 (952df3e7b); not merged. The
+  first drop was r94 (6db117ba2, §11); r95 fixed a span fault the gate found (§12); r96 and r97 measure from the
+  paragraph's top and its share (§13, §14).
   - Ordered 2026-11-18: Jason, "CR-050 §8 decisions as recommended" (§8.5).
   - Fable's review is in (§9), and so is Word's round cr050-probes (§10). Both revised §3 and §5 to §7: square wrap
     is in, the clamp's edge is the body's top as laid out, a paragraph's drawings settle in turn, and the page's
@@ -588,6 +590,12 @@ this build). On frames see §6.
 **Measured, on the overlay:** every probe of rounds cr050-space, cr050-mid and cr050-share at Word's places, the
 pictures and every line within 1pt. The one exception is s05's lines after the label, where Word's Aptos label wraps to
 two lines. The 18 probes of the first two rounds are unchanged, and 3236's candidate FO is the control's.
+
+**Drop r97** (952df3e7b, `~/fop-renderers/r97-CR-050-952df3e7b/`, core sha256 e0ef71e8...):
+- CI's command: 4270 tests, 0 failures; checkstyle 0; spotbugs 0.
+- On the jar: the three rounds as on the overlay, the 18 earlier probes as on r96, 3236's candidate the control's.
+- r97 against r93 on the 556 corpus documents: all the same (`corpus/cmp97.py`).
+- Handed to docx4j-cc for both gates on r97.
 
 **Tests:** `shareOfTheGap`, p01 to p04 in both modes, in docx4j's form, the spaces mid-page not retained. Without the
 pushed share it fails. With a retained space-before mid-page the pushed paragraph lies at the foot whatever its share
