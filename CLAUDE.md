@@ -208,6 +208,19 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, late night. **`fop/CR-050` is MERGED to `2.12-docx4j.2` by fast-forward at 16e1f6e39** on
+Jason's word ("yes"), after docx4j-cc's gates on drop r97: control b534 0 movers, events equal; candidate b535 four movers
+toward Word. **b534 and b535 on r97 are the fork's baselines.** Unreleased, local.
+- Enterprise items 78 and 79 are closed in the fork (Enterprise 56f82b9). The registry's done went to
+  docx4j-portfolio-9e with a re-baseline at 2474a1475. The .2 release note has the entries.
+- **Open:**
+  - docx4j's writer change (docx4j-cc's: tests, a Fable review, its commit on the capability);
+  - the frame round f00 to f02 (Jason's word in docx4j-cc's session; a fork CR of its own if Word keeps the share
+    below a frame);
+  - the push of `2.12-docx4j.2` and the `.2` release, Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, night. **`fop/CR-050` is at drop r97** (952df3e7b,
 `~/fop-renderers/r97-CR-050-952df3e7b/`), handed to docx4j-cc for both gates; not merged.
 - **The share, decided by Jason:** build it now, for marked drawings (CR-050 §14). Word's round cr050-share confirmed
