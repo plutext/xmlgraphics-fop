@@ -706,3 +706,42 @@ asks three questions:
 
 r98 plus the change reads them as the rule above: d01 at 322, d02 at 272, r01 and r02 left overlapping, t01 to t03 at
 236. The round waits for Jason's word in docx4j-cc's session.
+
+**Word's round cr050-overlap2** (docx4j-cc; Word 16.0.20326.20318, bridge 958f35f, all silent). allowOverlap is 0 on
+both, the pair in one paragraph at V 0, the column from x 36 to 508. The later drawing B overlaps the earlier A.
+
+| probe | A | B stated, then Word's | the anchor line |
+|---|---|---|---|
+| d01: 100 wide, B over A from the left | x 222 at 96 | 172, to **322** (A's right edge) | 196 |
+| d02: 100 wide, from the right | x 172 | 222, to **272** | 196 |
+| r01: 200 wide, no room to the right | x 308 | 258, to **108** (A's left edge) | 196 |
+| r02: 200 wide, no room either side | x 172 | 136, to **136 at 196** (below A, at its own x) | **296** |
+| t01: distL and distR 9 on both | x 36 | 186, to **236** | 196 |
+| t02: distR 18 on A | x 36 | 186, to **236** | 196 |
+| t03: distL 18 on B | x 36 | 186, to **236** | 196 |
+
+**Word's rule, completed:**
+- B goes to A's right edge if it fits there, whichever side it overlaps from.
+- Otherwise it goes to A's left edge if it fits there.
+- Otherwise it goes below A, to A's foot, at its own x. Its band then runs to its foot, and the lines below it follow.
+- The move is flush: the wrap distances don't count, so docx4j writes nothing more.
+- Not separated: whether "fits" is reckoned against the column or the page. Neither r01 nor r02 tells them apart. The
+  fork takes the column.
+
+**Built:** `overlapShift` returns a move right and down: right where it fits, else left, else below at the stated x.
+The band's top and foot move with it, in `armObstacleHeldBy` and in `takeDeferredObstacle`.
+
+**Measured:**
+- The 13 probes of both overlap rounds at Word's places: the pictures exact, the anchor lines within 0.1pt, r02's at
+  296.
+- Every probe of the earlier rounds unchanged; sb01, sb02 and 3236 as before.
+- Test `allowOverlapRightLeftOrBelow`: d01, r01 and r02 in both modes.
+
+**Drop r99** (1bd1ad59f, `~/fop-renderers/r99-CR-050-1bd1ad59f/`, core sha256 9bf89c8a...), §16 whole: the stacking fix
+and allowOverlap.
+- CI's command: 4273 tests, 0 failures; checkstyle 0; spotbugs 0.
+- Against r93 on the 556 corpus documents: all the same.
+- On the jar: the 18 probes of the first two rounds as on r97; 30 of the later rounds' 34 probes at Word's places. The
+  four left are s05 (the font's label wrap), f01 (docx4j's frame), f02 (CR-051's) and o04 (two lines of one text,
+  which `cmp2.py` pairs wrongly; read directly, both at Word's places).
+- Handed to docx4j-cc for the gate of §16 as one drop (Jason: "Wait and gate both together").
