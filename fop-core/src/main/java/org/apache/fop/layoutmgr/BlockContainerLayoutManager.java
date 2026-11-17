@@ -771,13 +771,13 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
     }
 
     /**
-     * Hook anchored-drawing-band (fop/CR-050): this container's obstacle, where it is a word processor's drawing
-     * anchored in its paragraph whose band was settled on the page being filled; null otherwise, and where its holder
-     * landed on another page, where it is drawn at its holder.
+     * Hook anchored-drawing-band (fop/CR-050): this container's obstacle, where it is a word processor's drawing whose
+     * band was settled on the page being filled: one anchored in its paragraph, drawn there whatever its holder's
+     * place; one fixed, drawn where it is, or moved off another (§16). Null otherwise, and where an anchored one's
+     * holder landed on another page, where it is drawn at its holder.
      */
     private Obstacle settledDrawing() {
-        if (abProps.absolutePosition != EN_ABSOLUTE || getBlockContainerFO().getWrap() == EN_NONE
-                || getCurrentPV() == null) {
+        if (!isAbsoluteOrFixed() || getBlockContainerFO().getWrap() == EN_NONE || getCurrentPV() == null) {
             return null;
         }
         PageSequenceLayoutManager pslm = getPSLM();
@@ -813,6 +813,9 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
             }
         }
         obstacle.setWordBand(clamp);
+        // Word's allowOverlap="0": moved off an earlier drawing it would overlap (fop/CR-050 §16)
+        obstacle.setAllowOverlap(!"0".equals(org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(
+                fo, org.apache.fop.layoutmgr.word.WordLayoutElementMapping.ALLOW_OVERLAP)));
     }
 
     /**

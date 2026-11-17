@@ -155,6 +155,9 @@ public class WordLayoutElementMapping extends ElementMapping {
     /** with {@link #ANCHORED_BAND}, on an absolute container: a length, the drawing's stated effect extent above its
      *  box; the box is moved down until its top less this length is at or below the flow's top (fop/CR-050). */
     public static final String TOP_CLAMP = "top-clamp";
+    /** with {@link #ANCHORED_BAND}: "0" where the drawing may not overlap another, Word's allowOverlap="0"; a later
+     *  drawing that would overlap an earlier one either of which says so is moved to its right (fop/CR-050 §16). */
+    public static final String ALLOW_OVERLAP = "allow-overlap";
 
     public WordLayoutElementMapping() {
         namespaceURI = URI;

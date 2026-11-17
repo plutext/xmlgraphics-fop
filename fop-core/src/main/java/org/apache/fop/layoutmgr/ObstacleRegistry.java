@@ -69,6 +69,21 @@ public final class ObstacleRegistry {
         return null;
     }
 
+    /**
+     * The word processor's drawings settled on a page, in the order they were settled (fop/CR-050 §16).
+     * @param page the page
+     * @return the drawings
+     */
+    public List<Obstacle> settledOn(org.apache.fop.area.PageViewport page) {
+        List<Obstacle> settled = new ArrayList<Obstacle>();
+        for (Obstacle o : obstacles) {
+            if (o.isWordBand() && o.getSettledPage() == page) {
+                settled.add(o);
+            }
+        }
+        return settled;
+    }
+
     /** @return whether any obstacle is registered and not yet started */
     public boolean hasPending() {
         for (Obstacle o : obstacles) {

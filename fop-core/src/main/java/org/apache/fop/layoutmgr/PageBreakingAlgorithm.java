@@ -928,6 +928,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             roomEnd = obstacle.getRoomEnd();
             columnWidth = pslm.getCurrentColumnWidth();
         }
+        // a word processor's drawing that would overlap an earlier one of the page, either saying allowOverlap="0",
+        // goes to its right (fop/CR-050 §16)
+        int overlapShift = obstacle.isWordBand() ? overlapShift(obstacle, pageStart,
+                bandTop - pageTopInList + obstacle.getTop() - obstacle.getBandTop()) : 0;
+        roomStart += overlapShift;
+        roomEnd += overlapShift;
         // the earliest point of the list the band can be honoured from: the page's top, or the list's start
         // where the list began mid-page (the lines above it are areas already), the foot's height in a list read
         // again after a foot
@@ -1010,11 +1016,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         obstacle.setRow(inFlow);
         if (obstacle.isWordBand()) {
             wordBandTopInFlow = Math.min(wordBandTopInFlow, bandTop - pageTopInList);
-            if (!obstacle.isPageRelative()) {
-                // the box lies its distance before below the band's top
-                int boxInFlow = bandTop - pageTopInList + obstacle.getTop() - obstacle.getBandTop();
-                settleWordBand(obstacle, pageStart, boxInFlow);
-            }
+            // the box lies its distance before below the band's top
+            int boxInFlow = bandTop - pageTopInList + obstacle.getTop() - obstacle.getBandTop();
+            settleWordBand(obstacle, pageStart, boxInFlow, overlapShift);
         }
         if (handlingFloat()) {
             // met while a float or another obstacle is on, in a list that starts on this page: the page's set
@@ -1167,23 +1171,85 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * place on that page, which it is drawn at wherever its holder lands, as Word places it once.
      * @param boxInFlow the box's top in the page's flow, clamped
      */
-    private void settleWordBand(Obstacle obstacle, KnuthNode pageStart, int boxInFlow) {
-        boolean spanAll = childLC != null && childLC.getCurrentSpan() == Constants.EN_ALL;
-        int column = 0;
-        PageViewport pv;
-        if (pageProvider != null) {
-            column = pageProvider.columnIndexOfPart(pageStart.line);
-            pv = pageProvider.getPage(false, pageProvider.pageIndexOfPart(pageStart.line),
-                    PageProvider.RELTO_CURRENT_ELEMENT_LIST).getPageViewport();
-        } else {
-            pv = ((PageSequenceLayoutManager) topLevelLM).getCurrentPV();
-        }
-        int[] geometry = PageSequenceLayoutManager.columnGeometryInPage(pv, column, spanAll);
-        obstacle.settle(pv, geometry[1] + obstacle.getLeft(), geometry[0] + boxInFlow);
+    private void settleWordBand(Obstacle obstacle, KnuthNode pageStart, int boxInFlow, int xShift) {
+        PageViewport pv = pageOf(pageStart);
+        int[] box = boxInPage(obstacle, pageStart, pv, boxInFlow);
+        obstacle.settle(pv, box[0] + xShift, box[1]);
         if (log.isDebugEnabled()) {
-            log.debug("Drawing settled at " + (geometry[1] + obstacle.getLeft()) + "," + (geometry[0] + boxInFlow)
-                    + ": " + obstacle);
+            log.debug("Drawing settled at " + (box[0] + xShift) + "," + box[1] + ": " + obstacle);
         }
+    }
+
+    /** The page a part begins, where the page breaker lays it (fop/CR-050). */
+    private PageViewport pageOf(KnuthNode pageStart) {
+        if (pageProvider != null) {
+            return pageProvider.getPage(false, pageProvider.pageIndexOfPart(pageStart.line),
+                    PageProvider.RELTO_CURRENT_ELEMENT_LIST).getPageViewport();
+        }
+        return ((PageSequenceLayoutManager) topLevelLM).getCurrentPV();
+    }
+
+    /** The geometry of the column a part lies in: the body's top, the column's start and width, in the page. */
+    private int[] columnOf(KnuthNode pageStart, PageViewport pv) {
+        boolean spanAll = childLC != null && childLC.getCurrentSpan() == Constants.EN_ALL;
+        int column = pageProvider != null ? pageProvider.columnIndexOfPart(pageStart.line) : 0;
+        return PageSequenceLayoutManager.columnGeometryInPage(pv, column, spanAll);
+    }
+
+    /**
+     * A drawing's box in the page: a fixed one where it is, an anchored one at the column's start plus its left and
+     * the body's top plus its top in the flow, plus the column's width at the end (fop/CR-050).
+     * @return x, y and the column's end edge, in the page
+     */
+    private int[] boxInPage(Obstacle obstacle, KnuthNode pageStart, PageViewport pv, int boxInFlow) {
+        int[] g = columnOf(pageStart, pv);
+        if (obstacle.isPageRelative()) {
+            return new int[] {obstacle.getLeft(), obstacle.getTop(), g[1] + g[2]};
+        }
+        return new int[] {g[1] + obstacle.getLeft(), g[0] + boxInFlow, g[1] + g[2]};
+    }
+
+    /**
+     * Hook anchored-drawing-band (fop/CR-050 §16): how far a word processor's drawing goes to its right to clear the
+     * drawings settled before it on the page that it would overlap where either says allowOverlap="0". Word moves
+     * the later drawing sideways to the earlier one's right edge, at its height (round cr050-overlap: o01 to o03
+     * and o05, the second at the first's end); left where it is when no room to the right is left, which Word's
+     * probes didn't reach. The boxes are compared, not their distances, which the probes didn't state.
+     * @param boxInFlow the box's top in the page's flow, for an anchored one
+     * @return the move, millipoints to the right, 0 for none
+     */
+    private int overlapShift(Obstacle obstacle, KnuthNode pageStart, int boxInFlow) {
+        if (!(topLevelLM instanceof PageSequenceLayoutManager)) {
+            return 0;
+        }
+        PageViewport pv = pageOf(pageStart);
+        List<Obstacle> earlier = ((PageSequenceLayoutManager) topLevelLM).getObstacleRegistry().settledOn(pv);
+        if (earlier.isEmpty()) {
+            return 0;
+        }
+        int[] box = boxInPage(obstacle, pageStart, pv, boxInFlow);
+        int x = box[0];
+        int y = box[1];
+        int w = obstacle.getWidth();
+        int h = obstacle.getHeight();
+        for (int pass = 0; pass <= earlier.size(); pass++) {
+            boolean moved = false;
+            for (Obstacle o : earlier) {
+                if (o == obstacle || (obstacle.allowsOverlap() && o.allowsOverlap())) {
+                    continue;
+                }
+                int ox = o.getSettledX();
+                int oy = o.getSettledY();
+                if (x < ox + o.getWidth() && ox < x + w && y < oy + o.getHeight() && oy < y + h) {
+                    x = ox + o.getWidth();
+                    moved = true;
+                }
+            }
+            if (!moved) {
+                break;
+            }
+        }
+        return x + w > box[2] ? 0 : x - box[0];
     }
 
     /**
@@ -1344,12 +1410,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                                 ? Math.min(paragraphAboveHolder(holder, obstacle, node.position), boxY) : 0;
                         int clamp = obstacle.clampShift(boxY - above);
                         int top = boxY - above + f[0] + clamp;
+                        int shift = 0;
                         if (obstacle.isWordBand()) {
-                            settleWordBand(obstacle, node, boxY - above + obstacle.getTop() + clamp);
+                            int boxInFlow = boxY - above + obstacle.getTop() + clamp;
+                            shift = overlapShift(obstacle, node, boxInFlow);
+                            settleWordBand(obstacle, node, boxInFlow, shift);
                         }
                         boolean clears = deferredIntrusions[0] + deferredIntrusions[1] >= f[5];
-                        int[] row = Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2], f[3],
-                                f[4] == 1, f[5]);
+                        int[] row = Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2] + shift,
+                                f[3] + shift, f[4] == 1, f[5]);
                         obstacle.setRow(row);
                         armedObstacles.add(row);
                         armedTopInFlow = Math.max(0, top);

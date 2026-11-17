@@ -61,6 +61,8 @@ public final class Obstacle {
     private boolean wordBand;
     /** its stated effect extent above the box, docx4j:top-clamp, in millipoints; -1 without one */
     private int topClamp = -1;
+    /** whether it may overlap another word processor's drawing, Word's allowOverlap (fop/CR-050 §16) */
+    private boolean allowOverlap = true;
     /** the page its band was settled on, null until then; with the box's place there, in page coordinates */
     private org.apache.fop.area.PageViewport settledPage;
     private int settledX;
@@ -321,6 +323,26 @@ public final class Obstacle {
     public void setWordBand(int clamp) {
         wordBand = true;
         topClamp = clamp;
+    }
+
+    /** @param allow whether the drawing may overlap another, Word's allowOverlap (fop/CR-050 §16) */
+    public void setAllowOverlap(boolean allow) {
+        allowOverlap = allow;
+    }
+
+    /** @return whether the drawing may overlap another (fop/CR-050 §16) */
+    public boolean allowsOverlap() {
+        return allowOverlap;
+    }
+
+    /** @return the rectangle's inline size */
+    public int getWidth() {
+        return width;
+    }
+
+    /** @return the rectangle's block size */
+    public int getHeight() {
+        return height;
     }
 
     /** @return whether the obstacle is a word processor's drawing (fop/CR-050) */

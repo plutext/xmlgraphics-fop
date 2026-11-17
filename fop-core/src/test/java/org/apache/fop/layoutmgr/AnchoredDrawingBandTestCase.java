@@ -601,6 +601,45 @@ public class AnchoredDrawingBandTestCase {
         }
     }
 
+    /** a marked drawing as {@link #drawing}, with docx4j:allow-overlap="0" */
+    private static String noOverlap(String position, String top, String left) {
+        String clamp = "fixed".equals(position) ? null : "0pt";
+        String marked = drawing(position, top, left, "top-and-bottom", "0pt 0pt 0pt 0pt", clamp, true);
+        String band = "docx4j:anchored-band=\"word\"";
+        return marked.replace(band, band + " docx4j:allow-overlap=\"0\"");
+    }
+
+    /**
+     * Word's round cr050-overlap: a pair in one paragraph mid-page at x 0 and 150, overlapping by 50. Where either says
+     * allowOverlap="0", Word moves the later one right to the earlier one's edge, at its height (o01 to o03 at 236);
+     * relative to the page too (o05, at page y 100). With both allowing it, they overlap (sb02, at 186). CR-050 §16.
+     */
+    @Test
+    public void allowOverlapMovesTheLaterRight() throws Exception {
+        String a = drawing("absolute", "0pt", "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
+        String b = drawing("absolute", "0pt", "150pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
+        String[][] cases = {
+            // the pair, the second's x in the page, the line's top in the flow
+            {noOverlap("absolute", "0pt", "0pt") + noOverlap("absolute", "0pt", "150pt"), "236000", "160000"},
+            {a + noOverlap("absolute", "0pt", "150pt"), "236000", "160000"},
+            {noOverlap("absolute", "0pt", "0pt") + b, "236000", "160000"},
+            {a + b, "186000", "160000"},
+            {noOverlap("fixed", "100pt", "36pt") + noOverlap("fixed", "100pt", "186pt"), "236000", "164000"},
+        };
+        for (boolean word : new boolean[] {false, true}) {
+            for (String[] c : cases) {
+                Document doc = areaTree(fo(midPage(word, c[0]), null), word);
+                List<Drawing> d = drawings(doc);
+                assertEquals(2, d.size());
+                assertEquals(36000, d.get(0).left);
+                assertEquals("the second's x (word " + word + ")", Integer.parseInt(c[1]), d.get(1).left);
+                assertEquals(d.get(0).top, d.get(1).top);
+                List<Line> p1 = lines(doc).get(0);
+                assertEquals(texts(p1), Integer.parseInt(c[2]), line(p1, "Anchor").y);
+            }
+        }
+    }
+
     /** unmarked, an02's shape: as before, the label stays and the drawing goes with its holder (CR-024) */
     @Test
     public void unmarkedAsBefore() throws Exception {
