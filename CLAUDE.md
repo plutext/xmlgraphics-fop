@@ -208,6 +208,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18. **`fop/CR-050` (Enterprise §6.6 items 78 and 79: an anchored drawing's band) is DRAFTED,
+not ordered, nothing built** (`docs/developer/change-requests/CR-050-anchored-drawing-band.md`). docx4j-cc raised it
+from docx4j CR-082's round anchor-top (Jason there: "raise it with the fork session").
+- **Word:** a wrapped drawing anchored in its paragraph is placed once, from where the paragraph lies before its own
+  band applies, and kept below the top margin less its stated effect top. Every line meeting its band goes below it,
+  the preceding label too.
+- **The fork on r93:**
+  - no line before the anchor moves;
+  - a band starting at or above its holder drags the drawing down with it.
+- **Design:** `docx4j:anchored-band="word"` (drawings only; frames keep CR-024's "nothing moves", which docx4j-cc
+  confirmed), `docx4j:top-clamp`, capability `anchored-drawing-band`. 4 to 6 days.
+- **Jason's:** §8 (take it on, the marker, a parallel probe round, a Fable review). The bridge is paused for the VM's
+  dry run.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-17, later. **`fop/CR-049` (Enterprise §6.6 item 77: a font descriptor's ascent and descent) is
 MERGED to `2.12-docx4j.2` by fast-forward at 416861e42**, on Jason's word ("Merge now"), after docx4j-cc's gate b525 on
 r93 (0 movers, events equal; Cambria extracts 12.9pt tall, not 37.5). **b525 on r93 is the fork's baseline.**
