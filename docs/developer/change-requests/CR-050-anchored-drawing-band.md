@@ -626,3 +626,43 @@ review before its commit, gated on the capability. The merge is Jason's word.
 
 **Merged** to `2.12-docx4j.2` by fast-forward at 16e1f6e39 on Jason's word ("yes"). Unreleased, local. Enterprise items 78
 and 79 are closed in the fork.
+
+## 16. Two overlapping drawings in one paragraph were stacked (2026-11-18)
+
+**Found by the Fable review of docx4j's writer change** and reported by docx4j-cc; reproduced here on r97 from its
+FOs (`docx4j-fos-side-by-side/`). Mid-page, five plain lines, then one paragraph with two marked top-and-bottom pictures,
+200 by 100:
+- sb01, +10 and +12 at x 0 and 240: at 106 and 108, side by side, as Word places them.
+- sb02, both +0 at x 0 and 150, overlapping by 50: r97 put the second at 196, below the first, and the paragraph's line
+  at 296. The control (unmarked, docx4j's shared band) has both at 96 and the line at 196.
+- Word's: docx4j's round anchor-side-by-side (17.2.0, `WordLayoutFixups.bandWith`): such a pair is banded together at
+  its offsets, the later drawn over the earlier, as Word's default `allowOverlap="1"` lets it.
+
+**The cause: §11 item 6's settle-order rule was too broad.**
+- It made a drawing wait whenever its holder lay at or below an earlier marked band's top.
+- What Word does (c08, c09, sb01, sb02): a drawing is placed from its paragraph's top, which a band moves only where it
+  meets the line before the paragraph. In c08 and c09 the band met the label, and the second drawing followed the
+  paragraph down. In sb01 and sb02 the first band meets only the paragraph's own lines, and both are placed at once.
+- So `drawingsOfTwoParagraphsInTurn`'s first version asserted a rule inferred here, not measured: the second
+  paragraph's line at the first band's top was taken to move its top.
+
+**The fix (`armObstacleHeldBy`):** a marked drawing waits only where an armed marked band's top lies above the text
+bottom of the line before its paragraph (`textBottomBeforeHolder`, holders and glue read past); with no line before it
+in the list, it doesn't wait.
+
+**Tests:**
+- `twoDrawingsInOneParagraphMidPage`: sb01's shape at +6 and +8 (its +10 would start below Courier's text in FOP's own
+  mode), and sb02.
+- `drawingsOfTwoParagraphsInTurn` corrected: the first band (+12) meets the line before the second paragraph, and the
+  second drawing follows.
+- With the old rule, the sb02 test fails; with no waiting, the two-paragraph test does.
+
+**Measured, on r97 plus the change:** sb01 and sb02 at Word's places (the control's), the line at 196. Every probe of
+the four earlier rounds is unchanged.
+
+**allowOverlap, Jason's decision here: "Fix it and carry allowOverlap".**
+- docx4j writes `docx4j:allow-overlap="0"` on a marked drawing whose anchor states `allowOverlap="0"` (docx4j-cc; gate
+  b538 against b537, 0 movers). docx4j's model reads an anchor that omits the attribute as 0; Word always writes it.
+- Word's placement with `allowOverlap="0"` is unmeasured. docx4j-cc's round cr050-overlap (sb02 and o01 to o05, FOs in
+  `docx4j-fos-cr050-overlap/`) is built and not staged; it waits for Jason's word in docx4j-cc's session. The fork's
+  half waits on its readings.
