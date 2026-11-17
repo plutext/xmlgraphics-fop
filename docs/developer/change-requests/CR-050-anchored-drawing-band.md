@@ -1,6 +1,7 @@
 # CR-050: an anchored drawing's band, placed once and kept below the top margin
 
-- **Status:** BUILT 2026-11-18 on branch `CR-050-anchored-drawing-band`, drop r97 (952df3e7b); not merged. The
+- **Status:** BUILT 2026-11-18 on branch `CR-050-anchored-drawing-band`, drop r97 (952df3e7b), GATED PASS (b534 and b535
+  on r97, §15); not merged, on Jason's word. The
   first drop was r94 (6db117ba2, §11); r95 fixed a span fault the gate found (§12); r96 and r97 measure from the
   paragraph's top and its share (§13, §14).
   - Ordered 2026-11-18: Jason, "CR-050 §8 decisions as recommended" (§8.5).
@@ -600,3 +601,25 @@ two lines. The 18 probes of the first two rounds are unchanged, and 3236's candi
 **Tests:** `shareOfTheGap`, p01 to p04 in both modes, in docx4j's form, the spaces mid-page not retained. Without the
 pushed share it fails. With a retained space-before mid-page the pushed paragraph lies at the foot whatever its share
 (§6).
+
+## 15. The gates on r97: PASS (docx4j-cc, 2026-11-18)
+
+**Control b534:** docx4j b531's classes, no marker, on r97 against b531: 0 movers, every event count equal.
+
+**Candidate b535:** docx4j's writer change, uncommitted, on the capability, against b534: four movers, all toward
+Word.
+- 1137 +30, its pages 16 to 15 (Word's 15).
+- 2823 +2.
+- 5604 +1.
+- 13232 +0, its pages 5 to 4 (Word's 4).
+- 3236 doesn't move: 20 pages, Word's.
+
+**Events:**
+- `line` 7104 to 7123, in four documents that don't move: 8371 +6, 11257 +7, 719 +4, 11256 +2. They are FOP's existing
+  overflow warnings, the same amounts logged more often (11257's 19280mpt one 12 times for 7), as a band's edge reading
+  the same lines again would. No new amount appears (docx4j-cc's reading).
+- `linebig` 114 to 115 (8371 +2, 12851 -1).
+- `clip` +1, in 1137, with its page gained back.
+
+**b535 on r97 is the candidate's baseline.** docx4j's side goes on with its writer change, its tests and a Fable
+review before its commit, gated on the capability. The merge is Jason's word.
