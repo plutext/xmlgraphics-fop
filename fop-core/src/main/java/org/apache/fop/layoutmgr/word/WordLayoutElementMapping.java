@@ -148,6 +148,13 @@ public class WordLayoutElementMapping extends ElementMapping {
      *  header or footer distance exceeds its margin); the place moves by the body as laid out less that box
      *  (fop/CR-045). */
     public static final String MARGIN_BOX = "margin-box";
+    /** on a positioned fo:block-container with fox:wrap: "word", a word processor's wrapped drawing, whose band is
+     *  placed once, where its holder lies before the band applies, and pushes or narrows every line it meets, the
+     *  page's first line too (hook anchored-drawing-band, fop/CR-050). Not written on a frame. */
+    public static final String ANCHORED_BAND = "anchored-band";
+    /** with {@link #ANCHORED_BAND}, on an absolute container: a length, the drawing's stated effect extent above its
+     *  box; the box is moved down until its top less this length is at or below the flow's top (fop/CR-050). */
+    public static final String TOP_CLAMP = "top-clamp";
 
     public WordLayoutElementMapping() {
         namespaceURI = URI;

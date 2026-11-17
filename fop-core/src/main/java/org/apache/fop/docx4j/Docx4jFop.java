@@ -387,6 +387,18 @@ public final class Docx4jFop {
      */
     public static final String REGION_WRAPPED_SHAPES = "region-wrapped-shapes";
 
+    /**
+     * A word processor's wrapped drawing laid as Word lays it: {@code docx4j:anchored-band="word"} on an absolutely
+     * positioned or fixed {@code fo:block-container} with {@code fox:wrap} (top and bottom, or square) marks it. Its
+     * band is placed once, an anchored one from where its holder lies before the band applies, and drawn there
+     * whatever its paragraph's place after; every line it meets goes below it, or beside it for square wrap, the
+     * page's first line and the paragraphs before the anchor's too; a paragraph's drawings are placed in turn, in the
+     * FO's order. {@code docx4j:top-clamp="<length>"} on an anchored one, its stated effect extent above the box,
+     * moves it down until its top less that length is at the body's top as laid out. Ignored in a table cell.
+     * Without this capability the marker is unread and the band is CR-024's, frames' rules included (fop/CR-050).
+     */
+    public static final String ANCHORED_DRAWING_BAND = "anchored-drawing-band";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -431,6 +443,7 @@ public final class Docx4jFop {
         caps.add(MARGIN_Y);
         caps.add(SVG_GSUB_FEATURES);
         caps.add(REGION_WRAPPED_SHAPES);
+        caps.add(ANCHORED_DRAWING_BAND);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

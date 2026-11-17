@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, the obstacles of a page-sequence, registered by the layout
  * managers that make them and taken up by the page breaker (fop/CR-024 phase A); an anchored obstacle's holder
- * read again after another band's foot (fop/CR-024 phase B).
+ * read again after another band's foot (fop/CR-024 phase B); a drawing's obstacle found by its container, to draw it
+ * where its band was settled (fop/CR-050).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -51,6 +52,21 @@ public final class ObstacleRegistry {
             }
         }
         obstacles.add(obstacle);
+    }
+
+    /**
+     * The obstacle a container registered (hook anchored-drawing-band, fop/CR-050): a drawing whose band was settled
+     * on a page is drawn there.
+     * @param layoutManager the container's layout manager
+     * @return its obstacle, or null
+     */
+    public Obstacle of(LayoutManager layoutManager) {
+        for (Obstacle o : obstacles) {
+            if (o.getLayoutManager() == layoutManager) {
+                return o;
+            }
+        }
+        return null;
     }
 
     /** @return whether any obstacle is registered and not yet started */

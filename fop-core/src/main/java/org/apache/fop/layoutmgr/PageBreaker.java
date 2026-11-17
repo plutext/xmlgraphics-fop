@@ -32,7 +32,8 @@
  * footnotes before a float's page relayed with the rest of the footnotes (fop/CR-040); and the free segments of a band
  * with text on both sides of an obstacle, its widest the intrusions, published for its lines, and at a foot an
  * anchored band whose holder is unread put off the page, and a band cleared for a first word wider than every
- * segment (fop/CR-024 phase B).
+ * segment (fop/CR-024 phase B); and hook anchored-drawing-band, an edge at a list's start, a page's top a drawing's
+ * band meets, the list read again from where it began (fop/CR-050).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -76,6 +77,12 @@ public class PageBreaker extends AbstractBreaker {
     private int balancingPage;
     /** How the current list was read (fop/CR-026 phase B). */
     private UnequalColumnBalancer.ListOrigin lastListOrigin;
+    /** Whether the current list, read from a flow child, began at that child's start (fop/CR-050). */
+    private boolean lastListAtChildStart;
+    /** The manager of the forced break the list before ended at, or null (fop/CR-050). */
+    private LayoutManager lastListBreakLM;
+    /** Whether the list being read is read again from a flow child's start, at an edge at its start (fop/CR-050). */
+    private boolean listStartRestart;
     /** The restarts each line manager has taken, in order (fop/CR-026 phase B). */
     private final Map<LayoutManager, List<LeafPosition>> lineRestarts
             = new IdentityHashMap<LayoutManager, List<LeafPosition>>();
@@ -264,11 +271,16 @@ public class PageBreaker extends AbstractBreaker {
         // list before resolved, since the edge is no break in the flow (fop/CR-020)
         // an edge the next box goes to a new page from is a break in the flow after all: the block's space-before
         // is discarded at the page's top, as at any page break (Word's float-foot-edges, fop/CR-036 §7)
-        boolean floatRestart = handlingFloat() && positionAtIPDChange != null && !edgeAtPageFoot;
+        // a list read again from its start at a drawing's band is read as it was first, a fresh list at the page's
+        // top: no space kept from a list before, and its first block's break-before not served again (fop/CR-050)
+        boolean floatRestart = handlingFloat() && positionAtIPDChange != null && !edgeAtPageFoot && !listStartRestart;
         edgeAtPageFoot = false;
         keptSpaceBefore = 0;
         if (floatRestart) {
             childLC.setFlags(LayoutContext.FLOAT_RESTART, true);
+        }
+        if (listStartRestart) {
+            childLC.setFlags(LayoutContext.SUPPRESS_BREAK_BEFORE, true);
         }
         int next;
         try {
@@ -278,9 +290,44 @@ public class PageBreaker extends AbstractBreaker {
             if (floatRestart) {
                 childLC.setFlags(LayoutContext.FLOAT_RESTART, false);
             }
+            if (listStartRestart) {
+                childLC.setFlags(LayoutContext.SUPPRESS_BREAK_BEFORE, false);
+            }
         }
         ownPagesOfNewList();
+        lastListBreakLM = null;
+        if (blockLists != null && !blockLists.isEmpty()) {
+            BlockSequence seq = blockLists.get(blockLists.size() - 1);
+            Position end = seq.isEmpty() ? null : ((ListElement) seq.get(seq.size() - 1)).getPosition();
+            lastListBreakLM = end == null ? null : end.getLM();
+        }
         return next;
+    }
+
+    /**
+     * Hook anchored-drawing-band (fop/CR-050): whether the current list can be read again from where it began, for
+     * an edge at its start: a list read from a flow child's start, or one read again from a position with nothing of
+     * a non-restartable manager carried over.
+     */
+    private boolean listRestartable() {
+        UnequalColumnBalancer.ListOrigin origin = lastListOrigin;
+        if (origin == null) {
+            return false;
+        }
+        if (origin.isRestart()) {
+            return origin.getPosition() != null && origin.getPosition().getLM() != null
+                    && (origin.getFirstElements() == null || origin.getFirstElements().isEmpty());
+        }
+        return lastListAtChildStart && origin.getFlowChildIndex() < childFLM.getChildLMs().size();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected PageBreakingAlgorithm createPageBreakingAlgorithm(LayoutContext childLC, boolean autoHeight,
+            PageBreakingAlgorithm.PageBreakingLayoutListener listener) {
+        PageBreakingAlgorithm alg = super.createPageBreakingAlgorithm(childLC, autoHeight, listener);
+        alg.setListRestartable(listRestartable());
+        return alg;
     }
 
     /**
@@ -298,6 +345,9 @@ public class PageBreaker extends AbstractBreaker {
                 index++;
             }
             lastListOrigin = new UnequalColumnBalancer.ListOrigin(index);
+            // a child begun already began the list before, unless all it gave was the break-before that list
+            // ended at (fop/CR-050)
+            lastListAtChildStart = current == null || current.isFinished() || current == lastListBreakLM;
             return;
         }
         lastListOrigin = new UnequalColumnBalancer.ListOrigin(positionAtIPDChange, restartLM, firstElements);
@@ -1517,6 +1567,28 @@ public class PageBreaker extends AbstractBreaker {
             LayoutManager anchorLM = alg.getSplitAnchorLM();
             return getNextBlockList(childLC, Constants.EN_COLUMN, new Position(anchorLM), anchorLM, firstElements);
         }
+        if (alg.hasListStartEdge()) {
+            // hook anchored-drawing-band (fop/CR-050): the edge is this list's start, a page's top whose first line a
+            // drawing's band meets. Nothing comes before it: the page is begun with the band known (addAreasForFloats,
+            // startObstacle), and the list is read again from where it began, a flow child from its start (as the
+            // split edge reads the anchor's block) or the position it was read again from
+            UnequalColumnBalancer.ListOrigin origin = lastListOrigin;
+            addAreas(alg, optimalPageCount, blockList, blockList);
+            noteCommittedTo(floatPosition);
+            blockLists.clear();
+            blockListIndex = -1;
+            if (origin.isRestart()) {
+                return getNextBlockList(childLC, Constants.EN_COLUMN, origin.getPosition(), origin.getRestartLM(),
+                        origin.getFirstElements());
+            }
+            LayoutManager lm = childFLM.getChildLMs().get(origin.getFlowChildIndex());
+            listStartRestart = true;
+            try {
+                return getNextBlockList(childLC, Constants.EN_COLUMN, new Position(lm), lm, firstElements);
+            } finally {
+                listStartRestart = false;
+            }
+        }
         if (!(positionAtBreak instanceof SpaceResolver.SpaceHandlingBreakPosition)) {
             throw new UnsupportedOperationException("Don't know how to restart at position" + positionAtBreak);
         }
@@ -1668,7 +1740,8 @@ public class PageBreaker extends AbstractBreaker {
         // at the beginning of the line
         startElementIndex = alg.par.getFirstBoxIndex(startElementIndex);
 
-        if (startElementIndex <= endElementIndex) {
+        // an edge at the list's start has nothing before it, whatever element its node names (fop/CR-050)
+        if (startElementIndex <= endElementIndex && !alg.hasListStartEdge()) {
             if (log.isDebugEnabled()) {
                 log.debug("     addAreas from " + startElementIndex + " to " + endElementIndex);
             }

@@ -42,7 +42,9 @@
  * since the element list began (fop/CR-040), and their separator (fop/CR-041); and an obstacle's room kept with its
  * row, for a band with text on both sides; an anchored obstacle whose band would cross the page's foot moved with
  * its paragraph, the page's top in a list read again after a foot, and an anchored band moved with its holder; a list
- * item's step of no height read past for an edge, and the first run after an edge measured (fop/CR-024 phase B).
+ * item's step of no height read past for an edge, and the first run after an edge measured (fop/CR-024 phase B);
+ * and hook anchored-drawing-band, a word processor's drawing placed once, kept below the flow's top, its band
+ * meeting the page's first line, and a paragraph's drawings placed in turn (fop/CR-050).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -191,6 +193,14 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private int listStartFlowY;
     /** The page start to read the elements again from, for an obstacle whose band begins above its box (fop/CR-024). */
     private KnuthNode rewindTo;
+    // hook anchored-drawing-band (fop/CR-050)
+    /** The highest top, in the page's flow, of the bands of word processors' drawings armed in this reading. They
+     *  apply from the list after their edge, so a drawing whose holder lies below one waits for that list. */
+    private int wordBandTopInFlow = Integer.MAX_VALUE;
+    /** Whether the page breaker can read this list again from where it began, for an edge at its start. */
+    private boolean listRestartable;
+    /** Whether the edge is this list's start: a page's top whose first line a drawing's band meets. */
+    private boolean listStartEdge;
     // hook float-table-split (fop/CR-034): a floating table the page cannot hold below its anchor is split, its
     // first part on this page with nothing beside it and the anchor on the page where the table ends
     /** The last legal break seen, and the content height there, for the edge before the anchor. */
@@ -671,8 +681,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             KnuthElement e = getElement(i);
             if (e.isBox()) {
                 Obstacle o = registry.startedHolderOf(e.getPosition());
+                // a word processor's drawing was placed once, and stays (fop/CR-050)
                 if (o != null && !o.isPageRelative() && o.getBandTop() >= 0 && o.getRow() != null
-                        && !moved.contains(o)) {
+                        && !moved.contains(o) && !o.isWordBand()) {
                     moved.add(o);
                     int[] row = o.getRow();
                     int shift = y + o.getBandTop() - row[0];
@@ -716,7 +727,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             if (e.isBox()) {
                 Obstacle o = registry.startedHolderOf(e.getPosition());
                 if (o != null && !o.isPageRelative() && o.getBandTop() >= 0 && o.getRow() != null
-                        && o.getRow()[0] < UNREAD_BAND) {
+                        && o.getRow()[0] < UNREAD_BAND && !o.isWordBand()) {
                     // where it begins is known only when its holder is read again below the foot: until then it is
                     // no event of the page, and no band beside the first line after the foot (§11.18 would take a
                     // top just below the foot as beside that line)
@@ -849,7 +860,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         }
         KnuthNode pageStart = currentPageStart();
         if (pageStart == null) {
-            obstacle.setStarted();
+            // the edge is taken, the reading over: a word processor's drawing is met again in the list after it,
+            // where its paragraph lies once the band before it applies (fop/CR-050, cr050-probes c09)
+            if (!obstacle.isWordBand()) {
+                obstacle.setStarted();
+            }
             return;
         }
         if (pendingFloatTop >= 0 && !obstacleEdge) {
@@ -865,6 +880,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         int pageTopInList = pageTopInList(pageStart);
+        int holderInFlow = totalWidth - pageTopInList;
+        if (obstacle.isWordBand() && holderInFlow >= wordBandTopInFlow) {
+            // hook anchored-drawing-band (fop/CR-050): a drawing whose holder lies at or below the top of the band of
+            // one armed in this reading is placed from where its paragraph lies once that band applies, as Word
+            // places a paragraph's drawings in turn (cr050-probes c08 and c09). The band's edge is the first break
+            // after which a line crosses its top, and a holder has no height, so the holder lies after the edge and
+            // is met again in the list after it
+            return;
+        }
         int pageHeight = getLineWidth(pageStart);
         int bandTop;
         int bandBottom;
@@ -889,8 +913,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             roomEnd = obstacle.getRoomEnd() - geometry[1];
             columnWidth = geometry[2];
         } else {
-            bandTop = totalWidth + obstacle.getBandTop();
-            bandBottom = totalWidth + obstacle.getBandBottom();
+            // a drawing relative to its paragraph is kept below the flow's top, its band moved down with it
+            // (fop/CR-050)
+            int clamp = obstacle.clampShift(holderInFlow);
+            bandTop = totalWidth + obstacle.getBandTop() + clamp;
+            bandBottom = totalWidth + obstacle.getBandBottom() + clamp;
             roomStart = obstacle.getRoomStart();
             roomEnd = obstacle.getRoomEnd();
             columnWidth = pslm.getCurrentColumnWidth();
@@ -958,7 +985,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 deferredBandHeight = Math.max(0, bandTopFromBox) + bandHeight;
                 deferredBandBottomInPage = bandBottom - pageTopInList;
                 deferredIntrusions = intrusions;
-                deferredFromBox = new int[] {bandTopFromBox, bandHeight, roomStart, roomEnd,
+                // the band's top from the box unclamped: a drawing's clamp is taken again where it lands (fop/CR-050)
+                deferredFromBox = new int[] {obstacle.getBandTop(), bandHeight, roomStart, roomEnd,
                     obstacle.wrapsBothSides() ? 1 : 0, columnWidth};
                 if (log.isDebugEnabled()) {
                     log.debug("Obstacle deferred to the next page with its paragraph, its band would cross this"
@@ -974,6 +1002,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         int[] inFlow = Obstacle.row(bandTop - pageTopInList, bandBottom - pageTopInList, intrusions, clears,
                 roomStart, roomEnd, obstacle.wrapsBothSides(), columnWidth);
         obstacle.setRow(inFlow);
+        if (obstacle.isWordBand()) {
+            wordBandTopInFlow = Math.min(wordBandTopInFlow, bandTop - pageTopInList);
+            if (!obstacle.isPageRelative()) {
+                int boxInFlow = holderInFlow + obstacle.getTop() + obstacle.clampShift(holderInFlow);
+                settleWordBand(obstacle, pageStart, boxInFlow);
+            }
+        }
         if (handlingFloat()) {
             // met while a float or another obstacle is on, in a list that starts on this page: the page's set
             // takes it, and the next event comes no later than its top; a top above this box is read again from
@@ -1006,6 +1041,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         armedObstacle = obstacle;
+        if (obstacle.isWordBand() && firstLineOfPageCrosses(pageStart, bandTop)
+                && (pageStart.line > 0 || listRestartable)) {
+            // hook anchored-drawing-band (fop/CR-050): a drawing's band meets every line, the page's first too, which
+            // goes below it or beside it (Word's anchor-top round, item 79): the page's start is the edge. At a
+            // list's start that is no break, and the page breaker reads the list again from where it began
+            armedTopInFlow = bandTop - pageTopInList;
+            if (pageStart.line > 0) {
+                takePageTopEdge(pageStart);
+            } else {
+                listStartEdge = true;
+                takePageTopEdge(pageStart);
+            }
+            return;
+        }
         if (bandTop >= totalWidth) {
             // the band lies ahead: the edge is the first legal break after which a line would cross its top
             armedTop = bandTop;
@@ -1072,6 +1121,75 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     /**
+     * Whether the first line of the page beginning at a node, its text, reaches below a height (fop/CR-050): the
+     * glue and penalties at the page's top are discarded, a box of no height (a drawing's holder) read past.
+     * @param pageStart the page's start, a break or the list's start
+     * @param top the height, in this list's widths
+     */
+    private boolean firstLineOfPageCrosses(KnuthNode pageStart, int top) {
+        int bottom;
+        int from;
+        if (pageStart.line == 0) {
+            bottom = listInFlowCoordinates ? listStartFlowY : pageStart.totalWidth;
+            from = 0;
+        } else {
+            bottom = pageStart.totalWidth;
+            from = pageStart.position + 1;
+        }
+        boolean seenBox = false;
+        for (int i = from; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                if (e.getWidth() > 0) {
+                    return bottom + textBottomOfBox(i) > top;
+                }
+                seenBox = true;
+            } else if (e.isGlue()) {
+                if (seenBox) {
+                    bottom += e.getWidth();
+                }
+            } else if (e.isForcedBreak() && i > from) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A word processor's drawing anchored in its paragraph is settled where its band was armed (fop/CR-050): its box's
+     * place on that page, which it is drawn at wherever its holder lands, as Word places it once.
+     * @param boxInFlow the box's top in the page's flow, clamped
+     */
+    private void settleWordBand(Obstacle obstacle, KnuthNode pageStart, int boxInFlow) {
+        boolean spanAll = childLC != null && childLC.getCurrentSpan() == Constants.EN_ALL;
+        int column = 0;
+        PageViewport pv;
+        if (pageProvider != null) {
+            column = pageProvider.columnIndexOfPart(pageStart.line);
+            pv = pageProvider.getPage(false, pageProvider.pageIndexOfPart(pageStart.line),
+                    PageProvider.RELTO_CURRENT_ELEMENT_LIST).getPageViewport();
+        } else {
+            pv = ((PageSequenceLayoutManager) topLevelLM).getCurrentPV();
+        }
+        int[] geometry = PageSequenceLayoutManager.columnGeometryInPage(pv, column, spanAll);
+        obstacle.settle(pv, geometry[1] + obstacle.getLeft(), geometry[0] + boxInFlow);
+        if (log.isDebugEnabled()) {
+            log.debug("Drawing settled at " + (geometry[1] + obstacle.getLeft()) + "," + (geometry[0] + boxInFlow)
+                    + ": " + obstacle);
+        }
+    }
+
+    /** @param restartable whether the page breaker can read this list again from where it began (fop/CR-050) */
+    void setListRestartable(boolean restartable) {
+        listRestartable = restartable;
+    }
+
+    /** @return whether the edge is this list's start, a page's top a drawing's band meets (fop/CR-050) */
+    boolean hasListStartEdge() {
+        return listStartEdge && bestFloatEdgeNode != null;
+    }
+
+    /**
      * A deferred obstacle (§11.5) at a legal break after its box: the first active node whose page holds the box
      * below the band is the start of the page the box lands on, and the band covers that page's top, so that
      * node is the edge; with none, the nodes whose pages cannot hold it are deactivated as too long by
@@ -1094,7 +1212,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     if (deferredFromBox != null) {
                         // anchored in its paragraph: the band lies where the box landed (fop/CR-024 phase B)
                         int[] f = deferredFromBox;
-                        int top = boxY + f[0];
+                        // a drawing kept below the flow's top, and settled on the page its paragraph lands on
+                        // (fop/CR-050)
+                        int clamp = obstacle.clampShift(boxY);
+                        int top = boxY + f[0] + clamp;
+                        if (obstacle.isWordBand()) {
+                            settleWordBand(obstacle, node, boxY + obstacle.getTop() + clamp);
+                        }
                         boolean clears = deferredIntrusions[0] + deferredIntrusions[1] >= f[5];
                         int[] row = Obstacle.row(top, top + f[1], deferredIntrusions, clears, f[2], f[3],
                                 f[4] == 1, f[5]);

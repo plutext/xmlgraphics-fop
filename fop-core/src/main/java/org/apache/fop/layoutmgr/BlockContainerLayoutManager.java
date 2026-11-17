@@ -21,7 +21,8 @@
  * such a container's left and top are measured from (fop/CR-038); and an obstacle drawn from the column, where its
  * room is (fop/CR-024 phase B); and hook margin-y, a fixed container placed against the margin moved with the body as
  * laid out (fop/CR-045); and hook region-wrapped-shapes, such a container in a measured header or footer recorded for
- * its band, and no obstacle (fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
+ * its band, and no obstacle (fop/CR-048); and hook anchored-drawing-band, a word processor's drawing marked for Word's
+ * rule, drawn where its band was settled (fop/CR-050). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -763,8 +764,55 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         if (width <= 0 || height <= 0) {
             return;
         }
-        getPSLM().getObstacleRegistry().register(new Obstacle(this, isFixed(), offset.y, offset.x, width, height,
-                fo.getWrap(), fo.getWrapSides(), parseWrapDistances(fo.getWrapDistances())));
+        Obstacle obstacle = new Obstacle(this, isFixed(), offset.y, offset.x, width, height,
+                fo.getWrap(), fo.getWrapSides(), parseWrapDistances(fo.getWrapDistances()));
+        markWordBand(obstacle);
+        getPSLM().getObstacleRegistry().register(obstacle);
+    }
+
+    /**
+     * Hook anchored-drawing-band (fop/CR-050): this container's obstacle, where it is a word processor's drawing
+     * anchored in its paragraph whose band was settled on the page being filled; null otherwise, and where its holder
+     * landed on another page, where it is drawn at its holder.
+     */
+    private Obstacle settledDrawing() {
+        if (abProps.absolutePosition != EN_ABSOLUTE || getBlockContainerFO().getWrap() == EN_NONE
+                || getCurrentPV() == null) {
+            return null;
+        }
+        PageSequenceLayoutManager pslm = getPSLM();
+        Obstacle o = pslm == null ? null : pslm.getObstacleRegistry().of(this);
+        if (o == null || !o.isWordBand() || o.getSettledPage() != getCurrentPV()) {
+            return null;
+        }
+        return o;
+    }
+
+    /**
+     * Hook anchored-drawing-band (fop/CR-050): {@code docx4j:anchored-band="word"} marks a word processor's drawing,
+     * whose band is placed once and meets the page's first line too, and {@code docx4j:top-clamp} the stated effect
+     * extent above an anchored one's box, which keeps it below the flow's top. Not in a table cell, whose layout
+     * managers are made again, so that the settled state would be lost.
+     */
+    private void markWordBand(Obstacle obstacle) {
+        BlockContainer fo = getBlockContainerFO();
+        String band = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(fo,
+                org.apache.fop.layoutmgr.word.WordLayoutElementMapping.ANCHORED_BAND);
+        if (!"word".equals(band) || fo.isInTableCell()) {
+            return;
+        }
+        int clamp = -1;
+        String text = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(fo,
+                org.apache.fop.layoutmgr.word.WordLayoutElementMapping.TOP_CLAMP);
+        if (text != null && !isFixed()) {
+            int[] lengths = parseWrapDistances(text);
+            if (LENGTH.matcher(text).matches() && lengths[0] >= 0) {
+                clamp = lengths[0];
+            } else {
+                log.warn("docx4j:top-clamp=\"" + text + "\" is not one length of 0 or more; no clamp");
+            }
+        }
+        obstacle.setWordBand(clamp);
     }
 
     /**
@@ -1069,6 +1117,15 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
             if (abProps.absolutePosition == EN_ABSOLUTE) {
                 viewportBlockArea.setPositioning(Block.ABSOLUTE);
             } else if (abProps.absolutePosition == EN_FIXED) {
+                viewportBlockArea.setPositioning(Block.FIXED);
+            }
+            Obstacle settled = settledDrawing();
+            if (settled != null) {
+                // hook anchored-drawing-band (fop/CR-050): a word processor's drawing is drawn where its band was
+                // settled on this page, whatever its holder's place now, as Word places it once: the band moved the
+                // holder's paragraph below it, and an absolute viewport would follow the holder
+                viewportBlockArea.setXOffset(settled.getSettledX());
+                viewportBlockArea.setYOffset(settled.getSettledY());
                 viewportBlockArea.setPositioning(Block.FIXED);
             }
 

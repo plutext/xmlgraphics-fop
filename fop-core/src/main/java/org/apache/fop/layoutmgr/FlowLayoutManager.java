@@ -20,7 +20,8 @@
  * (fop/CR-020). And a block read again after an edge
  * serves no break-before again (hook obstacles-in-the-line, fop/CR-024 §11.6); and the keeps left pending by the
  * list before are cleared when the flow is read again (fop/CR-032, 4083's date table); and a paragraph laid in a
- * band's segments with a fill or borders keeps the column's position (fop/CR-024 phase B). See README.md, "Changes
+ * band's segments with a fill or borders keeps the column's position (fop/CR-024 phase B); and a list read again from
+ * its start at a drawing's band serves its first block's break-before no more (fop/CR-050). See README.md, "Changes
  * from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -73,6 +74,8 @@ public class FlowLayoutManager extends BlockStackingLayoutManager {
 
     /** The block a list is read again from after a side float's edge, until its context is made (fop/CR-020). */
     private LayoutManager floatRestartLM;
+    /** hook anchored-drawing-band (fop/CR-050): a flow child read again from its start, its break-before served */
+    private LayoutManager restartAtStartLM;
 
     /** {@inheritDoc} */
     @Override
@@ -109,6 +112,10 @@ public class FlowLayoutManager extends BlockStackingLayoutManager {
         // before resolved, the edge being no break in the flow (fop/CR-020)
         floatRestartLM = (isRestart && context.isFloatRestart() && restartLM != null
                 && restartLM.getParent() == this) ? restartLM : null;
+        // a list read again from its start, at a page's top a drawing's band meets: read as it was, its space-before
+        // resolved as at the page's top, its break-before, served before the list began, not again (fop/CR-050)
+        restartAtStartLM = (isRestart && !context.isFloatRestart() && context.suppressBreakBefore()
+                && restartLM != null && restartLM.getParent() == this) ? restartLM : null;
         LayoutManager currentChildLM;
         Stack<LayoutManager> lmStack = new Stack<LayoutManager>();
         if (isRestart) {
@@ -174,6 +181,9 @@ public class FlowLayoutManager extends BlockStackingLayoutManager {
             // obstacles-in-the-line, fop/CR-024 §11.6; FOP's own note on the reset, "won't work with forced breaks")
             childLC.setFlags(LayoutContext.SUPPRESS_BREAK_BEFORE, true);
             floatRestartLM = null;
+        } else if (childLM == restartAtStartLM) {
+            childLC.setFlags(LayoutContext.SUPPRESS_BREAK_BEFORE, true);
+            restartAtStartLM = null;
         }
         List<ListElement> childElements
                 = getNextChildElements(childLM, context, childLC, alignment, lmStack,

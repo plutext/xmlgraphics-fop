@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook column-widths, the columns of unequal width before a span="all" block balanced by trial
- * (fop/CR-026 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-026 phase B); a list's origin read by the page breaker, to read the list again from an edge at its start
+ * (fop/CR-050). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -100,6 +101,26 @@ final class UnequalColumnBalancer {
 
         boolean isRestart() {
             return flowChildIndex < 0;
+        }
+
+        /** @return the index of the flow child the list began at, -1 for a restart */
+        int getFlowChildIndex() {
+            return flowChildIndex;
+        }
+
+        /** @return the position a restart read the list again from, or null */
+        Position getPosition() {
+            return position;
+        }
+
+        /** @return the manager a restart read the list again from, or null */
+        LayoutManager getRestartLM() {
+            return restartLM;
+        }
+
+        /** @return the elements of non-restartable managers a restart carried over, or null */
+        List<ListElement> getFirstElements() {
+            return firstElements;
         }
     }
 

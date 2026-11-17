@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, a rectangle on the page the lines wrap around (fop/CR-024 phase A); and
  * the free segments beside the obstacles of a band with text on both sides, and an anchored obstacle's row kept to
- * be moved with its holder (fop/CR-024 phase B).
+ * be moved with its holder (fop/CR-024 phase B); a word processor's drawing, its band settled once and kept below the
+ * flow's top (hook anchored-drawing-band, fop/CR-050).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -56,6 +57,14 @@ public final class Obstacle {
     private boolean started;
     /** the row the page breaker made for the obstacle on its page, in that page's flow heights, or null */
     private int[] row;
+    /** hook anchored-drawing-band (fop/CR-050): a word processor's drawing, docx4j:anchored-band="word" */
+    private boolean wordBand;
+    /** its stated effect extent above the box, docx4j:top-clamp, in millipoints; -1 without one */
+    private int topClamp = -1;
+    /** the page its band was settled on, null until then; with the box's place there, in page coordinates */
+    private org.apache.fop.area.PageViewport settledPage;
+    private int settledX;
+    private int settledY;
 
     /**
      * @param layoutManager the layout manager of the container, by which the box holding it is recognised
@@ -302,10 +311,80 @@ public final class Obstacle {
         return textAtStart ? new int[] {0, columnWidth - start} : new int[] {end, 0};
     }
 
+    /**
+     * Hook anchored-drawing-band (fop/CR-050): the obstacle is a word processor's drawing. Its band is placed once,
+     * where its holder lies before the band applies, and every line it meets goes below it or beside it, the page's
+     * first line too; one relative to its paragraph is moved down until its top less its stated effect extent is at
+     * the flow's top.
+     * @param clamp the stated effect extent above the box, in millipoints, or -1 for none
+     */
+    public void setWordBand(int clamp) {
+        wordBand = true;
+        topClamp = clamp;
+    }
+
+    /** @return whether the obstacle is a word processor's drawing (fop/CR-050) */
+    public boolean isWordBand() {
+        return wordBand;
+    }
+
+    /**
+     * How far a word processor's drawing relative to its paragraph moves down to keep its top less its stated effect
+     * extent at or below the flow's top (fop/CR-050): Word's anchor-top and cr050-probes rounds, the edge the body's
+     * top as laid out and the wrap distance not counted.
+     * @param holderInFlow the holder's top in the page's flow
+     * @return the move, millipoints down, 0 where none
+     */
+    public int clampShift(int holderInFlow) {
+        if (!wordBand || pageRelative || topClamp < 0) {
+            return 0;
+        }
+        return Math.max(0, topClamp - (holderInFlow + top));
+    }
+
+    /** @return the rectangle's top from the box that holds it, or in the page for a fixed container */
+    public int getTop() {
+        return top;
+    }
+
+    /** @return the rectangle's start edge from the column's start edge, or in the page for a fixed container */
+    public int getLeft() {
+        return left;
+    }
+
+    /**
+     * A word processor's drawing anchored in its paragraph is settled: it is drawn here on that page, wherever its
+     * holder lands (fop/CR-050).
+     * @param page the page
+     * @param x the box's start edge in the page, in millipoints
+     * @param y the box's top in the page, in millipoints
+     */
+    public void settle(org.apache.fop.area.PageViewport page, int x, int y) {
+        settledPage = page;
+        settledX = x;
+        settledY = y;
+    }
+
+    /** @return the page the drawing was settled on, or null */
+    public org.apache.fop.area.PageViewport getSettledPage() {
+        return settledPage;
+    }
+
+    /** @return the settled box's start edge in its page */
+    public int getSettledX() {
+        return settledX;
+    }
+
+    /** @return the settled box's top in its page */
+    public int getSettledY() {
+        return settledY;
+    }
+
     /** {@inheritDoc} */
     @Override
     public String toString() {
         return "Obstacle[" + (pageRelative ? "page " : "anchor ") + left + "," + top + " " + width + "x" + height
-                + " wrap=" + wrap + " sides=" + sides + (started ? " started" : "") + "]";
+                + " wrap=" + wrap + " sides=" + sides + (wordBand ? " word clamp=" + topClamp : "")
+                + (started ? " started" : "") + "]";
     }
 }
