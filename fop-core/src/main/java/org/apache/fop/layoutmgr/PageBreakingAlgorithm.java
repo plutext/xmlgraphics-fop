@@ -881,12 +881,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         }
         int pageTopInList = pageTopInList(pageStart);
         int holderInFlow = totalWidth - pageTopInList;
-        if (obstacle.isWordBand() && holderInFlow >= wordBandTopInFlow) {
-            // hook anchored-drawing-band (fop/CR-050): a drawing whose holder lies at or below the top of the band of
-            // one armed in this reading is placed from where its paragraph lies once that band applies, as Word
-            // places a paragraph's drawings in turn (cr050-probes c08 and c09). The band's edge is the first break
-            // after which a line crosses its top, and a holder has no height, so the holder lies after the edge and
-            // is met again in the list after it
+        int lineBefore = obstacle.isWordBand() && wordBandTopInFlow < Integer.MAX_VALUE
+                ? textBottomBeforeHolder(box) : Integer.MAX_VALUE;
+        if (lineBefore < Integer.MAX_VALUE && wordBandTopInFlow < lineBefore - pageTopInList) {
+            // hook anchored-drawing-band (fop/CR-050): a drawing is placed from where its paragraph lies once the
+            // bands placed before it apply, as Word places a paragraph's drawings in turn. A band armed in this
+            // reading moves the paragraph where it meets the line before it (cr050-probes c08 and c09: the label);
+            // the drawing is met again in the list after that band's edge, which the line's move puts before the
+            // holder. A band that meets only the paragraph's own lines moves its top nowhere: the drawing is placed
+            // now, beside the first, overlapping it as Word's allowOverlap lets it (sb02, CR-050 §16)
             return;
         }
         int pageHeight = getLineWidth(pageStart);
@@ -1221,6 +1224,26 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         int own = block.getCommonMarginBlock().spaceBefore.getOptimum(null).getLength().getValue()
                 + borders.getBorderBeforeWidth(false) + borders.getPaddingBefore(false, paragraph);
         return Math.max(0, Math.min(glue - previousAfter, own));
+    }
+
+    /**
+     * Where the text of the line before a holder's paragraph ends, in this list's widths: the content box before the
+     * holder, the glue and the boxes of no height (other holders) between read past (fop/CR-050 §16).
+     * @return the height, or Integer.MAX_VALUE where no content precedes the holder in this list
+     */
+    private int textBottomBeforeHolder(KnuthBox holder) {
+        int y = totalWidth;
+        for (int i = par.indexOf(holder) - 1; i >= 0; i--) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                if (e.getWidth() > 0) {
+                    return y - e.getWidth() + textBottomOfBox(i);
+                }
+            } else if (e.isGlue()) {
+                y -= e.getWidth();
+            }
+        }
+        return Integer.MAX_VALUE;
     }
 
     /** The innermost block a box lies in, as its position chain gives it, or null (fop/CR-050). */

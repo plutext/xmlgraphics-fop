@@ -411,25 +411,63 @@ public class AnchoredDrawingBandTestCase {
     }
 
     /**
-     * Two paragraphs' drawings, the second's holder at the first's band top (36, +24 from the first anchor
-     * paragraph's top): the first band moves the second paragraph below it, to 136, and the second drawing is placed
-     * from there, at page 172, its band moving its paragraph's line again, to 236; read where its holder first lay,
-     * it would be drawn over the first, at 72.
+     * Two paragraphs' drawings: the first, +12 from its paragraph at 12, has its band 24 to 124 over the line before
+     * the second's paragraph, AFTER one, which goes below it to 124; the second paragraph follows, to 136, and its
+     * drawing is placed from there, at page 172, its band moving its line again, to 236. Placed where its holder
+     * first lay, it would be at 72 (CR-050 §16: a drawing waits for a band that moves the line before its paragraph).
      */
     @Test
     public void drawingsOfTwoParagraphsInTurn() throws Exception {
         for (boolean word : new boolean[] {false, true}) {
-            String a = drawing("absolute", "24pt", "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
+            String a = drawing("absolute", "12pt", "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
             String b = drawing("absolute", "0pt", "240pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
             String body = body(word, LABEL, a).replace("AFTER two.", b + "Second anchor.");
             Document doc = areaTree(fo(body, null), word);
             List<Drawing> d = drawings(doc);
             assertEquals(2, d.size());
-            assertEquals(72000, d.get(0).top);
+            assertEquals(60000, d.get(0).top);
             assertEquals(172000, d.get(1).top);
             List<Line> p1 = lines(doc).get(0);
-            assertEquals(texts(p1), 24000, line(p1, "AFTER one").y);
+            assertEquals(texts(p1), 124000, line(p1, "AFTER one").y);
             assertEquals(texts(p1), 236000, line(p1, "Second anchor").y);
+        }
+    }
+
+    /** Five plain lines, then a paragraph holding the given drawings, and a line after it. */
+    private static String midPage(boolean word, String drawings) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= 5; i++) {
+            sb.append(open(word)).append("Plain line ").append(i).append("</fo:block>");
+        }
+        return sb.append(open(word)).append(drawings).append("Anchor paragraph.</fo:block>").append(open(word))
+                .append("AFTER one.</fo:block>").toString();
+    }
+
+    /**
+     * Two drawings in one paragraph mid-page, the paragraph at 96: their bands meet only the paragraph's own lines,
+     * so neither moves its top, and both are placed from it, at their offsets, as Word bands them (docx4j's round
+     * anchor-side-by-side). sb01's shape, +6 and +8 at x 0 and 240 (its +10 and +12 would start below Courier's text
+     * here): at 102 and 104, the line at 204. sb02: both +0 at x 0
+     * and 150, overlapping by 50, both at 96, the line at 196; r97 put the second at 196, below the first
+     * (CR-050 §16).
+     */
+    @Test
+    public void twoDrawingsInOneParagraphMidPage() throws Exception {
+        for (boolean word : new boolean[] {false, true}) {
+            String sb01 = drawing("absolute", "6pt", "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true)
+                    + drawing("absolute", "8pt", "240pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
+            Document doc = areaTree(fo(midPage(word, sb01), null), word);
+            assertEquals(102000, drawings(doc).get(0).top);
+            assertEquals(104000, drawings(doc).get(1).top);
+            List<Line> p1 = lines(doc).get(0);
+            assertEquals(texts(p1), 168000, line(p1, "Anchor").y);
+            String sb02 = drawing("absolute", "0pt", "0pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true)
+                    + drawing("absolute", "0pt", "150pt", "top-and-bottom", "0pt 0pt 0pt 0pt", "0pt", true);
+            doc = areaTree(fo(midPage(word, sb02), null), word);
+            assertEquals(96000, drawings(doc).get(0).top);
+            assertEquals(96000, drawings(doc).get(1).top);
+            p1 = lines(doc).get(0);
+            assertEquals(texts(p1), 160000, line(p1, "Anchor").y);
         }
     }
 
