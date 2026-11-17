@@ -175,7 +175,10 @@ docx4j-cc's marked FOs of both rounds are the corpus reproducers: `~/fop-session
   108, not Word's 224. The band of a turned shape is the writer's to state (§9, finding 8).
 - **Table cells:** the marker is ignored there.
 - **A retained space-before below a band** (§11 item 5): a paragraph moved below a top-and-bottom band at the page's
-  top keeps its retained space-before above its first line, as the list was first read. Word is unmeasured.
+  top keeps its retained space-before above its first line, as the list was first read. Word is unmeasured. Jason
+  ordered a probe on 2026-11-18 ("probe Word for: when a paragraph with spacing before is pushed below a
+  top-and-bottom drawing at the page's top"). It went to docx4j-cc as cases s00 to s05: a control at the page's top,
+  an02's and an04's shapes, the anchor's own paragraph first, a mid-page control, and square.
 - **A list that can't be read again from its start** (§11 item 4): one begun inside a flow child, after a nested
   block's break-before, or a restart that carried a non-restartable manager's elements over, takes no edge at its
   start, and its band is CR-024's.
