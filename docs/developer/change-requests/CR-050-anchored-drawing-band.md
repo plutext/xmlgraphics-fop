@@ -745,3 +745,11 @@ and allowOverlap.
   four left are s05 (the font's label wrap), f01 (docx4j's frame), f02 (CR-051's) and o04 (two lines of one text,
   which `cmp2.py` pairs wrongly; read directly, both at Word's places).
 - Handed to docx4j-cc for the gate of §16 as one drop (Jason: "Wait and gate both together").
+
+**The gates on r99: PASS** (docx4j-cc):
+- Control b539 (b531's docx4j classes, no marker, on r99) against b534: 0 movers, every event count equal.
+- Candidate b540 (docx4j's writer at 04608a440) against b538, the same writer on r97: 0 movers, events equal. No corpus
+  document has an overlapping marked pair.
+- Against the control b539: the same four movers toward Word as b535's (1137 16 to 15 pages, 13232 5 to 4, 2823 +2,
+  5604 +1), events as before. 3236 doesn't move.
+- **b539 and b540 on r99 are the baselines once merged.** The merge is Jason's word.
