@@ -208,6 +208,17 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-19. **CR-050 §16 is at drop r99** (branch `CR-050-side-by-side`, 1bd1ad59f,
+`~/fop-renderers/r99-CR-050-1bd1ad59f/`), handed to docx4j-cc for one gate; not merged.
+- **What it is:** the stacking fix (sb02) and Word's allowOverlap="0" (right edge, else left edge, else below).
+- **Measured:** every probe of Word's rounds cr050-overlap and cr050-overlap2 at Word's places; CI 4273/0; the corpus
+  against r93 all the same.
+- **Then:** the merge on Jason's word, and `fop/CR-051` (the share below an unmarked band, from Word's f02;
+  `docs/developer/change-requests/CR-051-frame-band-share.md`), drafted and ordered, to build after §16 merges.
+- **Tools:** after the CR-050 merge, overlays build on r97 (`ov97.sh`, `build/render97.sh`).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, late night. **`fop/CR-050` is MERGED to `2.12-docx4j.2` by fast-forward at 16e1f6e39** on
 Jason's word ("yes"), after docx4j-cc's gates on drop r97: control b534 0 movers, events equal; candidate b535 four movers
 toward Word. **b534 and b535 on r97 are the fork's baselines.** Unreleased, local.
