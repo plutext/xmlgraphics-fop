@@ -217,8 +217,11 @@ ORDERED** (Jason: "CR-050 §8 decisions as recommended"), nothing built
      rule keeps the label in place (§2).
   3. Ask docx4j-cc for the an01 to an09 FOs in the marked form (it offered).
   4. CI's command, drop r94, the corpus against r93, and the hand-off.
-- Reproducers and Word's readings are in the session scratchpad's `cr050/` folder. They're gone after a restart:
-  rebuild them from CR-050 §1 and §2, and Word's PDFs in `~/vbShares/Office 2016/bridge/portfolio/an0*`. docx4j-cc raised it
+- **Tools:** `~/fop-session-tools/2026-11-18-cr050/` (README.txt).
+  - `repro/`: the reproducers of CR-050 §2.
+  - `corpus/`: the 556-document runner, r93's classpath, and r93's PDFs as the baseline.
+  - Its classpath names docx4j jars in docx4j-cc's `/tmp` scratchpad, which a reboot clears.
+- Word's PDFs: `~/vbShares/Office 2016/bridge/portfolio/an0*`. docx4j-cc raised it
 from docx4j CR-082's round anchor-top (Jason there: "raise it with the fork session").
 - **Word:** a wrapped drawing anchored in its paragraph is placed once, from where the paragraph lies before its own
   band applies, and kept below the top margin less its stated effect top. Every line meeting its band goes below it,
