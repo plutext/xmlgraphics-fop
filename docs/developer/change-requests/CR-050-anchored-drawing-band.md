@@ -513,6 +513,10 @@ top-and-bottom drawing at the page's top".
 **Measured:**
 - The round on the overlay: s03 at Word's 42, its line at 166; the other cases unchanged.
 - Tests s01 and s03 were added. The s03 test fails without the origin.
+- Drop r96 (87f3d1a19, `~/fop-renderers/r96-CR-050-87f3d1a19/`, core sha256 ec7846af...):
+  - CI's command: 4269 tests, 0 failures.
+  - The 18 probes of the first two rounds as on r95.
+  - r96 against r93 on the 556 corpus documents: all the same (`corpus/cmp96.py`).
 
 **Word's round cr050-mid** (docx4j-cc, the same Word and bridge, all silent) was re-read here against r96 (87f3d1a19).
 The setup is five plain 12pt lines, then the anchor paragraph with 24pt before, the picture top and bottom, +0,
