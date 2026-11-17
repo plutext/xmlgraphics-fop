@@ -220,7 +220,8 @@ public class AnchoredDrawingBandTestCase {
             NodeList blocks = ((Element) pages.item(p)).getElementsByTagName("block");
             for (int i = 0; i < blocks.getLength(); i++) {
                 Element b = (Element) blocks.item(i);
-                if (b.hasAttribute("positioning") && "200000".equals(b.getAttribute("ipd"))) {
+                if (b.hasAttribute("positioning")
+                        && ("200000".equals(b.getAttribute("ipd")) || "100000".equals(b.getAttribute("ipd")))) {
                     out.add(new Drawing(b.getAttribute("positioning"), intAttr(b, "top-position"),
                             intAttr(b, "left-position"), p));
                 }
@@ -636,6 +637,37 @@ public class AnchoredDrawingBandTestCase {
                 assertEquals(d.get(0).top, d.get(1).top);
                 List<Line> p1 = lines(doc).get(0);
                 assertEquals(texts(p1), Integer.parseInt(c[2]), line(p1, "Anchor").y);
+            }
+        }
+    }
+
+    /**
+     * Word's round cr050-overlap2, allowOverlap="0" on both: the later drawing goes to the earlier one's right edge
+     * where it fits, whichever side it overlaps from (d01: 100 wide, from the left, to 322); else to its left edge
+     * (r01: 200 wide, no room right, to 108); else below it at its own x (r02: no room either side, to 196, the line
+     * below its band at 296). CR-050 §16.
+     */
+    @Test
+    public void allowOverlapRightLeftOrBelow() throws Exception {
+        String[][] cases = {
+            // A's left, B's left, width; B's x and top in the page; the line's top in the flow
+            {"186pt", "136pt", "100pt", "322000", "96000", "160000"},
+            {"272pt", "222pt", "200pt", "108000", "96000", "160000"},
+            {"136pt", "100pt", "200pt", "136000", "196000", "260000"},
+        };
+        for (boolean word : new boolean[] {false, true}) {
+            for (String[] c : cases) {
+                String pair = (noOverlap("absolute", "0pt", c[0]) + noOverlap("absolute", "0pt", c[1]))
+                        .replace("width=\"200pt\"", "width=\"" + c[2] + "\"");
+                Document doc = areaTree(fo(midPage(word, pair), null), word);
+                List<Drawing> d = drawings(doc);
+                assertEquals(2, d.size());
+                String name = "A " + c[0] + " B " + c[1] + " (word " + word + ")";
+                assertEquals(name, 96000, d.get(0).top);
+                assertEquals(name, Integer.parseInt(c[3]), d.get(1).left);
+                assertEquals(name, Integer.parseInt(c[4]), d.get(1).top);
+                List<Line> p1 = lines(doc).get(0);
+                assertEquals(name + ": " + texts(p1), Integer.parseInt(c[5]), line(p1, "Anchor").y);
             }
         }
     }
