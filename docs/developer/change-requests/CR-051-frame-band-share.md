@@ -91,3 +91,14 @@ marked or not.
   whose space-before exceeds the space-after before it.
 - On the jar: f02 at Word's place; every other probe of Word's rounds as on r99.
 - Handed to docx4j-cc for the gate with CR-050 §17.
+
+**The gates on r100: PASS** (docx4j-cc):
+- Control b544 (b531's docx4j classes, no marker, on r100) against b539: 0 movers, every event count equal.
+- Candidate b545 (docx4j 40eaeeee0) against b543, the same writer on r99: 0 movers, events equal. Against b544, the same
+  four movers toward Word as before.
+- No corpus frame's band pushes a paragraph whose space-before exceeds the space-after above it, so CR-051 moves
+  nothing in the corpus.
+- **f01, docx4j's:** docx4j 40eaeeee0 now writes a text-anchored `notBeside` frame as an in-flow block-container of its
+  width, and of its height where exact. With r100 all three frame probes match Word: f00's anchor at 121.4 (Word's
+  121.8), f01's at 221.4 (221.9), f02's at 207.4 (207.7).
+- **b544 and b545 on r100 are the baselines once merged.** The merge is Jason's word.
