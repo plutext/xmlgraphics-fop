@@ -221,7 +221,8 @@ public class AnchoredDrawingBandTestCase {
             for (int i = 0; i < blocks.getLength(); i++) {
                 Element b = (Element) blocks.item(i);
                 if (b.hasAttribute("positioning")
-                        && ("200000".equals(b.getAttribute("ipd")) || "100000".equals(b.getAttribute("ipd")))) {
+                        && ("200000".equals(b.getAttribute("ipd")) || "100000".equals(b.getAttribute("ipd"))
+                            || "350000".equals(b.getAttribute("ipd")))) {
                     out.add(new Drawing(b.getAttribute("positioning"), intAttr(b, "top-position"),
                             intAttr(b, "left-position"), p));
                 }
@@ -693,6 +694,35 @@ public class AnchoredDrawingBandTestCase {
             assertEquals(100000, drawings(doc).get(0).top);
             List<Line> p1 = lines(doc).get(0);
             assertEquals("word " + word + ": " + texts(p1), 170000, line(p1, "Anchor").y);
+        }
+    }
+
+    /**
+     * Word's round cr050-fits: the move off an earlier drawing fits where it stays on the page, in the margin if need
+     * be, not only in the column (36 to 508 on the 544pt page). cp01: B (100) beside A at 336 goes right to 436, past
+     * the column. cp02: A 350 wide from 86, B to its right at 436. cp03: A from 108 to 458, no room right on the page,
+     * so B goes left to 8 (CR-050 §17).
+     */
+    @Test
+    public void allowOverlapFitsOnThePage() throws Exception {
+        String[][] cases = {
+            // A's left and width, B's left and width, B's x in the page
+            {"300pt", "100pt", "280pt", "100pt", "436000"},
+            {"50pt", "350pt", "120pt", "100pt", "436000"},
+            {"72pt", "350pt", "200pt", "100pt", "8000"},
+        };
+        for (boolean word : new boolean[] {false, true}) {
+            for (String[] c : cases) {
+                String w = "width=\"200pt\"";
+                String pair = noOverlap("absolute", "0pt", c[0]).replace(w, "width=\"" + c[1] + "\"")
+                        + noOverlap("absolute", "0pt", c[2]).replace(w, "width=\"" + c[3] + "\"");
+                Document doc = areaTree(fo(midPage(word, pair), null), word);
+                List<Drawing> d = drawings(doc);
+                assertEquals(2, d.size());
+                String name = "A " + c[0] + " B " + c[2] + " (word " + word + ")";
+                assertEquals(name, Integer.parseInt(c[4]), d.get(1).left);
+                assertEquals(name, 96000, d.get(1).top);
+            }
         }
     }
 

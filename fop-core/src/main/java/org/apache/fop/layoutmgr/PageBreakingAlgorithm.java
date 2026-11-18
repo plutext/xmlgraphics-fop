@@ -1200,15 +1200,17 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
 
     /**
      * A drawing's box in the page: a fixed one where it is, an anchored one at the column's start plus its left and
-     * the body's top plus its top in the flow; with the column's start and end edges (fop/CR-050).
-     * @return x, y, the column's end edge and its start edge, in the page
+     * the body's top plus its top in the flow; with the page's right and left edges, which bound a move off another
+     * drawing (fop/CR-050 §17).
+     * @return x, y, the page's right edge and its left edge, in the page
      */
     private int[] boxInPage(Obstacle obstacle, KnuthNode pageStart, PageViewport pv, int boxInFlow) {
-        int[] g = columnOf(pageStart, pv);
+        int right = (int) pv.getViewArea().getWidth();
         if (obstacle.isPageRelative()) {
-            return new int[] {obstacle.getLeft(), obstacle.getTop(), g[1] + g[2], g[1]};
+            return new int[] {obstacle.getLeft(), obstacle.getTop(), right, 0};
         }
-        return new int[] {g[1] + obstacle.getLeft(), g[0] + boxInFlow, g[1] + g[2], g[1]};
+        int[] g = columnOf(pageStart, pv);
+        return new int[] {g[1] + obstacle.getLeft(), g[0] + boxInFlow, right, 0};
     }
 
     /**
@@ -1216,8 +1218,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * before it on the page that it would overlap, either saying allowOverlap="0". Word moves the later drawing to the
      * earlier one's right edge where it fits there, whichever side it overlaps from; else to its left edge where it
      * fits; else below it, to its foot, at its own x; flush, the wrap distances not counted (rounds cr050-overlap and
-     * cr050-overlap2: o01 to o03 and o05, d01 and d02, r01, r02, t01 to t03). Fitting is reckoned against the column,
-     * which those rounds don't separate from the page.
+     * cr050-overlap2: o01 to o03 and o05, d01 and d02, r01, r02, t01 to t03). It fits where it stays on the page, in
+     * the margin if need be (round cr050-fits: cp01 to 436, cp03 to 8 on a 544pt page whose column is 36 to 508).
      * @param boxInFlow the box's top in the page's flow, for an anchored one
      * @return the move, millipoints to the right and down
      */
