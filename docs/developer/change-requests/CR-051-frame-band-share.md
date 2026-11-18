@@ -1,7 +1,8 @@
 # CR-051: a paragraph pushed below an unmarked band keeps only its share of the gap
 
-- **Status:** BUILT 2026-11-18 on branch `CR-051-frame-band-share` (code cbd2378ec), in drop r100 with CR-050 §17
-  (Jason: "Both in one drop, r100"); not merged (§7).
+- **Status:** MERGED to `2.12-docx4j.2` by fast-forward at 32014f31a on 2026-11-18, on Jason's word ("yes"), after
+  docx4j-cc's gates on drop r100 (b544, b545; §7). Unreleased, local. Built on branch `CR-051-frame-band-share` (code
+  cbd2378ec), in drop r100 with CR-050 §17 (Jason: "Both in one drop, r100").
   - Ordered: Jason, "Draft CR-051, build after sb02" (CR-050 §16).
 - **Serves:** Word's rule for a frame's band, measured in round cr050-frame (f02). It is the unmarked counterpart of
   CR-050 §14's share, which marked drawings already have.
@@ -101,4 +102,4 @@ marked or not.
 - **f01, docx4j's:** docx4j 40eaeeee0 now writes a text-anchored `notBeside` frame as an in-flow block-container of its
   width, and of its height where exact. With r100 all three frame probes match Word: f00's anchor at 121.4 (Word's
   121.8), f01's at 221.4 (221.9), f02's at 207.4 (207.7).
-- **b544 and b545 on r100 are the baselines once merged.** The merge is Jason's word.
+- **b544 and b545 on r100 are the baselines.** Merged at 32014f31a on Jason's word ("yes").

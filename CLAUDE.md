@@ -208,6 +208,14 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, closing. **`fop/CR-051` and CR-050 §17 are MERGED to `2.12-docx4j.2` by fast-forward at
+32014f31a**, on Jason's "yes", after docx4j-cc's gates on drop r100: control b544 0 movers, events equal; candidate
+b545 0 movers. **b544 and b545 on r100 are the fork's baselines.** Unreleased, local. docx4j 40eaeeee0 fixed f01 (its
+frames), so every probe of Word's CR-050 rounds is at Word's place but s05 (the font's label wrap). Nothing is
+ordered. Open, Jason's: the push of `2.12-docx4j.2` and the `.2` release.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, end. **Drop r100** (branch `CR-051-frame-band-share`, 38d6a68e0,
 `~/fop-renderers/r100-CR-051-38d6a68e0/`) is handed to docx4j-cc for one gate; not merged. Jason: "Both in one drop".
 - `fop/CR-051` (cbd2378ec): a paragraph an unmarked band (a frame's) pushes keeps only its share of the gap. Word's

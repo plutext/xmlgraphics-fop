@@ -781,4 +781,5 @@ column's.
 **Measured:** all 16 overlap probes at Word's places. Test `allowOverlapFitsOnThePage`, both modes. In drop r100 with
 `fop/CR-051`.
 
-**Gated PASS on r100 with CR-051** (b544, b545; CR-051 §7).
+**Gated PASS on r100 with CR-051** (b544, b545; CR-051 §7). Merged to `2.12-docx4j.2` at 32014f31a on 2026-11-18, on
+Jason's word ("yes").
