@@ -208,6 +208,17 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, end. **Drop r100** (branch `CR-051-frame-band-share`, 38d6a68e0,
+`~/fop-renderers/r100-CR-051-38d6a68e0/`) is handed to docx4j-cc for one gate; not merged. Jason: "Both in one drop".
+- `fop/CR-051` (cbd2378ec): a paragraph an unmarked band (a frame's) pushes keeps only its share of the gap. Word's
+  f02.
+- CR-050 §17 (38d6a68e0): an allowOverlap move fits on the page, not only in the column. Word's cr050-fits.
+- CI 4275/0; the corpus against r93 all the same; every probe of Word's rounds at Word's places but the known four.
+- Also 2f178a233: §16's merge date corrected to 2026-11-18. The registry is re-baselined there (portfolio 8ca77cc), and
+  CR-051 is registered (portfolio 9df2f8f).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, latest. **CR-050 §16 is MERGED to `2.12-docx4j.2` by fast-forward at adda172dc**, on Jason's
 "yes", after docx4j-cc's gates on drop r99 (control b539 0 movers; candidate b540 0 movers against b538). **b539 and
 b540 on r99 are the fork's baselines.** Unreleased, local. Next: `fop/CR-051`, drafted and ordered to build now.

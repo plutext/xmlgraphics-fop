@@ -758,3 +758,25 @@ and allowOverlap.
 
 **§16 merged** to `2.12-docx4j.2` by fast-forward at adda172dc on 2026-11-18, on Jason's word ("yes"). Unreleased,
 local.
+
+## 17. A drawing moved off another fits on the page (2026-11-18)
+
+Jason ordered the probe in docx4j-cc's session: "do the column-or-page probe". docx4j-cc ran round cr050-fits (Word
+16.0.20326.20318, bridge 958f35f, all silent; FOs in `docx4j-fos-cr050-fits/`). allowOverlap is 0 on both, the column
+36 to 508 on the 544pt page.
+
+| probe | A | Word's B | r99's B |
+|---|---|---|---|
+| cp01: right fits the page only, left the column | 336 to 436 | **436** to 536 | 236, left |
+| cp02: right fits the page only, left nothing | 86 to 436 | **436** | below A, at 196 |
+| cp03: left fits the page only, right nothing | 108 to 458 | **8** to 108 | below A |
+
+**Word's rule:** a move to the earlier drawing's right or left edge fits where it stays on the page, in the margin if
+need be. The order is as in §16: right, then left, then below. Whether the bound is exactly the page's edge isn't
+separated, since both moves leave 8pt.
+
+**Built** (38d6a68e0), Jason: "Both in one drop, r100": `overlapShift`'s bounds are the page's edges, not the
+column's.
+
+**Measured:** all 16 overlap probes at Word's places. Test `allowOverlapFitsOnThePage`, both modes. In drop r100 with
+`fop/CR-051`.

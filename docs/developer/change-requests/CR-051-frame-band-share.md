@@ -1,6 +1,8 @@
 # CR-051: a paragraph pushed below an unmarked band keeps only its share of the gap
 
-- **Status:** DRAFTED 2026-11-18, ordered: Jason, "Draft CR-051, build after sb02" (CR-050 §16). Nothing built.
+- **Status:** BUILT 2026-11-18 on branch `CR-051-frame-band-share` (code cbd2378ec), in drop r100 with CR-050 §17
+  (Jason: "Both in one drop, r100"); not merged (§7).
+  - Ordered: Jason, "Draft CR-051, build after sb02" (CR-050 §16).
 - **Serves:** Word's rule for a frame's band, measured in round cr050-frame (f02). It is the unmarked counterpart of
   CR-050 §14's share, which marked drawings already have.
 - **Capability:** none. It is a change to CR-024's unmarked bands, the fork's own, toward Word. It moves output that
@@ -63,3 +65,29 @@ Half a day: the condition, the tests, CI, the corpus read and the hand-off.
 - A frame relative to its paragraph laid as a band. docx4j writes those in the flow (f01).
 - An unmarked band in a docx4j version without the marker, on a drawing: the share is CR-050 §14's measurement, which
   this extends.
+
+## 7. As built (2026-11-18)
+
+Branch `CR-051-frame-band-share`, cut from `2.12-docx4j.2` at 63ea88daf; code cbd2378ec.
+
+**The change:** `PageBreakingAlgorithm.keptSpaceOfBlockBeforeEdge` now acts at any obstacle's start edge mid-page,
+marked or not.
+- The space laid below the band before the pushed paragraph's text is read as the space the first block read again
+  keeps, as the list before resolved it, plus the glue after that block's first box up to the text.
+- In f02 the edge lies after line 5, and the first block read again is the frame's own paragraph, of no height. The
+  pushed paragraph's 24 is an element after it, not a kept space; the first version read only the pushed block's kept
+  space, which wasn't resolved there, and moved nothing.
+- The share, max(0, its space-before less the space-after of the block before the edge), is kept. The clearance gives
+  the rest back.
+
+**Measured:**
+- Word's f02 at Word's 206.
+- Every probe of the earlier rounds unchanged, the marked share's p04 and m02 included.
+- Test `frameBandPushedParagraphKeepsItsShare`, both modes; it fails with the share kept to marked bands.
+
+**Drop r100** (38d6a68e0, with CR-050 §17; `~/fop-renderers/r100-CR-051-38d6a68e0/`, core sha256 6cd1cc9d...):
+- CI's command: 4275 tests, 0 failures; checkstyle 0; spotbugs 0.
+- The corpus against r93: all 556 the same (`corpus/cmp100.py`). b485's FOs hold no frame band that pushes a paragraph
+  whose space-before exceeds the space-after before it.
+- On the jar: f02 at Word's place; every other probe of Word's rounds as on r99.
+- Handed to docx4j-cc for the gate with CR-050 §17.
