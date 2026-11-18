@@ -208,6 +208,13 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-18, after the push. **`2.12-docx4j.2` is PUSHED** to origin at e888ec74f on Jason's word ("push").
+It went from 693886f8b, a fast-forward of 69 commits: CR-046 to CR-051 and CR-050's §16 and §17. CI is green on Java 8,
+11, 17, 21 and 25 (run 44219297372). The feature branches are local. **Still unreleased:** the `.2` release is
+Jason's (`docs/developer/releasing.md`).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, closing. **`fop/CR-051` and CR-050 §17 are MERGED to `2.12-docx4j.2` by fast-forward at
 32014f31a**, on Jason's "yes", after docx4j-cc's gates on drop r100: control b544 0 movers, events equal; candidate
 b545 0 movers. **b544 and b545 on r100 are the fork's baselines.** Unreleased, local. docx4j 40eaeeee0 fixed f01 (its
