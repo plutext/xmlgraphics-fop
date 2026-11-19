@@ -208,6 +208,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-19, before Jason's /clear. **Nothing is ordered or running; nothing is owed to another session.**
+- **Git:** `2.12-docx4j.2` is clean. The CLAUDE.md commits after e888ec74f (67839551a and this one) are local; they go
+  up with Jason's next push.
+- **Registry:** `fop/CR-050` and `fop/CR-051` are done; nothing is pending for docx4j-portfolio.
+- **Open, Jason's:** the `.2` release (`docs/developer/releasing.md`); CR-049 part A's JIRA, upstream push and pull
+  request; the older upstream items below.
+- **/tmp:** cleaned on 2026-11-19, about 708 MB; every session scratchpad is deleted. No tool here names /tmp any more:
+  - CR-050's overlay scripts and their classpaths are in `~/fop-session-tools/2026-11-18-cr050/build/`;
+  - the corpus classpaths `corpus/cp-r*.txt` name docx4j's jars, copied to `corpus/docx4j-jars/`;
+  - the PDF comparer is `corpus/bytes93.py`.
+  - The older paragraphs' scratchpad paths are gone.
+- **CR-049's rule is not a line-height rule** (docx4j-cc's question for docx4j CR-082, 2026-11-19). It sets only a PDF
+  font descriptor's `/Ascent` and `/Descent`. Word's line height is docx4j's `org.docx4j.fonts.WordLineMetrics`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-18, after the push. **`2.12-docx4j.2` is PUSHED** to origin at e888ec74f on Jason's word ("push").
 It went from 693886f8b, a fast-forward of 69 commits: CR-046 to CR-051 and CR-050's §16 and §17. CI is green on Java 8,
 11, 17, 21 and 25 (run 44219297372). The feature branches are local. **Still unreleased:** the `.2` release is
