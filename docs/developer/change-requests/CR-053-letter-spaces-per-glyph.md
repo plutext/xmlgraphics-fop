@@ -1,0 +1,80 @@
+# CR-053: a letter-spaced word with fewer glyphs than characters
+
+- **Status:** BUILT on branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32. Not gated, not
+  merged.
+  - Ordered: by Jason through docx4j-76 on 2026-11-27: "yes, H should go into 2.12-docx4j.2". `.2` stays held until it
+    is fixed and gated.
+- **Serves:** docx4j CR-089 phase 0, class H (docx4j `CR-089-notes/phase0-findings.md`, f5d567568). One document of the
+  1,000-document toPDF run, `4703c56d…`, was lost whole. Recorded as Enterprise CR-001 §6.6 item 81 (Enterprise 582693f, with the "Open:" tally).
+- **Capability:** none. This is a fix to Word mode's line manager, the fork's own (CR-031, docx4j's before that).
+- **Upstream:** none. `fixLetterSpaces` is Word mode's.
+- **Registry:** `fop/CR-053`, to be registered.
+
+## 1. The failure
+
+`IllegalArgumentException: factor < 0; was: -3`, from `MinOptMax.mult` in `WordLineLayoutManager.fixLetterSpaces`,
+in Word mode only. It happens on the released `2.12-docx4j.1`, r100 and r101 alike, so it is not a regression. The
+whole render is lost.
+
+The document: mostly Malayalam in Noto Sans Malayalam, with 566 letter-spaced inlines and blocks (-0.4pt to 0.13pt;
+docx4j-76's reading).
+
+## 2. The cause
+
+`fixLetterSpaces` makes a word's width hold one letter space after each glyph, as FOP's painter draws them (CR-001 §6.6
+item 16). On the complex-script path (`GlyphMapping.processWordMapping`) the two counts it compares are in different
+units:
+- the width holds `letterSpaceCount` spaces, counted in the source text's characters (`calculateLetterSpaces`:
+  length − 1, plus one at a break opportunity);
+- the word's length, `getWordLength()`, is the mapped text's, one character per glyph.
+
+A substitution that merges characters makes fewer glyphs than characters: a ligature (DejaVu LGC Serif's "fi" makes
+"fifi" two glyphs) or a conjunct (Malayalam). The count to put back, `added = wordLength − letterSpaceCount`, is then
+negative, and `MinOptMax.mult` takes no negative factor. A Latin word with a ligature does it as well as Malayalam does.
+
+## 3. The fix
+
+A negative count is taken off: `areaIPD.minus(ls.mult(−added))`. The width then holds one letter space per glyph, the
+painter's count, and that is the choice made.
+- **The other choice, not restoring a negative count,** was rejected. It would have left the width holding the spaces
+  of the merged characters, which the painter doesn't draw, so measure and paint would differ by them.
+- **What Word does** with a letter-spaced ligature or cluster is unmeasured. This fix keeps the PDF and makes measure
+  and paint agree; it doesn't claim Word's spacing. A Word probe would be a round of its own, and none is asked for.
+- **The subtraction is safe:** the width came from the glyphs' widths plus `letterSpaceCount` letter spaces, and at
+  most that many come off, so `minus` finds the stretch and shrink it needs.
+
+## 4. Tests
+
+`LetterSpacingWidthTestCase.aLetterSpacedLigatureKeepsALetterSpacePerGlyph`, in Word mode with the complex-script path
+on, in DejaVu LGC Serif:
+- **"fifi", "office" and "abab"** lay out at 0.5pt and −0.5pt, and their mapped texts are "ﬁﬁ", "oﬃce" and "abab".
+- **Each word's width** grows by its glyph count less one, times the letter spacing.
+- **On r101** it fails with `factor < 0; was: -1`.
+- **Against the alternative,** not restoring a negative count, it fails: "fifi" at 0.5pt is 16984 where 16484 is
+  expected.
+
+The test configures the font for the area tree's renderer too. The class's earlier configuration names only the PDF
+renderer's fonts, which the area tree's renderer doesn't read (§6).
+
+**The document through `Docx4J.toPDF`** (`~/fop-session-tools/2026-11-27-lmiter/run.sh`, docx4j's jars of
+2026-11-25):
+- on r101 it fails as reported;
+- with the fix it converts, in 62 pages, as many as with Word mode off.
+
+## 5. Gate
+
+docx4j-76, on drop r102:
+- the control r101 against the candidate on the fidelity corpora and the probes;
+- phase 0's 1,000 documents;
+- phase 6's lost set.
+
+## 6. Seen, not fixed
+
+`LetterSpacingWidthTestCase`'s configuration puts its font under the PDF renderer, and its documents are laid out for
+the area tree. In a probe of the same configuration, the area tree's renderer didn't read it and substituted "any"
+("Font Test Serif not found"). So the class's earlier tests are likely laid out in the fallback font.
+`fopItselfStillHasTheDefect` skips itself where the complex-script path is not taken, and its comment puts that down to
+surefire's module path. The probe points to the renderer's configuration instead.
+
+The earlier tests are left as they are. Configured with the font, they would measure the complex path for the first
+time, and what they would find is unread.
