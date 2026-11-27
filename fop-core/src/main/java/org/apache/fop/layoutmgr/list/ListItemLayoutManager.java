@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: hook inline-access, getBodyList; a restart at a break between the children of a block in the
- * label or body (fop/CR-024 phase B). See README.md, "Changes from Apache FOP 2.11". */
+ * label or body (fop/CR-024 phase B); a label or body the step ends is done at a restart (fop/CR-052). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -99,6 +100,8 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
         private Position originalBodyPosition;
         private LayoutManager labelRestartChild;
         private LayoutManager bodyRestartChild;
+        private boolean labelEnds;
+        private boolean bodyEnds;
 
         public ListItemPosition(LayoutManager lm, int labelFirst, int labelLast,
                 int bodyFirst, int bodyLast) {
@@ -172,6 +175,24 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
          */
         public LayoutManager getBodyRestartChild() {
             return bodyRestartChild;
+        }
+
+        /**
+         * Whether the step takes the label's last element, so that a restart after it has no label to read
+         * (fop/CR-052).
+         * @return true where the label ends with this step
+         */
+        public boolean labelEnds() {
+            return labelEnds;
+        }
+
+        /**
+         * Whether the step takes the body's last element, so that a restart after it has no body to read
+         * (fop/CR-052).
+         * @return true where the body ends with this step
+         */
+        public boolean bodyEnds() {
+            return bodyEnds;
         }
     }
 
@@ -260,7 +281,13 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
         LayoutManager labelRestartLM = null;
         if (restartPosition != null && restartPosition instanceof ListItemPosition) {
             ListItemPosition lip = (ListItemPosition) restartPosition;
-            if (lip.labelLastIndex <= lip.labelFirstIndex) {
+            // done too where the step took the label's last element: in Word mode a paragraph's list ends with its
+            // leading moved behind its last line (a penalty, the leading's glue and an empty box, none with a
+            // position of its own), so the step's position there is the label block's own, and the block, asked to
+            // restart at itself, looked for itself among its children and ran off their end: a float's or an
+            // obstacle's edge after a list item's first step, its label one line (NoSuchElementException in
+            // LMiter.next, the whole render lost; docx4j CR-089, corpus 1c8a341d; fop/CR-052)
+            if (lip.labelLastIndex <= lip.labelFirstIndex || lip.labelEnds) {
                 labelDone = true;
             } else {
                 labelRestartPosition = lip.getOriginalLabelPosition();
@@ -302,7 +329,8 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
         LayoutManager bodyRestartLM = null;
         if (restartPosition != null && restartPosition instanceof ListItemPosition) {
             ListItemPosition lip = (ListItemPosition) restartPosition;
-            if (lip.bodyLastIndex <= lip.bodyFirstIndex) {
+            if (lip.bodyLastIndex <= lip.bodyFirstIndex || lip.bodyEnds) {
+                // and where the step took the body's last element, as for the label (fop/CR-052)
                 bodyDone = true;
             } else {
                 bodyRestartPosition = lip.getOriginalBodyPosition();
@@ -489,6 +517,8 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
             stepPosition.setOriginalBodyPosition(originalBodyPosition);
             stepPosition.labelRestartChild = childAfterBreak(elementLists[0], end[0] + 1, originalLabelPosition);
             stepPosition.bodyRestartChild = childAfterBreak(elementLists[1], end[1] + 1, originalBodyPosition);
+            stepPosition.labelEnds = end[0] + 1 >= elementLists[0].size();
+            stepPosition.bodyEnds = end[1] + 1 >= elementLists[1].size();
 
             if (floats.isEmpty()) {
                 returnList.add(new KnuthBlockBox(boxHeight, footnoteList, stepPosition, false));

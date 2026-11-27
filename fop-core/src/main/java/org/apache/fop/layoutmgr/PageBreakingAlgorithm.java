@@ -45,7 +45,9 @@
  * item's step of no height read past for an edge, and the first run after an edge measured (fop/CR-024 phase B);
  * and hook anchored-drawing-band, a word processor's drawing placed once, kept below the flow's top, its band
  * meeting the page's first line, and a paragraph's drawings placed in turn (fop/CR-050); and a paragraph an
- * unmarked band pushes below it keeps only its share of the gap (fop/CR-051).
+ * unmarked band pushes below it keeps only its share of the gap (fop/CR-051); and a page's start an obstacle's edge
+ * only where the content after it can be read again, and a deferred drawing's holder read before its index is
+ * cleared (fop/CR-052).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1055,7 +1057,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         }
         armedObstacle = obstacle;
         if (obstacle.isWordBand() && firstLineOfPageCrosses(pageStart, bandTop)
-                && (pageStart.line > 0 || listRestartable)) {
+                && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable)) {
             // hook anchored-drawing-band (fop/CR-050): a drawing's band meets every line, the page's first too, which
             // goes below it or beside it (Word's anchor-top round, item 79): the page's start is the edge. At a
             // list's start that is no break, and the page breaker reads the list again from where it began
@@ -1071,11 +1073,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (bandTop >= totalWidth) {
             // the band lies ahead: the edge is the first legal break after which a line would cross its top
             armedTop = bandTop;
-        } else if (bandTop > pageTopInList || pageStart.line == 0) {
+        } else if (bandTop > pageTopInList || pageStart.line == 0 || !pageStartRestartable(pageStart)) {
             // the band begins above the box, on this page: the elements from the page's start are read again
             // with the band known, and the edge found as above (CR-024 §10.1). At a list's start the page's
             // top lies above the list, so the lines before the list keep their width and the first line of the
-            // list is the earliest the edge can be.
+            // list is the earliest the edge can be. So too where the band covers the page's top but no restart
+            // resolves from the page's start, a break between a table's rows: the edge is the first break after
+            // which the content can be read again, past the table (fop/CR-052)
             armedTop = Math.max(bandTop, pageStart.totalWidth);
             rewindTo = pageStart;
         } else {
@@ -1131,6 +1135,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (log.isDebugEnabled()) {
             log.debug("Obstacle armed at the page's top: " + armedObstacle + ", the edge at " + pageStart.position);
         }
+    }
+
+    /**
+     * Whether a page's start, a break in this list, can be an edge: the page breaker reads the content after it
+     * again from the layout manager there, which a table cannot do from a row. The page-top edge had been taken at
+     * any page's start: a drawing's band meeting the first line of a page that began between a table's rows ended
+     * the layout (NoSuchElementException in LMiter.next, the table asked for a child to restart at and given none;
+     * docx4j CR-089, corpus 2db5e3dc; fop/CR-052).
+     * @param pageStart the page's start, a break node
+     * @return whether a restart resolves from it
+     */
+    private boolean pageStartRestartable(KnuthNode pageStart) {
+        return pageStart.position >= 0 && edgeRestartable(pageStart.position)
+                && !insideNonRestartable(pageStart.position);
     }
 
     /**
@@ -1425,8 +1443,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         for (int line = startLine; line < endLine; line++) {
             for (KnuthNode node = getNode(line); node != null; node = node.next) {
                 int boxY = deferredBoxWidth - node.totalWidth;
-                if (boxY >= 0 && boxY + deferredBandHeight < getLineWidth(node)) {
+                // the landing page's start is the edge, so a restart must resolve from it (fop/CR-052)
+                if (boxY >= 0 && boxY + deferredBandHeight < getLineWidth(node)
+                        && (node.line == 0 || pageStartRestartable(node))) {
                     Obstacle obstacle = deferredObstacle;
+                    // the holder is read below, after the deferral is cleared: its index was cleared first, and a
+                    // drawing's deferral read element -1 (IndexOutOfBoundsException; fop/CR-052)
+                    int holderIndex = deferredBoxIndex;
                     deferredObstacle = null;
                     deferredBoxIndex = -1;
                     obstacle.setStarted();
@@ -1436,7 +1459,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                         int[] f = deferredFromBox;
                         // a drawing measured from its paragraph's top, kept below the flow's top, and settled on the
                         // page its paragraph lands on (fop/CR-050)
-                        KnuthBox holder = (KnuthBox) getElement(deferredBoxIndex);
+                        KnuthBox holder = (KnuthBox) getElement(holderIndex);
                         int above = obstacle.isWordBand()
                                 ? Math.min(paragraphAboveHolder(holder, obstacle, node.position), boxY) : 0;
                         int clamp = obstacle.clampShift(boxY - above);
