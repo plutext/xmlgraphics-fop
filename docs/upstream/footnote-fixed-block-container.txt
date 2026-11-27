@@ -3,7 +3,8 @@ JIRA, NOT FILED: drafted 2026-11-27 by the fork session, to be posted only on Ja
 - fop/CR-054 (docs/developer/change-requests/CR-054-footnote-in-fixed-container.md), for Enterprise CR-001 §6.6
   item 82 and docx4j CR-089 phase 1 (class I).
 - The upstream branch is FOP-footnote-fixed-block-container in ../fop-upstream-wt, cut from Apache main at
-  8c1244295. Rename it, and its commit's subject, to FOP-NNNN once filed.
+  8c1244295, one commit cbc2163e0 (fop-core 3735 tests, 0 failures; checkstyle clean). Rename it, and its
+  commit's subject, to FOP-NNNN once filed.
 - Component layout/block-container (or layout/footnotes). Affects 2.12 and main. Bug, Major: the whole document is
   lost.
 - Reproducer: the layout test's FO, no fonts needed. Re-measure on main before posting.

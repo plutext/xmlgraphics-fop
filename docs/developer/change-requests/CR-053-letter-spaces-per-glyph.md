@@ -59,7 +59,7 @@ renderer's fonts, which the area tree's renderer doesn't read (§6).
 **The document through `Docx4J.toPDF`** (`~/fop-session-tools/2026-11-27-lmiter/run.sh`, docx4j's jars of
 2026-11-25):
 - on r101 it fails as reported;
-- with the fix it converts, in 62 pages, as many as with Word mode off.
+- with the fix it converts, in 62 pages, as many as with Word mode off; on drop r103 too.
 
 ## 5. Gate
 

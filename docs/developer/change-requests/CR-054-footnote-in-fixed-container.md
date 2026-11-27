@@ -9,7 +9,7 @@
   - Apache FOP's own: Apache FOP 2.12 fails the same way on the cut-down FO.
 - **Capability:** none. This is a fix.
 - **Upstream:** Apache's defect. The JIRA text is drafted in `docs/upstream/footnote-fixed-block-container.txt`, and
-  the branch `FOP-footnote-fixed-block-container` is in `../fop-upstream-wt`, local. Filing, the push and the pull
+  the branch `FOP-footnote-fixed-block-container` is in `../fop-upstream-wt` (cbc2163e0 on Apache `main` 8c1244295; fop-core 3735 tests, 0 failures; checkstyle clean), local. Filing, the push and the pull
   request are Jason's.
 - **Registry:** `fop/CR-054`, to be registered.
 
@@ -56,7 +56,14 @@ Neither part alone is enough:
   one page, the footnote's text in the page's footnote area, and the citation in the body once.
 - **The control:** the same container of automatic height, which always worked.
 
-The three fail on r102 (`NullPointerException`) and pass with the fix. A mutant of each part alone fails them too: the
+The three fail on r102 (`NullPointerException`) and pass with the fix. The layout test
+`footnote_block-container_fixed-bpd.xml` (all three shapes in one FO) passes here, and on Apache `main` 8c1244295 it
+fails with the exception without the fix and passes with it.
+
+**The document through `Docx4J.toPDF`**, with docx4j-76's working copy of 2026-11-27 (its class E fixed) ahead of
+docx4j's jars of 2026-11-25:
+- on r102 it fails with the `NullPointerException`;
+- on drop r103 (both fixes) it converts, in 8 pages. A mutant of each part alone fails them too: the
 guard alone (the footnote missing), and the carry alone (the crash).
 
 ## 5. Not addressed
