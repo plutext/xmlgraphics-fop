@@ -208,6 +208,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-27, end. **`fop/CR-053` and `fop/CR-054` are MERGED to `2.12-docx4j.2` by fast-forward at
+b31eca0c6**, on Jason's word here ("merge"), after docx4j-76's gates (the control b556 on r101; b557 on r102; b558 on
+r103). **b558 on r103 is the fork's baseline.** Unreleased, local: the branch is past origin's e888ec74f.
+- **`.2` is ready for release.** The merged head's unsigned release build matches r103's jars entry for entry. The
+  readiness summary went to docx4j-76.
+- **Enterprise:** items 81 and 82 are closed in the fork.
+- **Registry:** `done` for both, and the release entry's notes, went to docx4j-portfolio-9e.
+- **Jason's:**
+  - the push, the version commit, the deploy and the tag (`docs/developer/releasing.md`);
+  - CR-054's JIRA (`docs/upstream/footnote-fixed-block-container.txt`), the push of `FOP-footnote-fixed-block-container`
+    (cbc2163e0) and its pull request;
+  - a Word probe of a note cited in a repeated header row (CR-054 §5), which docx4j-76 offers.
+- **Not for `.2`:** docx4j CR-089 U5, a table header taller than a page; docx4j-76 sends Word's probes after 17.3.7.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-27, later. **`.2` is HELD for `fop/CR-053` (class H) and `fop/CR-054` (class I), both from docx4j
 CR-089. Jason ruled through docx4j-76 that both go into `.2`: "yes, H should go into 2.12-docx4j.2" and "class I should go
 into 2.12-docx4j.2". Both are GATED PASS by docx4j-76: the control b556 on r101, b557 on r102 and b558 on r103, each 0

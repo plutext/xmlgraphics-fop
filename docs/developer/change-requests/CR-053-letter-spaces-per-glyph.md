@@ -1,15 +1,16 @@
 # CR-053: a letter-spaced word with fewer glyphs than characters
 
-- **Status:** GATED PASS by docx4j-76 on drop r102 on 2026-11-27: b557 against the control b556, 0 movers, every event
-  count equal (§5). Not merged: the merge is on Jason's word. Built on branch `CR-053-letter-spaces-per-glyph`, cut
-  from `2.12-docx4j.2` at a4c311b32 (code 3d15d3b17).
-  - Ordered: by Jason through docx4j-76 on 2026-11-27: "yes, H should go into 2.12-docx4j.2". `.2` stays held until it
-    is fixed and gated, and since Jason's ruling on class I, until CR-054 is too.
+- **Status:** MERGED to `2.12-docx4j.2` by fast-forward at b31eca0c6 on 2026-11-27, with CR-054, on Jason's word
+  ("merge"), after docx4j-76's gate on drop r102 (b557 against the control b556, 0 movers, every event count equal;
+  §5). Unreleased. Built on branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32 (code
+  3d15d3b17).
+  - Ordered: by Jason through docx4j-76 on 2026-11-27: "yes, H should go into 2.12-docx4j.2". `.2` was held until it
+    was fixed, gated and merged, and after Jason's ruling on class I, CR-054 too.
 - **Serves:** docx4j CR-089 phase 0, class H (docx4j `CR-089-notes/phase0-findings.md`, f5d567568). One document of the
   1,000-document toPDF run, `4703c56d…`, was lost whole. Recorded as Enterprise CR-001 §6.6 item 81 (Enterprise 582693f, with the "Open:" tally).
 - **Capability:** none. This is a fix to Word mode's line manager, the fork's own (CR-031, docx4j's before that).
 - **Upstream:** none. `fixLetterSpaces` is Word mode's.
-- **Registry:** `fop/CR-053`, in_progress, sent to docx4j-portfolio-9e on 2026-11-27.
+- **Registry:** `fop/CR-053`, registered at docx4j-portfolio 6323983; done sent to docx4j-portfolio-9e at the merge.
 
 ## 1. The failure
 

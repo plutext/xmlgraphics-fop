@@ -1,11 +1,12 @@
 # CR-054: a footnote cited in a block-container of fixed height
 
-- **Status:** BUILT on branch `CR-054-footnote-in-fixed-container`, stacked on `CR-053-letter-spaces-per-glyph` (cut
-  from `2.12-docx4j.2` at a4c311b32). GATED PASS by docx4j-76 on drop r103 (both fixes) on 2026-11-27: b558 against
-  b557, 0 movers, every event count equal (§4). Not merged: the merge is on Jason's word.
+- **Status:** MERGED to `2.12-docx4j.2` by fast-forward at b31eca0c6 on 2026-11-27, with CR-053, on Jason's word
+  ("merge"), after docx4j-76's gate on drop r103, both fixes (b558 against b557, 0 movers, every event count equal;
+  §4). Unreleased. Built on branch `CR-054-footnote-in-fixed-container`, stacked on `CR-053-letter-spaces-per-glyph`
+  (cut from `2.12-docx4j.2` at a4c311b32; code 40aff6be3).
   - Asked for by docx4j-76 on 2026-11-27, to be fixed alongside CR-053.
   - Ordered for `2.12-docx4j.2`: by Jason through docx4j-76 on 2026-11-27: "class I should go into 2.12-docx4j.2".
-    `.2` stays held until CR-053 and CR-054 are both gated and merged. The merge waits for the gate and his word.
+    `.2` was held until CR-053 and CR-054 were both gated and merged.
 - **Serves:** docx4j CR-089 phase 1, class I. Recorded as Enterprise CR-001 §6.6 item 82 (Enterprise 209398b, with the "Open:" tally).
   - One corpus document, `3f1900f9…`, is lost whole once docx4j's own fault in it (class E) is fixed.
   - Apache FOP's own: Apache FOP 2.12 fails the same way on the cut-down FO.
@@ -13,7 +14,7 @@
 - **Upstream:** Apache's defect. The JIRA text is drafted in `docs/upstream/footnote-fixed-block-container.txt`, and
   the branch `FOP-footnote-fixed-block-container` is in `../fop-upstream-wt` (cbc2163e0 on Apache `main` 8c1244295; fop-core 3735 tests, 0 failures; checkstyle clean), local. Filing, the push and the pull
   request are Jason's.
-- **Registry:** `fop/CR-054`, in_progress, sent to docx4j-portfolio-9e on 2026-11-27.
+- **Registry:** `fop/CR-054`, registered at docx4j-portfolio 6323983; done sent to docx4j-portfolio-9e at the merge.
 
 ## 1. The failure
 
