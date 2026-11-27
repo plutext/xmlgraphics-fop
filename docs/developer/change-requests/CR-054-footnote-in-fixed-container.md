@@ -1,8 +1,8 @@
 # CR-054: a footnote cited in a block-container of fixed height
 
 - **Status:** BUILT on branch `CR-054-footnote-in-fixed-container`, stacked on `CR-053-letter-spaces-per-glyph` (cut
-  from `2.12-docx4j.2` at a4c311b32). Not gated, not merged. Drop r103 (both fixes) was handed to docx4j-76 for its
-  gate on 2026-11-27 (§4).
+  from `2.12-docx4j.2` at a4c311b32). GATED PASS by docx4j-76 on drop r103 (both fixes) on 2026-11-27: b558 against
+  b557, 0 movers, every event count equal (§4). Not merged: the merge is on Jason's word.
   - Asked for by docx4j-76 on 2026-11-27, to be fixed alongside CR-053.
   - Ordered for `2.12-docx4j.2`: by Jason through docx4j-76 on 2026-11-27: "class I should go into 2.12-docx4j.2".
     `.2` stays held until CR-053 and CR-054 are both gated and merged. The merge waits for the gate and his word.
@@ -79,6 +79,20 @@ commit.
 **The gate**, docx4j-76's, on r103 against r102, or against b553 for both fixes at once:
 - 0 movers and every event count equal on the corpora; only a document lost before can change;
 - phase 6's class I document converts, its note at the page's foot.
+
+**PASS, 2026-11-27** (docx4j-76, docx4j 22f056438 throughout, the drop's sha256 checked):
+- **Corpora:** b558 on r103 against b557 on r102: 0 movers, every event count equal, the probes' scoreboard identical
+  (325 rows).
+- **Phase 6's inputs (1,318)** through `Docx4J.toPDF`, each run with that drop's three jars alone: 3f1900f9 converts
+  on r103, in 8 pages (on r102 it fails with the `NullPointerException`); the rest as on r101.
+- **Phase 0's sample:** 4703c56d converts, and the other 999 as on r101.
+- **3f1900f9's two notes:** both at a page's foot.
+  - Note 1 is cited in a table's header row (Grid Table 4, its first row by table style) that repeats from page 3
+    onto page 4, and it is placed at the foot of both: §5's behaviour.
+  - Note 2 is at page 6's foot.
+  - docx4j-76 offers Jason a Word probe of a repeated header's note, built from the shape.
+
+**b558 on r103 is the fork's baseline.**
 
 ## 5. Not addressed
 

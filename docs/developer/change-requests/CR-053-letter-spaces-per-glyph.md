@@ -1,7 +1,8 @@
 # CR-053: a letter-spaced word with fewer glyphs than characters
 
-- **Status:** BUILT on branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32. Not gated, not
-  merged. Drop r102 was handed to docx4j-76 for its gate on 2026-11-27 (§5).
+- **Status:** GATED PASS by docx4j-76 on drop r102 on 2026-11-27: b557 against the control b556, 0 movers, every event
+  count equal (§5). Not merged: the merge is on Jason's word. Built on branch `CR-053-letter-spaces-per-glyph`, cut
+  from `2.12-docx4j.2` at a4c311b32 (code 3d15d3b17).
   - Ordered: by Jason through docx4j-76 on 2026-11-27: "yes, H should go into 2.12-docx4j.2". `.2` stays held until it
     is fixed and gated, and since Jason's ruling on class I, until CR-054 is too.
 - **Serves:** docx4j CR-089 phase 0, class H (docx4j `CR-089-notes/phase0-findings.md`, f5d567568). One document of the
@@ -75,6 +76,15 @@ docx4j-76, on drop r102, handed over on 2026-11-27:
 
 A pass: against b553, 0 movers and every event count equal. A word whose count to put back is 0 or more takes r101's
 path, so only a document that was lost before can change; phase 0's class H document converts.
+
+**PASS, 2026-11-27** (docx4j-76, docx4j 22f056438 throughout, the drop's sha256 checked):
+- **Corpora:** the control b556 on r101; b557 on r102 against it: 0 movers, every event count equal, the probes'
+  scoreboard identical (325 rows).
+- **Phase 0's sample** through `Docx4J.toPDF`, each run with that drop's three jars alone: 4703c56d converts on r102
+  and on r103, and the other 999 as on r101.
+- **Phase 6's inputs (1,318):** nothing lost on r102 that converted on r101.
+
+**b556 and b557 are the fork's baselines** until CR-054's b558.
 
 ## 6. Seen, not fixed
 
