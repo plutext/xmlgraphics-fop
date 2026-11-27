@@ -4,7 +4,7 @@
   6746edfd7, drop r72 at `~/fop-renderers/r72-CR-040-6746edfd7/` (§5). Handed to docx4j-cc 2026-11-11 for the gate
   against b422.
   **Gated PASS 2026-11-11 by docx4j-cc (b423 on r72 against b422, §6) and MERGED to `2.12-docx4j.2` by fast-forward;
-  unreleased, local.** b423 on r72 is the fork's baseline for later gates. 2451 keeps a residual of another cause,
+  RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).** b423 on r72 is the fork's baseline for later gates. 2451 keeps a residual of another cause,
   Word mode's (§8), not fixed here.
 - **Ordered:** 2026-11-11 by Jason through docx4j-cc ("Commit the hoistFloats removal and Have the fork build its
   footnote fix").

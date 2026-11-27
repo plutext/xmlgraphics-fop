@@ -3,7 +3,7 @@
 - **Status:** BUILT 2026-11-14 on branch `CR-043-text-effects`, cut from `2.12-docx4j.2` at 45687e5c7: code
   c53ccc6a7 and 55f0e39f5, drop r85 (§9.6). **Control gate PASS** (b482 on r85 against b481, docx4j-cc, §9.7) and
   **MERGED to `2.12-docx4j.2` by fast-forward at a3a0ceb10** on Jason's word ("Merge now"), before docx4j's step 2;
-  unreleased, local. b482 on r85 is the fork's baseline.
+  RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9). b482 on r85 is the fork's baseline.
   - Drafted the same day, and docx4j-cc agreed the draft (§6).
   - Then docx4j's round (cr083-phase5, 88 probes) corrected it, and the build follows the round (§9).
   - **§9 is the design as built.** Where §3 differs, §9 holds.
@@ -542,7 +542,8 @@ The flag is a foreign attribute in the painter's context, set only around the gr
 - **Status:** BUILT 2026-11-14 on branch `CR-043-group-across-inlines`, cut from `2.12-docx4j.2` at 4ea025990, code
   80f9ce4ab, drop r86 (§10.4). **Gated PASS** by docx4j-cc: the control b485 on r86 against b482, and docx4j's step 2
   b486 against b485 (§10.5). **MERGED to `2.12-docx4j.2` by fast-forward at 20fd4fd4c** on Jason's word ("Merge now",
-  given here, and to docx4j-cc: "Merge fop/CR-043.1 (r86) and commit step 2"); unreleased, local. b485 on r86 is the
+  given here, and to docx4j-cc: "Merge fop/CR-043.1 (r86) and commit step 2"); RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version
+  commit ad42bc3c9). b485 on r86 is the
   fork's baseline.
 - **Asked:** docx4j-cc, from docx4j's step 2 on r85. It is the follow-up path Jason chose with the merge ("Merge now":
   step 2's gaps become a follow-up branch). The merge of this needs his word again.

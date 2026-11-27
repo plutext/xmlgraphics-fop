@@ -2,7 +2,7 @@
 
 - **Status:** BUILT 2026-11-14 on branch `CR-044-label-on-first-baseline`, cut from `2.12-docx4j.2` at b714a973d: code
   3bd86a494, drop r87 (§4). **Gated PASS** by docx4j-cc (b493 on r87 against b492, §5) and **MERGED to `2.12-docx4j.2`
-  by fast-forward at 182624cb0** on Jason's word ("Merge now"); unreleased, local. b493 on r87 is the fork's baseline.
+  by fast-forward at 182624cb0** on Jason's word ("Merge now"); RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9). b493 on r87 is the fork's baseline.
 - **Ordered:** 2026-11-14 by Jason in this session ("fix it"), after the measurement he asked for ("measure that gap
   please", `fop/CR-043` §11.1).
 - **Serves:** Enterprise CR-001 §6.6 item 72 (Enterprise 015b18e), found from docx4j-cc's wb84-09 (CR-043 §11).

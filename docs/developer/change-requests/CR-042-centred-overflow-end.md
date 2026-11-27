@@ -3,7 +3,7 @@
 - **Status:** BUILT 2026-11-12 on branch `CR-042-centred-overflow-end`, cut from `2.12-docx4j.2` at 0f51503c1, code
   2628df45f, drop r84 (§5).
   **Gated PASS 2026-11-12 by docx4j-cc (b453 on r84 against b449, §6.1) and MERGED to `2.12-docx4j.2` by fast-forward
-  at 21436e534; unreleased, local.** b453 on r84 is the fork's baseline for later gates.
+  at 21436e534; RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).** b453 on r84 is the fork's baseline for later gates.
 - **Ordered:** 2026-11-12 by Jason in this session ("correct the 'centred preserved space' sentence in CR-024 §13.11
   now then fix it in 2.12-docx4j.2 only"), after "look into this please" on the fault CR-024 §13.11 had recorded.
 - **Serves:** no Enterprise CR-001 §6.6 item. The fault fails an assertion and draws nothing wrong, so docx4j has no

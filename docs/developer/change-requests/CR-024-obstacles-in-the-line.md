@@ -1,6 +1,6 @@
 # CR-024: obstacles in the line - text on both sides of a float, and around page-anchored objects
 
-Status: PHASE B, text on both sides of an object, MERGED to `2.12-docx4j.2` by fast-forward 2026-11-11; unreleased.
+Status: PHASE B, text on both sides of an object, MERGED to `2.12-docx4j.2` by fast-forward 2026-11-11; RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).
 §13.10 (a leading tab or picture beside a band, capability `fixed-tab-beside-obstacle`) MERGED at 66905a8d2 the same
 night after docx4j-cc's gates b447 and b448 on r81. §13.11 (the white-space overflow rule everywhere in Word mode,
 decorated white space excepted) MERGED at 1406718f4 on 2026-11-12 after gates b449 and b450 on r83.

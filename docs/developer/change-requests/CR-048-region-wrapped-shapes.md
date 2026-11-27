@@ -1,7 +1,7 @@
 # CR-048: a header's or footer's wrapped shape in the measured extents
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at ff79057d3 on 2026-11-17, on Jason's word ("Merge now"),
-  after docx4j-cc's control gate b520 on r92 (0 movers, events equal; §11). Unreleased, local.
+  after docx4j-cc's control gate b520 on r92 (0 movers, events equal; §11). RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).
   - The candidate gate PASSED the same day. docx4j CR-086 phase 4b (97a318f39) writes the marker; its b523 on r92
     against b520 had one mover, corpus 12363, its page 1 body to within 2pt of Word's (§11).
   - Drafted 2026-11-16, §8 decided by Jason the same day (§8.6), built 2026-11-17.

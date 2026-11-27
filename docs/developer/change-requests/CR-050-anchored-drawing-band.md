@@ -1,7 +1,7 @@
 # CR-050: an anchored drawing's band, placed once and kept below the top margin
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at 16e1f6e39 on 2026-11-18, on Jason's word ("yes"), after
-  docx4j-cc's gates on drop r97 (952df3e7b; b534 and b535, §15). Unreleased, local.
+  docx4j-cc's gates on drop r97 (952df3e7b; b534 and b535, §15). RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).
   - §16, the follow-up (an overlapping pair stacked; allowOverlap), was merged at adda172dc on 2026-11-18 after the
     gates on r99 (b539, b540). The
   first drop was r94 (6db117ba2, §11); r95 fixed a span fault the gate found (§12); r96 and r97 measure from the

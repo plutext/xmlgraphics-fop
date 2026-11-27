@@ -1,7 +1,7 @@
 # CR-052: an obstacle's edge only where the content after it can be read again
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at 985a2e606 on 2026-11-27, on Jason's word through docx4j-76
-  ("tell the fork to merge"), after docx4j-76's gate on drop r101 (b552, b553; §8). Unreleased. Built on branch
+  ("tell the fork to merge"), after docx4j-76's gate on drop r101 (b552, b553; §8). RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9). Built on branch
   `CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f82d1753e (code 295c20ee2). The merged head's unsigned
   release build has core, util and events jars equal to r101's, entry for entry.
   - Ordered: by Jason through docx4j-76 on 2026-11-27: "tell the fork to fix now for this release, FOP's LMiter as

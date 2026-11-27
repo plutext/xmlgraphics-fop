@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at b31eca0c6 on 2026-11-27, with CR-054, on Jason's word
   ("merge"), after docx4j-76's gate on drop r102 (b557 against the control b556, 0 movers, every event count equal;
-  §5). Unreleased. Built on branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32 (code
+  §5). RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9). Built on branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32 (code
   3d15d3b17).
   - Ordered: by Jason through docx4j-76 on 2026-11-27: "yes, H should go into 2.12-docx4j.2". `.2` was held until it
     was fixed, gated and merged, and after Jason's ruling on class I, CR-054 too.

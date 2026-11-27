@@ -4,7 +4,7 @@
   read-only review (§7). Code 0c569060d, drop r90 (§6.1): 0 change on the 556 corpus documents against r89, and
   docx4j's two probes at Word's. **Gated PASS by docx4j-cc** (b508 on r90 against b507 and b496: 0 movers,
   events equal, §6.2). **MERGED to `2.12-docx4j.2` by fast-forward at 0e3c70a39 on Jason's word ("Merge now"),
-  2026-11-15; unreleased, local.** b508 on r90 is the fork's baseline.
+  2026-11-15; RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).** b508 on r90 is the fork's baseline.
 - **Ordered:** 2026-11-15 by Jason in this session: "draft a CR for the fix, have fable review it, then implement".
   This came after docx4j-cc's report from docx4j CR-083 phase 7.
 - **Serves:** Enterprise CR-001 §6.6 item 74, a text colour's alpha staying on for the rest of the page. docx4j-cc

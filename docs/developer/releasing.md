@@ -298,6 +298,28 @@ numbered staging repositories like `orgdocx4j-1095`.
 - The release note was closed on the next branch, as before. The next development version is
   `2.12-docx4j.2-SNAPSHOT`, on branch `2.12-docx4j.2`, cut from the release commit and added to CI's branch list.
 
+## Proven by the ninth release, 2.12-docx4j.2 on 2026-11-27
+
+- **Released by Jason from the pushed branch** at the version commit `ad42bc3c9`. That commit holds only the `revision`
+  and the `<scm>` lines: Jason took the `-SNAPSHOT` off, and the fork session set the `<scm>` url and tag. The commits
+  since the last push (e888ec74f) went up with it, 17 in all, and CI was green on the version commit (run 45979019024).
+- **The release build was run unsigned before the version commit was made**, as for `.1`: `mvn -B -Prelease clean
+  verify -DskipTests -Dgpg.skip=true` on JDK 21. The build was green on the merged head b6da5119d and again at the
+  release version. Its classes were r103's.
+- **The published classes are the gated ones.** The published core's 2718 entries are byte for byte r103's, the jar
+  docx4j-76 gated as b558; only `MANIFEST.MF` and the two `maven/` pom files differ. The same holds for util (20) and
+  events (31). From the unsigned build at the release version, only `MANIFEST.MF` differs.
+- **Verified from Central after publication**: 68 files, every one answering 200; every md5 and sha1 as stated; all 17
+  signatures good, by `C641C2A9AFA87A3B`; the core manifest's `Implementation-Version` is `2.12-docx4j.2` (Build-Jdk
+  21.0.13); no published pom carries `${revision}` or a parent; `Docx4jFop.version()` is `2.12-docx4j.2` and
+  `capabilities()` names 41. Core jar sha256 `1da911cee89a5b232f21786533ae1faef0f2cc0483c581acc412af5cab4e8b13`.
+- **The tag is lightweight.** Jason made `v2.12-docx4j.2` at `ad42bc3c9` and pushed it before the verification. It is
+  not annotated, unlike `v2.12-docx4j.1`, and Jason kept it as it is ("v2.12-docx4j.2 can stay lightweight"). It marks
+  the right commit, which is what Tagging asks.
+- The release note was closed on the next branch, as before. The next development version is
+  `2.12-docx4j.3-SNAPSHOT`, on branch `2.12-docx4j.3`, which Jason cut from the release commit. The fork session added
+  the branch to CI's branch list.
+
 ## Two things that look wrong and are not
 
 **The published pom lists fewer dependencies than the module's own pom.** For the core

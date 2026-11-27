@@ -1,7 +1,7 @@
 # CR-047: SVG text publishes its own letters, and can turn its ligatures off
 
 - **Status:** **MERGED to `2.12-docx4j.2` by fast-forward at 2f2577163, 2026-11-16, on Jason's word ("Merge now").**
-  Unreleased, local. b509 on r91 is the fork's baseline.
+  RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9). b509 on r91 is the fork's baseline.
   - **Built** 2026-11-15 on branch `CR-047-svg-ligatures`, cut from `2.12-docx4j.2` at 5fa78b06b, after Fable's
     read-only review (§10). Jason took §8 "as recommended; Fable to review before build".
   - **Code:** 4c60bbb55. Drop r91 (§11).

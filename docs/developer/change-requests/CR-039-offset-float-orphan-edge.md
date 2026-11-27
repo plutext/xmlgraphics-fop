@@ -6,7 +6,7 @@
   version `2.12-docx4j.2-SNAPSHOT`, line 2.12, 34 capabilities). Against c69e89ffb its Java differs in CR-039's three
   files only, and its pom in the revision. Handed to docx4j-cc 2026-11-11 for the gate.
   **Gated PASS 2026-11-11 by docx4j-cc (b412 on r71 against b411, §6) and MERGED to `2.12-docx4j.2` by fast-forward;
-  unreleased, local.** b412 on r71 is the fork's baseline for later gates.
+  RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).** b412 on r71 is the fork's baseline for later gates.
   Ordered 2026-11-10 by Jason through docx4j-cc ("yes, ask the fork session to build item 64 on its branch and send a jar
   drop for the gate").
 - **Serves:** Enterprise CR-001 §6.6 item 64: an offset float's start edge waits for a break the page may take, so

@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at b31eca0c6 on 2026-11-27, with CR-053, on Jason's word
   ("merge"), after docx4j-76's gate on drop r103, both fixes (b558 against b557, 0 movers, every event count equal;
-  §4). Unreleased. Built on branch `CR-054-footnote-in-fixed-container`, stacked on `CR-053-letter-spaces-per-glyph`
+  §4). RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9). Built on branch `CR-054-footnote-in-fixed-container`, stacked on `CR-053-letter-spaces-per-glyph`
   (cut from `2.12-docx4j.2` at a4c311b32; code 40aff6be3).
   - Asked for by docx4j-76 on 2026-11-27, to be fixed alongside CR-053.
   - Ordered for `2.12-docx4j.2`: by Jason through docx4j-76 on 2026-11-27: "class I should go into 2.12-docx4j.2".
@@ -99,6 +99,10 @@ commit.
 
 - **A footnote in a header that repeats over pages** is placed on every page the header repeats on, with its citation,
   as FOP places a footnote in a plain header cell. Measured on a 30-row table over two pages, on Apache FOP 2.12 (plain
-  cell) and with the fix (plain cell and fixed container alike): one note on each page. Where Word puts the note of a
-  repeated header row is unmeasured.
+  cell) and with the fix (plain cell and fixed container alike): one note on each page. **Word places it once**, at
+  the foot of the header's first page, the mark repeated with the header (docx4j-76's Word round cr089-fn1, Jason's
+  order, 2026-11-27; Word's PDFs read here too). That is Enterprise CR-001 §6.6 item 83 and docx4j CR-089 U6, Apache's
+  design (`TableContentLayoutManager.addAreas` hands a repeated header's footnotes to
+  `PageSequenceLayoutManager.addTableHeaderFootnotes`, which `PageBreaker.finishPart` draws on each page), scheduled
+  by Jason for after docx4j 17.3.7 with U5. Not CR-054's: r101 lays the probes out as r103 does.
 - **A citation the container clips** (overflow="hidden") still has its footnote placed.

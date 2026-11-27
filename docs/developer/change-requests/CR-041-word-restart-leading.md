@@ -4,7 +4,7 @@
   58eaaa4e8, drop r73 at `~/fop-renderers/r73-CR-041-58eaaa4e8/` (§5). Handed to docx4j-cc 2026-11-11 for the gate
   against b423.
   **Gated PASS 2026-11-11 by docx4j-cc (b424 on r73 against b423, §6.1) and MERGED to `2.12-docx4j.2` by fast-forward;
-  unreleased, local.** b424 on r73 is the fork's baseline for later gates.
+  RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).** b424 on r73 is the fork's baseline for later gates.
 - **Ordered:** 2026-11-11 by Jason in this session ("Item 68's fix: trace why the caption fits once the line spacing
   moves, then build and test against b423").
 - **Serves:** Enterprise CR-001 §6.6 item 68 (Word mode, a list read again after a restart misses the flow's

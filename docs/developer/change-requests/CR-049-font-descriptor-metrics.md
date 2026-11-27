@@ -1,7 +1,7 @@
 # CR-049: a font descriptor's ascent and descent
 
 - **Status:** MERGED to `2.12-docx4j.2` by fast-forward at 416861e42 on 2026-11-17, on Jason's word ("Merge now"),
-  after docx4j-cc's gate b525 on r93 (0 movers, events equal; §4). Unreleased, local.
+  after docx4j-cc's gate b525 on r93 (0 movers, events equal; §4). RELEASED in `2.12-docx4j.2` (Maven Central 2026-11-27, version commit ad42bc3c9).
   - Built on branch `CR-049-font-descriptor-metrics`, cut from `2.12-docx4j.2` at 04781e1fa (code d6b0dc9ae, drop
     r93).
 - **Ordered:** by Jason in this session: "do both as per your recommendation". That came after docx4j-cc's report of

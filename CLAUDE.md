@@ -56,8 +56,8 @@ session routed an edit to the wrong peer on that inference, is why.
 
 ## Branches and remotes
 
-- **`2.12-docx4j.2` is the fork's branch. Work on it; release from it.** It carries the
-  `revision` property that sets the version (`2.12-docx4j.2-SNAPSHOT`), so a release changes one
+- **`2.12-docx4j.3` is the fork's branch. Work on it; release from it.** It carries the
+  `revision` property that sets the version (`2.12-docx4j.3-SNAPSHOT`), so a release changes one
   line there; see `docs/developer/releasing.md`. Do not count it against `trunk`, which tracks
   Apache's `main` and so diverges from the fork's base.
 - **One branch per release line, named for the version it will ship** (Jason, 2026-10-03, replacing
@@ -66,8 +66,11 @@ session routed an edit to the wrong peer on that inference, is why.
   `.github/workflows/maven.yml`. The branch is not the tag: the release is `v<line>-docx4j.N`. A new Apache
   release starts a new line at `.1` (`fop/CR-030`: `Docx4jFop.APACHE_FOP_LINE` moves with it, and docx4j's
   `FopCapabilities.BUILT_FOR_LINE` must follow).
-- `2.12-docx4j.2` was cut 2026-11-07 from the release commit c69e89ffb.
-- `2.12-docx4j.1` is the previous released branch: the release was tagged `v2.12-docx4j.1` on it at c69e89ffb
+- `2.12-docx4j.3` was cut 2026-11-27 by Jason from the release commit ad42bc3c9.
+- `2.12-docx4j.2` is the previous released branch: the release was tagged `v2.12-docx4j.2` on it at ad42bc3c9
+  (2026-11-27; a lightweight tag, which Jason kept). Leave it alone. It was cut 2026-11-07 from the release commit
+  c69e89ffb.
+- `2.12-docx4j.1` is the release before that: the release was tagged `v2.12-docx4j.1` on it at c69e89ffb
   (2026-11-07). Leave it alone. It was cut 2026-11-01 from `2.11-docx4j.9` (cc98fa4c0), Apache 2.12 merged into it by `fop/CR-030`
   (263be37e7). `2.11-docx4j.9` (cut from b7f6ad8bf on 2026-10-30, pushed, docs only) never ships, like `.3`. Leave it
   alone.
@@ -91,7 +94,7 @@ session routed an edit to the wrong peer on that inference, is why.
   release: that shipped from `2f5030172` on it, tagged `v2.11-docx4j.1`.
 - `.github/workflows/maven.yml` names the branches twice and must gain each new one. A stale list there fails silently: no runs at all looks exactly like no
   failures. It was missed in the 2026-09-26 rename for that reason. To read the runs, name the
-  repository: `gh run list -R plutext/xmlgraphics-fop --branch 2.12-docx4j.2`; a bare `gh run list`
+  repository: `gh run list -R plutext/xmlgraphics-fop --branch 2.12-docx4j.3`; a bare `gh run list`
   here resolves to Apache's repository through the `upstream` remote and shows Apache's runs.
 - `trunk` tracks Apache's `main`. Remotes: `origin` = plutext/xmlgraphics-fop,
   `upstream` = apache/xmlgraphics-fop, `metanorma` and `chunlin` = the two forks whose
@@ -108,9 +111,9 @@ session routed an edit to the wrong peer on that inference, is why.
   `main` the import order differs from 2.11's (static imports directly under the others, no blank
   line) and no file carries the fork's change notice.
 - An upstream-bound fix is done twice: on its own `FOP-####` branch against `trunk`
-  for the PR, and on `2.12-docx4j.2` for the fork. A docx4j-only hook goes on
-  `2.12-docx4j.2` only.
-- Merge `upstream/main` into `2.12-docx4j.2` at least at every Apache release and
+  for the PR, and on `2.12-docx4j.3` for the fork. A docx4j-only hook goes on
+  `2.12-docx4j.3` only.
+- Merge `upstream/main` into `2.12-docx4j.3` at least at every Apache release and
   whenever a fix sent from here lands upstream.
 
 ## Build and test commands
@@ -119,7 +122,7 @@ Apache FOP's own Maven build, Java 8 and later (Java 11 or 21 here):
 
 ```bash
 mvn -B package checkstyle:check spotbugs:check     # what CI runs on every push (.github/workflows/maven.yml)
-mvn install -DskipTests                            # the snapshot docx4j consumes (2.12-docx4j.2-SNAPSHOT)
+mvn install -DskipTests                            # the snapshot docx4j consumes (2.12-docx4j.3-SNAPSHOT)
 mvn -pl fop-core -am test -Dtest=SomeTestCase       # one test class; -am is needed, see below
 mvn -pl fop-core test -Dtest=LayoutEngineTestSuite  # FOP's layout tests (fop/test/layoutengine/standard-testcases) - slow;
                                                     # one file: -Dfop.layoutengine.single=name.xml
@@ -160,7 +163,7 @@ helped. So one round trip per item:
 3. Message it: branch, commit, what changed in one paragraph, the §6.6 item or JIRA it
    serves, and what a pass would look like. It runs the gate and replies pass or fail with
    the measurement; a fail comes back with the scoreboard reading, not a guess.
-4. On a pass, merge to `2.12-docx4j.2`; it records the item in CR-020 §8. Where the change
+4. On a pass, merge to `2.12-docx4j.3`; it records the item in CR-020 §8. Where the change
    closes or narrows a §6.6 item, update that item here too, with the fork commit and the
    mechanism, and tell the Enterprise session. On a fail, the change stays on its branch,
    and if the fail taught something about FOP, that goes in §6.6 as well.
@@ -207,6 +210,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
   modified Apache file; this is an Apache-2.0 derivative, not a Plutext original).
 
 ## Start here
+
+Last updated 2026-11-27, after the release. **`2.12-docx4j.2` is RELEASED** to Maven Central, by Jason from the pushed
+branch at the version commit ad42bc3c9.
+- **Verified from Central:** the classes are r103's (b558) byte for byte; 41 capabilities. The record is in
+  `docs/developer/releasing.md`, the ninth release.
+- **The tag:** `v2.12-docx4j.2` is on origin, lightweight. Jason kept it ("can stay lightweight").
+- **Work is now on `2.12-docx4j.3`** (`2.12-docx4j.3-SNAPSHOT`). Jason cut it from ad42bc3c9. Its first commit adds it
+  to CI's lists, closes the `.2` release note, marks CR-039 to CR-054 released, and corrects CR-054 §5 to Word's
+  reading.
+- **Registry:** `fop/release-2.12-docx4j.2` is done (portfolio 7be2de5).
+- **Waiting on docx4j-76:** its read of the Central jars and its move of `fo.renderer.version` for docx4j 17.3.7.
+- **Nothing is ordered for `.3`.** After 17.3.7, docx4j CR-089 U5 and U6 (Jason: "U6 after 17.3.7, with U5"):
+  - U5: a table header taller than a page;
+  - U6: a footnote in a repeated header, placed once (Enterprise §6.6 item 83).
+- **Jason's:** CR-054's JIRA, the push of `FOP-footnote-fixed-block-container` and its pull request; the older upstream
+  items below.
+
+The paragraph that follows is the state before the release, kept.
 
 Last updated 2026-11-27, end. **`fop/CR-053` and `fop/CR-054` are MERGED to `2.12-docx4j.2` by fast-forward at
 b31eca0c6**, on Jason's word here ("merge"), after docx4j-76's gates (the control b556 on r101; b557 on r102; b558 on
