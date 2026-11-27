@@ -24,7 +24,8 @@
  * fixed-tab-beside-obstacle: a leading tab docx4j measured, measured again beside an obstacle, the tab stops from the
  * margin in a band laid as an intrusion, and the restart reading a leading tab or picture again (fop/CR-024 §13.10);
  * and hook text-effects: a run's effect room in its line, and its text areas marked for the text-effect painter with
- * Word's box for the run (fop/CR-043).
+ * Word's box for the run (fop/CR-043); and a letter-spaced word with fewer glyphs than characters gives up the letter
+ * spaces its substitution merged, where the negative count had ended the layout (fop/CR-053).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -2801,7 +2802,15 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 int added = spaces - inWidth;
                 m.breakOppAfter = breakOpp;
                 m.letterSpaceCount = spaces;
-                m.areaIPD = m.areaIPD.plus(ls.mult(added));
+                // On the complex-script path the word's length is its mapped text's, one character a glyph,
+                // where the width holds a letter space per character of the source text: a ligature or a
+                // conjunct makes fewer glyphs than characters, and the spaces the substitution merged come off.
+                // MinOptMax.mult takes no negative factor, so a letter-spaced word with a ligature ("fi", or
+                // Malayalam's conjuncts) ended the layout and lost the whole render (IllegalArgumentException
+                // "factor < 0"; docx4j CR-089 phase 0, class H, corpus 4703c56d; fop/CR-053). Taking them off
+                // keeps the width the painter draws, a letter space after every glyph; what Word does with a
+                // cluster's spacing is unmeasured.
+                m.areaIPD = added >= 0 ? m.areaIPD.plus(ls.mult(added)) : m.areaIPD.minus(ls.mult(-added));
                 boolean suppressible = breakOpp && !m.isHyphenated;
                 int width = ls.isStiff()
                         ? (suppressible ? m.areaIPD.getOpt() - ls.getOpt() : m.areaIPD.getOpt())
