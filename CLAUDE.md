@@ -208,6 +208,15 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-27, latest. **`fop/CR-052` is MERGED to `2.12-docx4j.2` by fast-forward at 985a2e606**, on Jason's
+word through docx4j-76 ("tell the fork to merge"), after docx4j-76's gate on r101. **b552 and b553 on r101 are the
+fork's baselines.** Unreleased, local: the branch is 8 commits past origin's e888ec74f.
+- **`.2` is ready for release again.** The merged head's unsigned release build matches r101's jars entry for entry.
+  The fresh readiness summary went to docx4j-76.
+- **Jason's:** the push, the version commit, the deploy and the tag (`docs/developer/releasing.md`).
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-27. **`fop/CR-052` (Enterprise §6.6 item 80, docx4j CR-089's `LMiter` `NoSuchElementException`)
 is GATED PASS by docx4j-76 on drop r101: control b552 (r100) and candidate b553 (r101), both 0 movers with events
 equal, and both documents convert. **b552 and b553 are the fork's baselines.** Built on branch
