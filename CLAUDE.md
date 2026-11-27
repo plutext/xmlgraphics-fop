@@ -208,6 +208,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-27. **`fop/CR-052` (Enterprise §6.6 item 80, docx4j CR-089's `LMiter` `NoSuchElementException`)
+is BUILT on branch `CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f82d1753e (code 295c20ee2). Drop r101
+(`~/fop-renderers/r101-CR-052-295c20ee2/`) is handed to docx4j-76 for the gate; not merged.**
+- **Ordered by Jason through docx4j-76:** "tell the fork to fix now for this release, FOP's LMiter as described in
+  CR-089". So **`2.12-docx4j.2` waits for it**, and the readiness summary sent the same morning is withdrawn.
+- **The two faults, both the fork's:**
+  - a list item's label left to be read again at a restart after Word mode's trailing leading;
+  - a page's start between a table's rows taken as a band's edge.
+  See CR-052.
+- **Measured:**
+  - CI 4278/0;
+  - both documents lay out through `Docx4J.toPDF`;
+  - r101 against r100 on 556 corpus documents: all the same.
+- **Next:**
+  - docx4j-76's gate, then the merge on Jason's word;
+  - then a fresh readiness summary to docx4j-76.
+  - The `.2` release note already has the entry. Registry: `fop/CR-052` sent to docx4j-portfolio-9e.
+- **Also on the branch:** the README row for `fop/CR-051`, which `.2` was missing.
+- **Tools:** `~/fop-session-tools/2026-11-27-lmiter/`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-19, before Jason's /clear. **Nothing is ordered or running; nothing is owed to another session.**
 - **Git:** `2.12-docx4j.2` is clean. The CLAUDE.md commits after e888ec74f (67839551a and this one) are local; they go
   up with Jason's next push.
