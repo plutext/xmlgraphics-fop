@@ -1,0 +1,36 @@
+JIRA, NOT FILED: drafted 2026-11-27 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-054 (docs/developer/change-requests/CR-054-footnote-in-fixed-container.md), for Enterprise CR-001 §6.6
+  item 82 and docx4j CR-089 phase 1 (class I).
+- The upstream branch is FOP-footnote-fixed-block-container in ../fop-upstream-wt, cut from Apache main at
+  8c1244295. Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component layout/block-container (or layout/footnotes). Affects 2.12 and main. Bug, Major: the whole document is
+  lost.
+- Reproducer: the layout test's FO, no fonts needed. Re-measure on main before posting.
+
+Summary
+-------
+NullPointerException in PageBreakingAlgorithm.handleFootnotes for a footnote in a block-container with a fixed block-progression-dimension
+
+Description
+-----------
+A footnote cited inside an fo:block-container whose block-progression-dimension is fixed ends the layout:
+{noformat}
+java.lang.NullPointerException: Cannot invoke "java.util.List.iterator()" because "elementLists" is null
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.handleFootnotes(PageBreakingAlgorithm.java:437)
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.handleBox(PageBreakingAlgorithm.java:380)
+    at org.apache.fop.layoutmgr.BreakingAlgorithm.findBreakingPoints(...)
+    at org.apache.fop.layoutmgr.AbstractBreaker.doLayout(...)
+    at org.apache.fop.layoutmgr.BlockContainerLayoutManager.generateNonInlinedBox(...)
+{noformat}
+(Line numbers from 2.12.) The FO is valid: XSL forbids a footnote only under an absolutely positioned block-container. It fails the same way in the flow, in a table body cell and in a table header cell. With block-progression-dimension auto the footnote is placed at the page's foot.
+
+The cause: a block-container of fixed block-progression-dimension is laid out by a breaker of its own (BlockContainerBreaker), and its content becomes one KnuthBox in the flow. The content's lines that cite footnotes are KnuthBlockBoxes with anchors, but only the page's breaker lays footnotes out (PageBreaker.containsFootnotes), so their element lists are null, and the container's own PageBreakingAlgorithm passes them to handleFootnotes. Even without the exception, the footnotes would not reach the page: the container's box is a plain KnuthBox.
+
+Fix (pull request to follow):
+* BlockContainerLayoutManager.generateNonInlinedBox returns a KnuthBlockBox carrying the footnotes its content cites (FootenoteUtil.getFootnotes over the breaker's list), so that the page's breaker lays them out and places them, as for a container of automatic height. A table's stepper takes them from the cell, as from any line.
+* PageBreakingAlgorithm.handleBox passes over a KnuthBlockBox whose footnotes have no element lists. Inside the container's breaker these are the footnotes the container's box now carries to the page.
+
+The layout test footnote_block-container_fixed-bpd.xml has a footnote in such a container in the flow, in a table header cell and in a table body cell. On main it fails with the exception; with the fix the page holds the three notes. A footnote in a header that repeats over pages is placed on each page, as one in a plain header cell already is.
+
+Found through docx4j, which writes such a container to clip a table row of exact height.
