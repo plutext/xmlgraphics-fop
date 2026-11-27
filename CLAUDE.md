@@ -220,7 +220,10 @@ branch at the version commit ad42bc3c9.
   to CI's lists, closes the `.2` release note, marks CR-039 to CR-054 released, and corrects CR-054 §5 to Word's
   reading.
 - **Registry:** `fop/release-2.12-docx4j.2` is done (portfolio 7be2de5).
-- **Waiting on docx4j-76:** its read of the Central jars and its move of `fo.renderer.version` for docx4j 17.3.7.
+- **docx4j's read of the Central jars passed:** gate b559 against b558, 0 movers, events equal. **Its move to `.2` is
+  held:** 33 of `docx4j-export-fo-tests`' 1,099 fail on `.2`. They are stale tests, met `.2`'s capabilities for the
+  first time, and they are docx4j's to fix, on Jason's ruling. docx4j-76 sends the commit that moves to `.2` when there
+  is one; it goes into the `.2` release note.
 - **Nothing is ordered for `.3`.** After 17.3.7, docx4j CR-089 U5 and U6 (Jason: "U6 after 17.3.7, with U5"):
   - U5: a table header taller than a page;
   - U6: a footnote in a repeated header, placed once (Enterprise §6.6 item 83).
