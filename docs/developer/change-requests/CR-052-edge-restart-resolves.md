@@ -13,7 +13,7 @@
   document that laid out before lays out the same.
 - **Upstream:** none. The edges are the fork's obstacles. Apache FOP's list-item restart has the weakness fault 1
   meets (§2), but only Word mode's element lists reach it.
-- **Registry:** `fop/CR-052`, to be registered.
+- **Registry:** `fop/CR-052`, done (docx4j-portfolio 72f4e6f).
 
 ## 1. The failure
 

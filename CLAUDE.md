@@ -208,6 +208,35 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-27, later. **`.2` is HELD for `fop/CR-053` (class H) and `fop/CR-054` (class I), both from docx4j
+CR-089. Jason ruled through docx4j-76 that both go into `.2`: "yes, H should go into 2.12-docx4j.2" and "class I should go
+into 2.12-docx4j.2". Both are built and handed to docx4j-76 for its gates. Neither is merged.**
+- **CR-053:**
+  - The fault: Word mode's `fixLetterSpaces` asked `MinOptMax.mult` for a negative factor on a letter-spaced ligature or
+    conjunct.
+  - The fix: the merged letter spaces come off, one per glyph as painted. Word's spacing is unmeasured.
+  - Branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32. Code 3d15d3b17.
+  - Drop `~/fop-renderers/r102-CR-053-3d15d3b17/`. CI 4279/0.
+- **CR-054:**
+  - The fault: a footnote in a fixed-bpd block-container hit an NPE in `handleFootnotes`. Apache's too.
+  - The fix: the container's box carries the footnotes.
+  - Branch `CR-054-footnote-in-fixed-container`, stacked on CR-053. Code 40aff6be3.
+  - Drop `~/fop-renderers/r103-CR-054-40aff6be3/`, with both fixes. CI 4286/0.
+  - Upstream: branch `FOP-footnote-fixed-block-container` (cbc2163e0) and the JIRA draft
+    `docs/upstream/footnote-fixed-block-container.txt`. Both are local; filing, the push and the pull request are Jason's.
+- **The corpus:** r102 against r101 and r103 against r102, all 556 documents the same.
+- **Enterprise:** items 81 and 82 (582693f, 209398b).
+- **Registry:** `fop/CR-053` and `fop/CR-054` sent to docx4j-portfolio-9e.
+- **Next:**
+  - docx4j-76's passes;
+  - then the merge of CR-054's head into `.2` by fast-forward, on Jason's word;
+  - then the release note, Enterprise items 81 and 82, the registry's done, and a fresh readiness summary to docx4j-76.
+- **Not for `.2`:** docx4j CR-089 U5, a table header taller than a page, which FOP repeats on every page and Word
+  doesn't. docx4j-76 sends Word's probes after 17.3.7.
+- **Tools:** `~/fop-session-tools/2026-11-27-lmiter/` (`h/`, `i/`). Memory: `cr053-cr054-phase0-renderer-cases`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-27, latest. **`fop/CR-052` is MERGED to `2.12-docx4j.2` by fast-forward at 985a2e606**, on Jason's
 word through docx4j-76 ("tell the fork to merge"), after docx4j-76's gate on r101. **b552 and b553 on r101 are the
 fork's baselines.** Unreleased, local: the branch is 8 commits past origin's e888ec74f.

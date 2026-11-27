@@ -1,9 +1,11 @@
 # CR-054: a footnote cited in a block-container of fixed height
 
 - **Status:** BUILT on branch `CR-054-footnote-in-fixed-container`, stacked on `CR-053-letter-spaces-per-glyph` (cut
-  from `2.12-docx4j.2` at a4c311b32). Not gated, not merged.
-  - Asked for by docx4j-76 on 2026-11-27, to be fixed alongside CR-053. Whether it goes into `2.12-docx4j.2` is
-    Jason's call, asked for in docx4j-76's session; the merge waits for his word.
+  from `2.12-docx4j.2` at a4c311b32). Not gated, not merged. Drop r103 (both fixes) was handed to docx4j-76 for its
+  gate on 2026-11-27 (§4).
+  - Asked for by docx4j-76 on 2026-11-27, to be fixed alongside CR-053.
+  - Ordered for `2.12-docx4j.2`: by Jason through docx4j-76 on 2026-11-27: "class I should go into 2.12-docx4j.2".
+    `.2` stays held until CR-053 and CR-054 are both gated and merged. The merge waits for the gate and his word.
 - **Serves:** docx4j CR-089 phase 1, class I. Recorded as Enterprise CR-001 §6.6 item 82 (Enterprise 209398b, with the "Open:" tally).
   - One corpus document, `3f1900f9…`, is lost whole once docx4j's own fault in it (class E) is fixed.
   - Apache FOP's own: Apache FOP 2.12 fails the same way on the cut-down FO.
@@ -11,7 +13,7 @@
 - **Upstream:** Apache's defect. The JIRA text is drafted in `docs/upstream/footnote-fixed-block-container.txt`, and
   the branch `FOP-footnote-fixed-block-container` is in `../fop-upstream-wt` (cbc2163e0 on Apache `main` 8c1244295; fop-core 3735 tests, 0 failures; checkstyle clean), local. Filing, the push and the pull
   request are Jason's.
-- **Registry:** `fop/CR-054`, to be registered.
+- **Registry:** `fop/CR-054`, in_progress, sent to docx4j-portfolio-9e on 2026-11-27.
 
 ## 1. The failure
 
@@ -65,6 +67,18 @@ docx4j's jars of 2026-11-25:
 - on r102 it fails with the `NullPointerException`;
 - on drop r103 (both fixes) it converts, in 8 pages. A mutant of each part alone fails them too: the
 guard alone (the footnote missing), and the carry alone (the crash).
+
+That reading predates docx4j's commit of the same fix (CR-089 phase 1, 22f056438); docx4j-76 reads it again on the
+commit.
+
+**Measured on the branch:**
+- CI's command: 4286 tests, 0 failures; checkstyle 0; spotbugs 0.
+- Drop r103 (`~/fop-renderers/r103-CR-054-40aff6be3/`, core sha256 f96d55ce...) against r102, the 556 corpus
+  documents through RenderFo: all the same.
+
+**The gate**, docx4j-76's, on r103 against r102, or against b553 for both fixes at once:
+- 0 movers and every event count equal on the corpora; only a document lost before can change;
+- phase 6's class I document converts, its note at the page's foot.
 
 ## 5. Not addressed
 

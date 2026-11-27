@@ -1,14 +1,14 @@
 # CR-053: a letter-spaced word with fewer glyphs than characters
 
 - **Status:** BUILT on branch `CR-053-letter-spaces-per-glyph`, cut from `2.12-docx4j.2` at a4c311b32. Not gated, not
-  merged.
+  merged. Drop r102 was handed to docx4j-76 for its gate on 2026-11-27 (§5).
   - Ordered: by Jason through docx4j-76 on 2026-11-27: "yes, H should go into 2.12-docx4j.2". `.2` stays held until it
-    is fixed and gated.
+    is fixed and gated, and since Jason's ruling on class I, until CR-054 is too.
 - **Serves:** docx4j CR-089 phase 0, class H (docx4j `CR-089-notes/phase0-findings.md`, f5d567568). One document of the
   1,000-document toPDF run, `4703c56d…`, was lost whole. Recorded as Enterprise CR-001 §6.6 item 81 (Enterprise 582693f, with the "Open:" tally).
 - **Capability:** none. This is a fix to Word mode's line manager, the fork's own (CR-031, docx4j's before that).
 - **Upstream:** none. `fixLetterSpaces` is Word mode's.
-- **Registry:** `fop/CR-053`, to be registered.
+- **Registry:** `fop/CR-053`, in_progress, sent to docx4j-portfolio-9e on 2026-11-27.
 
 ## 1. The failure
 
@@ -61,12 +61,20 @@ renderer's fonts, which the area tree's renderer doesn't read (§6).
 - on r101 it fails as reported;
 - with the fix it converts, in 62 pages, as many as with Word mode off; on drop r103 too.
 
+**Measured on the branch:**
+- CI's command: 4279 tests, 0 failures; checkstyle 0; spotbugs 0.
+- Drop r102 (`~/fop-renderers/r102-CR-053-3d15d3b17/`, core sha256 51284372...) against r101, the 556 corpus
+  documents through RenderFo: all the same.
+
 ## 5. Gate
 
-docx4j-76, on drop r102:
+docx4j-76, on drop r102, handed over on 2026-11-27:
 - the control r101 against the candidate on the fidelity corpora and the probes;
 - phase 0's 1,000 documents;
 - phase 6's lost set.
+
+A pass: against b553, 0 movers and every event count equal. A word whose count to put back is 0 or more takes r101's
+path, so only a document that was lost before can change; phase 0's class H document converts.
 
 ## 6. Seen, not fixed
 
