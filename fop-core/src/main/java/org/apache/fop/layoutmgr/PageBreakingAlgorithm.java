@@ -47,7 +47,8 @@
  * meeting the page's first line, and a paragraph's drawings placed in turn (fop/CR-050); and a paragraph an
  * unmarked band pushes below it keeps only its share of the gap (fop/CR-051); and a page's start an obstacle's edge
  * only where the content after it can be read again, and a deferred drawing's holder read before its index is
- * cleared (fop/CR-052).
+ * cleared (fop/CR-052); and a box whose footnotes were never laid out, in a block-container's own breaker, passed
+ * over (fop/CR-054).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -600,8 +601,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     @Override
     protected void handleBox(KnuthBox box) {
         super.handleBox(box);
+        // a box whose footnotes were never laid out, in a breaker other than the page's (a block-container's own,
+        // with a fixed block-progression-dimension): its footnotes are the page's, carried there by the container's
+        // box. Taken here, the null element lists ended the layout (NullPointerException in handleFootnotes; docx4j
+        // CR-089 phase 1, class I; Apache FOP 2.12 the same; fop/CR-054)
         if (box instanceof KnuthBlockBox
-            && ((KnuthBlockBox) box).hasAnchors()) {
+            && ((KnuthBlockBox) box).hasAnchors() && ((KnuthBlockBox) box).getElementLists() != null) {
             handleFootnotes(((KnuthBlockBox) box).getElementLists());
             if (!newFootnotes) {
                 newFootnotes = true;

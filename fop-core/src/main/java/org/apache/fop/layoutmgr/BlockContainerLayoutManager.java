@@ -22,7 +22,9 @@
  * room is (fop/CR-024 phase B); and hook margin-y, a fixed container placed against the margin moved with the body as
  * laid out (fop/CR-045); and hook region-wrapped-shapes, such a container in a measured header or footer recorded for
  * its band, and no obstacle (fop/CR-048); and hook anchored-drawing-band, a word processor's drawing marked for Word's
- * rule, drawn where its band was settled (fop/CR-050). See README.md, "Changes from Apache FOP 2.11". */
+ * rule, drawn where its band was settled (fop/CR-050); and the footnotes cited in a container of fixed
+ * block-progression-dimension carried by its box to the page (fop/CR-054). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -30,6 +32,7 @@ package org.apache.fop.layoutmgr;
 
 import java.awt.Point;
 import java.awt.geom.Rectangle2D;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Stack;
@@ -398,7 +401,14 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         }
 
         Position bcPosition = new BlockContainerPosition(this, breaker);
-        KnuthBox knuthBox = new KnuthBox(vpContentBPD, notifyPos(bcPosition), false);
+        // the footnotes cited in the content go with the container's box, to be placed by the page's breaker, as
+        // they are where the content is laid out in the flow (fop/CR-054)
+        List<FootnoteBodyLayoutManager> footnotes = breaker.deferredOriginalList == null
+                ? Collections.<FootnoteBodyLayoutManager>emptyList()
+                : FootenoteUtil.getFootnotes(breaker.deferredOriginalList);
+        KnuthBox knuthBox = footnotes.isEmpty()
+                ? new KnuthBox(vpContentBPD, notifyPos(bcPosition), false)
+                : new KnuthBlockBox(vpContentBPD, footnotes, notifyPos(bcPosition), false);
         //TODO Handle min/opt/max for block-progression-dimension
         /* These two elements will be used to add stretchability to the above box
         returnList.add(new KnuthPenalty(0, KnuthElement.INFINITE,
