@@ -1,7 +1,7 @@
 # CR-052: an obstacle's edge only where the content after it can be read again
 
-- **Status:** BUILT on branch `CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f82d1753e. Not gated, not
-  merged.
+- **Status:** GATED PASS 2026-11-27 by docx4j-76 on drop r101 (§8). The merge into `2.12-docx4j.2` is on Jason's
+  word. Built on branch `CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f82d1753e (code 295c20ee2).
   - Ordered: by Jason through docx4j-76 on 2026-11-27: "tell the fork to fix now for this release, FOP's LMiter as
     described in CR-089". `2.12-docx4j.2` waits for it.
 - **Serves:** docx4j CR-089 §2, the class "FOP's layout: `NoSuchElementException`". `Docx4J.toPDF` lost two corpus
@@ -111,3 +111,21 @@ edges were at Word's places. So it is taken as the harness's, unread. The tests 
 - `atlines.py`: an area tree's lines.
 - `trace-src/`: the scratch prints.
 - `out/`: the documents' renders. These are corpus, local only.
+
+## 8. Gate
+
+**Drop r101:** `~/fop-renderers/r101-CR-052-295c20ee2/`, core sha256 8fdf1907...0caf2. Util's and events' entries are
+r100's.
+
+**Here, before the hand-off:**
+- r101 against r100 on the 556 corpus documents (b485's FOs, through RenderFo): every PDF the same but for dates and
+  IDs;
+- the two documents converted.
+
+**PASS 2026-11-27, docx4j-76** (Enterprise register `attempts.md`, 7d403fb):
+- **control b552:** docx4j c5466c198 (on xalan-interpretive 11.0.1) on r100, against b551. 0 movers, every event count
+  equal, the 325 probe rows the same.
+- **candidate b553:** the same docx4j on r101 against b552. 0 movers, every event count equal, the probes the same; the
+  scoreboard has the same 41 hooks.
+- **the two documents through `Docx4J.toPDF`**, in docx4j-76's own JVM: both fail on r100 (`NoSuchElementException` at
+  `LMiter.next`), and both convert on r101, 1c8a341d in 21 pages and 2db5e3dc in 58.

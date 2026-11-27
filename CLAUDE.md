@@ -209,8 +209,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 ## Start here
 
 Last updated 2026-11-27. **`fop/CR-052` (Enterprise §6.6 item 80, docx4j CR-089's `LMiter` `NoSuchElementException`)
-is BUILT on branch `CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f82d1753e (code 295c20ee2). Drop r101
-(`~/fop-renderers/r101-CR-052-295c20ee2/`) is handed to docx4j-76 for the gate; not merged.**
+is GATED PASS by docx4j-76 on drop r101: control b552 (r100) and candidate b553 (r101), both 0 movers with events
+equal, and both documents convert. **b552 and b553 are the fork's baselines.** Built on branch
+`CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f82d1753e (code 295c20ee2), drop
+`~/fop-renderers/r101-CR-052-295c20ee2/`. Not merged: the merge is on Jason's word.**
 - **Ordered by Jason through docx4j-76:** "tell the fork to fix now for this release, FOP's LMiter as described in
   CR-089". So **`2.12-docx4j.2` waits for it**, and the readiness summary sent the same morning is withdrawn.
 - **The two faults, both the fork's:**
@@ -222,7 +224,7 @@ is BUILT on branch `CR-052-edge-restart-resolves`, cut from `2.12-docx4j.2` at f
   - both documents lay out through `Docx4J.toPDF`;
   - r101 against r100 on 556 corpus documents: all the same.
 - **Next:**
-  - docx4j-76's gate, then the merge on Jason's word;
+  - the merge on Jason's word (Enterprise item 80 records the pass, c59e4dc);
   - then a fresh readiness summary to docx4j-76.
   - The `.2` release note already has the entry. Registry: `fop/CR-052` sent to docx4j-portfolio-9e.
 - **Also on the branch:** the README row for `fop/CR-051`, which `.2` was missing.
