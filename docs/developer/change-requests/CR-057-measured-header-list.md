@@ -1,7 +1,8 @@
 # CR-057: a list in a measured header or footer, laid out
 
-- **Status:** GATED PASS by docx4j-76 on drop r105 (b579 against b578, 0 movers, every event count equal; §8). Not
-  merged: the merge into `2.12-docx4j.3`, a fast-forward to the branch's head, is Jason's. Built on branch
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at 98f3ca2dc on 2026-11-29, on Jason's word ("merge"), after
+  docx4j-76's gate on drop r105 (b579 against b578, 0 movers, every event count equal; §8). Unreleased. The merged
+  head's unsigned release build has core, util and events jars equal to r105's, entry for entry. Built on branch
   `CR-057-measured-header-list`, cut from `2.12-docx4j.3` at 4d2bd16e9 (code 204d22ca1).
   - Ordered: by Jason through docx4j-76 on 2026-11-29: "go on [with] the rest of phase 4". Phase 4 of docx4j CR-089
     hands round 2's classes O and P to the fork.
@@ -10,7 +11,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround. A document that laid out before lays out
   the same (§4).
 - **Upstream:** none. `fox:extent="measured"` is the fork's (`fop/CR-018`), and Apache FOP ignores it.
-- **Registry:** `fop/CR-057`, to be sent to docx4j-portfolio-9e.
+- **Registry:** `fop/CR-057` (portfolio 9714578, in_progress; done sent at the merge).
 
 ## 1. The failure
 

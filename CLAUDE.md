@@ -211,6 +211,15 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, after the merge. **`fop/CR-057` is MERGED to `2.12-docx4j.3` by fast-forward at 98f3ca2dc**, on
+Jason's word here ("merge"), after docx4j-76's gate b579 on r105. **b579 on r105 is the fork's baseline.** Unreleased,
+local: `2.12-docx4j.3` is unpushed. The merged head's unsigned release build has jars equal to r105's, entry for
+entry. Enterprise item 85 is closed in the fork. Registry: done sent to docx4j-portfolio-9e, with a re-baseline.
+- **Jason's:** the push of `2.12-docx4j.3` (CR-055 to CR-057); the `.3` release; P1's decision (docx4j's, through
+  docx4j-76); U5's and CR-054's JIRAs, pushes and pull requests.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-29, latest. **docx4j CR-089 phase 4's class O, `fop/CR-057`, is GATED PASS by docx4j-76 on drop
 r105: b579 against b578, 0 movers, every event count equal, the 326 probes identical; 7823cf1f and 74c96437 complete
 under strict. b579 on r105 is the fork's baseline. Not merged: the merge into `2.12-docx4j.3`, a fast-forward to
