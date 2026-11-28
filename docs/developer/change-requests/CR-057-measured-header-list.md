@@ -11,7 +11,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround. A document that laid out before lays out
   the same (§4).
 - **Upstream:** none. `fox:extent="measured"` is the fork's (`fop/CR-018`), and Apache FOP ignores it.
-- **Registry:** `fop/CR-057` (portfolio 9714578, in_progress; done sent at the merge).
+- **Registry:** `fop/CR-057`, done (portfolio 708a9bb; registered at 9714578).
 
 ## 1. The failure
 
