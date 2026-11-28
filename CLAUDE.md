@@ -211,6 +211,16 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, end. **docx4j CR-089 U5 and U6 (`fop/CR-055`, `fop/CR-056`) are MERGED to `2.12-docx4j.3`
+by fast-forward at 711b21baa**, on Jason's word here ("merge"), after docx4j-76's gate b574 on r104 against b572: 0
+movers, every event count equal, the five probes at Word's. **b574 on r104 is the fork's baseline.** Unreleased,
+local: `2.12-docx4j.3` is unpushed. The merged head's unsigned release build has jars equal to r104's, entry for
+entry. Enterprise items 83 and 84 are closed in the fork.
+- **Jason's:** the push of `2.12-docx4j.3`; U5's JIRA, the push of `FOP-table-header-taller-than-page` (76894705b)
+  and its pull request; CR-054's likewise.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-29, later. **docx4j CR-089 U5 and U6 are GATED PASS by docx4j-76 on drop r104: b574 against
 b572, 0 movers, every event count equal, the five probes at Word's. b574 on r104 is the fork's baseline. Not merged:
 the merge into `2.12-docx4j.3`, a fast-forward to `CR-056-tall-header-once`'s head, is Jason's.** Enterprise items 83
@@ -229,7 +239,7 @@ and 84 record the pass (8b3b7eb). Ordered by Jason through docx4j-76 ("yes, send
 - **Drop:** `~/fop-renderers/r104-CR-056-3335ae2f2/` (core sha256 e86047452b27...).
 - **Registry:** `fop/CR-055` and `fop/CR-056` in_progress, and `fop/release-2.12-docx4j.3` proposed on both
   (portfolio 1053a81), baselined at 13293fe28. Keep the working tree on `CR-056-tall-header-once` until the merge;
-  tasks.py reads the docs from it.
+  tasks.py reads the docs from it. (Merged since: the docs are on `2.12-docx4j.3`.)
 - **Next:** the merge on Jason's word; then the registry's done, with a re-baseline of both Status lines.
 - **Unmeasured, left as they are:** a header that fits but leaves no room for a row; a repeated footer's footnotes.
 - **Tools:** `~/fop-session-tools/2026-11-29-u5u6/`. Memory: `cr055-cr056-u5u6`.
