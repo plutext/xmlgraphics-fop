@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- $Id$ -->
+<testcase>
+  <info>
+    <p>
+      This test checks a table-header taller than the page: it is laid out once, its rows broken across pages as the
+      body's, and the table begins on a new page. The page's body is 328pt and holds 22 rows of 14.4pt; the header's 40
+      rows are 576pt. It was repeated on every page, each overflowing with the header and one body row.
+    </p>
+  </info>
+  <fo>
+    <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="400pt" page-height="400pt" margin="36pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Title.</fo:block>
+          <fo:table table-layout="fixed" width="300pt">
+            <fo:table-column column-width="300pt"/>
+            <fo:table-header>
+              <fo:table-row><fo:table-cell><fo:block>H00</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H01</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H02</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H03</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H04</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H05</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H06</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H07</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H08</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H09</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H10</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H11</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H12</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H13</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H14</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H15</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H16</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H17</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H18</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H19</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H20</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H21</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H22</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H23</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H24</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H25</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H26</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H27</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H28</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H29</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H30</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H31</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H32</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H33</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H34</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H35</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H36</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H37</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H38</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>H39</fo:block></fo:table-cell></fo:table-row>
+            </fo:table-header>
+            <fo:table-body>
+              <fo:table-row><fo:table-cell><fo:block>B00</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B01</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B02</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B03</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B04</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B05</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B06</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B07</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B08</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B09</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B10</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B11</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B12</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B13</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B14</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B15</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B16</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B17</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B18</fo:block></fo:table-cell></fo:table-row>
+              <fo:table-row><fo:table-cell><fo:block>B19</fo:block></fo:table-cell></fo:table-row>
+            </fo:table-body>
+          </fo:table>
+          <fo:block>END.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
+  </fo>
+  <checks>
+    <eval expected="4" xpath="count(//pageViewport)"/>
+    <!-- page 1: the paragraph alone; the table begins on page 2 -->
+    <eval expected="0" xpath="count(//pageViewport[1]//word[starts-with(., 'H') or starts-with(., 'B')])"/>
+    <eval expected="H00" xpath="(//pageViewport[2]//word)[1]"/>
+    <eval expected="22" xpath="count(//pageViewport[2]//word[starts-with(., 'H') or starts-with(., 'B')])"/>
+    <!-- the header is laid out once: page 3 continues with its next row -->
+    <eval expected="1" xpath="count(//word[. = 'H00'])"/>
+    <eval expected="H22" xpath="(//pageViewport[3]//word)[1]"/>
+    <eval expected="22" xpath="count(//pageViewport[3]//word[starts-with(., 'H') or starts-with(., 'B')])"/>
+    <eval expected="B04" xpath="(//pageViewport[4]//word)[1]"/>
+    <eval expected="END." xpath="(//pageViewport[4]//word)[last()]"/>
+  </checks>
+</testcase>

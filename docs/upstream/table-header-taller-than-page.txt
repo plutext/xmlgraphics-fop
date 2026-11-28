@@ -1,0 +1,34 @@
+JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Jason's OK here. The text from "Summary"
+on is in JIRA markup, one line per paragraph.
+- fop/CR-056 (docs/developer/change-requests/CR-056-tall-header-once.md), for docx4j CR-089 U5 and Enterprise CR-001
+  §6.6 item 84.
+- The upstream branch is FOP-table-header-taller-than-page in ../fop-upstream-wt, cut from Apache main at 8c1244295,
+  one commit 76894705b with the layout test table-header_taller-than-page.xml (fop-core 3735 tests, 0 failures;
+  checkstyle clean). Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component layout/tables. Affects 2.12 and main. Bug, Major: every page of the table overflows.
+- Reproducer: a plain FO, no fonts needed (below). Re-measure on main before posting.
+
+Summary
+-------
+A table-header taller than the page is repeated on every page, each page overflowing with one body row
+
+Description
+-----------
+Where an fo:table-header (table-omit-header-at-break="false", the default) is taller than the page's body, FOP repeats it on every page the table occupies. Every page overflows by the header's excess, and holds only one row of the body under it.
+Measured on Apache FOP 2.12 with a 400pt page (a 328pt body), a paragraph, then a table of 40 header rows (576pt) and 20 body rows: page 1 holds the paragraph alone; pages 2 to 21 each hold the whole header and one body row, 41 rows on a page with room for 22, the rest drawn past the page's foot. A document with a 61-row header and 39 body rows takes 41 pages.
+{noformat}
+<fo:table table-layout="fixed" width="300pt">
+  <fo:table-column column-width="300pt"/>
+  <fo:table-header>
+    <fo:table-row><fo:table-cell><fo:block>H00</fo:block></fo:table-cell></fo:table-row>
+    ... 40 such rows ...
+  </fo:table-header>
+  <fo:table-body>
+    <fo:table-row><fo:table-cell><fo:block>B00</fo:block></fo:table-cell></fo:table-row>
+    ... 20 such rows ...
+  </fo:table-body>
+</fo:table>
+{noformat}
+The cause: TableContentLayoutManager lays a repeated header out as one box of its whole height, and TableStepper adds that height to the width of every break in the body. No break exists inside the header. Where the header is taller than the page, no break is feasible, and the breaking algorithm's recovery puts one row on each overflowing page.
+Fix (pull request to follow): where the header is taller than the block-progression-dimension the table breaks in, lay it out once, its rows broken as the body's, and leave its height out of the breaks. The table begins on a new page, as a word processor lays such a table out (Microsoft Word does: the header once, its rows split over pages, from a new page). A header that fits on a page is repeated as before.
+Found through docx4j, whose documents can have header rows that span most of a table.
