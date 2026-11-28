@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.11: a table header taller than the page is laid out once, its rows broken as the body's, and the
+ * table begins on a new page (fop/CR-056). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.table;
@@ -78,6 +82,22 @@ public class TableRowIterator {
             default:
                 throw new IllegalArgumentException("Unrecognised TablePart: " + tablePart);
         }
+    }
+
+    /**
+     * Creates an iterator over the header's rows and then the body's, all laid out as the body's: for a header that is
+     * not repeated because it is taller than the page (fop/CR-056).
+     * @param table the table to iterate over
+     * @return the iterator
+     */
+    static TableRowIterator headerThenBody(Table table) {
+        TableRowIterator iter = new TableRowIterator(table, BODY);
+        List rowGroupsList = new LinkedList(table.getTableHeader().getRowGroups());
+        while (iter.rowGroupsIter.hasNext()) {
+            rowGroupsList.add(iter.rowGroupsIter.next());
+        }
+        iter.rowGroupsIter = rowGroupsList.iterator();
+        return iter;
     }
 
     /**

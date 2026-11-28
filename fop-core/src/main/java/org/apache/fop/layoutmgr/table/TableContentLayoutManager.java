@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: in Word mode a repeated table header's footnotes are placed once, on the header's first page
- * (fop/CR-055). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-055); a table header taller than the page is laid out once, its rows broken as the body's, and the table
+ * begins on a new page (fop/CR-056). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -82,6 +83,8 @@ public class TableContentLayoutManager implements PercentBaseContext {
     private TableStepper stepper;
 
     private boolean headerIsBeingRepeated;
+    /** the header is taller than the page, so it is laid out once with the body (fop/CR-056) */
+    private boolean headerTallerThanPage;
     private boolean  atLeastOnce;
 
     /**
@@ -130,6 +133,14 @@ public class TableContentLayoutManager implements PercentBaseContext {
         return this.footerNetHeight;
     }
 
+    /**
+     * @return true where the header is taller than the page the table breaks in, so it is not repeated and its rows are
+     * laid out with the body's (fop/CR-056)
+     */
+    boolean isHeaderTallerThanPage() {
+        return headerTallerThanPage;
+    }
+
     /** @return the header element list */
     protected LinkedList getHeaderElements() {
         return this.headerList;
@@ -158,7 +169,9 @@ public class TableContentLayoutManager implements PercentBaseContext {
         KnuthBox footerAsLast = null;
         LinkedList<ListElement> returnList = new LinkedList<>();
         int headerFootnoteBPD = 0;
+        boolean headerLaidOut = false;
         if (headerIter != null && headerList == null) {
+            headerLaidOut = true;
             this.headerList = getKnuthElementsForRowIterator(
                     headerIter, context, alignment, TableRowIterator.HEADER);
             this.headerNetHeight
@@ -167,6 +180,17 @@ public class TableContentLayoutManager implements PercentBaseContext {
                 LOG.debug("==> Header: "
                         + headerNetHeight + " - " + this.headerList);
             }
+            int availableBPD = getTableLM().getAvailableBPD();
+            if (!getTableLM().getTable().omitHeaderAtBreak() && availableBPD > 0
+                    && headerNetHeight > availableBPD) {
+                // A header taller than the page can't be repeated: every page would overflow with it. Word lays it out
+                // once, its rows broken across pages as the body's, and begins the table on a new page (docx4j CR-089
+                // U5, fop/CR-056). Its footnotes then go where the cells cite them, once.
+                headerTallerThanPage = true;
+                headerNetHeight = 0;
+            }
+        }
+        if (headerLaidOut && !headerTallerThanPage) {
             TableHeaderFooterPosition pos = new TableHeaderFooterPosition(
                     getTableLM(), true, this.headerList);
             List<FootnoteBodyLayoutManager> footnoteList = FootenoteUtil.getFootnotes(headerList);
@@ -220,7 +244,11 @@ public class TableContentLayoutManager implements PercentBaseContext {
             }
         }
         returnList.addAll(getKnuthElementsForRowIterator(
-                bodyIter, context, alignment, TableRowIterator.BODY));
+                headerTallerThanPage ? TableRowIterator.headerThenBody(getTableLM().getTable()) : bodyIter,
+                context, alignment, TableRowIterator.BODY));
+        if (headerTallerThanPage) {
+            context.setBreakBefore(BreakUtil.compareBreakClasses(context.getBreakBefore(), Constants.EN_PAGE));
+        }
         if (headerAsFirst != null) {
             int insertionPoint = 0;
             if (returnList.size() > 0 && returnList.getFirst().isForcedBreak()) {

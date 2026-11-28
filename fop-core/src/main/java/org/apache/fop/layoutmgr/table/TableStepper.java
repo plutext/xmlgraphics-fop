@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: a row's first part must have room for the after padding and border its cells give up at a split
- * (fop/CR-025). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-025); a header taller than the page is not repeated (fop/CR-056). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -257,7 +258,7 @@ public class TableStepper {
             firstBreakInRow = false;
             TableHFPenaltyPosition penaltyPos = new TableHFPenaltyPosition(getTableLM());
             if (bodyType == TableRowIterator.BODY) {
-                if (!getTableLM().getTable().omitHeaderAtBreak()) {
+                if (!getTableLM().getTable().omitHeaderAtBreak() && !tclm.isHeaderTallerThanPage()) {
                     effPenaltyLen += tclm.getHeaderNetHeight();
                     penaltyPos.headerElements = tclm.getHeaderElements();
                 }

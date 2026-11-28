@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.11: a table header taller than the page is laid out once, its rows broken as the body's, and the
+ * table begins on a new page (fop/CR-056). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.table;
@@ -75,6 +79,9 @@ public class TableLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
     private static Log log = LogFactory.getLog(TableLayoutManager.class);
 
     private TableContentLayoutManager contentLM;
+
+    /** the block-progression-dimension the table breaks in, from its layout context; 0 where none is given */
+    private int availableBPD;
     private ColumnSetup columns;
 
     private Block curBlockArea;
@@ -265,6 +272,7 @@ public class TableLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
 
         // Elements for the table-header/footer/body
         List contentKnuthElements;
+        availableBPD = context.getStackLimitBP() == null ? 0 : context.getStackLimitBP().getOpt();
         contentLM = new TableContentLayoutManager(this);
         LayoutContext childLC = LayoutContext.newInstance();
         /*
@@ -302,6 +310,12 @@ public class TableLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
                 returnList.add(0, new BreakElement(new LeafPosition(getParent(), 0), 0,
                         -KnuthElement.INFINITE, breakBefore, context));
             }
+        } else if (contentLM.isHeaderTallerThanPage()) {
+            // The table is its parent's first child, whose break-before the parent took from the FO before the table
+            // was laid out, so the page break a header taller than the page asks for comes here, after the parent's
+            // border and padding before (fop/CR-056).
+            returnList.add(0, new BreakElement(new LeafPosition(getParent(), 0), 0,
+                    -KnuthElement.INFINITE, Constants.EN_PAGE, context));
         }
 
         //addKnuthElementsForBreakAfter(returnList, context);
@@ -667,6 +681,14 @@ public class TableLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
             registerMarkers(markers, isStarting, isFirst, isLast);
         }
         super.possiblyRegisterMarkersForTables(markers, isStarting, isFirst, isLast);
+    }
+
+    /**
+     * @return the block-progression-dimension the table breaks in (a page's or a column's body), 0 where its layout
+     * context gives none (fop/CR-056)
+     */
+    int getAvailableBPD() {
+        return availableBPD;
     }
 
     void setHeaderFootnotes(List<List<KnuthElement>> footnotes) {
