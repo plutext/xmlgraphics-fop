@@ -211,8 +211,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-11-29, latest. **docx4j CR-089 phase 4's class O is BUILT as `fop/CR-057`, and drop r105 is with
-docx4j-76 for the gate; not merged.** Ordered by Jason through docx4j-76: "go on [with] the rest of phase 4".
+Last updated 2026-11-29, latest. **docx4j CR-089 phase 4's class O, `fop/CR-057`, is GATED PASS by docx4j-76 on drop
+r105: b579 against b578, 0 movers, every event count equal, the 326 probes identical; 7823cf1f and 74c96437 complete
+under strict. b579 on r105 is the fork's baseline. Not merged: the merge into `2.12-docx4j.3`, a fast-forward to
+`CR-057-measured-header-list`'s head, is Jason's.** Enterprise item 85 records the pass (e786a05). Ordered by Jason through docx4j-76: "go on [with] the rest of phase 4".
 - **O, corpus 7823cf1f, the fork's own (from CR-018):** a list in a measured header whose master is first used
   after page 1 overflowed the stack and lost the PDF. The list item asked the page provider for the page being made,
   which was made and measured again without end.
@@ -225,7 +227,8 @@ docx4j-76 for the gate; not merged.** Ordered by Jason through docx4j-76: "go on
 - **P2, 74c96437:** U5's shape (53 header rows), fixed by CR-056. It converts on r104.
 - **Recorded:** Enterprise items 85 and 86, and P2's line under item 84 (a3534d7). Registry: `fop/CR-057`
   in_progress, and `fop/release-2.12-docx4j.3` depends on it (portfolio 9714578). Keep the working tree on the CR-057 branch until the merge; tasks.py reads the doc from it.
-- **Next:** docx4j-76's gate on r105, then the merge on Jason's word.
+- **Next:** the merge on Jason's word; then the registry's done, with a re-baseline of CR-057's Status line (changed
+  at the pass; docx4j-portfolio not yet told, as with CR-055 and CR-056). P1's decision is with Jason through docx4j-76.
 - **Jason's, as before:** the push of `2.12-docx4j.3`; the upstream items below.
 - **Tools:** `~/fop-session-tools/2026-11-29-cr089-p4/`. Memory: `cr057-measured-header-list`.
 

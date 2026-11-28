@@ -1,7 +1,8 @@
 # CR-057: a list in a measured header or footer, laid out
 
-- **Status:** BUILT on branch `CR-057-measured-header-list`, cut from `2.12-docx4j.3` at 4d2bd16e9 (code 204d22ca1).
-  Drop r105 (§8), handed to docx4j-76 for the gate; not merged.
+- **Status:** GATED PASS by docx4j-76 on drop r105 (b579 against b578, 0 movers, every event count equal; §8). Not
+  merged: the merge into `2.12-docx4j.3`, a fast-forward to the branch's head, is Jason's. Built on branch
+  `CR-057-measured-header-list`, cut from `2.12-docx4j.3` at 4d2bd16e9 (code 204d22ca1).
   - Ordered: by Jason through docx4j-76 on 2026-11-29: "go on [with] the rest of phase 4". Phase 4 of docx4j CR-089
     hands round 2's classes O and P to the fork.
 - **Serves:** docx4j CR-089 phase 4, round 2's class O: `Docx4J.toPDF` lost corpus document `7823cf1f…` whole, with a
@@ -135,4 +136,17 @@ Against r104's jars, only `PageProvider`'s three classes differ, and util and ev
 - nothing else moves against docx4j-76's latest baseline on r104;
 - every event count is equal.
 
-**The gate:** pending, handed to docx4j-76 on 2026-11-29.
+**PASS, 2026-11-29** (docx4j-76; its classes are docx4j's current tree, CR-089 phase 4 through M and N, uncommitted
+there; b578 and b579 go into Enterprise `attempts.md` with docx4j's next commit). All three checksums matched.
+- **Control b578,** those classes on r104: 0 corpus movers. Five table probes moved on the first run
+  (table-align-survey-compat14 and 15, table-autofit-wrap, table-cell-measure, table-grid-over-measure). On a rerun
+  all five equal b577, so that was the table probes' known noise.
+- **Candidate b579,** the same classes on r105: 0 movers and every event count equal against b578. Against b577 (.2)
+  and b574 (r104 with older classes) too: 0 movers, events equal, all 326 probes identical. The renderer line reads
+  2.12-docx4j.3-SNAPSHOT.
+- **The documents,** through a consumer's classpath with r105, under strict: `7823cf1f…` (O) complete in 0.5 s, and
+  `74c96437…` (P2) complete in 6.6 s.
+
+**b579 on r105 is the fork's baseline.**
+
+P1's decision (§5) goes to Jason from docx4j-76. Nothing is in the fork for it.
