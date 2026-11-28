@@ -211,8 +211,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-11-29. **docx4j CR-089 U5 and U6 are BUILT, drop r104 handed to docx4j-76 for the gate; not
-merged.** Ordered by Jason through docx4j-76 ("yes, send U5 and U6"), after docx4j 17.3.7, as he scheduled.
+Last updated 2026-11-29, later. **docx4j CR-089 U5 and U6 are GATED PASS by docx4j-76 on drop r104: b574 against
+b572, 0 movers, every event count equal, the five probes at Word's. b574 on r104 is the fork's baseline. Not merged:
+the merge into `2.12-docx4j.3`, a fast-forward to `CR-056-tall-header-once`'s head, is Jason's.** Enterprise items 83
+and 84 record the pass (8b3b7eb). Ordered by Jason through docx4j-76 ("yes, send U5 and U6"), after docx4j 17.3.7, as he scheduled.
 - **`fop/CR-055` (U6, Enterprise §6.6 item 83), Word mode only:** a repeated table header's footnotes are placed once,
   on the table's first page. Branch `CR-055-header-footnotes-once`, cut from `2.12-docx4j.3` at eb5b8f300, code
   38f69f9aa.
@@ -228,7 +230,7 @@ merged.** Ordered by Jason through docx4j-76 ("yes, send U5 and U6"), after docx
 - **Registry:** `fop/CR-055` and `fop/CR-056` in_progress, and `fop/release-2.12-docx4j.3` proposed on both
   (portfolio 1053a81), baselined at 13293fe28. Keep the working tree on `CR-056-tall-header-once` until the merge;
   tasks.py reads the docs from it.
-- **Next:** docx4j-76's gate, then the merge into `2.12-docx4j.3` on Jason's word.
+- **Next:** the merge on Jason's word; then the registry's done, with a re-baseline of both Status lines.
 - **Unmeasured, left as they are:** a header that fits but leaves no room for a row; a repeated footer's footnotes.
 - **Tools:** `~/fop-session-tools/2026-11-29-u5u6/`. Memory: `cr055-cr056-u5u6`.
 

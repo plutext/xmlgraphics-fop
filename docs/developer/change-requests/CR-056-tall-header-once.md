@@ -1,7 +1,8 @@
 # CR-056: a table header taller than the page, laid out once on a new page
 
-- **Status:** BUILT on branch `CR-056-tall-header-once`, stacked on `CR-055-header-footnotes-once` (cut from
-  `2.12-docx4j.3` at eb5b8f300; code 3335ae2f2). Not gated, not merged.
+- **Status:** GATED PASS by docx4j-76 on drop r104, with CR-055 (b574 against b572, 0 movers, every event count
+  equal; §4). Not merged: the merge into `2.12-docx4j.3` is Jason's. Built on branch `CR-056-tall-header-once`,
+  stacked on `CR-055-header-footnotes-once` (cut from `2.12-docx4j.3` at eb5b8f300; code 3335ae2f2).
   - Ordered: by Jason through docx4j-76 on 2026-11-29: "yes, send U5 and U6". He had scheduled it on 2026-11-27: "U6
     after 17.3.7, with U5".
 - **Serves:** docx4j CR-089 U5 (§8 there). Recorded as Enterprise CR-001 §6.6 item 84.
@@ -89,6 +90,19 @@ Word splits it, R00 to R49 on page 2.
 - CI's command: 4297 tests, 0 failures; checkstyle 0; spotbugs 0.
 - Drop r104 (`~/fop-renderers/r104-CR-056-3335ae2f2/`, both CRs, core sha256 e86047452b27...) against r103, the 556
   corpus documents through RenderFo: all the same, but for dates, IDs and the renderer's version.
+
+**PASS, 2026-11-29** (docx4j-76, gate b574; Enterprise register `attempts.md`, uncommitted there, going in with its
+CR-089 phase 3 commit):
+- **Corpora:** b574 on r104 (the renderer line reads 2.12-docx4j.3-SNAPSHOT) against b572 (docx4j d6853faef on
+  2.12-docx4j.2): 0 movers, every event count equal, the four corpora's scoreboards and the 326 probes identical. No
+  timeouts.
+- **The five probes,** rendered from their docx on r104 and read per page against Word's PDFs:
+  - f01, f02 and f03 match Word on every page: page 2 ends at R92 (f03's at R90), note 1 on page 1 only, note 2 on
+    page 2;
+  - u06 and u07 are four pages, R00 to R49 on page 2 and R50 to R99 on page 3, as Word's;
+  - row tops on pages 2 and 3 of u07 and f01 are 0.24 to 0.57pt above Word's.
+
+**b574 on r104 is the fork's baseline.**
 
 ## 5. Not addressed
 
