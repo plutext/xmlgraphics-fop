@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.11: in Word mode a repeated table header's footnotes are placed once, on the header's first page
+ * (fop/CR-055). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.table;
@@ -174,7 +178,13 @@ public class TableContentLayoutManager implements PercentBaseContext {
                 //of the whole list
                 headerAsFirst = box;
             } else {
-                if (!footnoteList.isEmpty()) {
+                if (!footnoteList.isEmpty() && getTableLM().getTable().getUserAgent().getWordLayout() != null) {
+                    // Word places a repeated header's footnotes once, at the foot of the header's first page, and
+                    // repeats only the citation with the header (fop/CR-055). So the footnotes go on the box that
+                    // opens the table's list, which lies on the table's first page, and no page after it keeps
+                    // room for them or draws them again.
+                    returnList.add(new KnuthBlockBox(0, footnoteList, new Position(getTableLM()), true));
+                } else if (!footnoteList.isEmpty()) {
                     List<List<KnuthElement>> footnotes = PageBreaker.getFootnoteKnuthElements(
                             getTableLM().getPSLM().getFlowLayoutManager(), context, footnoteList);
                     getTableLM().setHeaderFootnotes(footnotes);
