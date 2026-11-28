@@ -211,6 +211,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, latest. **docx4j CR-089 phase 4's class O is BUILT as `fop/CR-057`, and drop r105 is with
+docx4j-76 for the gate; not merged.** Ordered by Jason through docx4j-76: "go on [with] the rest of phase 4".
+- **O, corpus 7823cf1f, the fork's own (from CR-018):** a list in a measured header whose master is first used
+  after page 1 overflowed the stack and lost the PDF. The list item asked the page provider for the page being made,
+  which was made and measured again without end.
+  - The fix: no current element list while a master's regions are measured.
+  - Branch `CR-057-measured-header-list`, cut from `2.12-docx4j.3` at 4d2bd16e9; code 204d22ca1, docs 62928af10.
+  - Drop `~/fop-renderers/r105-CR-057-204d22ca1/` (core sha256 7f303e58c0c4...).
+  - CI 4303/0; r105 against r104 on the 556 corpus documents, all the same.
+- **P1, 59355cb3:** not a layout fault. Its 16 linked pictures are fetched with no timeout (Enterprise item 86).
+  docx4j's to decide; nothing built here.
+- **P2, 74c96437:** U5's shape (53 header rows), fixed by CR-056. It converts on r104.
+- **Recorded:** Enterprise items 85 and 86, and P2's line under item 84 (a3534d7). Registry: `fop/CR-057` sent to
+  docx4j-portfolio-9e. Keep the working tree on the CR-057 branch until the merge; tasks.py reads the doc from it.
+- **Next:** docx4j-76's gate on r105, then the merge on Jason's word.
+- **Jason's, as before:** the push of `2.12-docx4j.3`; the upstream items below.
+- **Tools:** `~/fop-session-tools/2026-11-29-cr089-p4/`. Memory: `cr057-measured-header-list`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-29, end. **docx4j CR-089 U5 and U6 (`fop/CR-055`, `fop/CR-056`) are MERGED to `2.12-docx4j.3`
 by fast-forward at 711b21baa**, on Jason's word here ("merge"), after docx4j-76's gate b574 on r104 against b572: 0
 movers, every event count equal, the five probes at Word's. **b574 on r104 is the fork's baseline.** Unreleased,
