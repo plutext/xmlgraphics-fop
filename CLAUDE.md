@@ -211,6 +211,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29. **docx4j CR-089 U5 and U6 are BUILT, drop r104 handed to docx4j-76 for the gate; not
+merged.** Ordered by Jason through docx4j-76 ("yes, send U5 and U6"), after docx4j 17.3.7, as he scheduled.
+- **`fop/CR-055` (U6, Enterprise §6.6 item 83), Word mode only:** a repeated table header's footnotes are placed once,
+  on the table's first page. Branch `CR-055-header-footnotes-once`, cut from `2.12-docx4j.3` at eb5b8f300, code
+  38f69f9aa.
+- **`fop/CR-056` (U5, item 84), both modes:** a header taller than the page is laid out once, its rows broken as the
+  body's, and the table begins on a new page. Branch `CR-056-tall-header-once`, stacked on CR-055, code 3335ae2f2.
+  - Apache's too. The JIRA is drafted (`docs/upstream/table-header-taller-than-page.txt`) and the upstream branch
+    `FOP-table-header-taller-than-page` (76894705b) is local; both are Jason's.
+- **Measured:**
+  - the five probes through docx4j's own FOP path at Word's rows and notes on every page;
+  - CI's command 4297/0, checkstyle 0, spotbugs 0;
+  - r104 against r103 on the 556 corpus documents, all the same.
+- **Drop:** `~/fop-renderers/r104-CR-056-3335ae2f2/` (core sha256 e86047452b27...).
+- **Registry:** both sent to docx4j-portfolio-9e, baselined at 13293fe28. Keep the working tree on
+  `CR-056-tall-header-once` until the merge; tasks.py reads the docs from it.
+- **Next:** docx4j-76's gate, then the merge into `2.12-docx4j.3` on Jason's word.
+- **Unmeasured, left as they are:** a header that fits but leaves no room for a row; a repeated footer's footnotes.
+- **Tools:** `~/fop-session-tools/2026-11-29-u5u6/`. Memory: `cr055-cr056-u5u6`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-27, after the release. **`2.12-docx4j.2` is RELEASED** to Maven Central, by Jason from the pushed
 branch at the version commit ad42bc3c9.
 - **Verified from Central:** the classes are r103's (b558) byte for byte; 41 capabilities. The record is in
