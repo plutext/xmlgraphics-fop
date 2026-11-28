@@ -223,8 +223,8 @@ docx4j-76 for the gate; not merged.** Ordered by Jason through docx4j-76: "go on
 - **P1, 59355cb3:** not a layout fault. Its 16 linked pictures are fetched with no timeout (Enterprise item 86).
   docx4j's to decide; nothing built here.
 - **P2, 74c96437:** U5's shape (53 header rows), fixed by CR-056. It converts on r104.
-- **Recorded:** Enterprise items 85 and 86, and P2's line under item 84 (a3534d7). Registry: `fop/CR-057` sent to
-  docx4j-portfolio-9e. Keep the working tree on the CR-057 branch until the merge; tasks.py reads the doc from it.
+- **Recorded:** Enterprise items 85 and 86, and P2's line under item 84 (a3534d7). Registry: `fop/CR-057`
+  in_progress, and `fop/release-2.12-docx4j.3` depends on it (portfolio 9714578). Keep the working tree on the CR-057 branch until the merge; tasks.py reads the doc from it.
 - **Next:** docx4j-76's gate on r105, then the merge on Jason's word.
 - **Jason's, as before:** the push of `2.12-docx4j.3`; the upstream items below.
 - **Tools:** `~/fop-session-tools/2026-11-29-cr089-p4/`. Memory: `cr057-measured-header-list`.
