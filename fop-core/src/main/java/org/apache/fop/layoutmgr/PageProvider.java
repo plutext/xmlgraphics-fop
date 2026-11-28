@@ -20,8 +20,9 @@
  * height of a page asked for with its owner (fop/CR-017); and hook page-number-restart, each page numbered by a
  * running count that a part may restart (fop/CR-017.2); and hook measured-region-extents, each page cached or
  * measured for its height made through one method, with its master's header and footer extents measured where the
- * master asks (fop/CR-018); and columns of unequal width, a part's inline size compared with its neighbour
- * column's (fop/CR-026). See README.md, "Changes from Apache FOP 2.11". */
+ * master asks (fop/CR-018), and no current element list while they are measured (fop/CR-057); and columns of
+ * unequal width, a part's inline size compared with its neighbour column's (fop/CR-026). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -115,6 +116,12 @@ public class PageProvider implements Constants {
     /** Hook measured-region-extents: each master's measured extents, measured on its first use. */
     private final Map<SimplePageMaster, MeasuredExtents> measuredExtents
             = new IdentityHashMap<SimplePageMaster, MeasuredExtents>();
+    /**
+     * Hook measured-region-extents: whether a master's header and footer are being measured. The page they are
+     * measured for is being made and is not cached yet, so content laid out for the measurement must not ask for it
+     * (fop/CR-057).
+     */
+    private boolean measuringRegions;
 
     /** The part owning a page, and whether the page is that part's first. */
     static final class OwnerRecord {
@@ -186,7 +193,13 @@ public class PageProvider implements Constants {
         if (regionMeasurer != null && MeasuredExtents.isRequested(spm)) {
             extents = measuredExtents.get(spm);
             if (extents == null) {
-                extents = regionMeasurer.measure(spm, pageNumber, pageNumberString, blank);
+                boolean previouslyMeasuring = measuringRegions;
+                measuringRegions = true;
+                try {
+                    extents = regionMeasurer.measure(spm, pageNumber, pageNumberString, blank);
+                } finally {
+                    measuringRegions = previouslyMeasuring;
+                }
                 measuredExtents.put(spm, extents);
             }
         }
@@ -740,8 +753,15 @@ public class PageProvider implements Constants {
         return page.getPageViewport().getBodyRegion().getColumnIPD();
     }
 
+    /**
+     * The width of the current element list's column, or -1 where there is no such list. While a master's header and
+     * footer are measured (hook measured-region-extents) there is none: the content laid out is a region's, and the
+     * page it would be read from is the one being made, which asking for would make again, measure again, and so on
+     * without end (fop/CR-057).
+     * @return the column's width, or -1
+     */
     public int getCurrentIPD() {
-        if (startPageOfCurrentElementList == 0) {
+        if (startPageOfCurrentElementList == 0 || measuringRegions) {
             return -1;
         }
         Page page = getPageFromColumnIndex(startColumnOfCurrentElementList);
