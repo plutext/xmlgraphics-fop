@@ -215,7 +215,8 @@ Last updated 2026-11-29, end. **docx4j CR-089 U5 and U6 (`fop/CR-055`, `fop/CR-0
 by fast-forward at 711b21baa**, on Jason's word here ("merge"), after docx4j-76's gate b574 on r104 against b572: 0
 movers, every event count equal, the five probes at Word's. **b574 on r104 is the fork's baseline.** Unreleased,
 local: `2.12-docx4j.3` is unpushed. The merged head's unsigned release build has jars equal to r104's, entry for
-entry. Enterprise items 83 and 84 are closed in the fork.
+entry. Enterprise items 83 and 84 are closed in the fork. Registry: both done, `fop/release-2.12-docx4j.3` proposed
+with no open dependencies (portfolio f9a1d12).
 - **Jason's:** the push of `2.12-docx4j.3`; U5's JIRA, the push of `FOP-table-header-taller-than-page` (76894705b)
   and its pull request; CR-054's likewise.
 
