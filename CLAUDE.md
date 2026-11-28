@@ -225,8 +225,9 @@ merged.** Ordered by Jason through docx4j-76 ("yes, send U5 and U6"), after docx
   - CI's command 4297/0, checkstyle 0, spotbugs 0;
   - r104 against r103 on the 556 corpus documents, all the same.
 - **Drop:** `~/fop-renderers/r104-CR-056-3335ae2f2/` (core sha256 e86047452b27...).
-- **Registry:** both sent to docx4j-portfolio-9e, baselined at 13293fe28. Keep the working tree on
-  `CR-056-tall-header-once` until the merge; tasks.py reads the docs from it.
+- **Registry:** `fop/CR-055` and `fop/CR-056` in_progress, and `fop/release-2.12-docx4j.3` proposed on both
+  (portfolio 1053a81), baselined at 13293fe28. Keep the working tree on `CR-056-tall-header-once` until the merge;
+  tasks.py reads the docs from it.
 - **Next:** docx4j-76's gate, then the merge into `2.12-docx4j.3` on Jason's word.
 - **Unmeasured, left as they are:** a header that fits but leaves no room for a row; a repeated footer's footnotes.
 - **Tools:** `~/fop-session-tools/2026-11-29-u5u6/`. Memory: `cr055-cr056-u5u6`.
