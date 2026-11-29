@@ -48,7 +48,8 @@
  * unmarked band pushes below it keeps only its share of the gap (fop/CR-051); and a page's start an obstacle's edge
  * only where the content after it can be read again, and a deferred drawing's holder read before its index is
  * cleared (fop/CR-052); and a box whose footnotes were never laid out, in a block-container's own breaker, passed
- * over (fop/CR-054).
+ * over (fop/CR-054); and a deferred band's landing page is found with the box measured from the page's top, not
+ * from a list's start mid-page (fop/CR-060).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -1447,7 +1448,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         }
         for (int line = startLine; line < endLine; line++) {
             for (KnuthNode node = getNode(line); node != null; node = node.next) {
-                int boxY = deferredBoxWidth - node.totalWidth;
+                // the box's height on the node's page, from the page's top: a list begun mid-page has its first page's
+                // top above its start, and measured from the start, the page the band had been deferred from was
+                // taken for the page the box lands on; the list's start, no break, was then the edge, and the layout
+                // ended (corpus 4a9d695a5e and 5c18f780e3, docx4j CR-089 round 4's AE; fop/CR-060)
+                int boxY = deferredBoxWidth - pageTopInList(node);
                 // the landing page's start is the edge, so a restart must resolve from it (fop/CR-052)
                 if (boxY >= 0 && boxY + deferredBandHeight < getLineWidth(node)
                         && (node.line == 0 || pageStartRestartable(node))) {

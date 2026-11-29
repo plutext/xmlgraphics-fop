@@ -31,7 +31,8 @@
  * whether a line's overflow is reported, and a line's first unbroken run measured (fop/CR-024 phase B). And a line
  * ends before its paragraph's closing elements wherever it breaks among them, so that no child is handed their null
  * position (fop/CR-042). And the width the paragraphs were last broken at, read by a column-balancing trial
- * (fop/CR-059). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-059). And a restart taken again at the same position, for an edge at the start of the list it began, cuts
+ * the paragraphs as they were before it (fop/CR-060). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -419,6 +420,12 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     int baselineOffset = -1;
 
     List<KnuthSequence> knuthParagraphs;
+
+    /** The position this manager last restarted at, and its paragraphs and their elements before that restart cut
+     *  them (fop/CR-060). */
+    private LeafPosition lastRestart;
+    private List<KnuthSequence> parsBeforeLastRestart;
+    private List<List<ListElement>> elementsBeforeLastRestart;
 
     LineLayoutPossibilities lineLayouts;
     LineLayoutPossibilities[] lineLayoutsList;
@@ -1087,6 +1094,26 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             LeafPosition restartPosition) {
         int parIndex = 0;
         int restartPositionIdx = 0;
+        if (restartPosition != null && restartPosition == lastRestart) {
+            // the same restart again: a list begun by this restart, read again from where it began for an edge at
+            // its start (hook anchored-drawing-band, PageBreaker.handleFloatLayout). The first cut the paragraphs
+            // below, and the position counts the elements as they were before it: they are put back. Cut again,
+            // the paragraph lost as many elements again, or the cut ran past its end and the layout ended (corpus
+            // 9ea3eebcc6, docx4j CR-089 round 4's T2; fop/CR-060)
+            knuthParagraphs = new ArrayList<KnuthSequence>(parsBeforeLastRestart);
+            for (int i = 0; i < parsBeforeLastRestart.size(); i++) {
+                KnuthSequence par = parsBeforeLastRestart.get(i);
+                par.clear();
+                par.addAll(elementsBeforeLastRestart.get(i));
+            }
+        } else if (restartPosition != null && knuthParagraphs != null) {
+            lastRestart = restartPosition;
+            parsBeforeLastRestart = new ArrayList<KnuthSequence>(knuthParagraphs);
+            elementsBeforeLastRestart = new ArrayList<List<ListElement>>(knuthParagraphs.size());
+            for (KnuthSequence par : knuthParagraphs) {
+                elementsBeforeLastRestart.add(new ArrayList<ListElement>(par));
+            }
+        }
         if (restartPosition != null) {
             log.trace("Restarting line breaking from index " + restartPosition.getIndex());
             parIndex = restartPosition.getLeafPos();
