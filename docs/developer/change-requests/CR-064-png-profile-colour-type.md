@@ -11,7 +11,7 @@
 - **Upstream:** FOP's code, reached through xmlgraphics-commons'. JIRA drafted
   (`docs/upstream/png-profile-colour-type.txt`), not filed; branch `FOP-png-profile-colour-type` in
   `../fop-upstream-wt` (f628777bc, on `main` 8c1244295), local. Jason's.
-- **Registry:** `fop/CR-064`, to be registered.
+- **Registry:** `fop/CR-064`, in_progress.
 
 ## 1. The failure
 

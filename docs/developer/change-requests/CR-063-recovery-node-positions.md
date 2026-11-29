@@ -9,7 +9,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** Apache's. JIRA drafted (`docs/upstream/recovery-node-positions.txt`), not filed; branch
   `FOP-recovery-node-positions` in `../fop-upstream-wt` (e9c4ca691, on `main` 8c1244295), local. Jason's.
-- **Registry:** `fop/CR-063`, to be registered.
+- **Registry:** `fop/CR-063`, in_progress.
 
 ## 1. The failure
 
