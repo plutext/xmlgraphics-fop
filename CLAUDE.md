@@ -211,6 +211,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, after the merge. **`fop/CR-060` to `fop/CR-062` (docx4j CR-089 round 4: AE, T2, AD, AF) are
+MERGED to `2.12-docx4j.3` by fast-forward at f79271f78**, on Jason's word here ("merge"), after docx4j-76's gate b591
+on r107. **b591 on r107 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-062) is unpushed.
+- **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
+  has jars equal to r107's, entry for entry.
+- **Recorded in the merge's record commit:** the three head blocks (merged, Registry done) and the `.3` release
+  note's entries and gate line. Enterprise items 90 to 93 closed in the fork; the registry's done and one
+  re-baseline sent to docx4j-portfolio-9e.
+- **Still open, not ordered:** cb56cc892d (item 94, Apache's mark-to-base) and V2 (item 95, docx4j's picture
+  pre-check, which docx4j-76 puts to Jason).
+- **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; the JIRAs, pushes and pull requests for CR-061 and
+  CR-062 (`FOP-footnotes-after-restart` 741d6e3e9, `FOP-ligature-anchor-components` a2f5d3382), U5 and CR-054.
+- **The next drop's corpus check:** against r107's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out107/`.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-29, evening. **docx4j CR-089 round 4's fork classes are BUILT as `fop/CR-060` to `fop/CR-062`,
 stacked on `2.12-docx4j.3` (333719050), and GATED PASS by docx4j-76 on drop r107: b591 against b589 (docx4j 9ef7fdf60
 on r106), 0 movers, every event count equal; round 4's eleven documents complete under strict. b591 on r107 is the

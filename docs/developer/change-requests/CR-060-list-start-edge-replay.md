@@ -1,7 +1,9 @@
 # CR-060: a deferred band at a list begun mid-page, and a list-start edge's replay of a restart
 
-- **Status:** BUILT on branch `CR-060-list-start-edge-replay`, cut from `2.12-docx4j.3` at 333719050 (code
-  5bd439abb). Not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at f79271f78 on 2026-11-29, with `fop/CR-061` and `fop/CR-062`,
+  on Jason's word ("merge"), after docx4j-76's gate on drop r107 (b591 against b589, 0 movers, every event count
+  equal; `fop/CR-062` §7). Unreleased. Built on branch `CR-060-list-start-edge-replay`, cut from `2.12-docx4j.3` at
+  333719050 (code 5bd439abb).
   - Ordered: by Jason here on 2026-11-29, on docx4j CR-089 round 4's hand-off from docx4j-76 ("Fork's 7, then Apache
     AD"): the seven documents the fork loses first, then Apache's footnote fault. This CR is round 4's AE and T2.
 - **Serves:** docx4j CR-089 round 4's classes AE and T2: `Docx4J.toPDF` lost corpus documents `4a9d695a5e…` and
@@ -11,7 +13,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. Both faults are the fork's: the deferral of an anchored band (`fop/CR-024` phase B) and the
   list-start edge of hook `anchored-drawing-band` (`fop/CR-050`).
-- **Registry:** `fop/CR-060`, in_progress.
+- **Registry:** `fop/CR-060`, done.
 
 ## 1. The failures
 
@@ -107,7 +109,7 @@ Measured on the drop with `fop/CR-061` and `fop/CR-062`: see `fop/CR-062` §7.
 ## 7. Drop and gate
 
 See `fop/CR-062` §7: one drop, r107, carries `fop/CR-060` to `fop/CR-062`. Gated PASS 2026-11-29 by docx4j-76 (b591 on r107 against
-b589, 0 movers, every event count equal; round 4's eleven documents complete under strict); not merged.
+b589, 0 movers, every event count equal; round 4's eleven documents complete under strict); merged at f79271f78.
 
 ## 8. Tools
 

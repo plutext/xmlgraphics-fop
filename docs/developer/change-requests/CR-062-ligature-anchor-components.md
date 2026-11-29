@@ -1,7 +1,9 @@
 # CR-062: a mark-to-ligature anchor is looked up among the ligature's own components
 
-- **Status:** BUILT on branch `CR-062-ligature-anchor-components`, stacked on `CR-061-footnotes-after-restart` (code
-  270e6b514). Not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at f79271f78 on 2026-11-29, with `fop/CR-060` and `fop/CR-061`,
+  on Jason's word ("merge"), after docx4j-76's gate on drop r107 (b591 against b589, 0 movers, every event count
+  equal; §7). Unreleased. Built on branch `CR-062-ligature-anchor-components`, stacked on
+  `CR-061-footnotes-after-restart` (code 270e6b514).
   - Ordered: by Jason here on 2026-11-29, on docx4j CR-089 round 4's hand-off from docx4j-76 ("Fork's 7, then Apache
     AD"). This CR is round 4's AF, the document of the two the fork loses alone.
 - **Serves:** docx4j CR-089 round 4's class AF: `Docx4J.toPDF` lost corpus document `18c599f08e…` with an
@@ -10,7 +12,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** Apache's code. JIRA drafted (`docs/upstream/ligature-anchor-components.txt`), not filed; branch
   `FOP-ligature-anchor-components` in `../fop-upstream-wt` (a2f5d3382, on `main` 8c1244295), local. Jason's.
-- **Registry:** `fop/CR-062`, in_progress.
+- **Registry:** `fop/CR-062`, done.
 
 ## 1. The failure
 
@@ -95,9 +97,9 @@ r106's):
   line 7127, clip 1553, bcov 1389, bcovi 206, region 73, body 19, glyph 63, font 8, render 68, other 87).
 - **Round 4's eleven documents under strict** (HEAD docx4j on r107): all complete.
 
-**b591 on r107 is the fork's baseline.** Not merged: the merge into `2.12-docx4j.3`, a fast-forward to this branch's
-head, is Jason's. The head blocks of this CR and of `fop/CR-060` and `fop/CR-061` change in the merge's record commit,
-for one re-baseline.
+**b591 on r107 is the fork's baseline.** Merged into `2.12-docx4j.3` by fast-forward at f79271f78 on Jason's word
+("merge"); the merged head's unsigned release build has jars equal to r107's, entry for entry. The head blocks of this
+CR and of `fop/CR-060` and `fop/CR-061` changed in the merge's record commit, for one re-baseline.
 
 ## 8. Tools
 
