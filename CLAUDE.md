@@ -211,13 +211,21 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-11-29, after the merge. **`fop/CR-057` is MERGED to `2.12-docx4j.3` by fast-forward at 98f3ca2dc**, on
-Jason's word here ("merge"), after docx4j-76's gate b579 on r105. **b579 on r105 is the fork's baseline.** Unreleased,
-local: `2.12-docx4j.3` is unpushed. The merged head's unsigned release build has jars equal to r105's, entry for
-entry. Enterprise item 85 is closed in the fork. Registry: done and re-baselined (portfolio 708a9bb); `fop/release-2.12-docx4j.3` proposed with no open
-dependencies.
-- **Jason's:** the push of `2.12-docx4j.3` (CR-055 to CR-057); the `.3` release; P1's decision (docx4j's, through
-  docx4j-76); U5's and CR-054's JIRAs, pushes and pull requests.
+Last updated 2026-11-29, before Jason's /clear. **Nothing is ordered or running; nothing is owed to another session.**
+**`fop/CR-057` is MERGED to `2.12-docx4j.3` by fast-forward at 98f3ca2dc**, on Jason's word here ("merge"), after
+docx4j-76's gate b579 on r105. **b579 on r105 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to
+CR-057) is unpushed, and origin has no such branch. The merged head's unsigned release build has jars equal to r105's,
+entry for entry. Enterprise item 85 is closed in the fork (1dd9b38).
+- **Registry:** `fop/CR-057` done (portfolio 708a9bb), its head block re-baselined at 51f25af23 (portfolio 7cb34a9);
+  `fop/release-2.12-docx4j.3` proposed with no open dependencies. The registry baselines a CR's whole head block,
+  Status to Registry: make every change to it in the merge's record commit, and put no portfolio hash in it (memory
+  `registry-tracked-head-block`).
+- **Git:** the working tree is on `2.12-docx4j.3`, clean but for `.pom.xml.kate-swp` (someone's editor file; leave it).
+  The feature branches, CR-050 to CR-057, are local.
+- **The next drop's corpus check:** compare against r105's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out105/`
+  (`run105.sh`, `cmp105.py`, `cp-r105.txt`; copy them for r106).
+- **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; P1's decision (docx4j's, through docx4j-76); U5's and
+  CR-054's JIRAs, pushes and pull requests.
 
 The paragraph that follows is the state before the merge, kept.
 
