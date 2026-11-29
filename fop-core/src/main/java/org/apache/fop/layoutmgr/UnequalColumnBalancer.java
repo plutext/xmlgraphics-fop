@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook column-widths, the columns of unequal width before a span="all" block balanced by trial
  * (fop/CR-026 phase B); a list's origin read by the page breaker, to read the list again from an edge at its start
- * (fop/CR-050). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-050); a paragraph read again at the widths the page breaker laid it out at, and a trial whose list cannot
+ * be read again declined (fop/CR-059). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -124,6 +125,35 @@ final class UnequalColumnBalancer {
         }
     }
 
+    /**
+     * A restart a line manager took, with the widths it had been laid out at before it (fop/CR-059). A trial's copy
+     * of the paragraphs must be broken at those widths, not the trial's own: Word mode splits a word wider than the
+     * line into its characters in place, so the index a restart cuts at counts elements that exist only where the
+     * paragraph was broken that narrow.
+     */
+    static final class LineRestart {
+
+        private final LeafPosition position;
+        private final int listIPD;
+        private final int lineIPD;
+
+        /**
+         * @param position the position the line manager was read again from, or null
+         * @param listIPD the width of the list before the restart, the flow's, or -1 where unknown
+         * @param lineIPD the width the line manager's paragraphs were broken at before the restart
+         */
+        LineRestart(LeafPosition position, int listIPD, int lineIPD) {
+            this.position = position;
+            this.listIPD = listIPD;
+            this.lineIPD = lineIPD;
+        }
+
+        @Override
+        public String toString() {
+            return position + " after " + listIPD + "/" + lineIPD;
+        }
+    }
+
     /** What a trial found: whether the list ended on the page, and its parts' heights. */
     private static final class Trial {
         private boolean fits;
@@ -136,7 +166,7 @@ final class UnequalColumnBalancer {
     private final PageSequenceLayoutManager pslm;
     private final PageProvider pageProvider;
     private final FlowLayoutManager flowLM;
-    private final Map<LayoutManager, List<LeafPosition>> lineRestarts;
+    private final Map<LayoutManager, List<LineRestart>> lineRestarts;
     private final LayoutContext childLC;
     private final int flowBPD;
     private final int alignment;
@@ -148,13 +178,13 @@ final class UnequalColumnBalancer {
     /**
      * @param breaker the page breaker
      * @param flowLM the page breaker's flow layout manager
-     * @param lineRestarts the restarts each of its line managers has taken, in order
+     * @param lineRestarts the restarts each of its line managers has taken, in order, with the widths before each
      * @param childLC the breaker's layout context
      * @param flowBPD the height available to a part
      * @param alignment the block-progression alignment
      */
     UnequalColumnBalancer(PageBreaker breaker, FlowLayoutManager flowLM,
-            Map<LayoutManager, List<LeafPosition>> lineRestarts, LayoutContext childLC, int flowBPD,
+            Map<LayoutManager, List<LineRestart>> lineRestarts, LayoutContext childLC, int flowBPD,
             int alignment) {
         this.breaker = breaker;
         this.pslm = breaker.pslm;
@@ -373,17 +403,6 @@ final class UnequalColumnBalancer {
             return null;
         }
         init(freshFlowChild);
-        if (!resetPath) {
-            // the block is laid out once, as the breaker's was, so that its line managers hold their
-            // paragraphs; then the line manager at the position takes the restarts the breaker's took
-            if (!prime(fresh, freshFlowChild, lc)) {
-                return null;
-            }
-            if (freshPositionLM instanceof LineLayoutManager
-                    && !replayLineRestarts((LineLayoutManager) freshPositionLM, origin.position.getLM(), lc)) {
-                return null;
-            }
-        }
         Position freshPosition;
         if (origin.position instanceof LeafPosition) {
             LeafPosition leaf = (LeafPosition) origin.position;
@@ -391,7 +410,31 @@ final class UnequalColumnBalancer {
         } else {
             freshPosition = new Position(freshPositionLM, origin.position.getIndex());
         }
-        List<ListElement> elements = fresh.getNextKnuthElements(lc, alignment, freshPosition, freshRestartLM);
+        List<ListElement> elements;
+        try {
+            if (!resetPath) {
+                // the block is laid out once, as the breaker's was and at the width the breaker's was, so that its
+                // line managers hold their paragraphs as the breaker's do; then the line manager at the position
+                // takes the restarts the breaker's took, each at the width it took it at (fop/CR-059)
+                if (!prime(fresh, freshFlowChild, primeContext(lc, origin.position.getLM()))) {
+                    return null;
+                }
+                if (freshPositionLM instanceof LineLayoutManager
+                        && !replayLineRestarts((LineLayoutManager) freshPositionLM, origin.position.getLM(), lc)) {
+                    return null;
+                }
+            }
+            elements = fresh.getNextKnuthElements(lc, alignment, freshPosition, freshRestartLM);
+        } catch (IndexOutOfBoundsException e) {
+            // a restart's index past the end of the copy's paragraph: the copy is not cut as the breaker's
+            // paragraph is, so the list it reads again would not be the breaker's. corpus 5f6ea14c05 lost its PDF
+            // here before the widths were replayed (docx4j CR-089 round 3, class T); a trial that cannot be run
+            // leaves the page unbalanced, as a list read again that differs does
+            if (log.isDebugEnabled()) {
+                log.debug("column balancing by trial: the list cannot be read again (" + e.getMessage() + ")");
+            }
+            return null;
+        }
         if (elements == null) {
             return null;
         }
@@ -399,6 +442,22 @@ final class UnequalColumnBalancer {
             elements.addAll(0, origin.firstElements);
         }
         return elements;
+    }
+
+    /**
+     * The context a flow child is first laid out in on the throwaway tree: the trial's, at the width of the list the
+     * breaker's line manager at the origin was first laid out in, where it has taken restarts (fop/CR-059). A
+     * paragraph read again inside a column of the page being balanced began in an earlier column, often of another
+     * width.
+     */
+    private LayoutContext primeContext(LayoutContext lc, LayoutManager positionLM) {
+        List<LineRestart> restarts = lineRestarts.get(positionLM);
+        if (restarts == null || restarts.isEmpty() || restarts.get(0).listIPD <= 0) {
+            return lc;
+        }
+        LayoutContext primeLC = LayoutContext.copyOf(lc);
+        primeLC.setRefIPD(restarts.get(0).listIPD);
+        return primeLC;
     }
 
     /** Lays a flow child out once, discarding the elements. */
@@ -412,18 +471,21 @@ final class UnequalColumnBalancer {
 
     /**
      * Takes the fresh line manager through the restarts the breaker's line manager took before the one that
-     * began the breaker's list, so that its paragraphs are cut as the breaker's are.
+     * began the breaker's list, so that its paragraphs are cut as the breaker's are. Each is laid out at the width
+     * the breaker's line manager was laid out at after it, which the next restart recorded (fop/CR-059).
      */
     private boolean replayLineRestarts(LineLayoutManager fresh, LayoutManager original, LayoutContext lc) {
-        List<LeafPosition> restarts = lineRestarts.get(original);
+        List<LineRestart> restarts = lineRestarts.get(original);
         if (restarts == null || restarts.isEmpty()) {
             return false;
         }
         LayoutContext lineLC = LayoutContext.copyOf(lc);
         for (int i = 0; i < restarts.size() - 1; i++) {
-            LeafPosition restart = restarts.get(i);
+            LeafPosition restart = restarts.get(i).position;
             LeafPosition at = restart == null ? null : new LeafPosition(fresh, restart.getLeafPos(),
                     restart.getIndex());
+            int laidAt = restarts.get(i + 1).lineIPD;
+            lineLC.setRefIPD(laidAt > 0 ? laidAt : lc.getRefIPD());
             fresh.getNextKnuthElements(lineLC, alignment, at);
         }
         return true;

@@ -34,7 +34,8 @@
  * anchored band whose holder is unread put off the page, and a band cleared for a first word wider than every
  * segment (fop/CR-024 phase B); and hook anchored-drawing-band, an edge at a list's start, a page's top a drawing's
  * band meets, the list read again from where it began; and a list read again in the page's current span, not the
- * context's (fop/CR-050); and a paragraph any band pushes keeping only its share of the gap (fop/CR-051).
+ * context's (fop/CR-050); and a paragraph any band pushes keeping only its share of the gap (fop/CR-051); and the
+ * widths a line manager was laid out at recorded with its restarts, for a column-balancing trial (fop/CR-059).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -86,9 +87,12 @@ public class PageBreaker extends AbstractBreaker {
     private boolean listStartRestart;
     /** The part of the space kept below a drawing's band that is the space-after before it (fop/CR-050). */
     private int clearanceGivenBack;
-    /** The restarts each line manager has taken, in order (fop/CR-026 phase B). */
-    private final Map<LayoutManager, List<LeafPosition>> lineRestarts
-            = new IdentityHashMap<LayoutManager, List<LeafPosition>>();
+    /** The restarts each line manager has taken, in order, with the widths before each (fop/CR-026 phase B,
+     *  fop/CR-059). */
+    private final Map<LayoutManager, List<UnequalColumnBalancer.LineRestart>> lineRestarts
+            = new IdentityHashMap<LayoutManager, List<UnequalColumnBalancer.LineRestart>>();
+    /** The width the list being read is laid out at, -1 before the first (fop/CR-059). */
+    private int listIPD = -1;
     private PageProvider pageProvider;
     private Block separatorArea;
     private boolean spanAllActive;
@@ -158,6 +162,8 @@ public class PageBreaker extends AbstractBreaker {
     protected void updateLayoutContext(LayoutContext context) {
         int flowIPD = pslm.getCurrentColumnWidth();
         context.setRefIPD(flowIPD);
+        // AbstractBreaker calls this once for each list, after recordListOrigin has read the width before
+        listIPD = flowIPD;
     }
 
     /** {@inheritDoc} */
@@ -367,12 +373,17 @@ public class PageBreaker extends AbstractBreaker {
         }
         LayoutManager lm = positionAtIPDChange.getLM();
         if (lm instanceof LineLayoutManager) {
-            List<LeafPosition> restarts = lineRestarts.get(lm);
+            List<UnequalColumnBalancer.LineRestart> restarts = lineRestarts.get(lm);
             if (restarts == null) {
-                restarts = new ArrayList<LeafPosition>();
+                restarts = new ArrayList<UnequalColumnBalancer.LineRestart>();
                 lineRestarts.put(lm, restarts);
             }
-            restarts.add(positionAtIPDChange instanceof LeafPosition ? (LeafPosition) positionAtIPDChange : null);
+            // the widths the paragraph was broken at before this restart: the list before's, which held it, and the
+            // line manager's own; a trial breaks its copy there, since Word mode splits a word wider than the line
+            // into its characters, and the restart's index counts them (corpus 5f6ea14c05, fop/CR-059)
+            restarts.add(new UnequalColumnBalancer.LineRestart(
+                    positionAtIPDChange instanceof LeafPosition ? (LeafPosition) positionAtIPDChange : null,
+                    listIPD, ((LineLayoutManager) lm).getLineIPD()));
         }
     }
 

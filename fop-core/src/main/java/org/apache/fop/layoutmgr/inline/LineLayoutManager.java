@@ -30,7 +30,8 @@
  * is one position, a LineBreakPosition holding its segments' lines, and one line area, and Word mode's seam for
  * whether a line's overflow is reported, and a line's first unbroken run measured (fop/CR-024 phase B). And a line
  * ends before its paragraph's closing elements wherever it breaks among them, so that no child is handed their null
- * position (fop/CR-042). See README.md, "Changes from Apache FOP 2.11". */
+ * position (fop/CR-042). And the width the paragraphs were last broken at, read by a column-balancing trial
+ * (fop/CR-059). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1017,6 +1018,17 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     boolean handlingObstacle() {
         PageSequenceLayoutManager pslm = getPSLM();
         return pslm != null && pslm.handlingObstacle();
+    }
+
+    /**
+     * The width this manager's paragraphs were last broken at, the reference IPD of its last call for elements. A
+     * column-balancing trial reads it at each restart the page breaker takes, so that its own copy of the
+     * paragraphs is broken at the same widths: Word mode splits a word wider than the line into its characters
+     * there, so the elements a restart's index counts depend on it (fop/CR-059).
+     * @return the width in millipoints, 0 before the first call
+     */
+    public int getLineIPD() {
+        return ipd;
     }
 
     private int getEffectiveAlignment(int alignment, int alignmentLast) {
