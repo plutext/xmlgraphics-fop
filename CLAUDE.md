@@ -211,6 +211,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, after the merge. **`fop/CR-058` and `fop/CR-059` (docx4j CR-089 phase 5's W and T) are MERGED
+to `2.12-docx4j.3` by fast-forward at aaedb99a4**, on Jason's word here ("merge"), after docx4j-76's gate b584 on r106.
+**b584 on r106 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-059) is unpushed, and origin
+has no such branch.
+- **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, JDK 21.0.12.1)
+  has jars equal to r106's, entry for entry. It needs `JAVA_HOME` set: without it the javadoc step fails in util and
+  the other modules are skipped uncleaned, so their old jars in `target/` compare equal to anything built before.
+- **Enterprise:** items 87 and 88 closed in the fork (858df09).
+- **Registry:** done for both, with a re-baseline at the merge's record commit, sent to docx4j-portfolio-9e (its
+  registration of the two had not been confirmed).
+- **The next drop's corpus check:** against r106's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out106/`.
+- **Git:** the working tree is on `2.12-docx4j.3`; the feature branches, CR-050 to CR-059, are local.
+- **Jason's:** V and X (below); the push of `2.12-docx4j.3`; the `.3` release; U5's and CR-054's JIRAs, pushes and
+  pull requests.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-29, afternoon. **docx4j CR-089 phase 5's fork classes T and W, built as `fop/CR-058` (W) and
 `fop/CR-059` (T), are GATED PASS by docx4j-76 on drop r106: b584 against b583 (r105), 0 movers, every event count
 equal, the 326 probes identical; round 3 at 0 lost. b584 on r106 is the fork's baseline. Not merged: the merge into

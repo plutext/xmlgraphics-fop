@@ -1,7 +1,9 @@
 # CR-059: a column-balancing trial reads a paragraph again at the widths it was laid out at
 
-- **Status:** BUILT on branch `CR-059-trial-replay-widths`, stacked on `CR-058-word-leader-adjusting-info` (code
-  5fff5f8c8). Drop r106, with both, handed to docx4j-76 for the gate (§7). Not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at aaedb99a4 on 2026-11-29, with `fop/CR-058`, on Jason's word
+  ("merge"), after docx4j-76's gate on drop r106 (b584 against b583, 0 movers, every event count equal; §7).
+  Unreleased. Built on branch `CR-059-trial-replay-widths`, stacked on `CR-058-word-leader-adjusting-info` (code
+  5fff5f8c8).
   - Ordered: by Jason through docx4j-76 on 2026-11-29 ("do phase 5"). Phase 5 of docx4j CR-089 hands round 3's
     classes T, W and V to the fork. This CR is T; W is `fop/CR-058`.
 - **Serves:** docx4j CR-089 phase 5, round 3's class T: `Docx4J.toPDF` lost corpus document `5f6ea14c05…` whole, with
@@ -9,7 +11,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The trial is the fork's (`fop/CR-026` phase B, hook `column-widths`), and the paragraph's
   dependence on its width is Word mode's (`fop/CR-031`).
-- **Registry:** `fop/CR-059`, in_progress.
+- **Registry:** `fop/CR-059`, done.
 
 ## 1. The failure
 
@@ -129,8 +131,9 @@ tree, CR-089 phase 5 in full, uncommitted there):
   header, which strict refuses by design and best-effort converts. V's `c74d7f60e2…` converts with docx4j's
   workaround, and the 20 refused are refused for the same codes. Round 3 stands at 0 lost on r106.
 
-**b584 on r106 is the fork's baseline.** The merge into `2.12-docx4j.3`, a fast-forward to this branch's head, is
-Jason's. The head blocks of this CR and CR-058 are changed in the merge's record commit, for one re-baseline.
+**b584 on r106 is the fork's baseline.** Merged into `2.12-docx4j.3` by fast-forward at aaedb99a4 on Jason's word
+("merge"); the merged head's unsigned release build has jars equal to r106's, entry for entry. The head blocks of this
+CR and CR-058 changed in the merge's record commit, for one re-baseline.
 
 ## 8. Tools
 
