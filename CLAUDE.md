@@ -233,8 +233,12 @@ items for all, upstream ones too). Round 4: 15 documents FOP loses on r106 (`~/f
 - **Recorded only:** cb56cc892d (Apache's mark-to-base past the glyph buffer, Noto Sans Khmer) and V2 (pictures
   xmlgraphics-commons can't read). Not ordered.
 - **Drop r107:** `~/fop-renderers/r107-CR-062-270e6b514/` (core sha256 4623570a046a...; util and events r106's). CI's
-  command 4320/0. Keep the working tree on `CR-062-ligature-anchor-components` until the merge; tasks.py reads the
-  docs from it.
+  command 4320/0; r107 against r106 on the 556 corpus documents, all the same (`corpus/run107.sh`, `cmp107.py`,
+  `out107/` for the next drop). Keep the working tree on `CR-062-ligature-anchor-components` until the merge; tasks.py
+  reads the docs from it.
+- **Recorded:** Enterprise §6.6 items 90 to 95 (f5d433a). Registry: `fop/CR-060` to `fop/CR-062` in_progress, head
+  blocks baselined at 48b01f767, `fop/release-2.12-docx4j.3` depending on them, retitled "CR-055 to CR-062"
+  (portfolio b660721).
 - **Tools:** `~/fop-session-tools/2026-11-29-cr089-r4/fork/` (README.txt). Memory: `cr060-cr062-round4`.
 
 The paragraph that follows is the state before it, kept.
