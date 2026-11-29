@@ -6,6 +6,11 @@ JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Ja
   Rename it, and its commit's subject, to FOP-NNNN once filed.
 - Component layout/footnotes (page breaking). Affects 2.12 and main. Bug, Major: the whole document is lost.
 - Reproducer: the layout test's FO, no fonts needed. Re-measure on main before posting.
+- REVISE BEFORE POSTING (2026-11-29, docx4j CR-089 round 5): plain FOP reaches updateData2's read of list 0 of none
+  by another route, Enterprise CR-001 §6.6 item 96: the roll-back after recoverFromTooLong's inserted zero penalty
+  restarts from a node whose position went stale. A synthetic FO fails on Apache 2.12 and main 8c1244295, and with
+  the guard alone the failure moves to PageBreaker.finishPart. The guard bullet's "found with an extension" sentence
+  is wrong as it stands. Whether item 96's fix joins this issue or gets its own is Jason's to decide; nothing is built.
 
 Summary
 -------

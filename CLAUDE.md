@@ -211,6 +211,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, night. **docx4j CR-089 round 5 (AD de9e9b36cc, V3 dfa5245504) is REPRODUCED and RECORDED, nothing
+built**, on docx4j-76's hand-off of Jason's "send AD and V3 to the fork" (`~/fop-session-tools/2026-11-29-cr089-r5/`,
+README.md; my tools in `fork/`, README.txt). Enterprise §6.6 items 96 and 97 (Enterprise 11de49c). Building waits on
+Jason here.
+- **AD, item 96, Apache's:** `BreakingAlgorithm.recoverFromTooLong` inserts a zero penalty at index 0, and every node
+  made before it, `lastRecovered` among them, keeps a position one short. The roll-back after `getMaxRecoveryAttempts`
+  restarts from `lastRecovered`. Where its stale position names the box citing a note, the note's list is removed and
+  the node keeps the note as placed: an IOOBE in `getFootnoteList`. `syn/tall1.fo` (11 lines) fails on Apache 2.12,
+  main 8c1244295 and r107's stock layout. The document reaches it only in Word mode: `boundKeepChains`' 900 penalty
+  puts a legal break right after its 757.8pt box.
+  - **CR-061's JIRA draft must be revised before posting.** It says the `updateData2` guard was found only through the
+    fork's extension, but plain FOP reaches that read by this route; a note is at the head of the draft.
+- **V3, item 97:** xmlgraphics-commons' `PNGFile` builds an RGB PNG's colour model on its CMYK `iCCP` profile (4
+  components); FOP's `ImageRawPNGAdapter` reads 4 bytes a pixel from rows of 3. Apache 2.12, main and r107 alike.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-29, after the merge. **`fop/CR-060` to `fop/CR-062` (docx4j CR-089 round 4: AE, T2, AD, AF) are
 MERGED to `2.12-docx4j.3` by fast-forward at f79271f78**, on Jason's word here ("merge"), after docx4j-76's gate b591
 on r107. **b591 on r107 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-062) is unpushed.
