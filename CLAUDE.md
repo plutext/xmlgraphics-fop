@@ -224,11 +224,11 @@ has no such branch.
   72e1dd5).
 - **The next drop's corpus check:** against r106's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out106/`.
 - **Git:** the working tree is on `2.12-docx4j.3`; the feature branches, CR-050 to CR-059, are local.
-- **Jason's:** X, a §6.6 line or not, and an upstream JIRA or not: FOP refuses a block in an `fo:inline` anywhere under
-  `fo:footnote` where XSL 1.1 §6.6.7 restricts only the citation (the footnote's inline child) and leaders; docx4j's
-  uncommitted fix writes U+2028 in a note's tables too, so docx4j needs nothing (explained to Jason 2026-11-29). V:
-  ignored, on Jason's word. Then the push of `2.12-docx4j.3`; the `.3` release; U5's and CR-054's JIRAs, pushes and
-  pull requests.
+- **X: Enterprise §6.6 item 89** (2c7058b, on Jason's word: "record the footnote §6.6 line"), open, Apache's. FOP
+  refuses a block in an `fo:inline` anywhere under `fo:footnote`, where XSL 1.1 §6.6.7 restricts only the citation
+  (the footnote's inline child) and leaders. docx4j's workaround is 5a2d20619 (U+2028 in a note's tables and text
+  boxes too). Nothing built, no JIRA. V: ignored, on Jason's word.
+- **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; U5's and CR-054's JIRAs, pushes and pull requests.
 
 The paragraph that follows is the state before the merge, kept.
 
