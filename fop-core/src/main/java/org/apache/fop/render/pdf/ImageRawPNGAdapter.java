@@ -15,12 +15,18 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: a colour PNG's samples read as RGB where its embedded profile is not an RGB
+ * profile, the profile ignored (fop/CR-064). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 // Original author: Matthias Reichenbacher
 
 package org.apache.fop.render.pdf;
 
+import java.awt.color.ColorSpace;
+import java.awt.color.ICC_Profile;
 import java.awt.image.ColorModel;
 import java.awt.image.IndexColorModel;
 import java.io.BufferedOutputStream;
@@ -52,6 +58,7 @@ import org.apache.fop.pdf.PDFFilterException;
 import org.apache.fop.pdf.PDFFilterList;
 import org.apache.fop.pdf.PDFName;
 import org.apache.fop.pdf.PDFReference;
+import org.apache.fop.render.RawPNGColorModel;
 
 public class ImageRawPNGAdapter extends AbstractImageAdapter {
 
@@ -80,7 +87,13 @@ public class ImageRawPNGAdapter extends AbstractImageAdapter {
     /** {@inheritDoc} */
     public void setup(PDFDocument doc) {
         super.setup(doc);
-        ColorModel cm = ((ImageRawPNG) this.image).getColorModel();
+        ImageRawPNG png = (ImageRawPNG) this.image;
+        if (RawPNGColorModel.ignoresProfile(png)) {
+            log.warn("The PNG " + png.getInfo().getOriginalURI() + " embeds a colour profile that is not an RGB"
+                    + " profile; the profile is ignored and the image read as RGB.");
+        }
+        // the colour model of the samples: a colour PNG's model built on a profile other than RGB is not (fop/CR-064)
+        ColorModel cm = RawPNGColorModel.of(png);
         if (cm instanceof IndexColorModel) {
             numberOfInterleavedComponents = 1;
         } else {
@@ -170,7 +183,19 @@ public class ImageRawPNGAdapter extends AbstractImageAdapter {
     /** {@inheritDoc} */
     public PDFDeviceColorSpace getColorSpace() {
         // DeviceGray, DeviceRGB, or DeviceCMYK
-        return toPDFColorSpace(image.getColorSpace());
+        return toPDFColorSpace(getImageColorSpace());
+    }
+
+    /** {@inheritDoc} The colour space of the samples (fop/CR-064). */
+    @Override
+    protected ColorSpace getImageColorSpace() {
+        return RawPNGColorModel.of((ImageRawPNG) image).getColorSpace();
+    }
+
+    /** {@inheritDoc} None where the PNG's profile is ignored (fop/CR-064). */
+    @Override
+    protected ICC_Profile getEffectiveICCProfile() {
+        return RawPNGColorModel.iccProfile((ImageRawPNG) image);
     }
 
     /** {@inheritDoc} */

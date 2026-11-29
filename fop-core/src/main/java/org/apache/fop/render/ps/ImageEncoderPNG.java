@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: a colour PNG's samples read as RGB where its embedded profile is not an RGB
+ * profile (fop/CR-064). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.ps;
@@ -38,6 +42,8 @@ import org.apache.xmlgraphics.image.loader.impl.ImageRawPNG;
 import org.apache.xmlgraphics.image.loader.impl.ImageRawStream;
 import org.apache.xmlgraphics.ps.ImageEncoder;
 
+import org.apache.fop.render.RawPNGColorModel;
+
 /**
  * ImageEncoder implementation for PNG images.
  */
@@ -51,7 +57,8 @@ public class ImageEncoderPNG implements ImageEncoder {
      */
     public ImageEncoderPNG(ImageRawPNG image) {
         this.image = image;
-        ColorModel cm = this.image.getColorModel();
+        // the colour model of the samples, not of a colour PNG's profile other than RGB (fop/CR-064)
+        ColorModel cm = RawPNGColorModel.of(image);
         if (cm instanceof IndexColorModel) {
             numberOfInterleavedComponents = 1;
         } else {

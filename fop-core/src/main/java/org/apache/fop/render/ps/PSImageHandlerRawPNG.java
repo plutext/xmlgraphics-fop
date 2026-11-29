@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: a colour PNG's samples read as RGB where its embedded profile is not an RGB profile
+ * (fop/CR-064). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render.ps;
@@ -35,6 +39,7 @@ import org.apache.xmlgraphics.ps.ImageFormGenerator;
 import org.apache.xmlgraphics.ps.PSGenerator;
 import org.apache.xmlgraphics.ps.PSImageUtils;
 
+import org.apache.fop.render.RawPNGColorModel;
 import org.apache.fop.render.RenderingContext;
 
 /**
@@ -60,7 +65,8 @@ public class PSImageHandlerRawPNG implements PSImageHandler {
         ImageInfo info = image.getInfo();
         Dimension imgDim = info.getSize().getDimensionPx();
         String imgDescription = image.getClass().getName();
-        ColorModel cm = png.getColorModel();
+        // the colour model of the samples, not of a colour PNG's profile other than RGB (fop/CR-064)
+        ColorModel cm = RawPNGColorModel.of(png);
 
         PSImageUtils.writeImage(encoder, imgDim, imgDescription, targetRect, cm, gen);
     }
@@ -76,8 +82,8 @@ public class PSImageHandlerRawPNG implements PSImageHandler {
 
         ImageEncoder encoder = new ImageEncoderPNG(png);
         FormGenerator formGen = new ImageFormGenerator(form.getName(), imageDescription, info.getSize()
-                .getDimensionPt(), info.getSize().getDimensionPx(), encoder, png.getColorSpace(),
-                false);
+                .getDimensionPt(), info.getSize().getDimensionPx(), encoder,
+                RawPNGColorModel.of(png).getColorSpace(), false);
         formGen.generate(gen);
     }
 
