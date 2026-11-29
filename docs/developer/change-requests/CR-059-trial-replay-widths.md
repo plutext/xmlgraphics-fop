@@ -119,6 +119,19 @@ identical.
 - nothing else moves against docx4j-76's latest baseline on r105;
 - every event count is equal.
 
+**PASS, 2026-11-29** (docx4j-76, which checked the three jars' hashes before running; its classes are docx4j's working
+tree, CR-089 phase 5 in full, uncommitted there):
+- **Control b583,** those classes on r105, against b580 (docx4j's HEAD on `.2`): 0 movers.
+- **Candidate b584,** the same classes on r106, against b583: 0 movers, every event count equal, the four corpora and
+  the 326 probes identical.
+- **Round 3's 38 problem documents** under strict on r106: `5f6ea14c05…` (T), `70109d6549…` and `898d8bb4c3…` (W)
+  complete. With docx4j's phase 5, 17 of the 18 lost convert complete. The 18th, `142ce56eaa…`, has an unreadable
+  header, which strict refuses by design and best-effort converts. V's `c74d7f60e2…` converts with docx4j's
+  workaround, and the 20 refused are refused for the same codes. Round 3 stands at 0 lost on r106.
+
+**b584 on r106 is the fork's baseline.** The merge into `2.12-docx4j.3`, a fast-forward to this branch's head, is
+Jason's. The head blocks of this CR and CR-058 are changed in the merge's record commit, for one re-baseline.
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-11-29-cr089-p5/` (local; the FOs hold corpus text):

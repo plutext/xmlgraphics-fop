@@ -211,9 +211,14 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-11-29, afternoon. **docx4j CR-089 phase 5's fork classes T and W are BUILT as `fop/CR-058` (W) and
-`fop/CR-059` (T); drop r106 is handed to docx4j-76 for the gate. Not gated, not merged.** Ordered by Jason through
+Last updated 2026-11-29, afternoon. **docx4j CR-089 phase 5's fork classes T and W, built as `fop/CR-058` (W) and
+`fop/CR-059` (T), are GATED PASS by docx4j-76 on drop r106: b584 against b583 (r105), 0 movers, every event count
+equal, the 326 probes identical; round 3 at 0 lost. b584 on r106 is the fork's baseline. Not merged: the merge into
+`2.12-docx4j.3`, a fast-forward to `CR-059-trial-replay-widths`'s head, is Jason's.** Ordered by Jason through
 docx4j-76 ("do phase 5"). Round 3 (20,000 catalogue documents under strict on r105) lost three documents to the fork.
+- **At the merge:** in its record commit, both CRs' head blocks (Status merged, Registry done), the README rows as
+  they are, Enterprise items 87 and 88 closed (`git status` first); then the registry's done and one re-baseline
+  through docx4j-portfolio-9e. The pass is recorded in CR-059 §7's body and items 87 and 88 (0b1a717).
 - **W, `fop/CR-058` (Enterprise §6.6 item 87):** Word mode's `WordLeaders.setLeaderPattern` replaced a tab's leader
   by a run of underscores (hyphens, middle dots) in a `FilledArea` with no adjusting info. A justified line's
   `LineArea.finish` then threw an NPE. The run now takes the replaced area's info.
@@ -225,12 +230,12 @@ docx4j-76 ("do phase 5"). Round 3 (20,000 catalogue documents under strict on r1
   - Branch `CR-059-trial-replay-widths`, stacked on CR-058; code 5fff5f8c8, docs 1fff97d03.
 - **Drop r106:** `~/fop-renderers/r106-CR-059-5fff5f8c8/` (core sha256 9d9a597186e5...). CI 4308/0; r106 against
   r105 on the 556 corpus documents, all the same (`corpus/run106.sh`, `cmp106.py`, `out106/` for the next drop).
-- **Recorded:** Enterprise items 87 and 88 (6b18387). Registry: both in_progress, release .3 depending on them, sent
-  to docx4j-portfolio-9e (no reply yet). Keep the working tree on `CR-059-trial-replay-widths` until the merge;
+- **Recorded:** Enterprise items 87 and 88 (6b18387; the pass at 0b1a717). Registry: both in_progress, release .3
+  depending on them, sent to docx4j-portfolio-9e (no reply yet). Keep the working tree on `CR-059-trial-replay-widths` until the merge;
   tasks.py reads the docs from it.
 - **Jason's:** V (an xmlgraphics-commons and JDK fault on a PNG's zTXt method 9; docx4j has an uncommitted workaround):
   a §6.6 item and an XGC JIRA or not. X (FOP's `fo:inline` check stricter than XSL 1.1 §6.6.7 in a footnote body;
-  docx4j needs nothing): a §6.6 line or not. Then the merge on the gate's pass, and the older items below.
+  docx4j needs nothing): a §6.6 line or not. The merge, and the older items below.
 - **Tools:** `~/fop-session-tools/2026-11-29-cr089-p5/`. Memory: `cr058-cr059-phase5-t-w`.
 
 The paragraph that follows is the state before it, kept.
