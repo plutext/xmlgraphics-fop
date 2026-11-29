@@ -211,6 +211,36 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, late night. **docx4j CR-089 round 5's AD and V3 are BUILT as `fop/CR-063` and `fop/CR-064`,
+stacked on `2.12-docx4j.3` (bb26ddd81), drop r108 HANDED to docx4j-76 for the gate; not gated, not merged.** Ordered
+by Jason here: "build a fork fix for item 96 and item 97".
+- **`fop/CR-063`** (branch `CR-063-recovery-node-positions`, code 098bbdf8f), item 96, Apache's. Where
+  `recoverFromTooLong` inserts its penalty, the nodes made before move on with their elements
+  (`BreakingAlgorithm.elementInsertedAtHead`), and `KnuthNode.position` is no longer final. Tests:
+  `RecoveryNodePositionsTestCase` (both modes) and `footnote_tall-first-box.xml`.
+- **`fop/CR-064`** (stacked, code 3920af8b0), item 97. A colour PNG's model built on a non-RGB profile has its profile
+  ignored, with a warning, and its samples read as RGB (`render.RawPNGColorModel`, used by the PDF adapter and the
+  PostScript path). Test: `RawPNGProfileColourTypeTestCase`.
+- **Drop r108:** `~/fop-renderers/r108-CR-064-3920af8b0/` (core sha256 ec51ff0c4fda...; util and events r107's files).
+  - CI's command: 4330 tests, 0 failures.
+  - Both round 5 documents convert, and round 4's eleven as on r107.
+  - r108 against r107 on the 556 corpus documents: all the same (`corpus/run108.sh`, `cmp108.py`, `out108/` for the
+    next drop).
+  - Pass: the two documents complete under strict, nothing else moves against b591, and events are equal.
+- **Upstream, Jason's:**
+  - JIRA drafts `docs/upstream/recovery-node-positions.txt` and `png-profile-colour-type.txt`.
+  - Branches `FOP-recovery-node-positions` (e9c4ca691; fop-core 3735/0 on `main`) and `FOP-png-profile-colour-type`
+    (f628777bc) in `../fop-upstream-wt`, local.
+  - CR-061's draft is revised for item 96.
+  - The worktree's target jars are no longer `main`'s.
+- **Recorded:** Enterprise 2683dfc, items 96 and 97's Fork lines. The registry entries went to docx4j-portfolio-9e,
+  baselined at c1f9d4ff6; no reply yet.
+- **Keep the working tree on `CR-064-png-profile-colour-type` until the merge:** tasks.py reads the docs from it.
+- **At the merge**, in its record commit: both head blocks (merged, Registry done), the `.3` release note's gate line,
+  and Enterprise items 96 and 97 closed (`git status` first). Then the registry's done, with a re-baseline.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-29, night. **docx4j CR-089 round 5 (AD de9e9b36cc, V3 dfa5245504) is REPRODUCED and RECORDED, nothing
 built**, on docx4j-76's hand-off of Jason's "send AD and V3 to the fork" (`~/fop-session-tools/2026-11-29-cr089-r5/`,
 README.md; my tools in `fork/`, README.txt). Enterprise §6.6 items 96 and 97 (Enterprise 11de49c). Building waits on
