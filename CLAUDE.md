@@ -217,8 +217,8 @@ on r107. **b591 on r107 is the fork's baseline.** Unreleased, local: `2.12-docx4
 - **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
   has jars equal to r107's, entry for entry.
 - **Recorded in the merge's record commit:** the three head blocks (merged, Registry done) and the `.3` release
-  note's entries and gate line. Enterprise items 90 to 93 closed in the fork; the registry's done and one
-  re-baseline sent to docx4j-portfolio-9e.
+  note's entries and gate line. Enterprise items 90 to 93 closed in the fork (23691d9). Registry: the three done,
+  re-baselined at c6bd3c720 (portfolio f146a10); `fop/release-2.12-docx4j.3` proposed, nothing blocking it.
 - **Still open, not ordered:** cb56cc892d (item 94, Apache's mark-to-base) and V2 (item 95, docx4j's picture
   pre-check, which docx4j-76 puts to Jason).
 - **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; the JIRAs, pushes and pull requests for CR-061 and
