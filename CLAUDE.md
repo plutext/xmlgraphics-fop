@@ -211,6 +211,30 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, afternoon. **docx4j CR-089 phase 5's fork classes T and W are BUILT as `fop/CR-058` (W) and
+`fop/CR-059` (T); drop r106 is handed to docx4j-76 for the gate. Not gated, not merged.** Ordered by Jason through
+docx4j-76 ("do phase 5"). Round 3 (20,000 catalogue documents under strict on r105) lost three documents to the fork.
+- **W, `fop/CR-058` (Enterprise §6.6 item 87):** Word mode's `WordLeaders.setLeaderPattern` replaced a tab's leader
+  by a run of underscores (hyphens, middle dots) in a `FilledArea` with no adjusting info. A justified line's
+  `LineArea.finish` then threw an NPE. The run now takes the replaced area's info.
+  - Branch `CR-058-word-leader-adjusting-info`, cut from `2.12-docx4j.3` at 51a28117a; code 646c0a7ad.
+- **T, `fop/CR-059` (item 88):** Word mode's emergency break splits an over-long word in place, so CR-026's
+  balancing trial, priming its copy at its own column's width, cut it at an index past its end. The breaker now
+  records each list's width with each restart, and the trial primes and replays there; a trial that still can't
+  read its list again declines.
+  - Branch `CR-059-trial-replay-widths`, stacked on CR-058; code 5fff5f8c8, docs 1fff97d03.
+- **Drop r106:** `~/fop-renderers/r106-CR-059-5fff5f8c8/` (core sha256 9d9a597186e5...). CI 4308/0; r106 against
+  r105 on the 556 corpus documents, all the same (`corpus/run106.sh`, `cmp106.py`, `out106/` for the next drop).
+- **Recorded:** Enterprise items 87 and 88 (6b18387). Registry: both in_progress, release .3 depending on them, sent
+  to docx4j-portfolio-9e (no reply yet). Keep the working tree on `CR-059-trial-replay-widths` until the merge;
+  tasks.py reads the docs from it.
+- **Jason's:** V (an xmlgraphics-commons and JDK fault on a PNG's zTXt method 9; docx4j has an uncommitted workaround):
+  a §6.6 item and an XGC JIRA or not. X (FOP's `fo:inline` check stricter than XSL 1.1 §6.6.7 in a footnote body;
+  docx4j needs nothing): a §6.6 line or not. Then the merge on the gate's pass, and the older items below.
+- **Tools:** `~/fop-session-tools/2026-11-29-cr089-p5/`. Memory: `cr058-cr059-phase5-t-w`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-29, before Jason's /clear. **Nothing is ordered or running; nothing is owed to another session.**
 **`fop/CR-057` is MERGED to `2.12-docx4j.3` by fast-forward at 98f3ca2dc**, on Jason's word here ("merge"), after
 docx4j-76's gate b579 on r105. **b579 on r105 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to
