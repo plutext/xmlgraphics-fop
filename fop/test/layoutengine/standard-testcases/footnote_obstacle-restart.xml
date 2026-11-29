@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+     Apache FOP 2.12: a page breaker's restart that removed every footnote list leaves no list to advance past
+     (fop/CR-061). See README.md, "Changes from Apache FOP 2.11". -->
+<!-- $Id$ -->
+<testcase>
+  <info>
+    <p>
+      This test checks a footnote cited just before a page-anchored obstacle (fox:wrap, hook obstacles-in-the-line).
+      The obstacle's edge makes the page breaker restart, and the restart removed every footnote list, leaving the
+      list empty, not null; a part ending after it read list 0 of none (IndexOutOfBoundsException in
+      PageBreakingAlgorithm.updateData2). The text is a document's, replaced by neutral letters.
+    </p>
+  </info>
+  <fo>
+    <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:fox="http://xmlgraphics.apache.org/fop/extensions">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="s1-firstpage" margin-bottom="36.0pt" margin-left="1in" margin-right="1in" margin-top="36.0pt" page-height="11in" page-width="8.26in">
+          <fo:region-body margin-bottom="36.0pt" margin-top="36.0pt"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="s1-default" margin-left="1in" margin-right="1in" margin-top="1in" page-height="11in" page-width="8.26in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="s1">
+          <fo:repeatable-page-master-alternatives>
+            <fo:conditional-page-master-reference master-reference="s1-firstpage" page-position="first"/>
+            <fo:conditional-page-master-reference master-reference="s1-default"/>
+          </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="s1">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:inline>
+              <fo:inline>n</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block/>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block>
+                  <fo:inline>
+                    <fo:inline>nnnnnnnn nn nnnnnnnnnn nnnn nnn nnnn nn nnn nnnnnnnn nnnnnnnnn nnnnnnnnn nnnnnnnnnnn nnnnnn nnnnnnnn nnnn nn nnnnnnnnnnnn nnnnnn nnnnnnn nnnnnnnnnn nn nnnnnnnnn nnnnnnnn nnnnn nnnnn nnnnnnn nnn0nn</fo:inline>
+                  </fo:inline>
+                </fo:block>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block>n</fo:block>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block/>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block>n</fo:block>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block/>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block>n</fo:block>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block/>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block/>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block>
+                  <fo:inline>
+                    <fo:inline>nnnnnnn nnn nnnnnnnnn nnn nnnnnnnn nnnnnnnnnn nnnn nnn nnn nnnnnnnn nnnnnnn nn nnnnnnnnn nnnnn nnn nnnnnnnnnn</fo:inline>
+                  </fo:inline>
+                </fo:block>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block/>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block>
+                  <fo:inline>
+                    <fo:inline>nnnnn nnnnnnn nnnnnnnnnnn nnnnnn nnn nnnnnnnnnn nnn nnnnnnnnnnnnn nn nnnnnn nnnnnnnn </fo:inline>
+                  </fo:inline>
+                </fo:block>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block>n</fo:block>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block/>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label>
+                <fo:block/>
+              </fo:list-item-label>
+              <fo:list-item-body>
+                <fo:block>
+                  <fo:inline>
+                    <fo:inline>nnnnn nnnnn nnnnn nnn nn nnnn nn nnn nnn nnnnn nn nnnnn nnnnnnnnnnnn nn nnnnnnnnnn nn nnnnnn nnnnn nn nnnnnnnnnnnn nnnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnn nnnnn nn nnnnnnnnnnn nnnnnn </fo:inline>
+                  </fo:inline>
+                  <fo:inline>
+                    <fo:inline> nnnnn nnnnnnnnnn nnn nnnnnnn nnnnnn nn nnnn</fo:inline>
+                  </fo:inline>
+                </fo:block>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:block>
+            <fo:inline>
+              <fo:inline>n</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block>
+            <fo:inline>
+              <fo:inline>nnnnn n nnnnnn nnnnnnnn nn nnnnnnnnn nn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nn nnnnnnn 000 nnnnn nnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnn nnnn nnnnnnnn nnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnnnn nnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnn nnnnnn nnnnnnnnnn nnnnnnn nn nnnnn nnnnnnn nnnnnnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnnnnnnn nnnnnnnnn nnnnnnnnn nnnnnnnnnnnnn nnnnnnnnnnnnnn nnnnn nnnnnnn nnnnnnnnnnnnn nnnnnnnn nnnnnnnnnnn nnnnnnnnn nnn nnnnnnnnnnn nnnnnnnn nnn nn nnnnn nnnn nnnnnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block line-height="15.869pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block line-height="15.869pt">
+            <fo:inline>
+              <fo:inline>nnn nnn nnnnnnnn nnnn nnnnnnnn nnnnnnnn nn nnnnnn nnnnnnnnn nnnnnnnnnn nnn nnnnnnnn nnnnnnnn nnn nnnn nnnnnnnnnn nnnnnnnnn nnnn nnnnn nnnnnnnnn nnn 000 nnnnn nnnnnnn nnnnnnnnnn nnn nnnnnnnnn nnnnnnnnnn nnnnnnnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block line-height="15.869pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block line-height="15.869pt">
+            <fo:inline>
+              <fo:inline>n</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block line-height="15.869pt">
+            <fo:inline>
+              <fo:inline>nnnnnnnn nnnnnn nnnnnnnnn nnnnnnnnnn nnnnnnnn nnnnn nnnn nnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnnn nnnnnnnnn nnn nnnnn nnnnnnnnnnnn nnnn nnnnnn nnnnnn nnnnnn nnnnnnnn nnnnnnnnnn nn nnnnnnnnnnn nn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnn nnnnnnnnn nnn nnnnnn nnnnnnnnnnnnnnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnnnn nnnnnnnnnn nnnnnnnnnnnnn nnn nnnnnnnn nnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnn nnnnnn nnnnnnnn nnnnnnnn nnnnnn nnnnnnnnnnnnnn nnnnnnnnn nnnnnn nnn nnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>n nnn nnnnnnnnn nnnnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnnnnnn nnn nnnnnnnnnn nn nn nnnnnnnn nn nnnn nnnnnnnn nn nnn nnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnnnnnnn nnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block line-height="15.869pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block line-height="15.869pt">
+            <fo:inline>
+              <fo:inline>n</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block line-height="15.869pt">
+            <fo:inline>
+              <fo:inline> nn nnnnnnnn nnnnnnnnnn n</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnnnnnn nnn nn 000 nnnnnnn nnnnn nnn nnnnnnnnn nnnnnnnnnnnnnnn nnn nnnnnnnnnn nnnnnnnnnnnnn nn nnnn nn nnn nnnnnn nnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnn nnnnnnnn nn nnn nn nnnnn nnnnnnnnnnnnnn nnnnnnnnnn nnnnnnnnn nnnnnnnn nnnnnnnnnn nnnnnnnn nn nnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnnnn nnnnnnnnnn nn nnnnnnn nnnnnnnnnnnnnn nnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnn nn nnnnn n 000 nnnnnnnn nn nnnnn nn nnnnnnnn nn nnnnnnn nnn nnnnnnnnnnnnn nnnnnnnnnnn nnn nnn 000 </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnn nnnnnnn nnnn nnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnn 000 nnnnnnnnn nnn nnn nnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nn nnnnnnn nnnnnnnn nnnnnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnn 000 nnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnnnn nnnnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnnnn nnnnn nnn nnnnn nn nnnnnnnn nnnnnnnnnn nnnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnnnn nnnnnnnnn nnn nnnnnnnnnn nnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nn nnnnnn nnnn nn nnnnn nnnn nnnn nnnnn nn nnnnnnnn nnnn nnn nnnnnnnnnn nn nnnn nnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:footnote>
+                <fo:inline>1</fo:inline>
+                <fo:footnote-body>
+                  <fo:block>Note one.</fo:block>
+                </fo:footnote-body>
+              </fo:footnote>
+            </fo:inline>
+          </fo:block>
+          <fo:block-container>
+            <fo:block-container absolute-position="fixed" top="208.85pt" fox:wrap="square" height="50pt" width="100pt">
+              <fo:block padding-top="0.25pt"/>
+            </fo:block-container>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
+  </fo>
+  <checks>
+    <eval expected="2" xpath="count(//pageViewport)"/>
+    <eval expected="0" xpath="count(//pageViewport[1]//footnote/block)"/>
+    <eval expected="Note one." xpath="normalize-space(//pageViewport[2]//footnote/block[1])"/>
+  </checks>
+</testcase>

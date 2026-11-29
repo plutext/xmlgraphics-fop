@@ -49,7 +49,8 @@
  * only where the content after it can be read again, and a deferred drawing's holder read before its index is
  * cleared (fop/CR-052); and a box whose footnotes were never laid out, in a block-container's own breaker, passed
  * over (fop/CR-054); and a deferred band's landing page is found with the box measured from the page's top, not
- * from a list's start mid-page (fop/CR-060).
+ * from a list's start mid-page (fop/CR-060); and an empty page's node, made where content would overflow, holds its
+ * previous node's footnotes, and a part read after a restart that removed every footnote list reads none (fop/CR-061).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -477,7 +478,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
 
         if (lastBeforeKeepContextSwitch == null
                 || currentKeepContext == Constants.EN_AUTO) {
-            return super.recoverFromTooLong(lastTooLong);
+            return withPreviousFootnotes(super.recoverFromTooLong(lastTooLong));
         }
 
         KnuthNode node = lastBeforeKeepContextSwitch;
@@ -485,12 +486,34 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         // content would overflow, insert empty page/column(s) and try again
         while (!pageProvider.endPage(node.line - 1)) {
             log.trace("Adding node for empty column");
-            node = createNode(
+            node = withPreviousFootnotes(createNode(
                     node.position,
                     node.line + 1, 1,
                     0, 0, 0,
                     0, 0, 0,
-                    0, 0, node);
+                    0, 0, node));
+        }
+        return node;
+    }
+
+    /**
+     * An empty page's node, made where content would overflow, lies at its previous node's position, and its
+     * footnotes are its previous node's: those cited up to there, and those placed up to there, the empty page holding
+     * none. Made with the algorithm's current state, it carried the footnotes cited since, after its position. A
+     * restart from it removes the note lists met after the position and takes the node's total back: the total held
+     * the removed notes' length, and the notes read again were counted a second time. With every list placed, the
+     * page breaker still found a length left to place, and the footnote split read past the last list
+     * ({@code IndexOutOfBoundsException} in {@code getFootnoteList}; docx4j CR-089 round 4's AD, seven corpus
+     * documents, four of them on Apache FOP 2.12 too; fop/CR-061).
+     */
+    private static KnuthNode withPreviousFootnotes(KnuthNode node) {
+        if (node instanceof KnuthPageNode && node.previous instanceof KnuthPageNode) {
+            KnuthPageNode page = (KnuthPageNode) node;
+            KnuthPageNode previous = (KnuthPageNode) node.previous;
+            page.totalFootnotes = previous.totalFootnotes;
+            page.insertedFootnotes = previous.insertedFootnotes;
+            page.footnoteListIndex = previous.footnoteListIndex;
+            page.footnoteElementIndex = previous.footnoteElementIndex;
         }
         return node;
     }
@@ -2896,7 +2919,10 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 previousFootnoteElementIndex = -2;
                 relayingFootnotes = false;
             }
-            if (footnotesList != null && firstElementIndex == getFootnoteList(firstListIndex).size() - 1) {
+            // a restart that removed every note list leaves the list empty, not null: there is no list to advance
+            // past (corpus b1356d9c76, docx4j CR-089 round 4's AD; fop/CR-061)
+            if (footnotesList != null && firstListIndex < footnotesList.size()
+                    && firstElementIndex == getFootnoteList(firstListIndex).size() - 1) {
                 // advance to the next list
                 firstListIndex++;
                 firstElementIndex = 0;

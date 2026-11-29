@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- $Id$ -->
+<testcase>
+  <info>
+    <p>
+      This test checks footnotes after the page breaker recovers from content too long for a page. The paragraphs are
+      kept together and with the next, so no page can hold the chain, and the algorithm inserts an empty page at the
+      last page start (recoverFromTooLong). That node took the footnote totals current when it was made, which held
+      the notes cited after its position; a restart from it removed those notes' lists but kept their length, and the
+      footnote split read past the last list (IndexOutOfBoundsException in PageBreakingAlgorithm.getFootnoteList).
+      The text is a document's, replaced by neutral letters; the first page is shorter than the rest.
+    </p>
+  </info>
+  <fo>
+    <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="s2-firstpage" margin-bottom="35.45pt" margin-left="62.35pt" margin-right="62.35pt" margin-top="35.45pt" page-height="11in" page-width="8.26in">
+          <fo:region-body margin-top="85.05pt"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="s2-default" margin-bottom="35.45pt" margin-left="62.35pt" margin-right="62.35pt" margin-top="35.45pt" page-height="841.9pt" page-width="8.26in">
+          <fo:region-body margin-bottom="21.3pt" margin-top="85.05pt"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="s2">
+          <fo:repeatable-page-master-alternatives>
+            <fo:conditional-page-master-reference master-reference="s2-firstpage" page-position="first"/>
+            <fo:conditional-page-master-reference master-reference="s2-default"/>
+          </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="s2">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:inline>
+              <fo:footnote>
+                <fo:inline>1</fo:inline>
+                <fo:footnote-body>
+                  <fo:block>Note one.</fo:block>
+                </fo:footnote-body>
+              </fo:footnote>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-together.within-page="always" keep-with-next="always" line-height="10.938pt">
+            <fo:inline>
+              <fo:inline> nnnnnnnn nnn nnnnnnnnn nn nnn nnnnnn nnnnnnnnnn nn n nnnnnnnnnnn nnn nnn nnn nn nnnnnnn nnnnnnnnnn nn nnnnn nn nnn nnnnnn nnnnnnn nnnnnnn nnnnnnnnn nnnnnnn nn nnnnnnnnn nn nnnnnnn nnnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline> n nnnnn nnnnnnnnnnnnnn nnnnnn nn nnn nnnnn nnnnnnnnnn nnnn n nnnnnnnnnn nnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>n nnnn nnnnnnnnnn nnn nnnnn nnnnn nnnnnn nnn nnn nnnnn nnnnnnn nn nnnnnn nnnn nnnnnnnnnn nn nnn nnnnnn nnnnnnnnnn nnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline> nnnn nnnnnnnn nnnnnnnnnn nnnnnnnnnn nnnnnnn nnnnnnnnn nnnnnnnnnn nnnnnnnn nnnnnnn nn nnn nnnnnn nnnnnnnnnnn nnnnnnnnnnn nnn nnnnnnnnnn nn nnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline> nn nnnnn nnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnn nn nnnnnn nn nnnnn nnnn nnnnnnnnnnn nnnnnnnnnnnnn nnnn nnn nnnnnnnn nn nn nnnnnnn nnnnn </fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-together.within-page="always" keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline>
+              <fo:inline>nnnnn n nnnnnn nn n nnnn nnnnn nn nnnnnnn nn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn 0000 nnnnnnnnn nnnn nnn nnnn nnnnn nnnnn nn nnnnnn nnn nnnnnn nnn nnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnn nnn nnn nnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnnnn nnnn nnnn nnnnnnnn nnnnnnnnnn nn nnn nnnnnn nn nnnnn nn nnn nnnnnn nn nnnnn nnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnn nnnn nnnnn n nnnnnnnn nnnnn nnnn nnnnnn nnnnnnnnnn nn nnnnnnnnnn nnnnnnnn nnnnn nnn nnnnnnn nnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnnnnn nn nnnnnnnnnnn nnnnnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-together.within-page="always" keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline font-size="9.0pt" font-weight="bold">
+              <fo:inline>nnnnnnnnn nnnnnnnn nnnnn nnnnnnn nn nnn nnnnnnnn n nnnnnnnn nnnnnn nnn nnnnnn nnnnnnnnnn nnnnnn nnnnnn nnn nnnnn nnnnnnn nnnnn nnnnn nnn nnn nnnnnnn nnnnnn nnnnnn nnnnn n nnn n nnnn nnnnn nn nnn nnnn nnnnnn nnnn nnn nnn nnnnnnnnnn nn n 0000 nnnnn nnnnnnnnnnnn nn nnn nnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnn nnnnn nnnn nn </fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline>
+              <fo:inline>nnn nnnnnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnn nnnnnn nnnn nnnn nnnnnnnnn nnnn nnnn nnnnn nnn nnnnnn nnnnnnnnnn nnnnnn nn n nnnnnn nn nnnnnnnnnn nnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnnn nnnnnn nnnn nn nnn nnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" line-height="10.938pt" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-together.within-page="always" keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline>
+              <fo:inline>nnn nnnnnnn nn nn nnnnnnnnnn nnnn nnnn nnnnnnnnnnnnn nnnnnnnnn nn nnnnnnnnnnnnn nnnnn nnnnnnn nnnnn nnn nnn nnnn nnn nnnn nnnnn nn nnnnnnnnnn nn nnnn n nnnnn nnnnn nn nnnnnn nnnnnnnnnn n </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnn nnnnnnn nnnnnn nn nnnnnnnnn nn nnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnnn nnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline font-family="DejaVu Sans"> nnnnnnnnnnnn n n00 nnnnnnn nnnnnnn nnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnn nnnn nnnn nn nnnnnnnn nnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnn nnnnnnnnnn nnnn nnn nnnnnnnn nnnn nn nnnn nn nnnnn nnnnnnnn nnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnnnn n nnnnn nn nnnnn nnnnnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" line-height="10.938pt" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-together.within-page="always" keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline>
+              <fo:footnote>
+                <fo:inline>1</fo:inline>
+                <fo:footnote-body>
+                  <fo:block>Note two.</fo:block>
+                </fo:footnote-body>
+              </fo:footnote>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nnnnn nnnnnnnn n nnnnnn nn nnnnnnnnnnnnnnn nn nnnnnnn nnnnn nnnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nn nnnnn nnnnnnnnn nnnn nnnnnnnnnn nn nnnnn nnnn nnnnnn nn nnnn nnnnnnnnn nn nnnnn nn nnnn nnn nnnnnnn nnn nnnnnnnn nnn nnnnnnnnnn nnn nnn nn nnn nnnnnnnnnnnn nnnnnn nnnnnnn nnnnnnnnnn nn nnnnnnnnn nnnnn nn nnnnnnnnnnnnnnnnn nn nnnn nnnnnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-together.within-page="always" keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline>
+              <fo:inline>nn nnnnnnnnn nnnnnnnnnn nn nnnnnn nnnnn nnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nnnnn nn nnnnnnn nnnnn nnnnn nnnn nnn nn nnnnnnn nnnnnnn nnn nnnn nnn </fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnnnn nnnn nnn nnnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline> nn nnnn</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline> nnnnnnnnn nnnnnnnnnnn nnnn nnnnnnnnn nnnnnnnnnnn nnnnnnnn nnn nnnnnnnnnnnn nn n nnnnnn nnnnnnnnnn nnnnnnnnnn nnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>nn nnnnn nnnnnnnnn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>n</fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnn nnnnnn nnnnnnn nnn nnnnnnnn nnnnnnnn nn nnn nnnnnnnnnn nnnnnnnn nnnnnnnnn nnnnnnnnnnn nnnnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnn nn nnnnn nnnnnnnn nn nnn nnnn </fo:inline>
+            </fo:inline>
+            <fo:inline font-size="9.0pt">
+              <fo:inline>nnnn nnn nnnnn </fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block keep-with-next="always" line-height="10.938pt" space-before="10pt" white-space-treatment="preserve"> </fo:block>
+          <fo:block keep-with-next="always" line-height="10.938pt" space-before="10pt">
+            <fo:inline>
+              <fo:inline>nnnn n nnnnnn nnnnn nnnnnnn nnnnn nn nnnnn nn</fo:inline>
+            </fo:inline>
+            <fo:inline>
+              <fo:inline>n nnn nnnnnnn n nnnnnnnnnnnnn nnnn nnnnnnnnnn nnn nnnnnnnnn</fo:inline>
+            </fo:inline>
+          </fo:block>
+          <fo:block>
+            <fo:inline>
+              <fo:inline>n</fo:inline>
+            </fo:inline>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
+  </fo>
+  <checks>
+    <eval expected="2" xpath="count(//pageViewport)"/>
+    <eval expected="Note one." xpath="normalize-space(//pageViewport[1]//footnote/block[1])"/>
+    <eval expected="Note two." xpath="normalize-space(//pageViewport[2]//footnote/block[1])"/>
+  </checks>
+</testcase>

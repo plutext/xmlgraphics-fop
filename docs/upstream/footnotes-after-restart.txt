@@ -1,0 +1,35 @@
+JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-061 (docs/developer/change-requests/CR-061-footnotes-after-restart.md), for docx4j CR-089 round 4's class
+  AD (seven corpus documents; four of them fail on Apache FOP 2.12 alone).
+- The upstream branch is FOP-footnotes-after-restart in ../fop-upstream-wt, cut from Apache main at 8c1244295.
+  Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component layout/footnotes (page breaking). Affects 2.12 and main. Bug, Major: the whole document is lost.
+- Reproducer: the layout test's FO, no fonts needed. Re-measure on main before posting.
+
+Summary
+-------
+IndexOutOfBoundsException in PageBreakingAlgorithm.getFootnoteList after recovering from content too long for a page
+
+Description
+-----------
+A document with footnotes whose content is kept together across more than a page can end the layout:
+{noformat}
+java.lang.IndexOutOfBoundsException: Index 16 out of bounds for length 16
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.getFootnoteList(PageBreakingAlgorithm.java:...)
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.getFootnoteSplit(PageBreakingAlgorithm.java:...)
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.getFootnoteSplit(PageBreakingAlgorithm.java:...)
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.computeDifference(PageBreakingAlgorithm.java:...)
+    at org.apache.fop.layoutmgr.BreakingAlgorithm.considerLegalBreak(BreakingAlgorithm.java:...)
+{noformat}
+or the same in getFootnoteSplit's loop over lengthList. Reproduced on 2.12 and on main (8c1244295).
+
+The cause: where no page can hold the content, the algorithm inserts an empty page (BreakingAlgorithm.recoverFromTooLong, or PageBreakingAlgorithm's override for a keep context): a node at the previous node's position. PageBreakingAlgorithm.createNode gives every node the algorithm's current footnote state (totalFootnotesLength, insertedFootnotesLength, footnoteListIndex, footnoteElementIndex). For the empty page's node that state holds the footnotes cited after its position, which the algorithm has met since. A restart from the node (restartFrom) removes the note lists met after its position (resetFootnotes) and takes the node's totalFootnotes back: the total keeps the removed notes' length, and the notes read again are counted a second time. The page breaker then finds a footnote length left to place when every list is placed, and getFootnoteSplit, which is called only when not every footnote fits, advances past the last list.
+
+Fix (pull request to follow):
+* The empty page's node takes its previous node's footnote state: the footnotes cited and placed up to the position both share, the empty page holding none. In both recoverFromTooLong paths.
+* PageBreakingAlgorithm.updateData2 checks the footnote list index against the list's size, not only for null: a restart that removed every note list leaves an empty list, and a part read after it read list 0 of none (IndexOutOfBoundsException, "Index 0 out of bounds for length 0"). Found with an extension that restarts the breaker more often; the guard is the state any such restart leaves.
+
+The layout test footnote_restart-after-overflow.xml is a document's FO cut down to what the fault needs, its text replaced by neutral letters: a chain of paragraphs kept together and with the next, two footnotes, a first page shorter than the rest. On main it fails with the exception; with the fix it lays out in two pages, one note on each.
+
+Found through docx4j, laying out Word documents whose paragraphs are kept with the next.
