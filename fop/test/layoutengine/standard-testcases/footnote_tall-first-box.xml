@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- $Id$ -->
+<testcase>
+  <info>
+    <p>
+      This test checks a footnote cited in a line no page can hold, the flow's first, followed by a legal break. The
+      first break is too long and the element list does not begin with a penalty, so recoverFromTooLong inserts a
+      zero penalty at the list's head, and every element moves one place on. The node too long, kept as the point the
+      recovery rolls back to, kept its old position, which named the line: the restart from it removed the line's
+      footnote, still holding the note as placed, and the first page's part read a footnote list of none
+      (IndexOutOfBoundsException in PageBreakingAlgorithm.getFootnoteList).
+    </p>
+  </info>
+  <fo>
+    <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="p" page-width="300pt" page-height="400pt" margin="20pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="p">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Tall<fo:footnote><fo:inline>1</fo:inline><fo:footnote-body><fo:block>Note one.</fo:block></fo:footnote-body></fo:footnote><fo:instream-foreign-object><svg:svg width="100pt" height="500pt"><svg:rect width="100" height="500" fill="#ccc"/></svg:svg></fo:instream-foreign-object></fo:block>
+          <fo:block>After.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
+  </fo>
+  <checks>
+    <eval expected="2" xpath="count(//pageViewport)"/>
+    <eval expected="Note one." xpath="normalize-space(//pageViewport[1]//footnote/block[1])"/>
+    <eval expected="After." xpath="normalize-space(//pageViewport[2]//flow)"/>
+  </checks>
+</testcase>

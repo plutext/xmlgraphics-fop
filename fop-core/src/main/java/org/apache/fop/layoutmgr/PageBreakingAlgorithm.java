@@ -50,14 +50,16 @@
  * cleared (fop/CR-052); and a box whose footnotes were never laid out, in a block-container's own breaker, passed
  * over (fop/CR-054); and a deferred band's landing page is found with the box measured from the page's top, not
  * from a list's start mid-page (fop/CR-060); and an empty page's node, made where content would overflow, holds its
- * previous node's footnotes, and a part read after a restart that removed every footnote list reads none (fop/CR-061).
- * See README.md, "Changes from Apache FOP 2.11". */
+ * previous node's footnotes, and a part read after a restart that removed every footnote list reads none (fop/CR-061);
+ * and the nodes and element indexes kept here moved on with their elements where an element is inserted at the
+ * paragraph's head (fop/CR-063). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.ListIterator;
@@ -506,6 +508,29 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * ({@code IndexOutOfBoundsException} in {@code getFootnoteList}; docx4j CR-089 round 4's AD, seven corpus
      * documents, four of them on Apache FOP 2.12 too; fop/CR-061).
      */
+    @Override
+    protected List<KnuthNode> nodesKeptAtInsertion() {
+        // the nodes this algorithm keeps across an overflow's recovery, moved on with their elements (fop/CR-063)
+        return Arrays.asList(bestNodeForIPDChange, bestNodeForLastPage, lastBeforeKeepContextSwitch, rewindTo,
+                bestFloatEdgeNode);
+    }
+
+    @Override
+    protected void elementInsertedAtHead() {
+        super.elementInsertedAtHead();
+        // and the element indexes it keeps (fop/CR-063)
+        storedPrevBreakIndex = movedOn(storedPrevBreakIndex);
+        storedBreakIndex = movedOn(storedBreakIndex);
+        edgeElementIdx = movedOn(edgeElementIdx);
+        lastLegalBreakIdx = movedOn(lastLegalBreakIdx);
+        preAnchorBreakIdx = movedOn(preAnchorBreakIdx);
+        deferredBoxIndex = movedOn(deferredBoxIndex);
+    }
+
+    private static int movedOn(int elementIndex) {
+        return elementIndex < 0 ? elementIndex : elementIndex + 1;
+    }
+
     private static KnuthNode withPreviousFootnotes(KnuthNode node) {
         if (node instanceof KnuthPageNode && node.previous instanceof KnuthPageNode) {
             KnuthPageNode page = (KnuthPageNode) node;

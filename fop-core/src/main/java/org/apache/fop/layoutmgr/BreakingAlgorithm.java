@@ -18,11 +18,19 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook float-offset, the ordinary recovery when a float's edge was refused (fop/CR-023); and hook
  * obstacles-in-the-line, the main loop reading the elements again from an earlier node when a subclass asks
- * (fop/CR-024). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-024); the nodes made before recoverFromTooLong inserts a penalty at the paragraph's head moved on with
+ * their elements (fop/CR-063). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -230,8 +238,9 @@ public abstract class BreakingAlgorithm {
      * Class recording all the informations of a feasible breaking point.
      */
     public class KnuthNode {
-        /** index of the breakpoint represented by this node */
-        public final int position;
+        /** index of the breakpoint represented by this node (not final: moved on with its element where an element
+         * is inserted at the paragraph's head, fop/CR-063) */
+        public int position;
 
         /** number of the line ending at this breakpoint */
         public final int line;
@@ -687,6 +696,8 @@ public abstract class BreakingAlgorithm {
             ListElement el = (ListElement)this.par.get(0);
             if (!el.isPenalty()) {
                 this.par.add(0, KnuthPenalty.DUMMY_ZERO_PENALTY);
+                // every element has moved one place on, and so must every node made before (fop/CR-063)
+                elementInsertedAtHead();
             }
         }
 
@@ -696,6 +707,40 @@ public abstract class BreakingAlgorithm {
                 0, 0, 0,
                 0, 0, 0,
                 0, 0, lastTooLong.previous);
+    }
+
+    /**
+     * Called where an element has been inserted at the paragraph's head ({@link #recoverFromTooLong}): every element
+     * has moved one place on, and each node made before is moved on with the element it names (fop/CR-063). Such a
+     * node kept naming the element one place short: the recovery's roll-back to {@code lastRecovered}, the first node
+     * too long, restarted the breaking there, before its break, and a page breaker removed the footnotes of a box at
+     * that place while keeping them as placed, then read a footnote list of none (docx4j CR-089 round 5's AD, corpus
+     * de9e9b36cc). A start node at the head, with no previous node, now stands before the inserted penalty and stays.
+     * A subclass names the nodes it keeps with {@link #nodesKeptAtInsertion}, and moves its own element indexes in an
+     * override of this method.
+     */
+    protected void elementInsertedAtHead() {
+        List<KnuthNode> kept = new ArrayList<KnuthNode>(
+                Arrays.asList(lastTooLong, lastTooShort, lastDeactivated, lastRecovered));
+        kept.addAll(nodesKeptAtInsertion());
+        Set<KnuthNode> moved = Collections.newSetFromMap(new IdentityHashMap<KnuthNode, Boolean>());
+        for (KnuthNode node : kept) {
+            // a node's previous nodes were made before it: each chain is moved once, up to a node already moved
+            for (KnuthNode n = node; n != null && moved.add(n); n = n.previous) {
+                if (n.previous != null || n.position > 0) {
+                    n.position++;
+                }
+            }
+        }
+    }
+
+    /**
+     * The nodes a subclass keeps across an overflow's recovery, moved on where an element is inserted at the
+     * paragraph's head (fop/CR-063).
+     * @return the nodes, any of them null
+     */
+    protected List<KnuthNode> nodesKeptAtInsertion() {
+        return Collections.emptyList();
     }
 
     /** Initializes the algorithm's variables. */
