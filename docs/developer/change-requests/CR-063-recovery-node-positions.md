@@ -110,7 +110,8 @@ lays out any content no page can hold.
 
 ## 7. Drop and gate
 
-See `fop/CR-064` §7: one drop, r108, carries both. Handed to docx4j-76 for the gate.
+See `fop/CR-064` §7: one drop, r108, carries both. Gated PASS 2026-11-29 by docx4j-76 (b595 on r108 against b594,
+0 movers, every event count equal; `de9e9b36cc` and `dfa5245504` complete under strict); not merged.
 
 ## 8. Tools
 

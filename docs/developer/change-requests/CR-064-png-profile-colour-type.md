@@ -130,6 +130,17 @@ A pass would be:
 
 Handed to docx4j-76 for the gate.
 
+**Gated PASS 2026-11-29** by docx4j-76 on drop r108, the jar hashes confirmed:
+- **b595 against b594.** Both are docx4j with CR-089 phase 7 (uncommitted, no FOP code), b595 on r108's three jars and
+  b594 on r107. 0 movers, every event count equal, and the four corpora's scoreboards and the 325 probes
+  byte-identical. b594 against b593 (docx4j df192eb5b on r107) was 0 movers too, so the line from b591 is unbroken.
+- **Under strict** (the same docx4j on r108): `de9e9b36cc` complete, and `dfa5245504` complete.
+- **Round 5's 69 problem documents:** 10 complete, 57 refused as before, and 2 lost (V2's f3e7a54724 and 4346e5a5d7,
+  the readRaster fallback, set aside by Jason).
+- **Round 4's 19 lost:** 15 complete and 4 lost, exactly as on r107 (V2's three, and cb56cc892d).
+- **b595 on r108 is the fork's baseline.** docx4j needs no workaround for V3 once this ships. Not merged: the merge
+  into `2.12-docx4j.3` is Jason's.
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-11-29-cr089-r5/fork/` (local; the FO holds corpus text), README.txt there: `v3/` (the picture

@@ -212,8 +212,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 ## Start here
 
 Last updated 2026-11-29, late night. **docx4j CR-089 round 5's AD and V3 are BUILT as `fop/CR-063` and `fop/CR-064`,
-stacked on `2.12-docx4j.3` (bb26ddd81), drop r108 HANDED to docx4j-76 for the gate; not gated, not merged.** Ordered
-by Jason here: "build a fork fix for item 96 and item 97".
+stacked on `2.12-docx4j.3` (bb26ddd81), and GATED PASS by docx4j-76 on drop r108: b595 against b594, 0 movers,
+every event count equal; both documents complete under strict. b595 on r108 is the fork's baseline. Not merged: the
+merge into `2.12-docx4j.3`, a fast-forward to `CR-064-png-profile-colour-type`'s head, is Jason's.** Ordered by Jason
+here: "build a fork fix for item 96 and item 97".
 - **`fop/CR-063`** (branch `CR-063-recovery-node-positions`, code 098bbdf8f), item 96, Apache's. Where
   `recoverFromTooLong` inserts its penalty, the nodes made before move on with their elements
   (`BreakingAlgorithm.elementInsertedAtHead`), and `KnuthNode.position` is no longer final. Tests:
