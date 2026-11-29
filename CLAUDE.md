@@ -212,7 +212,12 @@ hunks alone through a temporary index from HEAD, never the shared index.
 ## Start here
 
 Last updated 2026-11-29, evening. **docx4j CR-089 round 4's fork classes are BUILT as `fop/CR-060` to `fop/CR-062`,
-stacked on `2.12-docx4j.3` (333719050), drop r107 to docx4j-76 for the gate; not gated, not merged.** Ordered by Jason
+stacked on `2.12-docx4j.3` (333719050), and GATED PASS by docx4j-76 on drop r107: b591 against b589 (docx4j 9ef7fdf60
+on r106), 0 movers, every event count equal; round 4's eleven documents complete under strict. b591 on r107 is the
+fork's baseline. Not merged: the merge into `2.12-docx4j.3`, a fast-forward to `CR-062-ligature-anchor-components`'s
+head, is Jason's.** At the merge, in its record commit: the three CRs' head blocks (Status merged, Registry done),
+the `.3` release note's entries and gate line, Enterprise items 90 to 93 closed (`git status` first); then the
+registry's done and one re-baseline through docx4j-portfolio-9e. Ordered by Jason
 here ("Fork's 7, then Apache AD (Recommended)": the fork's seven documents, then Apache's four AD, Enterprise §6.6
 items for all, upstream ones too). Round 4: 15 documents FOP loses on r106 (`~/fop-session-tools/2026-11-29-cr089-r4/`).
 - **`fop/CR-060`** (branch `CR-060-list-start-edge-replay`, code 5bd439abb), AE and T2, the fork's:

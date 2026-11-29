@@ -88,6 +88,17 @@ Against r106's core only the three changed classes and their inner classes diffe
 - nothing else moves against docx4j-76's latest baseline on r106 (b584);
 - every event count is equal.
 
+**PASS, 2026-11-29** (docx4j-76, which checked the three jars' hashes before running, util and events byte for byte
+r106's):
+- **Gate b591,** docx4j HEAD 9ef7fdf60 with r107's jars, against b589 (the same docx4j on r106, docx4j-76's latest
+  r106 baseline, used in place of b584, which ran an older docx4j): 0 movers, every event count equal (linebig 115,
+  line 7127, clip 1553, bcov 1389, bcovi 206, region 73, body 19, glyph 63, font 8, render 68, other 87).
+- **Round 4's eleven documents under strict** (HEAD docx4j on r107): all complete.
+
+**b591 on r107 is the fork's baseline.** Not merged: the merge into `2.12-docx4j.3`, a fast-forward to this branch's
+head, is Jason's. The head blocks of this CR and of `fop/CR-060` and `fop/CR-061` change in the merge's record commit,
+for one re-baseline.
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-11-29-cr089-r4/fork/` (local; the FOs hold corpus text), README.txt there: `render.sh`

@@ -106,7 +106,8 @@ Measured on the drop with `fop/CR-061` and `fop/CR-062`: see `fop/CR-062` §7.
 
 ## 7. Drop and gate
 
-See `fop/CR-062` §7: one drop, r107, carries `fop/CR-060` to `fop/CR-062`.
+See `fop/CR-062` §7: one drop, r107, carries `fop/CR-060` to `fop/CR-062`. Gated PASS 2026-11-29 by docx4j-76 (b591 on r107 against
+b589, 0 movers, every event count equal; round 4's eleven documents complete under strict); not merged.
 
 ## 8. Tools
 
