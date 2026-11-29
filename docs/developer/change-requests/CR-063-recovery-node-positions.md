@@ -1,7 +1,9 @@
 # CR-063: the nodes made before recoverFromTooLong inserts a penalty move on with their elements
 
-- **Status:** BUILT on branch `CR-063-recovery-node-positions`, cut from `2.12-docx4j.3` at bb26ddd81; not gated, not
-  merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at cc2465b9a on 2026-11-30, with `fop/CR-064`, on Jason's
+  word ("merge"), after docx4j-76's gate on drop r108 (b595 against b594, 0 movers, every event count equal;
+  `fop/CR-064` §7). Unreleased. Built on branch `CR-063-recovery-node-positions`, cut from `2.12-docx4j.3` at
+  bb26ddd81 (code 098bbdf8f).
   - Ordered: by Jason here on 2026-11-29 ("build a fork fix for item 96 and item 97"), after docx4j-76's hand-off of
     docx4j CR-089 round 5.
 - **Serves:** Enterprise CR-001 §6.6 item 96, docx4j CR-089 round 5's class AD: `Docx4J.toPDF` lost corpus document
@@ -9,7 +11,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** Apache's. JIRA drafted (`docs/upstream/recovery-node-positions.txt`), not filed; branch
   `FOP-recovery-node-positions` in `../fop-upstream-wt` (e9c4ca691, on `main` 8c1244295), local. Jason's.
-- **Registry:** `fop/CR-063`, in_progress.
+- **Registry:** `fop/CR-063`, done.
 
 ## 1. The failure
 
@@ -111,7 +113,7 @@ lays out any content no page can hold.
 ## 7. Drop and gate
 
 See `fop/CR-064` §7: one drop, r108, carries both. Gated PASS 2026-11-29 by docx4j-76 (b595 on r108 against b594,
-0 movers, every event count equal; `de9e9b36cc` and `dfa5245504` complete under strict); not merged.
+0 movers, every event count equal; `de9e9b36cc` and `dfa5245504` complete under strict); merged at cc2465b9a.
 
 ## 8. Tools
 

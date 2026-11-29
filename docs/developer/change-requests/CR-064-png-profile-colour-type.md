@@ -1,7 +1,9 @@
 # CR-064: a colour PNG's samples are read as RGB where its embedded profile is not an RGB profile
 
-- **Status:** BUILT on branch `CR-064-png-profile-colour-type`, stacked on `CR-063-recovery-node-positions`; not gated,
-  not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at cc2465b9a on 2026-11-30, with `fop/CR-063`, on Jason's
+  word ("merge"), after docx4j-76's gate on drop r108 (b595 against b594, 0 movers, every event count equal; §7).
+  Unreleased. Built on branch `CR-064-png-profile-colour-type`, stacked on `CR-063-recovery-node-positions` (code
+  3920af8b0).
   - Ordered: by Jason here on 2026-11-29 ("build a fork fix for item 96 and item 97"), after docx4j-76's hand-off of
     docx4j CR-089 round 5.
 - **Serves:** Enterprise CR-001 §6.6 item 97, docx4j CR-089 round 5's class V3: `Docx4J.toPDF` lost corpus document
@@ -11,7 +13,7 @@
 - **Upstream:** FOP's code, reached through xmlgraphics-commons'. JIRA drafted
   (`docs/upstream/png-profile-colour-type.txt`), not filed; branch `FOP-png-profile-colour-type` in
   `../fop-upstream-wt` (f628777bc, on `main` 8c1244295), local. Jason's.
-- **Registry:** `fop/CR-064`, in_progress.
+- **Registry:** `fop/CR-064`, done.
 
 ## 1. The failure
 
@@ -138,8 +140,11 @@ Handed to docx4j-76 for the gate.
 - **Round 5's 69 problem documents:** 10 complete, 57 refused as before, and 2 lost (V2's f3e7a54724 and 4346e5a5d7,
   the readRaster fallback, set aside by Jason).
 - **Round 4's 19 lost:** 15 complete and 4 lost, exactly as on r107 (V2's three, and cb56cc892d).
-- **b595 on r108 is the fork's baseline.** docx4j needs no workaround for V3 once this ships. Not merged: the merge
-  into `2.12-docx4j.3` is Jason's.
+- **b595 on r108 is the fork's baseline.** docx4j needs no workaround for V3 once this ships.
+
+**Merged** to `2.12-docx4j.3` by fast-forward at cc2465b9a on 2026-11-30, on Jason's word ("merge"). The merged
+head's unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set) has jars
+equal to r108's, entry for entry.
 
 ## 8. Tools
 

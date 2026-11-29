@@ -211,6 +211,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-30, after the merge. **`fop/CR-063` and `fop/CR-064` (docx4j CR-089 round 5: AD, item 96; V3,
+item 97) are MERGED to `2.12-docx4j.3` by fast-forward at cc2465b9a**, on Jason's word here ("merge"), after
+docx4j-76's gate b595 on r108. **b595 on r108 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to
+CR-064) is unpushed.
+- **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
+  has jars equal to r108's, entry for entry.
+- **Recorded in the merge's record commit:** both head blocks (merged, Registry done) and the `.3` release note's
+  entries and gate line. Enterprise items 96 and 97 closed in the fork; the registry's done and one re-baseline sent
+  to docx4j-portfolio-9e.
+- **Git:** the working tree is on `2.12-docx4j.3`; the feature branches are local.
+- **Still open, not ordered:** round 5's V2 losses (f3e7a54724, 4346e5a5d7, set aside by Jason); round 4's V2 (item
+  95) and cb56cc892d (item 94, Apache's mark-to-base); CR-063 §6 and CR-064 §6's limits, unmeasured.
+- **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; the JIRAs, pushes and pull requests for CR-063 and
+  CR-064 (`FOP-recovery-node-positions` e9c4ca691, `FOP-png-profile-colour-type` f628777bc), and whether item 96's
+  JIRA joins CR-061's; CR-061 and CR-062's (`FOP-footnotes-after-restart` 741d6e3e9, `FOP-ligature-anchor-components`
+  a2f5d3382), U5's and CR-054's.
+- **The next drop's corpus check:** against r108's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out108/`.
+- `../fop-upstream-wt`'s target jars are `FOP-png-profile-colour-type`'s or `FOP-recovery-node-positions`', not
+  `main`'s: rebuild `main` there before using round 4's or round 5's `syn/cli.sh main`.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-11-29, late night. **docx4j CR-089 round 5's AD and V3 are BUILT as `fop/CR-063` and `fop/CR-064`,
 stacked on `2.12-docx4j.3` (bb26ddd81), and GATED PASS by docx4j-76 on drop r108: b595 against b594, 0 movers,
 every event count equal; both documents complete under strict. b595 on r108 is the fork's baseline. Not merged: the
