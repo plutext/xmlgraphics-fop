@@ -220,8 +220,8 @@ has no such branch.
   the other modules are skipped uncleaned, so their old jars in `target/` compare equal to anything built before.
 - **Enterprise:** items 87 and 88 closed in the fork (858df09).
 - **Registry:** `fop/CR-058` and `fop/CR-059` done, baselined at 3e57536dc (portfolio 52a0955, registered straight as
-  done). `fop/release-2.12-docx4j.3` proposed with no open dependencies; its title's retitling to "CR-055 to CR-059"
-  sent to docx4j-portfolio-9e.
+  done). `fop/release-2.12-docx4j.3` proposed with no open dependencies, retitled "CR-055 to CR-059" (portfolio
+  72e1dd5).
 - **The next drop's corpus check:** against r106's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out106/`.
 - **Git:** the working tree is on `2.12-docx4j.3`; the feature branches, CR-050 to CR-059, are local.
 - **Jason's:** X, a §6.6 line or not, and an upstream JIRA or not: FOP refuses a block in an `fo:inline` anywhere under
