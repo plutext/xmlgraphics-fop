@@ -1,7 +1,7 @@
 # CR-059: a column-balancing trial reads a paragraph again at the widths it was laid out at
 
-- **Status:** BUILT on branch `CR-059-trial-replay-widths`, stacked on `CR-058-word-leader-adjusting-info`. Not gated,
-  not merged.
+- **Status:** BUILT on branch `CR-059-trial-replay-widths`, stacked on `CR-058-word-leader-adjusting-info` (code
+  5fff5f8c8). Drop r106, with both, handed to docx4j-76 for the gate (§7). Not gated, not merged.
   - Ordered: by Jason through docx4j-76 on 2026-11-29 ("do phase 5"). Phase 5 of docx4j CR-089 hands round 3's
     classes T, W and V to the fork. This CR is T; W is `fop/CR-058`.
 - **Serves:** docx4j CR-089 phase 5, round 3's class T: `Docx4J.toPDF` lost corpus document `5f6ea14c05…` whole, with
@@ -9,6 +9,7 @@
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The trial is the fork's (`fop/CR-026` phase B, hook `column-widths`), and the paragraph's
   dependence on its width is Word mode's (`fop/CR-031`).
+- **Registry:** `fop/CR-059`, in_progress.
 
 ## 1. The failure
 
@@ -94,7 +95,29 @@ Measured on the drop with `fop/CR-058`: see §7.
 
 ## 7. Drop and gate
 
-To follow.
+**Drop r106:** `~/fop-renderers/r106-CR-059-5fff5f8c8/`, from CI's build of 5fff5f8c8, with `fop/CR-058`:
+- core sha256 9d9a597186e5c51c5cdf22d983139daa8c24049f0582f48bef6e7421d6652082;
+- util 24f0f06938c2622050fae4df06810d53efe45954fbaff210c42111dad9dab245;
+- events 9198b8714d202d3b0705e52afc63a9c977c7303ae4924319c37b8ff157a5b312.
+
+Against r105's jars only the four changed classes and their inner classes differ (`WordLeaders`, `LineLayoutManager`,
+`PageBreaker`, `UnequalColumnBalancer`, and the new `UnequalColumnBalancer$LineRestart`); util and events are
+identical.
+
+**Measured on the drop:**
+- CI's command: 4308 tests, 0 failures (5 skipped); checkstyle 0; spotbugs 0.
+- r106 against r105, the 556 corpus documents through RenderFo: all the same, but for dates, IDs and the renderer's
+  version; every render exits 0.
+- The three documents on r106 itself, through docx4j's own FOP path (RenderFo) and a consumer's `Docx4J.toFO`
+  (docx4j's default fonts, docx4j's classes of CR-089 phase 4): `5f6ea14c05…` 4 pages, `70109d6549…` 6,
+  `898d8bb4c3…` 202, by both. V's `c74d7f60e2…` still fails on the consumer's path with its
+  `ArrayIndexOutOfBoundsException` in `PNGMetadata.getNativeTree`, as docx4j-76 reported; docx4j's workaround is not
+  in those classes.
+
+**A pass would be:**
+- `5f6ea14c05…`, `70109d6549…` and `898d8bb4c3…` convert;
+- nothing else moves against docx4j-76's latest baseline on r105;
+- every event count is equal.
 
 ## 8. Tools
 

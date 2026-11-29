@@ -1,7 +1,7 @@
 # CR-058: a Word-mode leader whose area is replaced keeps its adjusting info
 
-- **Status:** BUILT on branch `CR-058-word-leader-adjusting-info`, cut from `2.12-docx4j.3` at 51a28117a. Not gated,
-  not merged.
+- **Status:** BUILT on branch `CR-058-word-leader-adjusting-info`, cut from `2.12-docx4j.3` at 51a28117a (code
+  646c0a7ad). Drop r106, with `fop/CR-059`, handed to docx4j-76 for the gate (CR-059 §7). Not gated, not merged.
   - Ordered: by Jason through docx4j-76 on 2026-11-29 ("do phase 5"). Phase 5 of docx4j CR-089 hands round 3's
     classes T, W and V to the fork. This CR is W; T is `fop/CR-059`, stacked on this branch.
 - **Serves:** docx4j CR-089 phase 5, round 3's class W: `Docx4J.toPDF` lost corpus documents `898d8bb4c3…` and
@@ -10,6 +10,7 @@
   differently (§4).
 - **Upstream:** none. The replacement is Word mode's (`fop/CR-031`); Apache FOP builds every leader area itself and
   gives each its adjusting info.
+- **Registry:** `fop/CR-058`, in_progress.
 
 ## 1. The failure
 
@@ -74,7 +75,7 @@ Without the fix all three fail with the documents' `NullPointerException`.
 `70109d6549…` converts, 6 pages; `898d8bb4c3…` converts, 202 pages. `70109d6549…`'s form draws its underscore runs
 (`Name/Nom: ______ Function/Fonction:`).
 
-Measured on the drop with `fop/CR-059`: see CR-059 §5.
+Measured on the drop with `fop/CR-059`: see CR-059 §7.
 
 ## 5. Not addressed
 
