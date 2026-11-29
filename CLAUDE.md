@@ -233,8 +233,10 @@ by Jason here: "build a fork fix for item 96 and item 97".
     (f628777bc) in `../fop-upstream-wt`, local.
   - CR-061's draft is revised for item 96.
   - The worktree's target jars are no longer `main`'s.
-- **Recorded:** Enterprise 2683dfc, items 96 and 97's Fork lines. The registry entries went to docx4j-portfolio-9e,
-  baselined at c1f9d4ff6; no reply yet.
+- **Recorded:** Enterprise 2683dfc, items 96 and 97's Fork lines. Registry: `fop/CR-063` and `fop/CR-064`
+  in_progress, head blocks baselined at c1f9d4ff6. `fop/release-2.12-docx4j.3` depends on them and is retitled "CR-055
+  to CR-064", still proposed (portfolio de688df). docx4j-portfolio-9e baselined only the two keys, not `accept`, which
+  would also accept identifier/CR-001's change.
 - **Keep the working tree on `CR-064-png-profile-colour-type` until the merge:** tasks.py reads the docs from it.
 - **At the merge**, in its record commit: both head blocks (merged, Registry done), the `.3` release note's gate line,
   and Enterprise items 96 and 97 closed (`git status` first). Then the registry's done, with a re-baseline.
