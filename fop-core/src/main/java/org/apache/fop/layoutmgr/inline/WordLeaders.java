@@ -16,8 +16,8 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: Word mode's leaders, moved from docx4j-export-fo's LBP (fop/CR-031, docx4j CR-071). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.12: Word mode's leaders, moved from docx4j-export-fo's LBP (fop/CR-031, docx4j CR-071); a replaced
+ * leader area keeps its adjusting info (fop/CR-058). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -280,6 +280,12 @@ public final class WordLeaders {
                 ? ruleArea(fobj, thickness, area.getBidiLevel())
                 : charArea(lm, fobj, thickness, area.getBidiLevel(), c);
         if (fresh != null) {
+            // the area FOP built took the leader's adjusting info when its elements were made
+            // (LeaderLayoutManager.getNextKnuthElements), and LeafNodeLayoutManager.widthAdjustArea sets the
+            // adjustment there; the replacement takes it over. Without it a justified line's LineArea.finish
+            // reached a FilledArea with none, which alone among the areas has no null check, and the document
+            // was lost (docx4j CR-089 round 3, class W; fop/CR-058)
+            fresh.setAdjustingInfo(area.getAdjustingInfo());
             setCurrentArea(lm, fresh);
         }
     }
