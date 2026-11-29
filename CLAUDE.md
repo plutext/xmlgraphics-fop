@@ -218,8 +218,8 @@ CR-064) is unpushed.
 - **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
   has jars equal to r108's, entry for entry.
 - **Recorded in the merge's record commit:** both head blocks (merged, Registry done) and the `.3` release note's
-  entries and gate line. Enterprise items 96 and 97 closed in the fork; the registry's done and one re-baseline sent
-  to docx4j-portfolio-9e.
+  entries and gate line. Enterprise items 96 and 97 closed in the fork (096246a). Registry: both done, re-baselined at
+  90b30b676 (portfolio 3cf24a9); `fop/release-2.12-docx4j.3` proposed, nothing blocking it.
 - **Git:** the working tree is on `2.12-docx4j.3`; the feature branches are local.
 - **Still open, not ordered:** round 5's V2 losses (f3e7a54724, 4346e5a5d7, set aside by Jason); round 4's V2 (item
   95) and cb56cc892d (item 94, Apache's mark-to-base); CR-063 §6 and CR-064 §6's limits, unmeasured.
