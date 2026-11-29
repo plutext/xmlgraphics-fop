@@ -1,0 +1,32 @@
+JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-062 (docs/developer/change-requests/CR-062-ligature-anchor-components.md), for docx4j CR-089 round 4's
+  class AF (corpus 18c599f08e, an embedded Arabic font).
+- The upstream branch is FOP-ligature-anchor-components in ../fop-upstream-wt, cut from Apache main at 8c1244295.
+  Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component fonts (complex scripts). Affects 2.12 and main. Bug, Major: the whole document is lost.
+- Reproducer: the unit test (no font needed); the document's font is a subset embedded in a customer's docx and
+  can't be shared.
+
+Summary
+-------
+ArrayIndexOutOfBoundsException in MarkToLigatureSubtableFormat1.getLigatureAnchor for a ligature with fewer components than the subtable's maximum
+
+Description
+-----------
+Laying out Arabic text in a font whose GPOS has a mark-to-ligature lookup (type 5) can end the layout:
+{noformat}
+java.lang.ArrayIndexOutOfBoundsException: Index 2 out of bounds for length 2
+    at org.apache.fop.complexscripts.fonts.GlyphPositioningTable$MarkToLigatureSubtableFormat1.getLigatureAnchor(GlyphPositioningTable.java:998)
+    at org.apache.fop.complexscripts.fonts.GlyphPositioningTable$MarkToLigatureSubtable.position(GlyphPositioningTable.java:910)
+    at org.apache.fop.complexscripts.fonts.GlyphPositioningState.apply(GlyphPositioningState.java:170)
+    ...
+    at org.apache.fop.fonts.MultiByteFont.performPositioning(MultiByteFont.java:...)
+{noformat}
+The cause: the subtable's anchor matrix holds, for each ligature it covers, one row of anchors per component of that ligature, and ligatures can have different numbers of components. MarkToLigatureSubtable.position asks getLigatureAnchor for a component bounded by getMaxComponentCount(), the most components any ligature of the subtable has. getLigatureAnchor checks the component against that maximum only, and then reads the ligature's own row ({{lcm [ component ]}}), which for a ligature with fewer components is shorter.
+
+Fix (pull request to follow): getLigatureAnchor reads the component only where the ligature has it ({{component < lcm.length}}), and otherwise returns no anchor, as it does for a mark class the ligature has none for. The choice of component in position() is unchanged.
+
+The unit test MarkToLigatureComponentsTestCase builds a subtable of two ligatures, of three and two components: on main a component past the shorter ligature's own, though within the longer's, throws; with the fix it has no anchor, and the other components keep theirs.
+
+Found through docx4j, laying out a Word document whose embedded Arabic font has such a lookup.

@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: a position overload taking a feature delta, so a font with kerning off is positioned
- * without kern (fop/CR-003). See README.md, "Changes from Apache FOP 2.11". */
+ * without kern (fop/CR-003); and a mark-to-ligature anchor looked up only among the ligature's own components
+ * (fop/CR-062). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -994,7 +995,10 @@ public class GlyphPositioningTable extends GlyphTable {
             if ((lct != null) && ((ciLig = lct.getCoverageIndex(giLig)) >= 0)) {
                 if ((lam != null) && (ciLig < lam.length)) {
                     Anchor[][] lcm = lam [ ciLig ];
-                    if (component < maxComponents) {
+                    // the ligature's own components, which may be fewer than the most any ligature of the subtable
+                    // has: read past them, the text's layout ended (corpus 18c599f08e, docx4j CR-089 round 4's AF;
+                    // fop/CR-062)
+                    if (component < maxComponents && lcm != null && component < lcm.length) {
                         Anchor[] la = lcm [ component ];
                         if ((la != null) && (markClass < la.length)) {
                             return la [ markClass ];
