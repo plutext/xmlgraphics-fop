@@ -211,6 +211,34 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-11-29, evening. **docx4j CR-089 round 4's fork classes are BUILT as `fop/CR-060` to `fop/CR-062`,
+stacked on `2.12-docx4j.3` (333719050), drop r107 to docx4j-76 for the gate; not gated, not merged.** Ordered by Jason
+here ("Fork's 7, then Apache AD (Recommended)": the fork's seven documents, then Apache's four AD, Enterprise §6.6
+items for all, upstream ones too). Round 4: 15 documents FOP loses on r106 (`~/fop-session-tools/2026-11-29-cr089-r4/`).
+- **`fop/CR-060`** (branch `CR-060-list-start-edge-replay`, code 5bd439abb), AE and T2, the fork's:
+  - AE (4a9d695a5e, 5c18f780e3): a deferred band (CR-024 phase B) in a list begun mid-page took the list's start for
+    its landing page; the box is now measured from the page's top (`pageTopInList`).
+  - T2 (9ea3eebcc6): CR-050's list-start edge restarts a line manager twice at the same position, and the paragraph
+    was cut twice: an IOOBE, or with a longer paragraph words lost without a message. **The silent loss is in released
+    `.2`** (CR-050 shipped there); no corpus document is known to show it. A replayed restart now puts the paragraph
+    back first.
+- **`fop/CR-061`** (stacked, code bfeaa59f6), all seven AD, Apache's: `recoverFromTooLong`'s empty-page node held the
+  current footnote state; a restart from it kept removed notes' length, and the footnote split read past the last
+  list. Apache FOP 2.12 and `main` fail four of them. Plus `updateData2`'s empty-list guard (b1356d9c76).
+- **`fop/CR-062`** (stacked, code 270e6b514), AF 18c599f08e: `getLigatureAnchor` read past a ligature's own
+  components. Apache's code; the fork's font changes reach it.
+- **Upstream, Jason's:** JIRA drafts `docs/upstream/footnotes-after-restart.txt` and `ligature-anchor-components.txt`;
+  branches `FOP-footnotes-after-restart` (741d6e3e9) and `FOP-ligature-anchor-components` (a2f5d3382) in
+  `../fop-upstream-wt`, local.
+- **Recorded only:** cb56cc892d (Apache's mark-to-base past the glyph buffer, Noto Sans Khmer) and V2 (pictures
+  xmlgraphics-commons can't read). Not ordered.
+- **Drop r107:** `~/fop-renderers/r107-CR-062-270e6b514/` (core sha256 4623570a046a...; util and events r106's). CI's
+  command 4320/0. Keep the working tree on `CR-062-ligature-anchor-components` until the merge; tasks.py reads the
+  docs from it.
+- **Tools:** `~/fop-session-tools/2026-11-29-cr089-r4/fork/` (README.txt). Memory: `cr060-cr062-round4`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-29, after the merge. **`fop/CR-058` and `fop/CR-059` (docx4j CR-089 phase 5's W and T) are MERGED
 to `2.12-docx4j.3` by fast-forward at aaedb99a4**, on Jason's word here ("merge"), after docx4j-76's gate b584 on r106.
 **b584 on r106 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-059) is unpushed, and origin
