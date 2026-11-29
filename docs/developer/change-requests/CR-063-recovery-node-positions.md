@@ -7,8 +7,8 @@
 - **Serves:** Enterprise CR-001 §6.6 item 96, docx4j CR-089 round 5's class AD: `Docx4J.toPDF` lost corpus document
   `de9e9b36cc…` with an `IndexOutOfBoundsException` in `PageBreakingAlgorithm.getFootnoteList`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
-- **Upstream:** Apache's. To be drafted, with an upstream branch on `main`; filing, the push and the pull request are
-  Jason's.
+- **Upstream:** Apache's. JIRA drafted (`docs/upstream/recovery-node-positions.txt`), not filed; branch
+  `FOP-recovery-node-positions` in `../fop-upstream-wt` (e9c4ca691, on `main` 8c1244295), local. Jason's.
 - **Registry:** `fop/CR-063`, to be registered.
 
 ## 1. The failure
@@ -93,7 +93,8 @@ lays out any content no page can hold.
   - the synthetic FO: 2 pages in both modes;
   - the stripped FO: Word mode 28 pages; the stock layout 27 pages, its text identical to r107's;
   - the document through RenderFo: 28 pages, the note at page 1's foot.
-- **The drop:** §7.
+- **The drop, r108** (`fop/CR-064` §7): `de9e9b36cc` converts, 28 pages; round 4's eleven documents as on r107; the
+  556 corpus documents the same as on r107.
 
 ## 6. Not addressed
 
@@ -109,7 +110,7 @@ lays out any content no page can hold.
 
 ## 7. Drop and gate
 
-See `fop/CR-064` §7: one drop carries both.
+See `fop/CR-064` §7: one drop, r108, carries both. Handed to docx4j-76 for the gate.
 
 ## 8. Tools
 

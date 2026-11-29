@@ -6,11 +6,10 @@ JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Ja
   Rename it, and its commit's subject, to FOP-NNNN once filed.
 - Component layout/footnotes (page breaking). Affects 2.12 and main. Bug, Major: the whole document is lost.
 - Reproducer: the layout test's FO, no fonts needed. Re-measure on main before posting.
-- REVISE BEFORE POSTING (2026-11-29, docx4j CR-089 round 5): plain FOP reaches updateData2's read of list 0 of none
-  by another route, Enterprise CR-001 §6.6 item 96: the roll-back after recoverFromTooLong's inserted zero penalty
-  restarts from a node whose position went stale. A synthetic FO fails on Apache 2.12 and main 8c1244295, and with
-  the guard alone the failure moves to PageBreaker.finishPart. The guard bullet's "found with an extension" sentence
-  is wrong as it stands. Whether item 96's fix joins this issue or gets its own is Jason's to decide; nothing is built.
+- Revised 2026-11-29 (docx4j CR-089 round 5): plain FOP also reaches updateData2's read of list 0 of none, through
+  another fault drafted as its own issue (recovery-node-positions.txt, fop/CR-063, Enterprise item 96: a node
+  position gone stale after recoverFromTooLong's inserted penalty). The guard bullet says so now. Post that issue with
+  this one, or say which is filed first; whether to file them together is Jason's.
 
 Summary
 -------
@@ -33,7 +32,7 @@ The cause: where no page can hold the content, the algorithm inserts an empty pa
 
 Fix (pull request to follow):
 * The empty page's node takes its previous node's footnote state: the footnotes cited and placed up to the position both share, the empty page holding none. In both recoverFromTooLong paths.
-* PageBreakingAlgorithm.updateData2 checks the footnote list index against the list's size, not only for null: a restart that removed every note list leaves an empty list, and a part read after it read list 0 of none (IndexOutOfBoundsException, "Index 0 out of bounds for length 0"). Found with an extension that restarts the breaker more often; the guard is the state any such restart leaves.
+* PageBreakingAlgorithm.updateData2 checks the footnote list index against the list's size, not only for null: a restart that removed every note list leaves an empty list, and a part read after it read list 0 of none (IndexOutOfBoundsException, "Index 0 out of bounds for length 0"). Reached in FOP itself through another fault, reported separately (FOP-NNNN: a node position gone stale after recoverFromTooLong inserts a penalty at the list's head), where the guard alone moves the failure on to PageBreaker.finishPart; and through an extension that restarts the breaker more often. The guard is the state any restart that removes every note list leaves.
 
 The layout test footnote_restart-after-overflow.xml is a document's FO cut down to what the fault needs, its text replaced by neutral letters: a chain of paragraphs kept together and with the next, two footnotes, a first page shorter than the rest. On main it fails with the exception; with the fix it lays out in two pages, one note on each.
 

@@ -1,0 +1,35 @@
+JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-063 (docs/developer/change-requests/CR-063-recovery-node-positions.md), for docx4j CR-089 round 5's class AD
+  (corpus de9e9b36cc; Enterprise CR-001 §6.6 item 96).
+- The upstream branch is FOP-recovery-node-positions in ../fop-upstream-wt, cut from Apache main at 8c1244295.
+  Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component layout/page breaking (footnotes). Affects 2.12 and main. Bug, Major: the whole document is lost.
+- Separate from footnotes-after-restart.txt (fop/CR-061): another cause, the same exception. With this issue's
+  reproducer, CR-061's updateData2 guard alone moves the failure to PageBreaker.finishPart.
+- Reproducer: the layout test's FO, no fonts needed. Re-measure on main before posting.
+
+Summary
+-------
+IndexOutOfBoundsException in PageBreakingAlgorithm.getFootnoteList for a footnote in content too tall for any page at the start of the flow
+
+Description
+-----------
+A footnote cited in a line or box too tall for any page, first in the flow and followed by a legal break, ends the layout:
+{noformat}
+java.lang.IndexOutOfBoundsException: Index 0 out of bounds for length 0
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.getFootnoteList(PageBreakingAlgorithm.java:...)
+    at org.apache.fop.layoutmgr.PageBreakingAlgorithm.updateData2(PageBreakingAlgorithm.java:...)
+    at org.apache.fop.layoutmgr.BreakingAlgorithm.calculateBreakPoints(BreakingAlgorithm.java:...)
+{noformat}
+Reproduced on 2.12 and on main (8c1244295) with the FO below: a 360pt body, a line holding a footnote citation and a 500pt picture, then a block.
+
+The cause: the first break is too long and the element list does not begin with a penalty, so BreakingAlgorithm.recoverFromTooLong inserts a zero penalty at index 0 (KnuthPenalty.DUMMY_ZERO_PENALTY), to give the empty page it makes a break of its own. Every element moves one place on, but the nodes made before keep their positions, among them the node too long, which recoverFromOverflow has just kept as lastRecovered. When the empty pages pass getMaxRecoveryAttempts, the breaker rolls back to lastRecovered and restarts from it: its position now names the element before its break, here the line citing the footnote. PageBreakingAlgorithm.restartFrom removes the note lists of the boxes from the restart's position on, that line's included, takes back the node's footnote state, which counts the note as placed, and the line is not read again. The note lists are then empty where the nodes say one note is placed, and updateData2 reads list 0 of none.
+
+Fix (pull request to follow): where the penalty is inserted, the nodes made before move on with the elements they name (BreakingAlgorithm.elementInsertedAtHead): lastTooLong, lastTooShort, lastDeactivated and lastRecovered and the nodes before each, each chain once, and those PageBreakingAlgorithm keeps (bestNodeForIPDChange, bestNodeForLastPage, lastBeforeKeepContextSwitch, bestFloatEdgeNode) with its element indexes (storedPrevBreakIndex, storedBreakIndex). A start node at the head, with no previous node, stays before the inserted penalty, where the empty page's node is made, as the insertion means. KnuthNode.position is no longer final. With the fix, the roll-back restarts after the line, which lays out on the first page with its note, overflowing it, as FOP lays out any content no page can hold.
+
+The layout test footnote_tall-first-box.xml is the reproducer: on main it fails with the exception; with the fix it lays out in two pages, the note on the first and the block after on the second.
+
+Where the first legal break comes after a box without notes, the same stale roll-back passes unseen: the restart begins one element early, at a box with nothing to remove.
+
+Found through docx4j, laying out a Word document whose table row, kept together and with the next, held a footnote in a cell taller than the page.

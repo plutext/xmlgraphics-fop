@@ -1,0 +1,36 @@
+JIRA, NOT FILED: drafted 2026-11-29 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-064 (docs/developer/change-requests/CR-064-png-profile-colour-type.md), for docx4j CR-089 round 5's class V3
+  (corpus dfa5245504; Enterprise CR-001 §6.6 item 97).
+- The upstream branch is FOP-png-profile-colour-type in ../fop-upstream-wt, cut from Apache main at 8c1244295.
+  Rename it, and its commit's subject, to FOP-NNNN once filed.
+- Component image/PNG (PDF and PostScript output). Affects 2.12 and main (xmlgraphics-commons 2.12). Bug, Major: the
+  whole document is lost.
+- xmlgraphics-commons builds the model; a commons issue could be filed too (PNGFile.getImageRawPNG accepting a
+  profile that doesn't match the colour type). Not drafted; Jason's call.
+- Reproducer: the test builds the PNG at run time from the test tree's CMYK profile; no binary attached. Re-measure on
+  main before posting.
+
+Summary
+-------
+EOFException writing a colour PNG whose embedded ICC profile is a CMYK profile
+
+Description
+-----------
+An RGB PNG (colour type 2) whose iCCP chunk holds a CMYK profile, a printer profile such as U.S. Web Coated (SWOP) v2 that some tools embed, loses the document:
+{noformat}
+java.io.EOFException
+    at java.io.DataInputStream.readFully(DataInputStream.java:...)
+    at org.apache.fop.render.pdf.ImageRawPNGAdapter.outputContents(ImageRawPNGAdapter.java:235)
+    ...
+org.apache.fop.render.intermediate.IFException: I/O error flushing the PDF document
+{noformat}
+PostScript output fails the same way in ImageEncoderPNG.writeTo. Reproduced on 2.12 and on main (8c1244295). The image data is sound: ImageIO reads such a file as RGB.
+
+The cause: xmlgraphics-commons' PNGFile.getImageRawPNG builds a colour PNG's colour model (types 2 and 6) on new ICC_ColorSpace(profile), whatever the profile's colour space; PNG requires an RGB profile there. With a CMYK profile the model has four colour components where the samples hold three. ImageRawPNGAdapter.setup and ImageEncoderPNG take the interleaved component count from the model (getNumComponents()), so they read each row as RGB plus alpha, four bytes a pixel from rows of three, and run off the end of the data. Had they not, the image would have been written as DeviceCMYK under the CMYK profile.
+
+Fix (pull request to follow): a raw PNG model whose colour space is neither grey nor RGB can only be such a colour PNG's (commons builds the grey types on CS_GRAY whatever their profile, and a palette image on an IndexColorModel). Its profile is ignored, with a warning, and its samples read in an RGB model with the image's alpha, in the colour space commons gives a colour PNG with no profile (RawPNGColorModel). The PDF adapter takes its component count, colour space and profile from it, and the PostScript path its component count, model and colour space. A colour PNG with an RGB profile, and every grey or palette PNG, are read as before.
+
+The test RawPNGProfileColourTypeTestCase builds such a PNG at run time with the test tree's CMYK printer profile (ISOcoated_v2_300_bas.icc) and renders it to PDF and PostScript; it also checks the PDF adapter and the PostScript encoder on a raw PNG whose model commons built on that profile, with and without alpha. On main they fail: EOFException, or the image written as DeviceCMYK.
+
+Found through docx4j, laying out a Word document whose header held such a picture, exported from Adobe Illustrator.

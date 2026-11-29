@@ -8,8 +8,9 @@
   `dfa5245504…` with an `EOFException` in `ImageRawPNGAdapter.outputContents`.
 - **Capability:** none. docx4j's workaround under consideration (the PNG without its `iCCP` chunk, or decoded pixels)
   is not needed with this.
-- **Upstream:** FOP's code, reached through xmlgraphics-commons'. To be drafted, with an upstream branch on `main`;
-  filing, the push and the pull request are Jason's.
+- **Upstream:** FOP's code, reached through xmlgraphics-commons'. JIRA drafted
+  (`docs/upstream/png-profile-colour-type.txt`), not filed; branch `FOP-png-profile-colour-type` in
+  `../fop-upstream-wt` (f628777bc, on `main` 8c1244295), local. Jason's.
 - **Registry:** `fop/CR-064`, to be registered.
 
 ## 1. The failure
@@ -84,7 +85,7 @@ space, and those are read as before.
   - the picture alone converts to PDF and to PostScript. The PDF's image is `/DeviceRGB`, and its samples, extracted,
     are identical to ImageIO's reading of the PNG (0 of 415,719 differ);
   - the document through RenderFo with its picture converts, 6 pages.
-- **The drop:** §7.
+- **The drop, r108:** §7.
 
 ## 6. Not addressed
 
@@ -98,7 +99,36 @@ space, and those are read as before.
 
 ## 7. Drop and gate
 
-One drop carries `fop/CR-063` and `fop/CR-064`: §7.1 below, when built.
+One drop carries `fop/CR-063` and `fop/CR-064`.
+
+**Drop r108:** `~/fop-renderers/r108-CR-064-3920af8b0/`, built from branch `CR-064-png-profile-colour-type` at
+3920af8b0, stacked on `CR-063-recovery-node-positions` (098bbdf8f), cut from `2.12-docx4j.3` at bb26ddd81 (r107's code).
+- **The jars:**
+  - core sha256 ec51ff0c4fda3b951b4a83401772f1f4a274c3c07963277acd883ca7605d093f;
+  - util and events are r107's files, the build's equal to them entry for entry: 24f0f069... and 9198b871....
+- **Against r107** only these core classes differ: `BreakingAlgorithm` and `PageBreakingAlgorithm` with their inner
+  classes, `ImageRawPNGAdapter`, `ImageEncoderPNG`, `PSImageHandlerRawPNG`, and the new `RawPNGColorModel`.
+
+**Measured on r108:**
+- **CI's command:** 4330 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **Through RenderFo**, docx4j-76's FOs on docx4j df192eb5b:
+  - `de9e9b36cc` converts, 28 pages, the note at page 1's foot;
+  - `dfa5245504`, with its picture put back in the FO, converts, 6 pages;
+  - round 4's eleven documents convert, every page count as on r107.
+- **The corpus:** r108 against r107 on the fork's 556 documents, all the same, apart from dates, IDs and the version.
+  Every render exits 0 (`corpus/run108.sh`, `cmp108.py`; `out108/` for the next drop).
+- **Upstream, on Apache `main` 8c1244295:**
+  - `FOP-recovery-node-positions` (e9c4ca691): fop-core 3735 tests, 0 failures; checkstyle clean. Its layout test
+    fails without the fix.
+  - `FOP-png-profile-colour-type` (f628777bc): the raw PNG tests 21, 0 failures; checkstyle clean.
+    `RawPNGProfileColourTypeTestCase` fails without the fix.
+
+A pass would be:
+- `de9e9b36cc` and `dfa5245504` complete under strict;
+- nothing else moves against b591 (r107);
+- every event count is equal.
+
+Handed to docx4j-76 for the gate.
 
 ## 8. Tools
 
