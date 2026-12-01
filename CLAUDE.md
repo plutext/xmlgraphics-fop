@@ -225,8 +225,8 @@ fast-forward of `2.12-docx4j.3` to the branch's head, is Jason's.**
   - The 556 corpus documents all the same as r109's (`corpus/run110.sh`, `cmp110.py`, `out110/`).
   - docx4j-76 ran a621727bdf under strict on r110 before the hand-off: complete.
   - Pass: a621727bdf complete under strict, nothing else moves against b603, events equal.
-- **Recorded:** Enterprise 86d3148 (item 101) and 15630ec (its Fork line). Registry: `fop/CR-068` in_progress, release
-  `.3` depending on it, sent to docx4j-portfolio-9e (baseline 8ebf74105).
+- **Recorded:** Enterprise 86d3148 (item 101) and 15630ec (its Fork line). Registry: `fop/CR-068` in_progress, baselined
+  at 8ebf74105, release `.3` depending on it, retitled "CR-055 to CR-068" (portfolio b98a099). The gate is b604.
 - **Keep the working tree on `CR-068-trial-carried-elements` until the merge:** tasks.py reads the doc from it.
 - **At the merge**, in its record commit: CR-068's head block (merged, Registry done), the `.3` release note's gate line
   and entry, Enterprise item 101 closed (`git status` first). Then the registry's done, with a re-baseline.
