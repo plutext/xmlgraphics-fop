@@ -211,6 +211,37 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-01. **docx4j CR-089 round 8's AW, AX and AY (Enterprise §6.6 items 98 to 100, all the fork's own
+and in released `.2`) are BUILT as `fop/CR-065` (AY), `fop/CR-066` (AW) and `fop/CR-067` (AX), stacked on
+`2.12-docx4j.3` (ea87b033d), drop r109 handed to docx4j-76 for the gate; not gated, not merged.** Ordered by Jason
+here: "build the fixes; you pick the order" (AY first: a table silently not drawn since `2.11-docx4j.6`; then AW,
+two lines silently joined; then AX). Read first by three forks of this session, each re-checked here
+(`~/fop-session-tools/2026-12-01-cr089-r8/fork/`, README.txt; aw/, ax/, ay/).
+- **`fop/CR-065`** (branch `CR-065-balancing-trial-grid-units`, code 9be580055), from `fop/CR-026` phase B: the
+  balancing trials' table managers left their cell managers and elements on `PrimaryGridUnit`, and the page drew its
+  cells from the last trial's. The trials now run as a layout trial of the grid units' (`beginLayoutTrial`), which
+  gives the state back. Test `BalancingTrialGridUnitsTestCase`.
+- **`fop/CR-066`** (stacked, code 2f7e0c3f6), from `fop/CR-024` phase B: Word mode's soft-return merge indexes were
+  cleared only at sequence 0, which a band's edge restart can cut. Now cleared at each pass's start (seam
+  `LineLayoutManager.beforeLineBreaks`). Test `SoftReturnMergeRestartTestCase`.
+- **`fop/CR-067`** (stacked, code 51ccbf2be), from `fop/CR-024` §11.12: a nested float's anchor box carries no
+  position, and `handleFloatLayout` made the inner block its own restart child. A block now restarts at the child its
+  following elements name (`childNamedAfter`). Test `NestedFloatAnchorRestartTestCase`.
+- **Drop r109:** `~/fop-renderers/r109-CR-067-51ccbf2be/` (core sha256 44c5ce0c13cc...; util and events r108's).
+  - CI's command 4337/0.
+  - Round 8's three convert (2, 6, 6 pages); rounds 4 and 5 as on r108.
+  - The 556 corpus documents all the same as r108's (`corpus/run109.sh`, `cmp109.py`, `out109/`).
+  - Pass: the three complete under strict, nothing else moves against b595, events equal. A mover may be a silent
+    variant now right; read it before calling a fail.
+- **Recorded:** Enterprise 8e6ae44 (items 98 to 100) and 809cdad (Fork lines). Registry sent to docx4j-portfolio-9e
+  (in_progress, baselined at 7daae0609, `.3` depending on them, retitled "CR-055 to CR-067").
+- **Keep the working tree on `CR-067-nested-anchor-restart` until the merge:** tasks.py reads the docs from it.
+- **At the merge**, in its record commit: the three head blocks (merged, Registry done), the `.3` release note's gate
+  line and entries, Enterprise items 98 to 100 closed (`git status` first). Then the registry's done, with a
+  re-baseline.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-11-30, after the merge. **`fop/CR-063` and `fop/CR-064` (docx4j CR-089 round 5: AD, item 96; V3,
 item 97) are MERGED to `2.12-docx4j.3` by fast-forward at cc2465b9a**, on Jason's word here ("merge"), after
 docx4j-76's gate b595 on r108. **b595 on r108 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to
