@@ -20,7 +20,8 @@
  * (fop/CR-026 phase B); a list's origin read by the page breaker, to read the list again from an edge at its start
  * (fop/CR-050); a paragraph read again at the widths the page breaker laid it out at, and a trial whose list cannot
  * be read again declined (fop/CR-059); the layout state the trials' table managers set on the grid units given back
- * when they end (fop/CR-065). See README.md, "Changes from Apache FOP 2.11". */
+ * when they end (fop/CR-065); a break among the elements carried over to the list declined (fop/CR-068). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -64,6 +65,13 @@ import org.apache.fop.layoutmgr.inline.LineLayoutManager;
  * container, a {@code NullPointerException} (docx4j CR-089 round 8's AY). The trials run as a layout trial of the
  * grid units' ({@link PrimaryGridUnit#beginLayoutTrial()}), which gives the state back when they end
  * (fop/CR-065).</p>
+ *
+ * <p>A list the breaker read again after a non-restartable manager (a table) begins with that manager's remaining
+ * elements, carried over from the page before, and a trial's list begins with the same elements. Their positions
+ * name the breaker's managers, not the trial's, so a trial does not restart at a break among them: the height it
+ * was run for counts as infeasible, as for a break inside a table. Restarted there, the trial read the next
+ * element's positions for a manager of the breaker's and found none: a {@code NullPointerException} (docx4j
+ * CR-089 round 9's BA, fop/CR-068).</p>
  */
 final class UnequalColumnBalancer {
 
@@ -320,6 +328,13 @@ final class UnequalColumnBalancer {
             int column) {
         BreakingAlgorithm.KnuthNode node = alg.getBestNodeBeforeIPDChange();
         Position atBreak = positionAfter(alg, node.position);
+        if (atBreak != null && !onTree(fresh, atBreak.getLM())) {
+            // the break lies among the elements carried over to the list from the page before, whose positions
+            // name the breaker's managers: not restarted on the trial's tree, and this cap counts as infeasible, as
+            // for a break inside a table (fop/CR-068)
+            log.debug("column balancing trial: the break lies among the elements carried over to the list");
+            return null;
+        }
         if (atBreak == null || breaker.containsNonRestartableLM(atBreak)) {
             // the break lies in a table or a list: not restarted in a trial (production would carry the
             // manager's remaining elements over); this cap counts as infeasible
