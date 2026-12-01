@@ -211,6 +211,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-02, later. **docx4j CR-089 round 9's BA (Enterprise §6.6 item 101) is BUILT as `fop/CR-068` on
+Jason's word here ("build fop/CR-068"), on branch `CR-068-trial-carried-elements` cut from `2.12-docx4j.3` at 5fb8f3c8c
+(code 7a14f252f, docs 8ebf74105). Drop r110 is handed to docx4j-76 for the gate against b603. Not merged: the merge, a
+fast-forward of `2.12-docx4j.3` to the branch's head, is Jason's.**
+- **The fix:** `UnequalColumnBalancer.readAgain` declines a break whose position is not on the trial's tree (one among
+  the elements carried over to the list), as it declines one in a table: the cap counts as infeasible. Test
+  `BalancingTrialCarriedElementsTestCase` (both modes).
+- **Drop r110:** `~/fop-renderers/r110-CR-068-7a14f252f/` (core sha256 d33c0ae5eb84...; util and events r109's).
+  - CI's command 4340/0, checkstyle 0, spotbugs 0.
+  - a621727bdf converts (2 pages, Apache's characters); the 1,188-render sweep all laid out.
+  - Rounds 4, 5 and 8 as on r109.
+  - The 556 corpus documents all the same as r109's (`corpus/run110.sh`, `cmp110.py`, `out110/`).
+  - docx4j-76 ran a621727bdf under strict on r110 before the hand-off: complete.
+  - Pass: a621727bdf complete under strict, nothing else moves against b603, events equal.
+- **Recorded:** Enterprise 86d3148 (item 101) and 15630ec (its Fork line). Registry: `fop/CR-068` in_progress, release
+  `.3` depending on it, sent to docx4j-portfolio-9e (baseline 8ebf74105).
+- **Keep the working tree on `CR-068-trial-carried-elements` until the merge:** tasks.py reads the doc from it.
+- **At the merge**, in its record commit: CR-068's head block (merged, Registry done), the `.3` release note's gate line
+  and entry, Enterprise item 101 closed (`git status` first). Then the registry's done, with a re-baseline.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-02. **docx4j CR-089 round 9's BA (a621727bdf) is READ and RECORDED as Enterprise §6.6 item 101
 (Enterprise 86d3148, agreed with docx4j-76), nothing built.** On docx4j-76's hand-off of Jason's "Send BA to the fork
 for a reading" (`~/fop-session-tools/2026-12-02-cr089-r9/`, README.md; my tools and notes in `fork/`, README.txt).
