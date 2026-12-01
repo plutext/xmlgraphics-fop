@@ -35,8 +35,9 @@
  * segment (fop/CR-024 phase B); and hook anchored-drawing-band, an edge at a list's start, a page's top a drawing's
  * band meets, the list read again from where it began; and a list read again in the page's current span, not the
  * context's (fop/CR-050); and a paragraph any band pushes keeping only its share of the gap (fop/CR-051); and the
- * widths a line manager was laid out at recorded with its restarts, for a column-balancing trial (fop/CR-059).
- * See README.md, "Changes from Apache FOP 2.11". */
+ * widths a line manager was laid out at recorded with its restarts, for a column-balancing trial (fop/CR-059); and
+ * a block whose next element after an edge carries no position of a child read again from the child its following
+ * element names, not from the block itself (fop/CR-067). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1228,6 +1229,37 @@ public class PageBreaker extends AbstractBreaker {
     }
 
     /**
+     * The position naming a block's child in the first of the following elements whose chain names one, skipping
+     * those with no position below the block (fop/CR-067).
+     * @param iter the elements after the one whose chain ended at the block
+     * @param block the block
+     * @return the block's position whose sub-position is the child's; or null where an element outside the block, or
+     * the list's end, comes first
+     */
+    private static Position childNamedAfter(Iterator iter, LayoutManager block) {
+        while (iter.hasNext()) {
+            KnuthElement element = (KnuthElement) iter.next();
+            Position position = element.getPosition();
+            if (position == null || position instanceof SpaceResolver.SpaceHandlingPosition
+                    || position instanceof SpaceResolver.SpaceHandlingBreakPosition
+                    || element instanceof LeadingGlue) {
+                continue;
+            }
+            Position q = position;
+            while (q != null && q.getLM() != block) {
+                q = q.getPosition() == q ? null : q.getPosition();
+            }
+            if (q == null) {
+                return null;
+            }
+            if (q.getPosition() != null && q.getPosition() != q) {
+                return q;
+            }
+        }
+        return null;
+    }
+
+    /**
      * The flow's child after the one a layout manager lies in, or that child itself when it is the last
      * (fop/CR-024 §11.12).
      */
@@ -1680,6 +1712,14 @@ public class PageBreaker extends AbstractBreaker {
                     if (self) {
                         break;
                     }
+                }
+                if (self && surroundingLM instanceof BlockStackingLayoutManager) {
+                    // the next element's chain ends at the break's own block with no position below it: a child's
+                    // element that carries none, as a line manager's anchor box for a float. A block reads itself
+                    // again from a child, never from itself, so the child is the one its following elements name;
+                    // where none does, the content after the edge is the next block (fop/CR-067)
+                    found = childNamedAfter(iter, surroundingLM);
+                    self = false;
                 }
                 if (found != null) {
                     restartAtLM = found.getPosition().getLM();
