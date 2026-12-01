@@ -218,8 +218,8 @@ Enterprise §6.6 items 100, 98, 99) are MERGED to `2.12-docx4j.3` by fast-forwar
 - **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
   has jars equal to r109's, entry for entry.
 - **Recorded in the merge's record commit:** the three head blocks (merged, Registry done) and the `.3` release
-  note's entries and gate line. Enterprise items 98 to 100 closed in the fork; the registry's done and one
-  re-baseline sent to docx4j-portfolio-9e.
+  note's entries and gate line. Enterprise items 98 to 100 closed in the fork (372f157). Registry: the three done,
+  re-baselined at 24cf4a345 (portfolio 3d96f9e); `fop/release-2.12-docx4j.3` proposed, nothing blocking it.
 - **Git:** the working tree is on `2.12-docx4j.3`; the feature branches are local.
 - **Still open, not ordered:** round 5's V2 losses (set aside by Jason); round 4's V2 (item 95) and cb56cc892d (item
   94); the page counts of round 8's documents against Word's (AW 2 to 1, AX 6 to 14, AY 6 to 16), unread.
