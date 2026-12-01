@@ -131,6 +131,16 @@ A pass would be:
 - nothing else moves against b595 (r108);
 - every event count is equal.
 
+Handed to docx4j-76 for the gate.
+
+**Gated PASS 2026-12-01** by docx4j-76 on drop r109, the jar hashes confirmed:
+- **Under strict** (docx4j 25c60411f on r109): `3e4c6271d6`, `29af7d1392` and `b3be5bff58` complete, nothing left
+  out. On r108 all three are lost.
+- **b601 against b600.** Both are docx4j's phase 10 jars, b601 on r109 and b600 on r108, only the core jar swapped. 0
+  movers, the scoreboards of real, real2, real3 and real-c2 and the probes' byte-identical, every event count equal.
+- **The silent variants:** no corpus of the gate moved, so none holds one.
+- **b601 on r109 is the fork's baseline.** Not merged: the merge into `2.12-docx4j.3` is Jason's.
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-12-01-cr089-r8/fork/` (local; the FOs hold corpus text), README.txt there; `ax/` (its own

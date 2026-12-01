@@ -211,9 +211,11 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-01. **docx4j CR-089 round 8's AW, AX and AY (Enterprise §6.6 items 98 to 100, all the fork's own
-and in released `.2`) are BUILT as `fop/CR-065` (AY), `fop/CR-066` (AW) and `fop/CR-067` (AX), stacked on
-`2.12-docx4j.3` (ea87b033d), drop r109 handed to docx4j-76 for the gate; not gated, not merged.** Ordered by Jason
+Last updated 2026-12-01, later. **docx4j CR-089 round 8's AW, AX and AY (Enterprise §6.6 items 98 to 100, all the
+fork's own and in released `.2`) are BUILT as `fop/CR-065` (AY), `fop/CR-066` (AW) and `fop/CR-067` (AX), stacked on
+`2.12-docx4j.3` (ea87b033d), and GATED PASS by docx4j-76 on drop r109: b601 against b600 (r108), 0 movers, every
+event count equal; the three complete under strict. b601 on r109 is the fork's baseline. Not merged: the merge into
+`2.12-docx4j.3`, a fast-forward to `CR-067-nested-anchor-restart`'s head, is Jason's.** Ordered by Jason
 here: "build the fixes; you pick the order" (AY first: a table silently not drawn since `2.11-docx4j.6`; then AW,
 two lines silently joined; then AX). Read first by three forks of this session, each re-checked here
 (`~/fop-session-tools/2026-12-01-cr089-r8/fork/`, README.txt; aw/, ax/, ay/).

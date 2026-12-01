@@ -84,7 +84,8 @@ and soft returns in docx4j's form:
 
 ## 7. Drop and gate
 
-See `fop/CR-067` §7: one drop carries `fop/CR-065` to `fop/CR-067`.
+See `fop/CR-067` §7: one drop, r109, carries `fop/CR-065` to `fop/CR-067`. Gated PASS 2026-12-01 by docx4j-76 (b601 on
+r109 against b600, 0 movers, every event count equal; the three documents complete under strict); not merged.
 
 ## 8. Tools
 
