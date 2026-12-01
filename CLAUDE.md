@@ -213,8 +213,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 Last updated 2026-12-02, later. **docx4j CR-089 round 9's BA (Enterprise §6.6 item 101) is BUILT as `fop/CR-068` on
 Jason's word here ("build fop/CR-068"), on branch `CR-068-trial-carried-elements` cut from `2.12-docx4j.3` at 5fb8f3c8c
-(code 7a14f252f, docs 8ebf74105). Drop r110 is handed to docx4j-76 for the gate against b603. Not merged: the merge, a
-fast-forward of `2.12-docx4j.3` to the branch's head, is Jason's.**
+(code 7a14f252f, docs 8ebf74105), and GATED PASS by docx4j-76 on drop r110: b604 against b603, 0 movers, every event
+count equal; a621727bdf complete under strict. b604 on r110 is the fork's baseline. Not merged: the merge, a
+fast-forward of `2.12-docx4j.3` to the branch's head, is Jason's.** The pass is recorded in CR-068 §7 (6d24feb5e) and
+item 101 (Enterprise 04166b6).
 - **The fix:** `UnequalColumnBalancer.readAgain` declines a break whose position is not on the trial's tree (one among
   the elements carried over to the list), as it declines one in a table: the cap counts as infeasible. Test
   `BalancingTrialCarriedElementsTestCase` (both modes).
