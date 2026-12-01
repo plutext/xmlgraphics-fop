@@ -211,6 +211,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-02. **docx4j CR-089 round 9's BA (a621727bdf) is READ and RECORDED as Enterprise §6.6 item 101
+(Enterprise 86d3148, agreed with docx4j-76), nothing built.** On docx4j-76's hand-off of Jason's "Send BA to the fork
+for a reading" (`~/fop-session-tools/2026-12-02-cr089-r9/`, README.md; my tools and notes in `fork/`, README.txt).
+- **The fork's own,** from `fop/CR-026` phase B (1d6dd8be6, in every release since `2.11-docx4j.6`). A table cut at
+  page 1's columns' end carries its remaining elements into page 2's list. Page 2's balancing trial
+  (`UnequalColumnBalancer.replayOrigin`) puts those same elements, whose positions name the page breaker's managers, at
+  the head of its own list. A capped trial breaking right after them sends `RestartAtLM` walking the trial's chain for the
+  page's flow manager: NPE at :108.
+- **Reproduce** with `Docx4J.toPDF` (`fork/topdf.sh`), not RenderFo (its mapper misses Source Han Sans CN and the break
+  moves). Plain XSL `fork/cut/b32.fo` fails in both modes on r109; r25 lays it out, r26 and r103 fail.
+- **No silent variant** (a sweep of 1,188 renders, `fork/sweep/`). No docx4j workaround (near-equal widths written
+  equal avoid the document, not the class).
+- **Fix sketch** (`fork/fix/`, overlay): `readAgain` declines a break not on the trial's tree, as it does a break in a
+  table. Building, as `fop/CR-068`, waits on Jason's word here.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-01, after the merge. **`fop/CR-065` to `fop/CR-067` (docx4j CR-089 round 8: AY, AW, AX;
 Enterprise §6.6 items 100, 98, 99) are MERGED to `2.12-docx4j.3` by fast-forward at fd9e74812**, on Jason's word here
 ("merge"), after docx4j-76's gate b601 on r109. **b601 on r109 is the fork's baseline.** Unreleased, local:
