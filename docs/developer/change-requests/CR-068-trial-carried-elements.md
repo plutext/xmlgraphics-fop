@@ -139,6 +139,14 @@ A pass would be:
 Handed to docx4j-76 for the gate. Before the hand-off docx4j-76 had found the drop and run `a621727bdf` under strict on
 it (StrictBatch, docx4j 82600725b): complete, its `w:equalWidth="1"` copy too.
 
+**Gated PASS 2026-12-02** by docx4j-76 on drop r110, the jar hashes confirmed:
+- **b604 against b603.** b604 is b603's classpath with r110's core jar in place of r109's, nothing else changed. 0
+  movers, the four scoreboards and the probes byte-identical, every event count equal.
+- **Under strict** (docx4j 82600725b on r110): `a621727bdf` complete, and its `w:equalWidth="1"` copy; round 9's 46
+  refused documents refused as before, each with the same codes; round 8's `3e4c6271d6`, `29af7d1392` and
+  `b3be5bff58` complete.
+- **b604 on r110 is the fork's baseline.**
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-12-02-cr089-r9/fork/` (local; the corpus document and FOs hold corpus text), README.txt
