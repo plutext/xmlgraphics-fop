@@ -32,7 +32,9 @@
  * ends before its paragraph's closing elements wherever it breaks among them, so that no child is handed their null
  * position (fop/CR-042). And the width the paragraphs were last broken at, read by a column-balancing trial
  * (fop/CR-059). And a restart taken again at the same position, for an edge at the start of the list it began, cuts
- * the paragraphs as they were before it (fop/CR-060). See README.md, "Changes from Apache FOP 2.11". */
+ * the paragraphs as they were before it (fop/CR-060). And Word mode's seam at the start of each breaking pass, where
+ * the soft-return merge's indexes of the pass before are cleared (fop/CR-066). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -1312,6 +1314,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         lineLayoutsList = new LineLayoutPossibilities[knuthParagraphs.size()];
         noBreakBefore = null;
         boundaryPosition = null;
+        beforeLineBreaks();
         LineLayoutPossibilities llPoss;
         for (int i = 0; paragraphsIterator.hasNext(); i++) {
             KnuthSequence seq = paragraphsIterator.next();
@@ -1433,6 +1436,12 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * line again (fop/CR-024 phase B). Null where none is.
      */
     Position[] boundaryPosition;
+
+    /** Word mode's seam (fop/CR-066): the paragraphs' lines are about to be broken, every sequence in turn; what the
+     *  pass before kept of the sequences is cleared here, since a restart may have cut sequences from the list's
+     *  head. */
+    void beforeLineBreaks() {
+    }
 
     /** Word mode's seam (fop/CR-024 phase B): every sequence's lines are broken; visual lines that a soft return
      *  continues are merged across it here. */

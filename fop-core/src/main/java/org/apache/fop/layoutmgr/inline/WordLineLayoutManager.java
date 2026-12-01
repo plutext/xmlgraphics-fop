@@ -25,8 +25,9 @@
  * margin in a band laid as an intrusion, and the restart reading a leading tab or picture again (fop/CR-024 §13.10);
  * and hook text-effects: a run's effect room in its line, and its text areas marked for the text-effect painter with
  * Word's box for the run (fop/CR-043); and a letter-spaced word with fewer glyphs than characters gives up the letter
- * spaces its substitution merged, where the negative count had ended the layout (fop/CR-053).
- * See README.md, "Changes from Apache FOP 2.11". */
+ * spaces its substitution merged, where the negative count had ended the layout (fop/CR-053); and the soft-return
+ * merge's indexes cleared at the start of each breaking pass, where a restart had left the pass before's to be read
+ * against a shorter list (fop/CR-066). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -3967,10 +3968,6 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int intrusion = segments == null ? obstacleStartIntrusion() : -1;
         walg.setObstacleTabs(Math.max(0, intrusion), segments != null || intrusion >= 0);
         int index = knuthParagraphs.indexOf(currPar);
-        if (index == 0) {
-            sequenceEndSegment.clear();
-            continuesFrom.clear();
-        }
         walg.setStartSegment(segments == null ? 0 : continuedSegment(index, segments.length / 3));
         alg.findBreakingPoints(currPar, 1, true, allowedBreaks);
         if (segments != null) {
@@ -4004,6 +4001,20 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int startIndent = fobj.getCommonMarginBlock().startIndent.getValue(this);
         int endIndent = fobj.getCommonMarginBlock().endIndent.getValue(this);
         return columnWidth - startIntrusion - endIntrusion - startIndent - endIndent == ipd ? startIntrusion : -1;
+    }
+
+    /**
+     * Clears the soft-return merge's indexes before a breaking pass (fop/CR-066). They are the pass's own, by the
+     * sequences' indexes in the list. They were cleared where sequence 0 was broken, but a restart cuts the sequences
+     * before its position from the list, and where the list it leaves begins with a soft return's block sequence, no
+     * sequence 0 is broken: the pass before's indexes were read against the shorter list, beyond its end (docx4j
+     * CR-089 round 8's AW, an {@code ArrayIndexOutOfBoundsException} in {@link #afterLineBreaks()}) or within it, two
+     * lines joined across a soft return that was not there.
+     */
+    @Override
+    void beforeLineBreaks() {
+        sequenceEndSegment.clear();
+        continuesFrom.clear();
     }
 
     /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */
