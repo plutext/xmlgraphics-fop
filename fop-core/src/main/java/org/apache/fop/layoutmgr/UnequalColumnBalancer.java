@@ -19,7 +19,8 @@
  * Apache FOP 2.11: hook column-widths, the columns of unequal width before a span="all" block balanced by trial
  * (fop/CR-026 phase B); a list's origin read by the page breaker, to read the list again from an edge at its start
  * (fop/CR-050); a paragraph read again at the widths the page breaker laid it out at, and a trial whose list cannot
- * be read again declined (fop/CR-059). See README.md, "Changes from Apache FOP 2.11". */
+ * be read again declined (fop/CR-059); the layout state the trials' table managers set on the grid units given back
+ * when they end (fop/CR-065). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -37,6 +38,7 @@ import org.apache.commons.logging.LogFactory;
 
 import org.apache.fop.area.Span;
 import org.apache.fop.fo.Constants;
+import org.apache.fop.fo.flow.table.PrimaryGridUnit;
 import org.apache.fop.layoutmgr.AbstractBreaker.BlockSequence;
 import org.apache.fop.layoutmgr.inline.LineLayoutManager;
 
@@ -55,6 +57,13 @@ import org.apache.fop.layoutmgr.inline.LineLayoutManager;
  * flow child, or the same restart inside a paragraph, replayed), and restarts that tree at each column boundary
  * the trial breaker finds. The breaker's managers are left as they were, so the areas of the columns are added
  * from them afterwards as usual, and a consumer's own line manager needs nothing of its state exposed.</p>
+ *
+ * <p>One state lies on the FO tree instead: a table's managers keep each cell's layout manager and elements on its
+ * {@link PrimaryGridUnit}, and the page's managers draw the cell from them. A trial's table managers set their own
+ * there, so the cells were drawn into the trial's tree: a table in the first column lost, or, in an inline
+ * container, a {@code NullPointerException} (docx4j CR-089 round 8's AY). The trials run as a layout trial of the
+ * grid units' ({@link PrimaryGridUnit#beginLayoutTrial()}), which gives the state back when they end
+ * (fop/CR-065).</p>
  */
 final class UnequalColumnBalancer {
 
@@ -209,6 +218,9 @@ final class UnequalColumnBalancer {
         if (hasAnchors(list)) {
             return -1;
         }
+        // A table's managers keep their cell managers and elements on the grid units, which the page's own managers
+        // draw the cells from: the trials' are given back when they end (fop/CR-065).
+        boolean began = PrimaryGridUnit.beginLayoutTrial();
         try {
             Trial full = layTrial(origin, list, startColumn, Integer.MAX_VALUE);
             if (full == null) {
@@ -242,6 +254,9 @@ final class UnequalColumnBalancer {
             }
             return hi;
         } finally {
+            if (began) {
+                PrimaryGridUnit.endLayoutTrial();
+            }
             span.setCurrentFlowIndex(startColumn);
             pageProvider.setStartOfNextElementList(page, startColumn, false);
         }

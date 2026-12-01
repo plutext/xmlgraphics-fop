@@ -15,11 +15,17 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the layout state a column-balancing trial's managers set on a grid unit given back when the trials
+ * end (fop/CR-065). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.fo.flow.table;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.fop.fo.Constants;
 import org.apache.fop.fo.FONode;
@@ -112,6 +118,7 @@ public class PrimaryGridUnit extends GridUnit {
      * @param elements a list of ListElement (?)
      */
     public void setElements(List elements) {
+        keepForTrial();
         this.elements = elements;
         contentLength = -1;
     }
@@ -337,7 +344,82 @@ public class PrimaryGridUnit extends GridUnit {
      * for each new static-content (TODO).
      */
     public void createCellLM() {
+        keepForTrial();
         cellLM = new TableCellLayoutManager(cell, this);
+    }
+
+    /**
+     * The grid units a layout trial's managers have changed, each with the state it held before (fop/CR-065); null
+     * where no trial is running on this thread.
+     */
+    private static final ThreadLocal<Map<PrimaryGridUnit, LayoutState>> TRIAL
+            = new ThreadLocal<Map<PrimaryGridUnit, LayoutState>>();
+
+    /** What the table's layout managers set on a grid unit as they lay its cell out. */
+    private static final class LayoutState {
+        private final TableCellLayoutManager cellLM;
+        private final List elements;
+        private final int contentLength;
+        private final Keep keepWithPrevious;
+        private final Keep keepWithNext;
+        private final int breakBefore;
+        private final int breakAfter;
+
+        private LayoutState(PrimaryGridUnit u) {
+            cellLM = u.cellLM;
+            elements = u.elements;
+            contentLength = u.contentLength;
+            keepWithPrevious = u.keepWithPrevious;
+            keepWithNext = u.keepWithNext;
+            breakBefore = u.breakBefore;
+            breakAfter = u.breakAfter;
+        }
+
+        private void restore(PrimaryGridUnit u) {
+            u.cellLM = cellLM;
+            u.elements = elements;
+            u.contentLength = contentLength;
+            u.keepWithPrevious = keepWithPrevious;
+            u.keepWithNext = keepWithNext;
+            u.breakBefore = breakBefore;
+            u.breakAfter = breakAfter;
+        }
+    }
+
+    /** Notes this grid unit's layout state the first time a running trial changes it. */
+    private void keepForTrial() {
+        Map<PrimaryGridUnit, LayoutState> trial = TRIAL.get();
+        if (trial != null && !trial.containsKey(this)) {
+            trial.put(this, new LayoutState(this));
+        }
+    }
+
+    /**
+     * Begins a layout trial on this thread: a layout of part of the flow on layout managers that are then thrown away,
+     * as a column-balancing trial's (fop/CR-065). The layout state their table managers set on the grid units, the
+     * cell's layout manager and its elements among it, is given back by {@link #endLayoutTrial()}: the page's own
+     * managers draw the cells from it. A trial already running goes on.
+     * @return true where this call began the trial, and so must end it
+     */
+    public static boolean beginLayoutTrial() {
+        if (TRIAL.get() != null) {
+            return false;
+        }
+        TRIAL.set(new IdentityHashMap<PrimaryGridUnit, LayoutState>());
+        return true;
+    }
+
+    /**
+     * Ends the layout trial begun on this thread, giving each grid unit its managers changed the state it held before.
+     */
+    public static void endLayoutTrial() {
+        Map<PrimaryGridUnit, LayoutState> trial = TRIAL.get();
+        TRIAL.remove();
+        if (trial != null) {
+            for (Map.Entry<PrimaryGridUnit, LayoutState> e : trial.entrySet()) {
+                e.getValue().restore(e.getKey());
+            }
+        }
     }
 
     /**
@@ -355,6 +437,7 @@ public class PrimaryGridUnit extends GridUnit {
      * @param keep the keep strength
      */
     public void setKeepWithPrevious(Keep keep) {
+        keepForTrial();
         this.keepWithPrevious = keep;
     }
 
@@ -373,6 +456,7 @@ public class PrimaryGridUnit extends GridUnit {
      * @param keep the keep strength
      */
     public void setKeepWithNext(Keep keep) {
+        keepForTrial();
         this.keepWithNext = keep;
     }
 
@@ -392,6 +476,7 @@ public class PrimaryGridUnit extends GridUnit {
      * @param breakBefore the breakBefore to set
      */
     public void setBreakBefore(int breakBefore) {
+        keepForTrial();
         this.breakBefore = breakBefore;
     }
 
@@ -411,6 +496,7 @@ public class PrimaryGridUnit extends GridUnit {
      * @param breakAfter the breakAfter to set
      */
     public void setBreakAfter(int breakAfter) {
+        keepForTrial();
         this.breakAfter = breakAfter;
     }
 
