@@ -1,7 +1,9 @@
 # CR-065: a column-balancing trial's table managers give the grid units back their layout state
 
-- **Status:** BUILT on branch `CR-065-balancing-trial-grid-units`, cut from `2.12-docx4j.3` at ea87b033d; not gated,
-  not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at fd9e74812 on 2026-12-01, with `fop/CR-066` and
+  `fop/CR-067`, on Jason's word ("merge"), after docx4j-76's gate on drop r109 (b601 against b600, 0 movers, every
+  event count equal; `fop/CR-067` §7). Unreleased. Built on branch `CR-065-balancing-trial-grid-units`, cut from
+  `2.12-docx4j.3` at ea87b033d (code 9be580055).
   - Ordered: by Jason here on 2026-12-01 ("build the fixes; you pick the order"), after docx4j-76's hand-off of
     docx4j CR-089 round 8 for a reading. Built first of the three: it loses a table without a message, and has done
     so since `2.11-docx4j.6`.
@@ -9,7 +11,7 @@
   `b3be5bff58…` with a `NullPointerException` in `InlineLayoutManager.addChildArea`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's own, from `fop/CR-026` phase B (1d6dd8be6).
-- **Registry:** `fop/CR-065`, in_progress.
+- **Registry:** `fop/CR-065`, done.
 
 ## 1. The failure
 
@@ -99,7 +101,7 @@ block, and expects one page, both cells drawn with their borders, and the block 
 ## 7. Drop and gate
 
 See `fop/CR-067` §7: one drop, r109, carries `fop/CR-065` to `fop/CR-067`. Gated PASS 2026-12-01 by docx4j-76 (b601 on
-r109 against b600, 0 movers, every event count equal; the three documents complete under strict); not merged.
+r109 against b600, 0 movers, every event count equal; the three documents complete under strict); merged at fd9e74812.
 
 ## 8. Tools
 

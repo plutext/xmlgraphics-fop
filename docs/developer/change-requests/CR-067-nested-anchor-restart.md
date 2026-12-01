@@ -1,7 +1,9 @@
 # CR-067: a block is read again after an edge from the child its following elements name, not from itself
 
-- **Status:** BUILT on branch `CR-067-nested-anchor-restart`, stacked on `CR-066-soft-return-merge-maps`; not gated,
-  not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at fd9e74812 on 2026-12-01, with `fop/CR-065` and
+  `fop/CR-066`, on Jason's word ("merge"), after docx4j-76's gate on drop r109 (b601 against b600, 0 movers, every
+  event count equal; §7). Unreleased. Built on branch `CR-067-nested-anchor-restart`, stacked on
+  `CR-066-soft-return-merge-maps` (code 51ccbf2be).
   - Ordered: by Jason here on 2026-12-01 ("build the fixes; you pick the order"), after docx4j-76's hand-off of
     docx4j CR-089 round 8 for a reading. Built third: it ends the layout but loses nothing silently, and docx4j could
     avoid it.
@@ -9,7 +11,7 @@
   `29af7d1392…` with a `NoSuchElementException` in `LMiter.next`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's own, from `fop/CR-024` §11.12 (c79fefc86).
-- **Registry:** `fop/CR-067`, in_progress.
+- **Registry:** `fop/CR-067`, done.
 
 ## 1. The failure
 
@@ -139,7 +141,11 @@ Handed to docx4j-76 for the gate.
 - **b601 against b600.** Both are docx4j's phase 10 jars, b601 on r109 and b600 on r108, only the core jar swapped. 0
   movers, the scoreboards of real, real2, real3 and real-c2 and the probes' byte-identical, every event count equal.
 - **The silent variants:** no corpus of the gate moved, so none holds one.
-- **b601 on r109 is the fork's baseline.** Not merged: the merge into `2.12-docx4j.3` is Jason's.
+- **b601 on r109 is the fork's baseline.**
+
+**Merged** to `2.12-docx4j.3` by fast-forward at fd9e74812 on 2026-12-01, on Jason's word ("merge"). The merged head's
+unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set) has jars equal to r109's,
+entry for entry.
 
 ## 8. Tools
 

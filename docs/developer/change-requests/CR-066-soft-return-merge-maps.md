@@ -1,14 +1,16 @@
 # CR-066: Word mode's soft-return merge indexes are cleared at the start of each breaking pass
 
-- **Status:** BUILT on branch `CR-066-soft-return-merge-maps`, stacked on `CR-065-balancing-trial-grid-units`; not
-  gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at fd9e74812 on 2026-12-01, with `fop/CR-065` and
+  `fop/CR-067`, on Jason's word ("merge"), after docx4j-76's gate on drop r109 (b601 against b600, 0 movers, every
+  event count equal; `fop/CR-067` §7). Unreleased. Built on branch `CR-066-soft-return-merge-maps`, stacked on
+  `CR-065-balancing-trial-grid-units` (code 2f7e0c3f6).
   - Ordered: by Jason here on 2026-12-01 ("build the fixes; you pick the order"), after docx4j-76's hand-off of
     docx4j CR-089 round 8 for a reading. Built second: it joins two lines without a message, in released `.2`.
 - **Serves:** Enterprise CR-001 §6.6 item 98, docx4j CR-089 round 8's class AW: `Docx4J.toPDF` lost corpus document
   `3e4c6271d6…` with an `ArrayIndexOutOfBoundsException` in `WordLineLayoutManager.afterLineBreaks`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's Word mode, from `fop/CR-024` phase B increment 3 (520a4ccd7).
-- **Registry:** `fop/CR-066`, in_progress.
+- **Registry:** `fop/CR-066`, done.
 
 ## 1. The failure
 
@@ -85,7 +87,7 @@ and soft returns in docx4j's form:
 ## 7. Drop and gate
 
 See `fop/CR-067` §7: one drop, r109, carries `fop/CR-065` to `fop/CR-067`. Gated PASS 2026-12-01 by docx4j-76 (b601 on
-r109 against b600, 0 movers, every event count equal; the three documents complete under strict); not merged.
+r109 against b600, 0 movers, every event count equal; the three documents complete under strict); merged at fd9e74812.
 
 ## 8. Tools
 
