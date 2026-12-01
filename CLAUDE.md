@@ -233,8 +233,8 @@ two lines silently joined; then AX). Read first by three forks of this session, 
   - The 556 corpus documents all the same as r108's (`corpus/run109.sh`, `cmp109.py`, `out109/`).
   - Pass: the three complete under strict, nothing else moves against b595, events equal. A mover may be a silent
     variant now right; read it before calling a fail.
-- **Recorded:** Enterprise 8e6ae44 (items 98 to 100) and 809cdad (Fork lines). Registry sent to docx4j-portfolio-9e
-  (in_progress, baselined at 7daae0609, `.3` depending on them, retitled "CR-055 to CR-067").
+- **Recorded:** Enterprise 8e6ae44 (items 98 to 100) and 809cdad (Fork lines). Registry: the three in_progress,
+  baselined at 7daae0609, `.3` depending on them, retitled "CR-055 to CR-067" (portfolio 468e1f0).
 - **Keep the working tree on `CR-067-nested-anchor-restart` until the merge:** tasks.py reads the docs from it.
 - **At the merge**, in its record commit: the three head blocks (merged, Registry done), the `.3` release note's gate
   line and entries, Enterprise items 98 to 100 closed (`git status` first). Then the registry's done, with a
