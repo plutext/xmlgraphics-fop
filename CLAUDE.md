@@ -211,6 +211,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-02, after the merge. **`fop/CR-068` (docx4j CR-089 round 9's BA, Enterprise §6.6 item 101) is
+MERGED to `2.12-docx4j.3` by fast-forward at 86466083e**, on Jason's word here ("merge"), after docx4j-76's gate b604
+on r110. **b604 on r110 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-068) is unpushed.
+- **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
+  has jars equal to r110's, entry for entry.
+- **Recorded in the merge's record commit:** CR-068's head block (merged, Registry done) and the `.3` release note's
+  entry and gate line. Then: Enterprise item 101 closed in the fork, and the registry's done with a re-baseline through
+  docx4j-portfolio-9e.
+- **Git:** the working tree is on `2.12-docx4j.3`; the feature branches are local.
+- **Still open, not ordered:** round 5's V2 losses (set aside by Jason); round 4's V2 (item 95) and cb56cc892d (item
+  94); the page counts of round 8's documents against Word's (AW 2 to 1, AX 6 to 14, AY 6 to 16), unread; CR-068 §6's
+  limit (a less even balance where the best one ends a column right after carried rows), unmeasured.
+- **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; the JIRAs, pushes and pull requests for CR-063 and CR-064
+  (and whether item 96's JIRA joins CR-061's), CR-061 and CR-062, U5 and CR-054.
+- **The next drop's corpus check:** against r110's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out110/`.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-12-02, later. **docx4j CR-089 round 9's BA (Enterprise §6.6 item 101) is BUILT as `fop/CR-068` on
 Jason's word here ("build fop/CR-068"), on branch `CR-068-trial-carried-elements` cut from `2.12-docx4j.3` at 5fb8f3c8c
 (code 7a14f252f, docs 8ebf74105), and GATED PASS by docx4j-76 on drop r110: b604 against b603, 0 movers, every event

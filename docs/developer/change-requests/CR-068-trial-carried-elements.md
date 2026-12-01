@@ -1,14 +1,15 @@
 # CR-068: a column-balancing trial does not restart at a break among the elements carried over to its list
 
-- **Status:** IN PROGRESS. Built on branch `CR-068-trial-carried-elements`, cut from `2.12-docx4j.3` at 5fb8f3c8c
-  (code 7a14f252f); drop r110 handed to docx4j-76 for the gate. Not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at 86466083e on 2026-12-02, on Jason's word ("merge"), after
+  docx4j-76's gate on drop r110 (b604 against b603, 0 movers, every event count equal; §7). Unreleased. Built on branch
+  `CR-068-trial-carried-elements`, cut from `2.12-docx4j.3` at 5fb8f3c8c (code 7a14f252f).
   - Ordered: by Jason here on 2026-12-02 ("build fop/CR-068"), after docx4j-76's hand-off of docx4j CR-089 round 9's
     BA for a reading and the reading's agreement (Enterprise §6.6 item 101).
 - **Serves:** Enterprise CR-001 §6.6 item 101, docx4j CR-089 round 9's class BA: `Docx4J.toPDF` lost corpus document
   `a621727bdf…` with a `NullPointerException` in `RestartAtLM.getRestartAtLM`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's own, from `fop/CR-026` phase B (1d6dd8be6).
-- **Registry:** `fop/CR-068`, in_progress.
+- **Registry:** `fop/CR-068`, done.
 
 ## 1. The failure
 
@@ -146,6 +147,10 @@ it (StrictBatch, docx4j 82600725b): complete, its `w:equalWidth="1"` copy too.
   refused documents refused as before, each with the same codes; round 8's `3e4c6271d6`, `29af7d1392` and
   `b3be5bff58` complete.
 - **b604 on r110 is the fork's baseline.**
+
+**Merged** to `2.12-docx4j.3` by fast-forward at 86466083e on 2026-12-02, on Jason's word ("merge"). The merged head's
+unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set) has jars equal to r110's,
+entry for entry.
 
 ## 8. Tools
 
