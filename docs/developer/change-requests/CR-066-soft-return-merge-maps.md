@@ -8,6 +8,7 @@
   `3e4c6271d6…` with an `ArrayIndexOutOfBoundsException` in `WordLineLayoutManager.afterLineBreaks`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's Word mode, from `fop/CR-024` phase B increment 3 (520a4ccd7).
+- **Registry:** `fop/CR-066`, in_progress.
 
 ## 1. The failure
 

@@ -9,6 +9,7 @@
   `29af7d1392…` with a `NoSuchElementException` in `LMiter.next`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's own, from `fop/CR-024` §11.12 (c79fefc86).
+- **Registry:** `fop/CR-067`, in_progress.
 
 ## 1. The failure
 
@@ -102,7 +103,33 @@ them:
 
 ## 7. Drop and gate
 
-Pending.
+One drop carries `fop/CR-065` to `fop/CR-067`.
+
+**Drop r109:** `~/fop-renderers/r109-CR-067-51ccbf2be/`, built from branch `CR-067-nested-anchor-restart` at 51ccbf2be,
+stacked on `CR-066-soft-return-merge-maps` (2f7e0c3f6) and `CR-065-balancing-trial-grid-units` (9be580055), cut from
+`2.12-docx4j.3` at ea87b033d (r108's code).
+- **The jars:**
+  - core sha256 44c5ce0c13cc41a448566a466aea25562c9a2c0ce94546690e1d0ad20337f242;
+  - util and events are r108's files, the build's equal to them entry for entry: 24f0f069... and 9198b871....
+- **Against r108** only these core classes differ: `PrimaryGridUnit` (and its new `LayoutState`),
+  `UnequalColumnBalancer`, `PageBreaker`, `LineLayoutManager` and `WordLineLayoutManager`, with their inner classes.
+
+**Measured on r109:**
+- **CI's command:** 4337 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **Through RenderFo**, docx4j-76's FOs on docx4j 25c60411f:
+  - `3e4c6271d6` (AW) converts, 2 pages; `29af7d1392` (AX) 6 pages; `b3be5bff58` (AY) 6 pages.
+  - Their stripped FOs against Apache FOP 2.12's: no character Apache draws is missing (AY's 16 differ only as the fi
+    ligature, which Apache publishes as a private-use code point), and no line is drawn more often than Apache draws
+    it. AX draws 386 characters more, text Apache cuts at narrow lines' ends.
+  - Round 5's `de9e9b36cc` 28 pages and `dfa5245504` (its picture put back) 6 pages, as on r108; round 4's eleven
+    documents, every page count as on r108.
+- **The corpus:** r109 against r108 on the fork's 556 documents, all the same, apart from dates, IDs and the version.
+  Every render exits 0 (`corpus/run109.sh`, `cmp109.py`; `out109/` for the next drop).
+
+A pass would be:
+- `3e4c6271d6`, `29af7d1392` and `b3be5bff58` complete under strict;
+- nothing else moves against b595 (r108);
+- every event count is equal.
 
 ## 8. Tools
 

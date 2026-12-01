@@ -9,6 +9,7 @@
   `b3be5bff58…` with a `NullPointerException` in `InlineLayoutManager.addChildArea`.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. The fault is the fork's own, from `fop/CR-026` phase B (1d6dd8be6).
+- **Registry:** `fop/CR-065`, in_progress.
 
 ## 1. The failure
 
@@ -84,7 +85,7 @@ block, and expects one page, both cells drawn with their borders, and the block 
 - **Before the tests, as an overlay on r108** (a fork of this session; the overlay's form differed, the rule the same):
   the synthetic FOs draw both cells with their 8 border paths. A table in the second column comes out as before. The
   document converts: RenderFo 6 pages, the stripped FO 7 pages in the stock layout and 7 in Word mode.
-- **The drop:** §7.
+- **The drop:** `fop/CR-067` §7.
 
 ## 6. Not addressed
 
