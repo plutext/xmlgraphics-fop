@@ -217,8 +217,8 @@ r111. **b610 on r111 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3
 - **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
   has jars equal to r111's, entry for entry.
 - **Recorded in the merge's record commit:** CR-069's head block (merged, Registry done) and the `.3` release note's
-  entry and gate line. Enterprise item 102 closed in the fork. Registry: `fop/CR-069` done with a re-baseline, sent
-  to docx4j-portfolio-9e.
+  entry and gate line. Enterprise item 102 closed in the fork (89644b7). Registry: `fop/CR-069` done, re-baselined at
+  378691e12 (portfolio 81e9b21); `fop/release-2.12-docx4j.3` proposed, nothing blocking it.
 - **Git:** the working tree is on `2.12-docx4j.3`; the feature branches are local.
 - **Still open, not ordered:** Word's float-gap-words case 4 (a word wider than the column beside a float set all
   below it: CR-023's mark for a line wider than the column); round 5's V2 losses (set aside by Jason); round 4's V2
