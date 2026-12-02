@@ -1,7 +1,9 @@
 # CR-069: Word mode's emergency break keeps a word's breaks when its paragraph is broken again
 
-- **Status:** IN PROGRESS. Built on branch `CR-069-emergency-break-read-again`, cut from `2.12-docx4j.3` at d3b4d0e59
-  (code f8ec07f59); drop r111 handed to docx4j-76 for the gate. Not merged.
+- **Status:** MERGED to `2.12-docx4j.3` by fast-forward at c2cbf1a67 on 2026-12-02, on Jason's word ("merge"), after
+  docx4j-76's gate on drop r111 (b610 against b609, four movers, all gains, overflow events falling only; §7).
+  Unreleased. Built on branch `CR-069-emergency-break-read-again`, cut from `2.12-docx4j.3` at d3b4d0e59 (code
+  f8ec07f59).
   - Ordered: by Jason here on 2026-12-02 ("build it"), after docx4j-76's report of corpus 9775's "%GASSAFE%" (Jason's
     word there was an investigation) and the reading's agreement (Enterprise §6.6 item 102).
 - **Serves:** Enterprise CR-001 §6.6 item 102: corpus real3 `15_en-GB_sdt_tbl_9775`'s text box sets "%GASSAFE%" whole
@@ -9,7 +11,7 @@
   beside a float, which is this fault.
 - **Capability:** none. docx4j writes nothing new and needs no workaround.
 - **Upstream:** none. Word mode is docx4j's, in the fork since `fop/CR-031`; Apache FOP has no emergency break.
-- **Registry:** `fop/CR-069`, in_progress.
+- **Registry:** `fop/CR-069`, done.
 
 ## 1. The failure
 
@@ -141,6 +143,10 @@ replaced by r111's), run alone.
 - **Probes:** float-gap-words' `linebig` 1 to 0, no line moved.
 - **9775's box:** "%GASSAF", then "E%" below the box, clipped by its `a:noAutofit` clip container, as in Word's PDF.
 - **b610 on r111 is the fork's baseline.**
+
+**Merged** to `2.12-docx4j.3` by fast-forward at c2cbf1a67 on 2026-12-02, on Jason's word ("merge"). The merged head's
+unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set) has jars equal to r111's,
+entry for entry.
 
 ## 8. Tools
 

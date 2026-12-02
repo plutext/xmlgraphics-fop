@@ -211,6 +211,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-02, after the merge. **`fop/CR-069` (Enterprise §6.6 item 102, docx4j-76's 9775 %GASSAFE%) is
+MERGED to `2.12-docx4j.3` by fast-forward at c2cbf1a67**, on Jason's word here ("merge"), after docx4j-76's gate b610 on
+r111. **b610 on r111 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-069) is unpushed.
+- **The merged head's unsigned release build** (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set)
+  has jars equal to r111's, entry for entry.
+- **Recorded in the merge's record commit:** CR-069's head block (merged, Registry done) and the `.3` release note's
+  entry and gate line. Enterprise item 102 closed in the fork. Registry: `fop/CR-069` done with a re-baseline, sent
+  to docx4j-portfolio-9e.
+- **Git:** the working tree is on `2.12-docx4j.3`; the feature branches are local.
+- **Still open, not ordered:** Word's float-gap-words case 4 (a word wider than the column beside a float set all
+  below it: CR-023's mark for a line wider than the column); round 5's V2 losses (set aside by Jason); round 4's V2
+  (item 95) and cb56cc892d (item 94); the page counts of round 8's documents against Word's; CR-068 §6's limit.
+- **Jason's:** the push of `2.12-docx4j.3`; the `.3` release; the JIRAs, pushes and pull requests for CR-063 and CR-064
+  (and whether item 96's JIRA joins CR-061's), CR-061 and CR-062, U5 and CR-054.
+- **The next drop's corpus check:** against r111's PDFs, `~/fop-session-tools/2026-11-18-cr050/corpus/out111/`.
+
+The paragraph that follows is the state before the merge, kept.
+
 Last updated 2026-12-02, later that night. **Enterprise §6.6 item 102 is BUILT as `fop/CR-069` on Jason's word here
 ("build it"), on branch `CR-069-emergency-break-read-again` cut from `2.12-docx4j.3` at d3b4d0e59 (code f8ec07f59, docs
 79f248fec), and GATED PASS by docx4j-76 on drop r111: b610 against b609, four movers, all gains (8371 +3, 9775 +2,
