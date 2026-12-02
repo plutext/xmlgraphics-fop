@@ -397,7 +397,7 @@ The pass criteria r52 went to the gate with allowed `lineOverflows` to rise by t
 
 Noted, unchanged and not traced: a word wider than the column, beside a float, is not emergency-split in Word mode,
 before this change or after it. The first pass splits it at the column's width. On the float's re-layout that split
-is not taken, and the line overflows by 528pt. docx4j's copy did the same, since phase 2 was a pure move (b303, b304).
+is not taken, and the line overflows by 528pt. (*Corrected 2026-12-02:* the split's breaks were refused, `fop/CR-069`; see §10.) docx4j's copy did the same, since phase 2 was a pure move (b303, b304).
 
 ## 7. Upstream
 
@@ -551,6 +551,11 @@ b307's FOs.
 - A word wider than the column, beside a float, stays there, overflowing. The first pass splits it into one mapping
   per character, which the float's re-layout cannot split again. Word sets it below and breaks it at the column's
   width (case 4). The test pins today's behaviour so that a fix changes it deliberately.
+  - *Corrected 2026-12-02 (`fop/CR-069`, Enterprise §6.6 item 102):* the cause given here is wrong. The split
+    stands; the re-layout reads the split characters as one over-long word again, since the breaks between them are
+    auxiliary, and marks their boxes as a new word, leaving the breaks the old mark, so every break is refused. With
+    `fop/CR-069` the split keeps its breaks: the word is broken beside the float, the rest below it, and the test pins
+    that. Word's case 4, all of it below, still needs CR-023's mark to move a line wider than the column.
 - At an obstacle's start edge inside a paragraph that has a preserved linefeed in its own text
   (`linefeed-treatment="preserve"` on the paragraph), the line before the linefeed is laid twice, in both modes.
   This was found in a probe, not on the corpus.
