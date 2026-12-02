@@ -213,7 +213,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 Last updated 2026-12-02, later that night. **Enterprise §6.6 item 102 is BUILT as `fop/CR-069` on Jason's word here
 ("build it"), on branch `CR-069-emergency-break-read-again` cut from `2.12-docx4j.3` at d3b4d0e59 (code f8ec07f59, docs
-79f248fec), and drop r111 is handed to docx4j-76 for the gate. Not gated, not merged.**
+79f248fec), and GATED PASS by docx4j-76 on drop r111: b610 against b609, four movers, all gains (8371 +3, 9775 +2,
+2451 +4 in real3 and real-c2), `linebig` 115 to 76 and `line` 7127 to 7125, every other event count equal. b610 on
+r111 is the fork's baseline. Not merged: the merge, a fast-forward of `2.12-docx4j.3` to the branch's head, is
+Jason's.** The pass is recorded in CR-069 §7 (af9ec57e8) and item 102 (Enterprise fa8ced4).
 - **The fix:** `WordLineLayoutManager.brokenBefore`: the emergency break leaves a word an earlier pass already marked
   as it is. Tests `EmergencyBreakReadAgainTestCase` (Word mode, four shapes fail without it, a guard), and
   `OverflowBesideFloatTestCase`'s wider-than-the-column case rewritten (broken beside the float, the rest below).
