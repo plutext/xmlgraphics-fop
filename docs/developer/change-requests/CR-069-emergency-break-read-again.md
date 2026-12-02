@@ -130,6 +130,18 @@ A pass would be:
   of that kind, read before calling a fail;
 - every other document unchanged; event counts equal but for overflow warnings, which may only fall.
 
+Handed to docx4j-76 for the gate.
+
+**Gated PASS 2026-12-02** by docx4j-76 on drop r111: b610 against b609 (the same docx4j classes, r110's core jar
+replaced by r111's), run alone.
+- **Movers:** four, all gains, all words broken within their measure: real3 8371 +3 (0.9924 to 0.9940), real3 9775 +2
+  (0.9854 to 0.9951, back to b605's), 2451 +4 in real3 (0.9811 to 0.9829) and +4 in real-c2 (0.9829 to 0.9848). No
+  other document moved.
+- **Events:** `linebig` 115 to 76, `line` 7127 to 7125; every other count equal.
+- **Probes:** float-gap-words' `linebig` 1 to 0, no line moved.
+- **9775's box:** "%GASSAF", then "E%" below the box, clipped by its `a:noAutofit` clip container, as in Word's PDF.
+- **b610 on r111 is the fork's baseline.**
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-12-02-gassafe/fork/` (local; the 9775 documents and FOs hold corpus text), README.txt there:
