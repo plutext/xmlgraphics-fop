@@ -211,6 +211,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-02, night. **docx4j-76's %GASSAFE% report (corpus real3 9775, page 2) is READ and RECORDED as
+Enterprise §6.6 item 102 (Enterprise bf24d4d, agreed with docx4j-76), nothing built.** Jason's word in docx4j-76's session
+was an investigation ("have a look ... feel free to do some probes"), not an order; docx4j-76 puts the fix to him and
+relays his word.
+- **The fork's own,** Word mode's emergency break (`WordLineLayoutManager.emergencyBreaks`, since `fop/CR-031`, in every
+  release since `2.12-docx4j.1`). A line manager keeps its paragraphs; a block laid out again (handleFloatLayout's re-read
+  at a float's or obstacle's edge, a change of page width) is broken again from them. The second pass reads its own
+  earlier split as one over-long word (the breaks between the characters are auxiliary), marks the boxes as a new word
+  while the breaks keep the old mark, and `emergencyUsable` refuses them all: the word is set whole, past its measure.
+- **Silent loss in released renderers:** 2451's and 8371's reference-list URLs, 170 and 84 characters off the page.
+  CR-031 §10's open float case (Enterprise item 8) is this fault; its recorded cause was wrong.
+- **Fix sketch** (overlay `~/fop-session-tools/2026-12-02-gassafe/fork/fix/`): skip a word an earlier pass already marked.
+  9775 breaks as Word; corpus 553 of 556 the same, the other three those URLs; a 60-FO sweep's 24 fixed. Building it
+  waits on Jason's word. If built: rewrite `OverflowBesideFloatTestCase.aWordWiderThanTheColumnStaysBesideTheFloat`
+  (the word is then broken beside the float, the rest below; Word's case 4 still needs CR-023's mark, not proposed).
+- **Tools:** `~/fop-session-tools/2026-12-02-gassafe/fork/` (README.txt; cut-down `cut/r0.fo`, plain XSL plus `fox:wrap`).
+  Corpus: `corpus/rungassafe.sh`, `cmpgassafe.py`, `outgassafe/`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-02, after the merge. **`fop/CR-068` (docx4j CR-089 round 9's BA, Enterprise §6.6 item 101) is
 MERGED to `2.12-docx4j.3` by fast-forward at 86466083e**, on Jason's word here ("merge"), after docx4j-76's gate b604
 on r110. **b604 on r110 is the fork's baseline.** Unreleased, local: `2.12-docx4j.3` (CR-055 to CR-068) is unpushed.
