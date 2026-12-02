@@ -27,7 +27,9 @@
  * Word's box for the run (fop/CR-043); and a letter-spaced word with fewer glyphs than characters gives up the letter
  * spaces its substitution merged, where the negative count had ended the layout (fop/CR-053); and the soft-return
  * merge's indexes cleared at the start of each breaking pass, where a restart had left the pass before's to be read
- * against a shorter list (fop/CR-066). See README.md, "Changes from Apache FOP 2.11". */
+ * against a shorter list (fop/CR-066); and a word the emergency break split on an earlier pass left as it was when
+ * its paragraph is broken again, where it had been set whole (fop/CR-069). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -3452,7 +3454,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 }
                 break;      // a glue: the word ends here
             }
-            if (boxes >= 1 && width > available + overrunTolerance) {
+            if (boxes >= 1 && width > available + overrunTolerance && !brokenBefore(par, i, j)) {
                 if (overlong == null) {
                     overlong = new ArrayList<int[]>();
                 }
@@ -3487,6 +3489,31 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 }
             }
         }
+    }
+
+    /**
+     * Whether an earlier pass over this paragraph broke the word: one of its elements is already a word's.
+     *
+     * <p>A line manager keeps its paragraphs, and a block laid out again (read again at a float's or an obstacle's
+     * edge, or restarted at a change of page width) is broken again from them. A word split on an earlier pass is
+     * then its characters, and the breaks between them are auxiliary, which the scan above reads past, so it is
+     * measured whole again. Marked again, its boxes took a new token and its breaks kept the old one, and
+     * {@code emergencyUsable} refused every break inside it: the word was set whole, past its measure (docx4j-76's
+     * corpus 9775, a text box's word; 2451's and 8371's URLs off the page; fop/CR-069). Its breaks and its token
+     * stand.</p>
+     *
+     * @param par the paragraph
+     * @param from the word's first element
+     * @param to the element after its last
+     * @return whether one of the word's elements is already marked as a word's
+     */
+    private boolean brokenBefore(Paragraph par, int from, int to) {
+        for (int k = from; k < to; k++) {
+            if (emergencyElement.containsKey(par.get(k))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

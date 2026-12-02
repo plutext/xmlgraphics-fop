@@ -16,8 +16,9 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: CR-023 section 4.2's mark under Word mode (fop/CR-031 section 6, docx4j CR-071 D11). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.12: CR-023 section 4.2's mark under Word mode (fop/CR-031 section 6, docx4j CR-071 D11); and a word
+ * wider than the column broken beside the float, where it had been set whole (fop/CR-069). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -209,13 +210,26 @@ public class OverflowBesideFloatTestCase {
     }
 
     /**
-     * A word wider than the column stays beside the float, overflowing: it is split into characters on the first
-     * pass, and the float's re-layout does not split it again. Word sets it below the float and breaks it there at
-     * the column's width (float-gap-words, case 4); open, fop/CR-031 §10.
+     * A word wider than the column, beside a float, is split into its characters on the first pass and broken in
+     * the room beside the float; what does not fit there goes on below the float's foot at the column's width, read
+     * again from the same split. Until fop/CR-069 the float's re-layout set it whole beside the float, past the page:
+     * the second pass marked the split's boxes as a new word and refused the breaks between them. Word sets it all
+     * below the float, broken at the column's width (float-gap-words, case 4), which needs CR-023's mark to move a
+     * line wider than the column; open (fop/CR-031 §10, Enterprise §6.6 items 8 and 102).
      */
     @Test
-    public void aWordWiderThanTheColumnStaysBesideTheFloat() throws Exception {
-        assertEquals("151000", eval("//word[starts-with(., 'WWWW')]/ancestor::lineArea[1]/@ipd"));
+    public void aWordWiderThanTheColumnIsBrokenBesideTheFloat() throws Exception {
+        org.w3c.dom.NodeList lines = (org.w3c.dom.NodeList) xpath.evaluate(
+                "(//pageViewport)[2]//lineArea[contains(., 'WW')]", areaTree, javax.xml.xpath.XPathConstants.NODESET);
+        int letters = 0;
+        StringBuilder ipds = new StringBuilder();
+        for (int i = 0; i < lines.getLength(); i++) {
+            String text = lines.item(i).getTextContent();
+            letters += text.length() - text.replace("W", "").length();
+            ipds.append(i > 0 ? " " : "").append(((org.w3c.dom.Element) lines.item(i)).getAttribute("ipd"));
+        }
+        assertEquals("151000 151000 451000", ipds.toString());
+        assertEquals(60, letters);
         assertEquals("0", eval("count((//pageViewport)[2]//flow/block[@bpd='18000'])"));
     }
 
