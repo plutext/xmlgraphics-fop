@@ -211,6 +211,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-02, later that night. **Enterprise §6.6 item 102 is BUILT as `fop/CR-069` on Jason's word here
+("build it"), on branch `CR-069-emergency-break-read-again` cut from `2.12-docx4j.3` at d3b4d0e59 (code f8ec07f59, docs
+79f248fec), and drop r111 is handed to docx4j-76 for the gate. Not gated, not merged.**
+- **The fix:** `WordLineLayoutManager.brokenBefore`: the emergency break leaves a word an earlier pass already marked
+  as it is. Tests `EmergencyBreakReadAgainTestCase` (Word mode, four shapes fail without it, a guard), and
+  `OverflowBesideFloatTestCase`'s wider-than-the-column case rewritten (broken beside the float, the rest below).
+  CR-031 §6 and §10 carry the corrected cause.
+- **Drop r111:** `~/fop-renderers/r111-CR-069-f8ec07f59/` (core sha256 f5ec84c2b8d4...; util and events r110's).
+  - CI's command 4345/0, checkstyle 0, spotbugs 0.
+  - 9775 at Word's break; 556 corpus against r110: 553 the same, 2451 and 8371 the URLs (`corpus/run111.sh`,
+    `cmp111.py`, `out111/` for the next drop); r111 equals the overlay on all 556.
+  - Rounds 4, 5, 8, 9 as r110 but round 4's 4a9d695a5e (three ellipsis runs, 18 characters r110 put off the page).
+  - Pass: 9775 at Word's break, movers only words broken within their measure, others unchanged, events equal but
+    overflow warnings falling.
+- **Recorded:** Enterprise bf24d4d (item 102) and a60d452 (its Fork line). Registry: `fop/CR-069` in_progress, release
+  `.3` depending on it, sent to docx4j-portfolio-9e (no reply yet).
+- **Keep the working tree on `CR-069-emergency-break-read-again` until the merge:** tasks.py reads the doc from it.
+- **At the merge**, in its record commit: CR-069's head block (merged, Registry done), the `.3` release note's gate
+  line and entry, Enterprise item 102 closed (`git status` first). Then the registry's done, with a re-baseline.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-02, night. **docx4j-76's %GASSAFE% report (corpus real3 9775, page 2) is READ and RECORDED as
 Enterprise §6.6 item 102 (Enterprise bf24d4d, agreed with docx4j-76), nothing built.** Jason's word in docx4j-76's session
 was an investigation ("have a look ... feel free to do some probes"), not an order; docx4j-76 puts the fix to him and
