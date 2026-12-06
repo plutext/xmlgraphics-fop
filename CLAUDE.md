@@ -224,8 +224,8 @@ marks CR-055 to CR-069 released and adds the branch to CI's lists. The branch is
   against b610, had 0 movers and every event count equal. **b610 and b611 (byte for byte the same) are the
   baseline.** docx4j's commit moving
   the pin is 5c5773b3c on `VERSION_17_3_8` (pushed there), named in the `.3` release note's header.
-- **Registry:** `fop/release-2.12-docx4j.3` done (portfolio 5c27fa5). CR-055 to CR-069's head blocks changed here
-  (released), so they need a re-baseline through docx4j-portfolio-9e, and the release entry's note its tag wording amended.
+- **Registry:** `fop/release-2.12-docx4j.3` done (portfolio 5c27fa5; its note amended for the pushed tag, b611 and
+  `.4` at 431c8e0). CR-055 to CR-069 re-baselined at 556510244, their head blocks marked released (portfolio 431c8e0).
 - **Nothing is ordered for `.4`.** Still open, not ordered: Word's float-gap-words case 4; round 5's V2 losses; round
   4's V2 (item 95) and cb56cc892d (item 94); round 8's page counts against Word's; CR-068 §6's limit.
 - **Jason's:** the push of `2.12-docx4j.4`; the JIRAs, pushes and pull requests for CR-063 and CR-064 (and whether item
