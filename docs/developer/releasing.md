@@ -343,7 +343,7 @@ numbered staging repositories like `orgdocx4j-1095`.
 - **Tagged after the deployment was confirmed**: `v2.12-docx4j.3`, annotated, at `1ebcdfac1`, made by the fork session
   once the files were verified and pushed by name on Jason's word.
 - **docx4j's read of the Central jars** passed the same day (b611 against b610, 0 movers, events equal), and docx4j
-  17.3.8 takes this version.
+  17.3.8 takes this version (docx4j 5c5773b3c on `VERSION_17_3_8`).
 - The release note was closed on the next branch, as before. The next development version is
   `2.12-docx4j.4-SNAPSHOT`, on branch `2.12-docx4j.4`, cut by the fork session from the release commit on Jason's word
   and added to CI's branch list.

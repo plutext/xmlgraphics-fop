@@ -223,7 +223,7 @@ marks CR-055 to CR-069 released and adds the branch to CI's lists. The branch is
 - **docx4j 17.3.8 takes `.3`** (Jason: "3 will be on Central first"). docx4j-76's read of the Central jars, b611
   against b610, had 0 movers and every event count equal. **b610 and b611 (byte for byte the same) are the
   baseline.** docx4j's commit moving
-  the pin is uncommitted there on Jason's word; its hash goes in the `.3` release note's header when it comes.
+  the pin is 5c5773b3c on `VERSION_17_3_8` (pushed there), named in the `.3` release note's header.
 - **Registry:** `fop/release-2.12-docx4j.3` done (portfolio 5c27fa5). CR-055 to CR-069's head blocks changed here
   (released), so they need a re-baseline through docx4j-portfolio-9e, and the release entry's note its tag wording amended.
 - **Nothing is ordered for `.4`.** Still open, not ordered: Word's float-gap-words case 4; round 5's V2 losses; round
