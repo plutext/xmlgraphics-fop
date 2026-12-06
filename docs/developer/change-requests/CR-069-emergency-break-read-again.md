@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at c2cbf1a67 on 2026-12-02, on Jason's word ("merge"), after
   docx4j-76's gate on drop r111 (b610 against b609, four movers, all gains, overflow events falling only; §7).
-  Unreleased. Built on branch `CR-069-emergency-break-read-again`, cut from `2.12-docx4j.3` at d3b4d0e59 (code
+  RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch `CR-069-emergency-break-read-again`, cut from `2.12-docx4j.3` at d3b4d0e59 (code
   f8ec07f59).
   - Ordered: by Jason here on 2026-12-02 ("build it"), after docx4j-76's report of corpus 9775's "%GASSAFE%" (Jason's
     word there was an investigation) and the reading's agreement (Enterprise §6.6 item 102).

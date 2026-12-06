@@ -320,6 +320,34 @@ numbered staging repositories like `orgdocx4j-1095`.
   `2.12-docx4j.3-SNAPSHOT`, on branch `2.12-docx4j.3`, which Jason cut from the release commit. The fork session added
   the branch to CI's branch list.
 
+## Proven by the tenth release, 2.12-docx4j.3 on 2026-12-06
+
+- **The branch was pushed for the first time the same day**, its 77 commits since `ad42bc3c9` (CR-055 to CR-069) in
+  one push at 1b5cabe79, on Jason's word. Locally they had only ever been tested on JDK 21; the build enforces the Java
+  8 API there (`--release 8`, the `java-8-api` profile), but the tests on JDK 8, 11, 17 and 25 first ran in CI. CI was
+  green on that tip (run 47619934101).
+- **The release build was run unsigned before the version commit was made**, with the version given on the command
+  line so nothing in the tree changed: `mvn -B -Prelease clean verify -DskipTests -Dgpg.skip=true
+  -Drevision=2.12-docx4j.3` on JDK 21.0.12.1. Its classes were r111's.
+- **Released by Jason from the pushed branch** at the version commit `1ebcdfac1`, made by the fork session on Jason's
+  word once CI was green. It holds only the `revision` line: the `<scm>` lines had named `2.12-docx4j.3` since the
+  branch was cut. CI was green on it (run 47620403136). Built on another host (`Built-By: ubuntu`, Build-Jdk 21.0.13).
+- **The published classes are the gated ones.** The published core's 2722 entries are byte for byte r111's, the jar
+  docx4j-76 gated as b610; only `MANIFEST.MF` and the two `maven/` pom files differ. The same holds for util (20) and
+  events (31). From the unsigned build at the release version, only `MANIFEST.MF` differs (`Built-By` and `Build-Jdk`).
+- **Verified from Central after publication**: 68 files, every one answering 200; every md5 and sha1 as stated; all 17
+  signatures good, by `C641C2A9AFA87A3B`; the core manifest's `Implementation-Version` is `2.12-docx4j.3`; no published
+  pom carries `${revision}` or a parent; `Docx4jFop.version()` is `2.12-docx4j.3` and `capabilities()` names 41. Core
+  jar sha256 `675904946ab2aeb8c67996e485765857fbd9337041746ba6c63f2c00f9f19de0`; events `41fbc31e2bc4c368...`, util
+  `ee2deaa7f196811f...`.
+- **Tagged after the deployment was confirmed**: `v2.12-docx4j.3`, annotated, at `1ebcdfac1`, made by the fork session
+  once the files were verified and pushed by name on Jason's word.
+- **docx4j's read of the Central jars** passed the same day (b611 against b610, 0 movers, events equal), and docx4j
+  17.3.8 takes this version.
+- The release note was closed on the next branch, as before. The next development version is
+  `2.12-docx4j.4-SNAPSHOT`, on branch `2.12-docx4j.4`, cut by the fork session from the release commit on Jason's word
+  and added to CI's branch list.
+
 ## Two things that look wrong and are not
 
 **The published pom lists fewer dependencies than the module's own pom.** For the core

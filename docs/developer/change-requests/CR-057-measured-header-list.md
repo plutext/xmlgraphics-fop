@@ -1,7 +1,7 @@
 # CR-057: a list in a measured header or footer, laid out
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at 98f3ca2dc on 2026-11-29, on Jason's word ("merge"), after
-  docx4j-76's gate on drop r105 (b579 against b578, 0 movers, every event count equal; §8). Unreleased. The merged
+  docx4j-76's gate on drop r105 (b579 against b578, 0 movers, every event count equal; §8). RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). The merged
   head's unsigned release build has core, util and events jars equal to r105's, entry for entry. Built on branch
   `CR-057-measured-header-list`, cut from `2.12-docx4j.3` at 4d2bd16e9 (code 204d22ca1).
   - Ordered: by Jason through docx4j-76 on 2026-11-29: "go on [with] the rest of phase 4". Phase 4 of docx4j CR-089

@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at 711b21baa on 2026-11-29, with CR-055, on Jason's word
   ("merge"), after docx4j-76's gate on drop r104 (b574 against b572, 0 movers, every event count equal; §4).
-  Unreleased. The merged head's unsigned release build has core, util and events jars equal to r104's, entry
+  RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). The merged head's unsigned release build has core, util and events jars equal to r104's, entry
   for entry. Built on branch `CR-056-tall-header-once`,
   stacked on `CR-055-header-footnotes-once` (cut from `2.12-docx4j.3` at eb5b8f300; code 3335ae2f2).
   - Ordered: by Jason through docx4j-76 on 2026-11-29: "yes, send U5 and U6". He had scheduled it on 2026-11-27: "U6

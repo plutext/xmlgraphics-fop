@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at cc2465b9a on 2026-11-30, with `fop/CR-063`, on Jason's
   word ("merge"), after docx4j-76's gate on drop r108 (b595 against b594, 0 movers, every event count equal; §7).
-  Unreleased. Built on branch `CR-064-png-profile-colour-type`, stacked on `CR-063-recovery-node-positions` (code
+  RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch `CR-064-png-profile-colour-type`, stacked on `CR-063-recovery-node-positions` (code
   3920af8b0).
   - Ordered: by Jason here on 2026-11-29 ("build a fork fix for item 96 and item 97"), after docx4j-76's hand-off of
     docx4j CR-089 round 5.

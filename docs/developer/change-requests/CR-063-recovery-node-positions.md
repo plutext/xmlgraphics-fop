@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at cc2465b9a on 2026-11-30, with `fop/CR-064`, on Jason's
   word ("merge"), after docx4j-76's gate on drop r108 (b595 against b594, 0 movers, every event count equal;
-  `fop/CR-064` §7). Unreleased. Built on branch `CR-063-recovery-node-positions`, cut from `2.12-docx4j.3` at
+  `fop/CR-064` §7). RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch `CR-063-recovery-node-positions`, cut from `2.12-docx4j.3` at
   bb26ddd81 (code 098bbdf8f).
   - Ordered: by Jason here on 2026-11-29 ("build a fork fix for item 96 and item 97"), after docx4j-76's hand-off of
     docx4j CR-089 round 5.

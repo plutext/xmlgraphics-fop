@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at f79271f78 on 2026-11-29, with `fop/CR-060` and `fop/CR-061`,
   on Jason's word ("merge"), after docx4j-76's gate on drop r107 (b591 against b589, 0 movers, every event count
-  equal; §7). Unreleased. Built on branch `CR-062-ligature-anchor-components`, stacked on
+  equal; §7). RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch `CR-062-ligature-anchor-components`, stacked on
   `CR-061-footnotes-after-restart` (code 270e6b514).
   - Ordered: by Jason here on 2026-11-29, on docx4j CR-089 round 4's hand-off from docx4j-76 ("Fork's 7, then Apache
     AD"). This CR is round 4's AF, the document of the two the fork loses alone.

@@ -1,7 +1,7 @@
 # CR-068: a column-balancing trial does not restart at a break among the elements carried over to its list
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at 86466083e on 2026-12-02, on Jason's word ("merge"), after
-  docx4j-76's gate on drop r110 (b604 against b603, 0 movers, every event count equal; §7). Unreleased. Built on branch
+  docx4j-76's gate on drop r110 (b604 against b603, 0 movers, every event count equal; §7). RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch
   `CR-068-trial-carried-elements`, cut from `2.12-docx4j.3` at 5fb8f3c8c (code 7a14f252f).
   - Ordered: by Jason here on 2026-12-02 ("build fop/CR-068"), after docx4j-76's hand-off of docx4j CR-089 round 9's
     BA for a reading and the reading's agreement (Enterprise §6.6 item 101).

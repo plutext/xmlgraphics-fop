@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at fd9e74812 on 2026-12-01, with `fop/CR-065` and
   `fop/CR-067`, on Jason's word ("merge"), after docx4j-76's gate on drop r109 (b601 against b600, 0 movers, every
-  event count equal; `fop/CR-067` §7). Unreleased. Built on branch `CR-066-soft-return-merge-maps`, stacked on
+  event count equal; `fop/CR-067` §7). RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch `CR-066-soft-return-merge-maps`, stacked on
   `CR-065-balancing-trial-grid-units` (code 2f7e0c3f6).
   - Ordered: by Jason here on 2026-12-01 ("build the fixes; you pick the order"), after docx4j-76's hand-off of
     docx4j CR-089 round 8 for a reading. Built second: it joins two lines without a message, in released `.2`.

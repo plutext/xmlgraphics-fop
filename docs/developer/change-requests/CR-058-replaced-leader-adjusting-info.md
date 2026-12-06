@@ -2,7 +2,7 @@
 
 - **Status:** MERGED to `2.12-docx4j.3` by fast-forward at aaedb99a4 on 2026-11-29, with `fop/CR-059`, on Jason's word
   ("merge"), after docx4j-76's gate on drop r106 (b584 against b583, 0 movers, every event count equal; CR-059 §7).
-  Unreleased. Built on branch `CR-058-word-leader-adjusting-info`, cut from `2.12-docx4j.3` at 51a28117a (code
+  RELEASED in `2.12-docx4j.3` (Maven Central 2026-12-06, version commit 1ebcdfac1). Built on branch `CR-058-word-leader-adjusting-info`, cut from `2.12-docx4j.3` at 51a28117a (code
   646c0a7ad).
   - Ordered: by Jason through docx4j-76 on 2026-11-29 ("do phase 5"). Phase 5 of docx4j CR-089 hands round 3's
     classes T, W and V to the fork. This CR is W; T is `fop/CR-059`, stacked on this branch.
