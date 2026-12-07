@@ -132,19 +132,19 @@ public class WordBreakOpportunitiesTestCase {
      * table predated Unicode 9.0's LB24 ({@code (AL|HL) x (PR|PO)}) and held
      * {@code AL x PO} as a direct break, so {@code VAT%} was set as {@code VAT} / {@code %}.
      * {@code NU x PO} was already indirect, so {@code 100%} never broke.
-     * Measured on corpus document 5253 (CR-001 batch 48 item 3).
+     * Measured on corpus document 5253 (CR-001 batch 48 item 3). Since fop/CR-070 the
+     * table holds it, for a degree sign too, and the rule that kept it is retired.
      */
     @Test
     public void aPerCentSignStaysWithTheWordBeforeIt() {
         assertEquals(Arrays.asList("VAT% ", "of ", "turnover"), units("VAT% of turnover"));
         assertEquals("the digit control, which never broke",
                 Arrays.asList("100% ", "of ", "turnover"), units("100% of turnover"));
-        assertTrue(WordBreakOpportunities.noBreakBeforePerCent('T', '%'));
-        assertTrue(WordBreakOpportunities.noBreakBetween('T', '%'));
-        assertFalse("a space before it is a break of FOP's own",
-                WordBreakOpportunities.noBreakBeforePerCent(' ', '%'));
-        assertFalse("and the rule is the per-cent sign's, not the whole of class PO",
-                WordBreakOpportunities.noBreakBeforePerCent('T', '°'));
+        assertEquals(Arrays.asList("VAT° ", "of ", "turnover"), units("VAT° of turnover"));
+        assertEquals("a space before it is a break of FOP's own",
+                Arrays.asList("VAT ", "% ", "of"), units("VAT % of"));
+        assertFalse("no Word-mode rule refuses it now: the table does",
+                WordBreakOpportunities.noBreakBetween('T', '%'));
     }
 
     /** A backslash keeps its word whole, and since fop/CR-070 a dollar sign does too: the
@@ -221,7 +221,8 @@ public class WordBreakOpportunitiesTestCase {
      *  from before Unicode 9.0's LB24 - did: measured, Word sets a category column's
      *  {@code Quejas\\Clientes\\Minoristas} whole where ours broke before each backslash.
      *  Since fop/CR-070 the table holds all of LB24, so a letter keeps a following dollar
-     *  sign too (Word round dx17-lb24-w1). */
+     *  sign too (Word round dx17-lb24-w1), and the Word-mode rule that kept the backslash is
+     *  retired: only the solidus rule is left in {@code noBreakBetween}. */
     @Test
     public void noBreakBetweenALetterAndABackslash() {
         assertEquals(Arrays.asList("Quejas\\Clientes\\Mayoristas"), units("Quejas\\Clientes\\Mayoristas"));
@@ -230,8 +231,9 @@ public class WordBreakOpportunitiesTestCase {
         assertEquals(Arrays.asList("US$100"), units("US$100"));
         assertEquals(Arrays.asList("Ab ", "Abcd$"), units("Ab Abcd$"));
         assertEquals(Arrays.asList("Ab ", "Abcd\u00B0"), units("Ab Abcd\u00B0"));
-        assertTrue(WordBreakOpportunities.noBreakBetween('s', '\\'));
         assertTrue(WordBreakOpportunities.noBreakBetween('/', 'a'));
+        assertTrue(WordBreakOpportunities.noBreakBetween('/', -1));
+        assertFalse("the table keeps it, not a Word-mode rule", WordBreakOpportunities.noBreakBetween('s', '\\'));
         assertFalse(WordBreakOpportunities.noBreakBetween('s', '$'));
         assertFalse(WordBreakOpportunities.noBreakBetween('-', 'a'));
         assertFalse(WordBreakOpportunities.noBreakBetween('s', -1));

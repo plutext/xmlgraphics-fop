@@ -47,9 +47,7 @@ import org.apache.fop.text.linebreak.LineBreakUtils;
  * ahead of it cannot drift apart:</p>
  * <ul>
  * <li>{@link #noBreakAfter}: Word does not break after a solidus, where UAX #14 lets
- *     FOP break;</li>
- * <li>{@link #noBreakBetween}: nor between a letter and a reverse solidus, where
- *     FOP's pair table does.  Both of these are applied by
+ *     FOP break; applied, through {@link #noBreakBetween}, by
  *     {@code WordLineLayoutManager.suppressWordBreaks};</li>
  * <li>{@link #startsSolidusLedWord}: Word breaks before a solidus-led word that
  *     follows a space, where UAX #14's LB13 forbids a break before class SY
@@ -96,61 +94,28 @@ public final class WordBreakOpportunities {
 
     /**
      * Whether a break UAX #14 (as FOP applies it) allows between these two adjacent
-     * characters is one Word does not take: after a solidus ({@link #noBreakAfter}),
-     * or between a letter and a reverse solidus.  FOP's pair table was generated from
-     * a Unicode version before 9.0, whose LB24 added {@code (AL|HL) x (PR|PO)}, so it
-     * broke {@code Quejas|\Clientes}; Word sets the token whole (measured on a
-     * 311-page corpus document whose category column holds
-     * {@code Quejas\Clientes\Minoristas}: Word's line holds it whole, three times over,
-     * where ours broke it before each backslash).  A letter here is class AL after LB1's
-     * resolution, as {@link LineBreakStatus} resolves it.
+     * characters is one Word does not take: after a solidus ({@link #noBreakAfter}).
      *
-     * <p>Since fop/CR-070 the table itself holds LB24 (AL x PR and AL x PO an indirect
-     * break, both modes), so the letter-and-backslash and per-cent rules
-     * ({@link #noBreakBeforePerCent}) find no break left to refuse; they stay as
-     * predicates. The reason this rule was once the backslash's alone was a misreading:
-     * two corpus templates' {@code $table.temps_ligne$} tokens, whose trailing {@code $}
-     * Word puts on a line of its own, were taken for a break Word takes between a letter
-     * and a dollar sign. The token is 1.25pt wider than its 88.2pt cell, and the lone
-     * {@code $} is Word's character break of a word wider than its measure, which falls
-     * wherever the edge does (Word rounds dx17-lb24-w1 and dx17-lb24-w2, Enterprise CR-001
-     * &#xa7;6.6 item 103): Word keeps a letter with a following $, euro, pound, yen,
-     * per-cent or degree sign wherever the word fits a line, and Word mode's emergency
-     * break splits a word that does not at the edge, the sign included.</p>
+     * <p>Until fop/CR-070 two more rules were here, between a letter and a reverse solidus
+     * ({@code Quejas|\Clientes}, measured on a 311-page corpus document whose category
+     * column Word holds whole; 17.2.0) and between a letter and a per-cent sign
+     * ({@code VAT|%}, corpus document 5253; 17.2.0, CR-001 batch 48 item 3). Both were
+     * FOP's pair table from before Unicode 9.0, whose LB24 added {@code (AL|HL) x (PR|PO)}.
+     * Since fop/CR-070 the table holds LB24 (AL x PR and AL x PO an indirect break, both
+     * modes), so FOP offers no such break, and the two rules were retired: kept, they also
+     * held Word mode's emergency break off a per-cent sign, where Word breaks at the edge
+     * (Word rounds dx17-lb24-w1 and dx17-lb24-w2, Enterprise CR-001 &#xa7;6.6 item 103).
+     * They were only ever the backslash's and the per-cent sign's because two corpus
+     * templates' {@code $table.temps_ligne$} tokens, whose trailing {@code $} Word puts on
+     * a line of its own, were read as a break Word takes between a letter and a dollar
+     * sign; the token is 1.25pt wider than its 88.2pt cell, and the lone {@code $} is
+     * Word's character break at the edge.</p>
      *
-     * @param after the following character, or -1 where it is not known (only the
-     *        solidus rule then applies)
+     * @param after the following character, or -1 where it is not known; the solidus rule
+     *        does not read it
      */
     public static boolean noBreakBetween(char before, int after) {
-        if (noBreakAfter(before)) {
-            return true;
-        }
-        if (after == '\\' && isLetter(before)) {
-            return true;
-        }
-        return noBreakBeforePerCent(before, after);
-    }
-
-    /**
-     * Word does not break between a letter and a <b>per-cent sign</b>, where FOP did.
-     *
-     * <p>Same root as the reverse solidus above: FOP's pair table predated Unicode 9.0's
-     * LB24, which added {@code (AL|HL) x (PR|PO)}, so it held {@code AL x PO} as a
-     * <em>direct</em> break and set {@code VAT|%}. Word keeps the sign with the word.
-     * {@code NU x PO} is already indirect in the table, so {@code 100%} never broke.</p>
-     *
-     * <p>Measured on corpus document {@code 5253} on a 100pt Courier measure, which is
-     * one of the two break defects that took its page from Word's 14 to 15.</p>
-     *
-     * <p>The rule was the per-cent sign's and not the whole of class PO, as the reverse
-     * solidus rule was the backslash's and not the whole of PR. Since fop/CR-070 the pair
-     * table holds all of LB24 (a currency sign and a degree sign measured as Word's, Word
-     * rounds dx17-lb24-w1 and dx17-lb24-w2), so this finds no break left to refuse.</p>
-     *
-     * @since 17.2.0 (CR-001 batch 48 item 3)
-     */
-    public static boolean noBreakBeforePerCent(char before, int after) {
-        return after == '%' && isLetter(before);
+        return noBreakAfter(before);
     }
 
     /**
@@ -215,25 +180,6 @@ public final class WordBreakOpportunities {
     /** A hyphen-minus, hyphen, figure dash, en dash, em dash or horizontal bar. */
     private static boolean isHyphenOrDash(char c) {
         return c == '-' || c == '\u2010' || c == '\u2012' || c == '\u2013' || c == '\u2014' || c == '\u2015';
-    }
-
-    /** Class AL, including what LB1 resolves to it (AI, SG, XX, an unassigned code point,
-     *  and SA where it is not a combining mark). */
-    private static boolean isLetter(char c) {
-        byte cls = LineBreakUtils.getLineBreakProperty(c);
-        switch (cls) {
-            case LineBreakUtils.LINE_BREAK_PROPERTY_AL:
-            case LineBreakUtils.LINE_BREAK_PROPERTY_AI:
-            case LineBreakUtils.LINE_BREAK_PROPERTY_SG:
-            case LineBreakUtils.LINE_BREAK_PROPERTY_XX:
-            case 0:
-                return true;
-            case LineBreakUtils.LINE_BREAK_PROPERTY_SA:
-                int type = Character.getType(c);
-                return type != Character.COMBINING_SPACING_MARK && type != Character.NON_SPACING_MARK;
-            default:
-                return false;
-        }
     }
 
     /**

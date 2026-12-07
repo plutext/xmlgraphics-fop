@@ -2945,22 +2945,15 @@ public class WordLineLayoutManager extends LineLayoutManager {
     /**
      * Break opportunities inside a token which UAX #14, as FOP's text managers apply
      * it, offers and Word does not take ({@link WordBreakOpportunities#noBreakBetween})
-     * are made infinite penalties here.  Three so far.  Word does not break a line after
-     * a solidus: measured on the Getting Started guide (CR-001 §6.10),
+     * are made infinite penalties here.  One: Word does not break a line after a
+     * solidus: measured on the Getting Started guide (CR-001 §6.10),
      * "http://schemas.openxmlformats.org/..." and "OpenOffice/jodconverter" go whole
-     * to the next line where FOP breaks after the "/".  And it does not break between
-     * a letter and a backslash, where FOP's pair table, generated from a Unicode
-     * version before 9.0's LB24, did: measured on a 311-page corpus document, Word sets
-     * {@code Quejas\Clientes\Minoristas} whole on a line where ours broke it before each
-     * backslash (17.2.0; until then only the solidus was suppressed).  The third
-     * is the same defect in the same table for the other half of LB24's pair: Word does
-     * not break between a letter and a per-cent sign, where FOP held {@code AL x PO} as
-     * a direct break and set {@code VAT|%} (17.2.0, CR-001 batch 48 item 3; a per-cent
-     * sign after a <em>digit</em> never broke, {@code NU x PO} being indirect).  Since
-     * fop/CR-070 the table holds all of LB24 (AL x PR and AL x PO indirect), so these two
-     * find no penalty left to suppress; "only the backslash" was a misreading of a
-     * template whose trailing dollar sign Word sets alone because the token is wider than
-     * its cell (Enterprise CR-001 &#xa7;6.6 item 103, Word rounds dx17-lb24-w1 and -w2).  The one
+     * to the next line where FOP breaks after the "/".  Until fop/CR-070 there were two
+     * more, a letter before a backslash and a letter before a per-cent sign (17.2.0),
+     * which FOP's pair table, from before Unicode 9.0's LB24, held as direct breaks.
+     * The table holds LB24 since fop/CR-070, and the two were retired with it: they also
+     * kept the emergency break off a per-cent sign, where Word breaks at the edge
+     * (Enterprise CR-001 &#xa7;6.6 item 103, Word rounds dx17-lb24-w1 and -w2).  The one
      * correction which goes the other way - Word breaks <b>after</b> a hyphen followed by
      * digits, where the table's {@code HY x NU} is indirect and so no break inside a word
      * - cannot be made here, there being no penalty to relax: it is
