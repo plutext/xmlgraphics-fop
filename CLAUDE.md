@@ -213,11 +213,38 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-08. **Enterprise §6.6 item 103 (docx4j-76's: a line broken between a letter and a following $, €,
+£, ¥, % or °) is BUILT as `fop/CR-070` on Jason's word here ("yes"), on branch `CR-070-letter-before-prefix-postfix`
+cut from `2.12-docx4j.4` at 433edd4c0 (code cf337f2d0, docs a1ac03c11). Drop r112 is handed to docx4j-76 for the gate
+against b613 (docx4j `VERSION_17_3_9` at a0a5cb735 on `.3`; not b614, a reverted trial). Not gated, not merged.**
+- **The fix, Apache's:** FOP's pair table is from before Unicode 9.0 (UAX #14 revision 37 added `(AL|HL) x (PR|PO)` to
+  LB24; not 8.0, as docx4j's notes said). AL x PR and AL x PO are now indirect, both modes, edited by hand in
+  `LineBreakPairTable.txt` and `LineBreakUtils.PAIR_TABLE`: never regenerate, the generator downloads current
+  Unicode data. In Word mode a too-wide letter-sign token now breaks at the edge, as Word's round dx17-lb24-w2 does.
+- **Before the build,** Jason held it ("Not yet", then "docx4j-76's round first") until Word's round w2 settled a
+  conflict: docx4j's September reading that Word breaks before a `$` (corpus real 4801 and 6298's
+  `$table.temps_ligne$`) was Word's edge break of a token 1.25pt wider than its cell.
+- **Measured:** CI's command 4351/0, checkstyle 0, spotbugs 0. Word's round w2 197 of 207 cells (r111 96; the misses
+  docx4j's cell measure at a knife edge). The 556 corpus documents against r111: 540 the same, 16 changed, all breaks at
+  a letter-sign seam (CR-070 §5; `corpus/run112.sh`, `cmp112.py`, `out112/` for the next drop).
+- **Upstream, Jason's:** JIRA draft `docs/upstream/lb24-letter-prefix-postfix.txt`; branch
+  `FOP-lb24-letter-prefix-postfix` (fac941b0f) in `../fop-upstream-wt`, local (main 3734/0); the worktree's target jars
+  are that branch's now.
+- **Recorded:** item 103's Fork line sent to docx4j-76 (it holds the Enterprise file). Registry: `fop/CR-070`
+  in_progress and `fop/release-2.12-docx4j.4` proposed on it, sent to docx4j-portfolio-9e.
+- **Keep the working tree on `CR-070-letter-before-prefix-postfix` until the merge:** tasks.py reads the doc from it.
+- **At the merge**, in its record commit: CR-070's head block (merged, Registry done), the `.4` release note's gate
+  line, item 103 closed (`git status` first). Then the registry's done, with a re-baseline.
+- **Tools:** `~/fop-session-tools/2026-12-08-cr070/` (`topdf.sh`, `cmpprobe2.py`, `linediff.py`, `probe/`).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-06, after the release. **`2.12-docx4j.3` is RELEASED** to Maven Central (CR-055 to CR-069), by
 Jason from the pushed branch at the version commit 1ebcdfac1, tagged `v2.12-docx4j.3` there (annotated, made here,
 pushed on Jason's word). **Work is now on `2.12-docx4j.4`** (`2.12-docx4j.4-SNAPSHOT`), cut here on Jason's word from
 1ebcdfac1; its first commit closes the `.3` release note, records the tenth release in `docs/developer/releasing.md`,
-marks CR-055 to CR-069 released and adds the branch to CI's lists. The branch is local until Jason pushes it.
+marks CR-055 to CR-069 released and adds the branch to CI's lists. Jason pushed it at 433edd4c0 (CI run 47628132540,
+green on JDK 8 to 25).
 - **Verified from Central:** the classes are r111's (b610) byte for byte, core, events and util; 41 capabilities;
   17 signatures by `C641C2A9AFA87A3B`. Core sha256 67590494....
 - **docx4j 17.3.8 takes `.3`** (Jason: "3 will be on Central first"). docx4j-76's read of the Central jars, b611
