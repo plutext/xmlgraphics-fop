@@ -97,17 +97,26 @@ public final class WordBreakOpportunities {
     /**
      * Whether a break UAX #14 (as FOP applies it) allows between these two adjacent
      * characters is one Word does not take: after a solidus ({@link #noBreakAfter}),
-     * or between a letter and a reverse solidus.  FOP's pair table is generated from
-     * a Unicode version before 8.0, whose LB24 added {@code (AL|HL) x (PR|PO)}, so it
-     * breaks {@code Quejas|\Clientes}; Word sets the token whole (measured on a
+     * or between a letter and a reverse solidus.  FOP's pair table was generated from
+     * a Unicode version before 9.0, whose LB24 added {@code (AL|HL) x (PR|PO)}, so it
+     * broke {@code Quejas|\Clientes}; Word sets the token whole (measured on a
      * 311-page corpus document whose category column holds
      * {@code Quejas\Clientes\Minoristas}: Word's line holds it whole, three times over,
-     * where ours broke it before each backslash).  The rule is the backslash's, not the
-     * whole class's: Word <em>does</em> break between a letter and a dollar sign -
-     * measured on two corpus templates of {@code $table.temps_ligne$} tokens, whose
-     * trailing {@code $} Word puts on a line of its own - so a currency sign, a plus
-     * and the rest of PR and PO are left as UAX #14 has them.  A letter here is class
-     * AL after LB1's resolution, as {@link LineBreakStatus} resolves it.
+     * where ours broke it before each backslash).  A letter here is class AL after LB1's
+     * resolution, as {@link LineBreakStatus} resolves it.
+     *
+     * <p>Since fop/CR-070 the table itself holds LB24 (AL x PR and AL x PO an indirect
+     * break, both modes), so the letter-and-backslash and per-cent rules
+     * ({@link #noBreakBeforePerCent}) find no break left to refuse; they stay as
+     * predicates. The reason this rule was once the backslash's alone was a misreading:
+     * two corpus templates' {@code $table.temps_ligne$} tokens, whose trailing {@code $}
+     * Word puts on a line of its own, were taken for a break Word takes between a letter
+     * and a dollar sign. The token is 1.25pt wider than its 88.2pt cell, and the lone
+     * {@code $} is Word's character break of a word wider than its measure, which falls
+     * wherever the edge does (Word rounds dx17-lb24-w1 and dx17-lb24-w2, Enterprise CR-001
+     * &#xa7;6.6 item 103): Word keeps a letter with a following $, euro, pound, yen,
+     * per-cent or degree sign wherever the word fits a line, and Word mode's emergency
+     * break splits a word that does not at the edge, the sign included.</p>
      *
      * @param after the following character, or -1 where it is not known (only the
      *        solidus rule then applies)
@@ -123,21 +132,20 @@ public final class WordBreakOpportunities {
     }
 
     /**
-     * Word does not break between a letter and a <b>per-cent sign</b>, where FOP does.
+     * Word does not break between a letter and a <b>per-cent sign</b>, where FOP did.
      *
-     * <p>Same root as the reverse solidus above: FOP's pair table predates Unicode 8.0's
-     * LB24, which added {@code (AL|HL) x (PR|PO)}, so it holds {@code AL x PO} as a
-     * <em>direct</em> break and sets {@code VAT|%}. Word keeps the sign with the word.
+     * <p>Same root as the reverse solidus above: FOP's pair table predated Unicode 9.0's
+     * LB24, which added {@code (AL|HL) x (PR|PO)}, so it held {@code AL x PO} as a
+     * <em>direct</em> break and set {@code VAT|%}. Word keeps the sign with the word.
      * {@code NU x PO} is already indirect in the table, so {@code 100%} never broke.</p>
      *
      * <p>Measured on corpus document {@code 5253} on a 100pt Courier measure, which is
      * one of the two break defects that took its page from Word's 14 to 15.</p>
      *
-     * <p>The rule is the per-cent sign's and not the whole of class PO, as the reverse
-     * solidus rule is the backslash's and not the whole of PR: what a currency sign, a
-     * degree sign or a prime does after a letter is unmeasured, and the one PR case that
-     * <em>is</em> measured goes the other way (Word breaks between a letter and a dollar
-     * sign).</p>
+     * <p>The rule was the per-cent sign's and not the whole of class PO, as the reverse
+     * solidus rule was the backslash's and not the whole of PR. Since fop/CR-070 the pair
+     * table holds all of LB24 (a currency sign and a degree sign measured as Word's, Word
+     * rounds dx17-lb24-w1 and dx17-lb24-w2), so this finds no break left to refuse.</p>
      *
      * @since 17.2.0 (CR-001 batch 48 item 3)
      */

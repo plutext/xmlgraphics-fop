@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
+ * from Apache FOP 2.12: testLetterBeforePrefixOrPostfix, UAX #14's LB24 (fop/CR-070). See README.md, "Changes from
+ * Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.text.linebreak;
@@ -321,6 +325,29 @@ public class LineBreakStatusTestCase {
      * @param breakActions The symbolic representation of the break actions
      * expected to be returned.
      */
+    /**
+     * UAX #14's LB24 since Unicode 9.0 (UAX #14 revision 37): no break between a letter and a following prefix or
+     * postfix character, {@code (AL | HL) x (PR | PO)}; across a space, the ordinary break.
+     */
+    @Test
+    public void testLetterBeforePrefixOrPostfix() {
+        // PR: dollar, euro, pound, yen, plus, reverse solidus
+        assertTrue(testBreak("Abcd$", "^^^^^"));
+        assertTrue(testBreak("Abcd" + "\u20AC", "^^^^" + "^"));
+        assertTrue(testBreak("Abcd" + "\u00A3", "^^^^" + "^"));
+        assertTrue(testBreak("Abcd" + "\u00A5", "^^^^" + "^"));
+        assertTrue(testBreak("a+b", "^^^"));
+        assertTrue(testBreak("Quejas\\Clientes", "^^^^^^^^^^^^^^^"));
+        assertTrue(testBreak("US$100", "^^^^^^"));
+        // PO: per-cent, degree
+        assertTrue(testBreak("VAT%", "^^^^"));
+        assertTrue(testBreak("Abcd" + "\u00B0", "^^^^" + "^"));
+        // a prefix inside a word, and the space before a word ending in a sign
+        assertTrue(testBreak("$abcd$efgh", "^^^^^^^^^^"));
+        assertTrue(testBreak("Ab Abcd$", "^^^%^^^^"));
+        assertTrue(testBreak("Abcd $5", "^^^^^%^"));
+    }
+
     private boolean testBreak(String paragraph, String breakActions) {
         boolean result = true;
         int length = paragraph.length();

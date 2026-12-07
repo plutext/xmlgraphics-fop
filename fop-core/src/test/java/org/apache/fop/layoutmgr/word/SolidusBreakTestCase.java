@@ -192,8 +192,8 @@ public class SolidusBreakTestCase {
 
     /**
      * Word does not break between a letter and a backslash (nor a plus or a currency
-     * sign): FOP's UAX #14 pair table predates Unicode 8.0's LB24, so it does.
-     * Measured on a 311-page corpus document whose category column holds
+     * sign): FOP's UAX #14 pair table predated Unicode 9.0's LB24, so it did until
+     * fop/CR-070. Measured on a 311-page corpus document whose category column holds
      * {@code Quejas\Clientes\Minoristas}: Word's line holds it whole, ours broke it
      * before each backslash (17.2.0).
      */
@@ -208,14 +208,14 @@ public class SolidusBreakTestCase {
         }
     }
 
+    /** FOP's own layout keeps the token whole too since fop/CR-070: the pair table holds
+     *  UAX #14's LB24, AL x PR an indirect break. Until then it broke before each backslash. */
     @Test
-    public void fopItselfBreaksBeforeABackslash() throws Exception {
+    public void fopItselfKeepsALetterWithABackslash() throws Exception {
         List<String> got = lines(fo("aaaa bbbb cccc Quejas\\Clientes\\Minoristas end"), false);
-        boolean broken = false;
         for (String l : got) {
-            broken |= l.startsWith("\\");
+            assertFalse("FOP (UAX #14 LB24 since Unicode 9.0) keeps a letter with a backslash", l.startsWith("\\"));
         }
-        assertEquals("FOP (pre-Unicode-8 UAX #14) breaks before a backslash", true, broken);
     }
 
     @Test

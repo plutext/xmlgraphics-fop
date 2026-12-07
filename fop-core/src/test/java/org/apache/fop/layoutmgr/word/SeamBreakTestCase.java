@@ -176,16 +176,18 @@ public class SeamBreakTestCase {
     }
 
     /** A seam after any character but a hyphen or dash is left as FOP has it, whatever
-     *  UAX #14 says of the pair: measured, Word keeps {@code $${{...}}} whole.  (FOP's own
-     *  table breaks between the letter and the first {@code $} inside the first run - that
-     *  is not the seam - so what is asserted is that no line ends at the seam.) */
+     *  UAX #14 says of the pair: measured, Word keeps {@code $${{...}}} whole.  (What is
+     *  asserted is that no line ends at the seam. Until fop/CR-070 FOP's own table broke
+     *  between the letter and the first {@code $} inside the first run, so the second line
+     *  began {@code $$fff}; with UAX #14's LB24 the letter keeps its sign, and the whole
+     *  token goes down.) */
     @Test
     public void onlyAHyphenOrDashMakesASeamAnOpportunity() throws Exception {
         List<String> got = lines(fo(runs("aaaa bbbb cccc dddd eeee$", "$fff gggg")), true);
         for (String l : got) {
             assertFalse(got.toString(), l.endsWith("eeee$"));
         }
-        assertTrue(got.toString(), got.get(1).startsWith("$$fff"));
+        assertTrue(got.toString(), got.get(1).startsWith("eeee$$fff"));
         // an en dash is a dash
         got = lines(fo(runs("aaaa bbbb cccc dddd eeee\u2013", "ffff gggg")), true);
         assertEquals(got.toString(), "aaaa bbbb cccc dddd eeee\u2013", got.get(0));

@@ -128,8 +128,8 @@ public class WordBreakOpportunitiesTestCase {
     }
 
     /**
-     * Word does not break between a letter and a per-cent sign, where FOP does: its pair
-     * table predates Unicode 8.0's LB24 ({@code (AL|HL) x (PR|PO)}) and holds
+     * Word does not break between a letter and a per-cent sign, where FOP did: its pair
+     * table predated Unicode 9.0's LB24 ({@code (AL|HL) x (PR|PO)}) and held
      * {@code AL x PO} as a direct break, so {@code VAT%} was set as {@code VAT} / {@code %}.
      * {@code NU x PO} was already indirect, so {@code 100%} never broke.
      * Measured on corpus document 5253 (CR-001 batch 48 item 3).
@@ -147,12 +147,14 @@ public class WordBreakOpportunitiesTestCase {
                 WordBreakOpportunities.noBreakBeforePerCent('T', '°'));
     }
 
-    /** The two rules the batch-45 and batch-47 measurements settled are unmoved: a
-     *  backslash keeps its word whole and a dollar sign does not. */
+    /** A backslash keeps its word whole, and since fop/CR-070 a dollar sign does too: the
+     *  pair table holds UAX #14's LB24. The template's trailing {@code $}, which Word puts on
+     *  a line of its own, is Word's break of a token wider than its cell, which the
+     *  emergency break makes, not the sizer's unit (Word rounds dx17-lb24-w1 and -w2). */
     @Test
-    public void theBackslashAndDollarRulesAreUnchanged() {
+    public void theBackslashAndDollarSignKeepTheirWords() {
         assertEquals(Arrays.asList("Quejas\\Clientes\\Minoristas"), units("Quejas\\Clientes\\Minoristas"));
-        assertEquals(Arrays.asList("$table.temps_ligne", "$"), units("$table.temps_ligne$"));
+        assertEquals(Arrays.asList("$table.temps_ligne$"), units("$table.temps_ligne$"));
     }
 
     @Test
@@ -216,16 +218,18 @@ public class WordBreakOpportunitiesTestCase {
     }
 
     /** Word does not break between a letter and a backslash, where FOP's pair table -
-     *  from before Unicode 8.0's LB24 - does: measured, Word sets a category column's
+     *  from before Unicode 9.0's LB24 - did: measured, Word sets a category column's
      *  {@code Quejas\\Clientes\\Minoristas} whole where ours broke before each backslash.
-     *  It does break before a dollar sign after a letter (a template's trailing {@code $}
-     *  goes to a line of its own in Word's PDF), so the rest of class PR is FOP's. */
+     *  Since fop/CR-070 the table holds all of LB24, so a letter keeps a following dollar
+     *  sign too (Word round dx17-lb24-w1). */
     @Test
     public void noBreakBetweenALetterAndABackslash() {
         assertEquals(Arrays.asList("Quejas\\Clientes\\Mayoristas"), units("Quejas\\Clientes\\Mayoristas"));
         assertEquals(Arrays.asList("Cargo\\Program ", "Files\\docx4j"), units("Cargo\\Program Files\\docx4j"));
-        assertEquals(Arrays.asList("$table.temps_ligne", "$"), units("$table.temps_ligne$"));
-        assertEquals(Arrays.asList("US", "$100"), units("US$100"));
+        assertEquals(Arrays.asList("$table.temps_ligne$"), units("$table.temps_ligne$"));
+        assertEquals(Arrays.asList("US$100"), units("US$100"));
+        assertEquals(Arrays.asList("Ab ", "Abcd$"), units("Ab Abcd$"));
+        assertEquals(Arrays.asList("Ab ", "Abcd\u00B0"), units("Ab Abcd\u00B0"));
         assertTrue(WordBreakOpportunities.noBreakBetween('s', '\\'));
         assertTrue(WordBreakOpportunities.noBreakBetween('/', 'a'));
         assertFalse(WordBreakOpportunities.noBreakBetween('s', '$'));
