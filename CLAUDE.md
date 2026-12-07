@@ -231,7 +231,7 @@ against b613 (docx4j `VERSION_17_3_9` at a0a5cb735 on `.3`; not b614, a reverted
   `FOP-lb24-letter-prefix-postfix` (fac941b0f) in `../fop-upstream-wt`, local (main 3734/0); the worktree's target jars
   are that branch's now.
 - **Recorded:** item 103's Fork line sent to docx4j-76 (it holds the Enterprise file). Registry: `fop/CR-070`
-  in_progress and `fop/release-2.12-docx4j.4` proposed on it, sent to docx4j-portfolio-9e.
+  in_progress, baselined at a1ac03c11, and `fop/release-2.12-docx4j.4` proposed on it (portfolio c8042b3).
 - **Keep the working tree on `CR-070-letter-before-prefix-postfix` until the merge:** tasks.py reads the doc from it.
 - **At the merge**, in its record commit: CR-070's head block (merged, Registry done), the `.4` release note's gate
   line, item 103 closed (`git status` first). Then the registry's done, with a re-baseline.
