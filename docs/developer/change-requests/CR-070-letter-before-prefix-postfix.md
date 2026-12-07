@@ -181,3 +181,33 @@ entry for entry.
 - `cmpprobe.py`: a render's cells against Word's lines of dx17-lb24-w2 (`probe/word-raw.txt`, docx4j-76's `raw.txt`);
 - `probe/`: the probe's docx (docx4j-76's `lb24-wide-probe.docx`), r111's and r112's PDFs;
 - the corpus: `~/fop-session-tools/2026-11-18-cr050/corpus/run112.sh`, `cmp112.py`; `out112/` for the next drop.
+
+## 9. Follow-up: Word mode's backslash and per-cent rules retired
+
+Ordered by Jason here on 2026-12-08, with the merge: "if you are sure nothing in docx4j uses the two old Word-mode rules
+for a backslash and % after a letter, then let's delete them".
+
+- **Checked first:** docx4j reaches `WordBreakOpportunities` by one MethodHandle, to `breakBefore` alone
+  (`org.docx4j.convert.out.fo.BreakOpportunities`); no Java file on docx4j's `VERSION_17_3_8` or `VERSION_17_3_9`
+  names `noBreakBetween` or `noBreakBeforePerCent`, and Enterprise names them only in its register's notes. docx4j's
+  poms are the only consumers of the fork among the local repositories. docx4j-76 said the same from its side.
+- **Retired:** `noBreakBetween`'s letter-and-backslash clause, `noBreakBeforePerCent` and the private `isLetter` they
+  shared. `noBreakBetween` keeps its signature and the solidus rule (`noBreakAfter`), which
+  `WordLineLayoutManager.suppressWordBreaks` and `breakBefore` still apply.
+- **Why it changes nothing:** since §3 FOP's text managers offer no break between a letter (AL, and what LB1 resolves
+  to AL) and a PR or PO sign, so neither clause had a penalty to make infinite, nor a break to refuse in `breakBefore`.
+- **Tests:** `WordBreakOpportunitiesTestCase` asserts the units the table now gives (`VAT%`, `VAT°`, a space before
+  the sign still a break) where it asserted the predicates.
+
+**Built** on branch `CR-070-retire-word-rules`, cut from `2.12-docx4j.4` at a202f7b33 (CR-070's merge record), code
+bb7078096. **Drop r113:** `~/fop-renderers/r113-CR-070-bb7078096/`, core sha256
+8197d7d95821de3a43e24fbadb0a4fc0846fc6f6801b53bf1d098c36855aebaf; util and events are r112's files, the build's equal to
+them entry for entry.
+- **Against r112:** in bytecode `WordBreakOpportunities` loses `noBreakBeforePerCent` and `isLetter` and nothing else
+  changes; `WordLineLayoutManager` differs in line numbers only (javadoc).
+- **CI's command:** 4351 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **The corpus:** r113 against r112 on the fork's 556 documents, every render exiting 0: all 556 the same
+  (`corpus/run113.sh`, `cmp113.py`; `out113/` for the next drop).
+- **Word's round dx17-lb24-w2:** r113's text the same as r112's, 197 of 207 cells.
+
+Not gated: the output is r112's, which b615 gated. The merge, a fast-forward of `2.12-docx4j.4`, is Jason's.
