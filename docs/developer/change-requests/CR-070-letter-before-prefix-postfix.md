@@ -1,7 +1,8 @@
 # CR-070: A letter keeps a following currency, per-cent or degree sign (UAX #14's LB24)
 
-- **Status:** BUILT on branch `CR-070-letter-before-prefix-postfix`, cut from `2.12-docx4j.4` at 433edd4c0 (code
-  cf337f2d0). Not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at ca18f841b on 2026-12-08, on Jason's word ("merge"), after
+  docx4j-76's gate on drop r112 (b615 against b613, 14 movers, all gains, events equal; §7). Built on branch
+  `CR-070-letter-before-prefix-postfix`, cut from `2.12-docx4j.4` at 433edd4c0 (code cf337f2d0).
   - Ordered: by Jason here on 2026-12-08 ("yes"), after docx4j-76's hand-off of Enterprise §6.6 item 103 and Word's
     round dx17-lb24-w2, which he asked for first ("docx4j-76's round first").
 - **Serves:** Enterprise CR-001 §6.6 item 103: "Ab Abcd$" in a cell that holds "Ab Abcd" and not the sign is set
@@ -10,7 +11,7 @@
 - **Capability:** none. docx4j writes nothing new and has no workaround.
 - **Upstream:** Apache's. JIRA drafted, not filed (`docs/upstream/lb24-letter-prefix-postfix.txt`); branch
   `FOP-lb24-letter-prefix-postfix` in `../fop-upstream-wt`, local. Filing, the push and the pull request are Jason's.
-- **Registry:** `fop/CR-070`, in progress.
+- **Registry:** `fop/CR-070`, done.
 
 ## 1. The failure
 
@@ -168,6 +169,10 @@ reverted trial).
 - **Word's rounds on r112** (docx4j-76's reading, cell by cell): w1 111 of 111 cells as Word's; w2 at Word's lines but
   the nine cases at 650 twips and C at 1150, the knife-edge cells of §5.
 - **b615 on r112 is the fork's baseline.**
+
+**Merged** to `2.12-docx4j.4` by fast-forward at ca18f841b on 2026-12-08, on Jason's word ("merge"). The merged head's
+unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`, `JAVA_HOME` set) has jars equal to r112's,
+entry for entry.
 
 ## 8. Tools
 
