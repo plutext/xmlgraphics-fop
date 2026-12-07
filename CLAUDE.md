@@ -215,8 +215,10 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 Last updated 2026-12-08. **Enterprise §6.6 item 103 (docx4j-76's: a line broken between a letter and a following $, €,
 £, ¥, % or °) is BUILT as `fop/CR-070` on Jason's word here ("yes"), on branch `CR-070-letter-before-prefix-postfix`
-cut from `2.12-docx4j.4` at 433edd4c0 (code cf337f2d0, docs a1ac03c11). Drop r112 is handed to docx4j-76 for the gate
-against b613 (docx4j `VERSION_17_3_9` at a0a5cb735 on `.3`; not b614, a reverted trial). Not gated, not merged.**
+cut from `2.12-docx4j.4` at 433edd4c0 (code cf337f2d0, docs a1ac03c11), and GATED PASS by docx4j-76 on drop r112:
+b615 against b613 (docx4j `VERSION_17_3_9` at a0a5cb735 on `.3`), 14 movers, all gains (+57 lines), every event count
+equal; Word's round w1 111 of 111 cells; 4801 and 6298 keep their edge break. b615 on r112 is the fork's baseline. Not
+merged: the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.** The pass is in CR-070 §7.
 - **The fix, Apache's:** FOP's pair table is from before Unicode 9.0 (UAX #14 revision 37 added `(AL|HL) x (PR|PO)` to
   LB24; not 8.0, as docx4j's notes said). AL x PR and AL x PO are now indirect, both modes, edited by hand in
   `LineBreakPairTable.txt` and `LineBreakUtils.PAIR_TABLE`: never regenerate, the generator downloads current

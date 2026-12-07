@@ -156,6 +156,19 @@ A pass would be:
 Handed to docx4j-76 for the gate against b613 (docx4j `VERSION_17_3_9` at a0a5cb735 on `2.12-docx4j.3`; not b614, a
 reverted trial).
 
+**Gated PASS 2026-12-08** by docx4j-76 on drop r112: b615 against b613, the scoreboards naming
+`2.12-docx4j.4-SNAPSHOT` and `2.12-docx4j.3`, no aggregate jar on the classpath.
+- **Movers:** 14, all gains, +57 lines; §5's list, page counts unchanged. real 1219 +2, 5253 +5; real2 7639 +2, 9888
+  +2, 8695 +2; real3 4994 +5, 9919 +11, 3942 +3, 6251 +5, 5936 +2, 12301 +9 (the backslash column), 12723 +3; real-c2
+  3942 +3, 12723 +3.
+- **Events:** every count equal, overflow warnings included. The probes' scoreboard and every corpus's classes file
+  byte for byte b613's.
+- **The templates:** real 4801 and 6298 keep "$table.temps_ligne" / "$", at y 115.88 and 127.38 as on b613 (Word's
+  115.73 and 127.25).
+- **Word's rounds on r112** (docx4j-76's reading, cell by cell): w1 111 of 111 cells as Word's; w2 at Word's lines but
+  the nine cases at 650 twips and C at 1150, the knife-edge cells of §5.
+- **b615 on r112 is the fork's baseline.**
+
 ## 8. Tools
 
 `~/fop-session-tools/2026-12-08-cr070/` (local):
