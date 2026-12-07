@@ -1,0 +1,34 @@
+JIRA, NOT FILED: drafted 2026-12-08 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-070 (docs/developer/change-requests/CR-070-letter-before-prefix-postfix.md), for Enterprise CR-001 §6.6
+  item 103 (docx4j-76; Word rounds dx17-lb24-w1 and dx17-lb24-w2).
+- The upstream branch is FOP-lb24-letter-prefix-postfix in ../fop-upstream-wt, cut from Apache main at deadc1c7e,
+  one commit fac941b0f (local, not pushed): fop-core 3734 tests, 0 failures, checkstyle 0 on main; the test fails on
+  main without the fix. Rename the branch, and its commit's subject, to FOP-NNNN once filed.
+- Component layout/line breaking. Affects 2.12 and main. Improvement or Bug, Minor: a conformance gap against
+  UAX #14 since Unicode 9.0, no content lost.
+- The wider question, regenerating LineBreakUtils from current Unicode data (new classes HL, CJ, RI, ZWJ, EB, EM;
+  the pair table's newer rules), is not proposed here: it changes every class and wants its own measurement.
+- Reproducer: the FO in the description, or the test. Re-measure on main before posting.
+
+Summary
+-------
+Line breaks between a letter and a following currency, percent or degree sign (UAX #14 LB24)
+
+Description
+-----------
+FOP breaks a line between a letter and a following prefix or postfix character (UAX #14 classes PR and PO: $, €, £, ¥, +, \, %, °, ‰, ¢ and others). In a block that holds "Ab Abcd" but not the sign, "Ab Abcd$" is set "Ab Abcd" / "$" where it should be "Ab" / "Abcd$". The same for "US$100" ("US" / "$100") and "VAT%".
+{code:xml}
+<fo:block-container width="55pt">
+  <fo:block font-family="Courier" font-size="12pt">Ab Abcd$</fo:block>
+</fo:block-container>
+{code}
+Courier 12pt is 7.2pt a character, so the block holds seven: FOP sets "Ab Abcd" / "$"; with the fix, "Ab" / "Abcd$".
+
+The cause: FOP's line-break pair table (fop-core/src/main/codegen/unicode/data/LineBreakPairTable.txt, and the LineBreakUtils generated from it) is from a Unicode version before 9.0. UAX #14 revision 37 (Unicode 9.0) revised LB24 to "Do not break between numeric prefix/postfix and letters, or between letters and prefix/postfix": (PR | PO) × (AL | HL) and (AL | HL) × (PR | PO). The table has the first half (PR × AL and PO × AL are indirect breaks) but holds AL × PR and AL × PO as direct breaks, as LB24 had them before 9.0.
+
+Fix (pull request to follow): AL × PR and AL × PO become indirect breaks, a break only across spaces, in LineBreakPairTable.txt and in LineBreakUtils.PAIR_TABLE. The table is edited by hand in both: regenerating LineBreakUtils reads LineBreak.txt from unicode.org's current data, which would change many characters' classes and wants a change of its own. FOP has no class HL; Hebrew letters are AL in its data, so the AL row covers both. A space before the sign is still a break ("Abcd $5").
+
+The test LineBreakStatusTestCase.testLetterBeforePrefixOrPostfix reads the break actions for letters before $, €, £, ¥, +, \, % and °, a prefix inside a word, and a word ending in a sign after a space. On main it fails.
+
+Found through docx4j, laying out a Word document whose table header ended in a currency sign. Word keeps a letter with a following $, €, £, ¥, % or ° wherever the word fits on a line.
