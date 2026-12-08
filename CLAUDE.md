@@ -231,6 +231,13 @@ Last updated 2026-12-09, 08:05, after CR-075's merge and r7910's acceptance.
     all done, nothing blocking it.
 - **Item 108's fix (b)** (mode 15: omit the repeated header on a page whose first row is a kept row that doesn't fit
   under it) is not built, nor ordered.
+  - Word's round gold-w8 (docx4j-76; Enterprise 6f7fe02) adds two readings:
+    - (b)'s rule where the header and the first row fit no page: the table starts on the next page, the header alone
+      there.
+    - Mode 14 keeps the header after a heading and moves only the kept first row; the fork moves the header with the
+      row (FOP's design). A further difference, neither built nor ordered.
+  - ndb 5fbd8a7228 is mode 14 yet follows mode 15's rule, cause unmeasured. docx4j-76's reduction probe waits on
+    Jason's word.
 - **Corpus runs go to r7910 now** (accepted by docx4j-portfolio-9e on 2026-12-09, no slot needed; its rules are in the
   memory note `r7910-offload-machine`).
   - The harness is `~/fop-session-tools/harness-fs9/`: docx4j-76's fs9 class set (docx4j d63e58438, deterministic
