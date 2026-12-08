@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: in Word mode a repeated table header's footnotes are placed once, on the header's first page
  * (fop/CR-055); a table header taller than the page is laid out once, its rows broken as the body's, and the table
- * begins on a new page (fop/CR-056). See README.md, "Changes from Apache FOP 2.11". */
+ * begins on a new page (fop/CR-056); hook word-layout's question whether a break lies inside a row kept together
+ * (fop/CR-074). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -64,6 +65,27 @@ import org.apache.fop.util.BreakUtil;
  * Layout manager for table contents, particularly managing the creation of combined element lists.
  */
 public class TableContentLayoutManager implements PercentBaseContext {
+
+    /**
+     * Word mode (fop/CR-074): whether a break's position is the table stepper's break inside a row that keeps together
+     * (a word processor's cantSplit row), not one between two rows.
+     * @param pos a position, unwrapped to the table's own
+     * @return whether it is such a break
+     */
+    public static boolean isBreakInsideKeptRow(Position pos) {
+        return pos instanceof TableHFPenaltyPosition && ((TableHFPenaltyPosition) pos).insideKeptRow;
+    }
+
+    /**
+     * Word mode (fop/CR-074): whether a position is a table header's or footer's own box, which the list carries at
+     * the table's start or end and which is no part of a row's height.
+     * @param pos a position, unwrapped to the table's own
+     * @return whether it is such a box's
+     */
+    public static boolean isHeaderOrFooterBox(Position pos) {
+        return pos instanceof TableHeaderFooterPosition;
+    }
+
 
     /** Logger **/
     private static final Log LOG = LogFactory.getLog(TableContentLayoutManager.class);

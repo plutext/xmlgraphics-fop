@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: whether the break lies inside a row kept together (fop/CR-074). See README.md, "Changes from Apache
+ * FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.table;
@@ -35,6 +39,8 @@ class TableHFPenaltyPosition extends Position {
     protected List<ListElement> headerElements;
     /** Element list for the footer */
     protected List<ListElement> footerElements;
+    /** fop/CR-074: whether this break lies inside a row that keeps together, not between two rows */
+    boolean insideKeptRow;
 
     /**
      * Creates a new TableHFPenaltyPosition

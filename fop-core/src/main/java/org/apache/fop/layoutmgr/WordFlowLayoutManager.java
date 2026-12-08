@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's flow manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
-  * docx4j CR-071); and a list read again from a restart post-processed as a fresh one (fop/CR-041).
+  * docx4j CR-071); and a list read again from a restart post-processed as a fresh one (fop/CR-041); and a row kept
+ * together, Word's cantSplit, not bounded as a keep chain where the row alone fits the page (fop/CR-074).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -164,6 +165,11 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
         List<KnuthPenalty> chain = new java.util.ArrayList<KnuthPenalty>();
         int height = 0;
         boolean rowsOnly = true;
+        // fop/CR-074: whether every keep in the chain is a row's own, inside a row that keeps together, and the height
+        // of the table's header and footer boxes in the segment, no part of a row's height (FOP puts the header's own
+        // box second to last in the table's list, right after the last row)
+        boolean keptRowOnly = true;
+        int headerFooter = 0;
 
         for (ListElement el : elements) {
             if (!(el instanceof KnuthElement)) {
@@ -172,6 +178,9 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
             KnuthElement k = (KnuthElement) el;
             if (k.isBox() || k.isGlue()) {
                 height += k.getWidth();
+                if (k.isBox() && isTableHeaderOrFooterBox(k)) {
+                    headerFooter += k.getWidth();
+                }
                 continue;
             }
             if (!k.isPenalty()) {
@@ -193,10 +202,22 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
                 // the over-estimate the tolerance allows for (that is a table's phantom
                 // header box, which comes at the table's end).
                 int atBreak = height + Math.max(0, p.getWidth());
-                bound(chain, atBreak, rowsOnly || isTableContent(p) ? rowLimit : limit, reduced, available);
+                if (!chain.isEmpty() && keptRowOnly) {
+                    /* fop/CR-074: a row kept together (Word's cantSplit) is judged by its own height, not with the
+                     * break's width: Word sets such a row whole, under a repeated header and past the page's foot if
+                     * it must, and never divides it (docx4j-76's round gold-w6, modes 12 and 14; at mode 15 it drops
+                     * the header instead, not built). Bounded with the header's height, a 24-line row under a 28-line
+                     * header was divided on every page (Enterprise CR-001 §6.6 item 108). A row taller than the page
+                     * on its own is still bounded and divides: unmeasured, and otherwise its content runs off. */
+                    bound(chain, height - headerFooter, rowLimit, reduced, available);
+                } else {
+                    bound(chain, atBreak, rowsOnly || isTableContent(p) ? rowLimit : limit, reduced, available);
+                }
                 chain.clear();
                 height = 0;
                 rowsOnly = true;
+                keptRowOnly = true;
+                headerFooter = 0;
                 continue;
             }
             /* An auxiliary penalty with no position is space resolution's (SpaceResolver.generate):
@@ -213,15 +234,19 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
             }
             chain.add(p);
             rowsOnly &= isTableContent(p);
-            if (height > (rowsOnly ? rowLimit : limit)) {
+            keptRowOnly &= isBreakInsideKeptRow(p);
+            if ((keptRowOnly ? height - headerFooter : height) > (rowsOnly ? rowLimit : limit)) {
                 // this chain cannot be satisfied on any page; let the breaker into it
                 bound(chain, height, rowsOnly ? rowLimit : limit, reduced, available);
                 chain.clear();
                 height = 0;
                 rowsOnly = true;
+                keptRowOnly = true;
+                headerFooter = 0;
             }
         }
-        bound(chain, height, rowsOnly ? rowLimit : limit, reduced, available);
+        bound(chain, !chain.isEmpty() && keptRowOnly ? height - headerFooter : height, rowsOnly ? rowLimit : limit,
+                reduced, available);
     }
 
     /** Reduce the chain's keeps to the finite penalty where the segment's height exceeds the limit. */
@@ -249,6 +274,39 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
             if (pos instanceof org.apache.fop.layoutmgr.table.TableContentPosition
                     || pos.getLM() instanceof org.apache.fop.layoutmgr.table.TableContentLayoutManager
                     || pos.getLM() instanceof org.apache.fop.layoutmgr.table.TableLayoutManager) {
+                return true;
+            }
+            org.apache.fop.layoutmgr.Position inner = pos.getPosition();
+            if (inner == pos) {
+                break;
+            }
+            pos = inner;
+        }
+        return false;
+    }
+
+    /** Whether a penalty is the table stepper's break inside a row that keeps together, by its positions walked
+     *  inward as {@link #isTableContent} walks them (fop/CR-074). */
+    static boolean isBreakInsideKeptRow(KnuthPenalty p) {
+        org.apache.fop.layoutmgr.Position pos = p.getPosition();
+        for (int depth = 0; pos != null && depth < 16; depth++) {
+            if (org.apache.fop.layoutmgr.table.TableContentLayoutManager.isBreakInsideKeptRow(pos)) {
+                return true;
+            }
+            org.apache.fop.layoutmgr.Position inner = pos.getPosition();
+            if (inner == pos) {
+                break;
+            }
+            pos = inner;
+        }
+        return false;
+    }
+
+    /** Whether a box is a table header's or footer's own, by its positions walked inward (fop/CR-074). */
+    static boolean isTableHeaderOrFooterBox(KnuthElement box) {
+        org.apache.fop.layoutmgr.Position pos = box.getPosition();
+        for (int depth = 0; pos != null && depth < 16; depth++) {
+            if (org.apache.fop.layoutmgr.table.TableContentLayoutManager.isHeaderOrFooterBox(pos)) {
                 return true;
             }
             org.apache.fop.layoutmgr.Position inner = pos.getPosition();
