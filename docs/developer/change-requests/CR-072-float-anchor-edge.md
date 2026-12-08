@@ -119,12 +119,25 @@ be1fd554f4's last two blocks (`cut1.fo`, local only):
   bec8fda3d) are staged for Word's next round; if Word splits there, docx4j writes
   `keep-together.within-page="auto"` on the `fo:float`. The 5pt offset and 0.3pt a row that make the table 7.7pt
   too tall are docx4j-76's too.
+  **Measured since** (Word's round gold-w4 r2, docx4j-76, 2026-12-08): the anchor's keepLines and keepNext do not hold
+  a floating table. Word splits it at the foot (rows 1 to 12 on p1, 13 to 15 on p2), the anchor after its last part,
+  as with a plain anchor. docx4j now writes `keep-together.within-page` and `.within-column` "auto" on the `fo:float`
+  (docx4j d63e58438). Its gate x635 against x634, both on r117, moved nothing but be1fd554f4 (page parity 0.67 to
+  0.93): Appendix B's table follows its heading on p8 and splits at the foot. Word's p8 holds it whole, 9 pages to
+  Word's 8, the 5pt offset and 0.3pt a row still docx4j-76's.
 - **At offset 0 the fit test and the placement disagree by the anchor's space-before.** The test reads the float's top
   from the anchor block's top above its space-before (fop/CR-023's rule for an offset). At offset 0 the float is
   still drawn below the space (fop/CR-033 left that placement as it was). So a float that fits by the test is drawn
   past the body's foot by up to the space-before: 11 rows behind a 24pt space-before end 18pt past it. Found here,
   not in the corpus. Word's probes have no space-before; docx4j-76 offers a variant with one, which would show where
   Word puts a tblpY 0 table against its anchor's space-before.
+  **Measured since** (float-anchor-space-before, gold-w4 r2): Word sets a tblpY 0 table at the top of the anchor's
+  24pt space-before, right under the line before (12.1pt below it, the step with no space), and the space goes below
+  the table, before the anchor's line (42.5pt from the last row to the anchor's baseline, against 18.9pt with no
+  space); crossing the foot the same, rows 1 to 12 on p2, 13 to 15 on p3. So the fit test, from the top of the space,
+  is Word's reading, and the fork's placement at offset 0, below the space, is what would be wrong. docx4j writes such
+  a full-width, zero-offset table in the flow, so its renders match; a float at offset 0 whose anchor has a
+  space-before would be drawn that space low. Not met; not fixed.
 - **A continuation in plain XSL starts below the body's top by the anchor's space-before** (CR-034 §7's open item):
   24pt in the plain-XSL shapes. Through docx4j the probes' continuations are at Word's y.
 - **A float taller than a page that has no break at all** is still cut at the foot (CR-034 §6).
