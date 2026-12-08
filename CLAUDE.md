@@ -217,7 +217,8 @@ Last updated 2026-12-08, end. **`2.12-docx4j.4` is PUSHED** to origin at 661fbfe
 fast-forward of 31 commits from 433edd4c0: CR-070 (and its §9), CR-071, CR-072, CR-073 and their records. CI green on
 Java 8, 11, 17, 21 and 25 (run 48032479701). The feature branches are local, not pushed. **Still unreleased:** the
 version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`); x633 on r117 is the baseline, and
-the merged head's release jars equal r117's.
+the merged head's release jars equal r117's. Jason, relayed by docx4j-76 the same evening: no `.4` release planned
+yet ("tell the fork not to hold its breath"); docx4j stays on `.3` and moves when `.4` is on Central.
 - **Waiting on others, nothing for the fork:** docx4j-76's table-cantsplit-auto-header round (a repeated header over
   cantSplit rows; Word sets the header alone, then the kept rows with no header), on Jason's word in its session.
 - **Jason's, as before:** the JIRAs, pushes and pull requests of the upstream branches (CR-070's
