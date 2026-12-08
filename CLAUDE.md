@@ -217,7 +217,10 @@ Last updated 2026-12-08, evening. **Enterprise §6.6 item 104 (docx4j-76's: Word
 as `fop/CR-071` on Jason's word here ("yes to both", which also merged CR-070 §9 at f1038666f, record 4e6fdfd17), on
 branch `CR-071-wp-justification` cut from `2.12-docx4j.4` at 4e6fdfd17 (code 7ce7b60cf, docs 0b465e061), with Word's
 0.25 space floor (`WordLayoutSettings.DEFAULT_MAX_SPACE_SHRINK`, was 0.245) in the same drop. Drop r114
-(`~/fop-renderers/r114-CR-071-7ce7b60cf/`, core sha256 1733fdd1...). Not gated, not merged.**
+(`~/fop-renderers/r114-CR-071-7ce7b60cf/`, core sha256 1733fdd1...). GATED PASS by docx4j-76 on r7910: x628 (r114
+alone against x627, the 0.25 default: 49 up, 4 down at x624's knife edge, nothing below mode 15 moved) and x629
+(docx4j's half, 74e7d0e79: the ndb cut +1,728 lines, 5 up, 0 down, the statutes to Word's pages; the probes to
+1.0000). x629 on r114 is the fork's baseline. Not merged: the merge is Jason's.**
 - **What it does:** `docx4j:wp-justification` on fo:root (a length or a percentage of the line), capability
   `wp-justification` (the 42nd): a justified line keeps its next word within the allowance (its last line too), squeezed
   spaces first (to a quarter of a space, through the ratio) and letters the rest (`LayoutContext.letterSqueeze`, negative
@@ -230,8 +233,10 @@ branch `CR-071-wp-justification` cut from `2.12-docx4j.4` at 4e6fdfd17 (code 7ce
   `cmp114.py`, `out114/` for the next drop).
 - **Registry:** `fop/CR-071` in_progress, baselined at 0b465e061; `fop/release-2.12-docx4j.4` depends on CR-070 and
   CR-071 (portfolio cf6bf59, af3c990).
-- **Next:** hand r114 to docx4j-76 for its gate (the four corpora, the probes, the ndb cut with the statutes); the merge
-  is Jason's. Keep the working tree on `CR-071-wp-justification` until the merge.
+- **Next:** the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, on Jason's word. In its record commit:
+  CR-071's head block (merged, Registry done), the `.4` release note's gate line, Enterprise item 104 closed (`git
+  status` first); then the registry's done with a re-baseline. Keep the working tree on `CR-071-wp-justification` until
+  the merge.
 - **Also read 2026-12-08, nothing built:** docx4j-76's float loss (ndb be1fd554f4). An fo:float whose anchor paragraph
   holds only the float loses content at the page's foot: moved behind a keep, never drawn (A); split with a block after,
   the parts after the first never placed, silently, in every release since `.1` (B); taller than a page, cut below its

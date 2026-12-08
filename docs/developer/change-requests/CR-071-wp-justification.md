@@ -180,4 +180,23 @@ every render exiting 0; `corpus/run114.sh`, `cmp114.py`, `linesum114.py`; `out11
   their text is the same.
 
 **The gate:** handed to docx4j-76 on 2026-12-08: r114 alone against x627 (the 0.25 default), then with docx4j's half
-writing `docx4j:wp-justification` (the ndb cut with the four statutes against n627). Pending.
+writing `docx4j:wp-justification` (the ndb cut with the four statutes against n627).
+
+**Gated PASS 2026-12-08** by docx4j-76, on the r7910 machine; the renderer line read `2.12-docx4j.4-SNAPSHOT` with
+`wp-justification` among the hooks.
+- **x628, r114 alone against x627** (docx4j 5a83d8a5a): real +27, real2 +33, real3 +49, real-c2 +17, the probes +2, the
+  ndb cut +122. 49 documents up, 4 down, one page count gained (real2 8814), no errors.
+  - The four down are x624's knife edge: 13419, ndb 260b98f6e8 and 31665191de, and one more. The corpus lines the
+    floor brings up measured 24.5 to 24.97%; Word kept 55 and refused 8, in four documents (§4.2).
+  - Nothing below mode 15 moved. The probe justified-compression-floor went from 0.9525 to 0.9941.
+- **x629, docx4j's half on r114 against x628** (docx4j 74e7d0e79, writing `docx4j:wp-justification="18.9pt"`):
+  - the four corpora and the probes otherwise unchanged;
+  - the ndb cut +1,728 lines, 5 up, 0 down, 2 page counts gained: 041ec70002 0.2898 to 1.0000 (37 pages to Word's
+    35), 8a1cf7652a and 0e847e911d to 1.0000, 89f9e4fb28 0.9954 (16 pages to 15), and its redline twin 0.4605 to
+    0.9328;
+  - the probes wp-justification-alone and -preset 0.5193 to 1.0000, capacity-compat14 and -12 0.6944 to 1.0000; the
+    controls (none, preset-without, alone-compat15) unchanged at 1.0000.
+
+The breaks match Word's wherever they can be read. **x629 on r114 is the fork's baseline.** The measure probe (a fixed
+allowance or a share of the line, and the last line) is in Word's round gold-w2, pending. The merge, a fast-forward of
+`2.12-docx4j.4` to the branch's head, is Jason's.
