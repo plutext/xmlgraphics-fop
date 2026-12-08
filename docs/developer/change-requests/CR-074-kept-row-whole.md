@@ -111,4 +111,29 @@ core jar differs in the four classes above.
 `cmp118.py`; `out118/` for the next drop): all 556 the same. No corpus document has a kept row that a repeated header
 pushes past the page; the probes and the ndb cut (5fbd8a7228) are where the change shows.
 
-**The gate:** handed to docx4j-76 on 2026-12-08. Pending.
+**The gate:** handed to docx4j-76 on 2026-12-08.
+
+**Gated PASS 2026-12-08** by docx4j-76 on the r7910 machine: x636 (fs9, docx4j d63e58438's classes, on r118) against
+x635 (the same on r117).
+- The four corpora and the 358 probes: 0 movers, page counts equal, the corpora's region overflows equal (3374).
+- gold-w6 (`~/fidelity-cs`, cs636 against cs635): auto-header at modes 12 and 14 from 15 to 12 pages (Word 12), page
+  parity 0.002 to 0.882; line parity 1.000 to 0.941, all of it p1 (Word sets the title and the header there, FOP
+  moves the header with the first row; r117's surplus header copies had hidden it). From p2 on, line for line with
+  Word, kept row 1 past the foot to yMax 800.9 (Word 801.6). mixed at mode 14 from 6 to 5 pages, 1.0000 both ways.
+  Mode 15: auto-header 15 to 12 (Word 11), mixed 6 to 5 (Word 4).
+- ndb 5fbd8a7228 (mode 14): 152 to 129 pages, Word 132. Its line parity 0.8748 to 0.8575 (-95 lines) and page parity
+  0.474 to 0.442, read by docx4j-76 as no regression: the legislation-history table pairs with Word's page for page from
+  Word's p98 to p127, the same rows opening each page, ours 3 pages early, and the lost lines are those 3 pages'
+  repeated header and running heads. One page is an earlier drift; at the table's start Word sets the heading alone on
+  p93 and starts the table on p94, where ours sets heading, header and the first rows on p92 (the probe's p1 family);
+  Word's p94 to p96 rows fall into our p92 and p93, unread.
+- Region overflows: the ndb cut +26, all in 5fbd8a7228, and the probes +16, all kept rows past the foot, as Word's.
+
+**x636 on r118 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
+
+**Word's round gold-w7** (docx4j-76, 2026-12-08; table-cantsplit-taller-than-page and -compat14): a `w:cantSplit` row
+taller than the page body (60 lines against 49), no header. In both modes Word moves the row to a fresh page rather
+than start it in the room left. At mode 15 it is divided at the foot (49 lines, then 11). At mode 14 it is never
+divided: lines 51 to 55 in the bottom margin, lines 56 to 60 in no PDF at all, lost. r118: 6 pages in both modes, page
+parity 1.0000 at mode 15 (the row moved, then divided, as Word's); at mode 14 0.9189, where the fork divides the row
+rather than lose its last lines as Word does. Kept so: a recommendation of docx4j-76's and the fork's, Jason's call.
