@@ -18,7 +18,8 @@
 <!-- $Id$ -->
 <!-- Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
      from Apache FOP 2.11: the warnings of hook page-master-by-content (fop/CR-017), page-number-restart
-     (fop/CR-017.2) and measured-region-extents (fop/CR-018). See README.md, "Changes from Apache FOP 2.11". -->
+     (fop/CR-017.2) and measured-region-extents (fop/CR-018); and Word mode's contentLoss (fop/CR-075). See README.md,
+     "Changes from Apache FOP 2.11". -->
 <catalogue xml:lang="en">
   <message key="locator">[ (See position {loc})| (See {#gatherContextInfo})| (No context info available)]</message>
   <message key="rowTooTall">The contents of table-row {row} are taller than they should be (there is a block-progression-dimension or height constraint on the indicated row). Due to its contents the row grows to {effCellBPD} millipoints, but the row shouldn't get any taller than {maxCellBPD} millipoints.{{locator}}</message>
@@ -44,4 +45,6 @@
   <message key="pageNumberRestartInvalid">fox:page-number-restart="{value}" is ignored: it must be a whole number.{{locator}}</message>
   <message key="pageNumberRestartParityInvalid">fox:page-number-restart-parity="{value}" is ignored: its value is "keep".{{locator}}</message>
   <message key="measuredExtentUnsupported">fox:extent="measured" on master "{masterName}" is ignored: it applies to the lr-tb and rl-tb writing modes at reference-orientation 0.{{locator}}</message>
+  <message key="wordContentLost">Content is lost as Word loses it ({rule}: {detail}); set docx4j.convert.out.fo.wordLayout.contentLoss=keep to keep it.{{locator}}</message>
+  <message key="wordContentKept">Content Word would lose is kept ({rule}: {detail}); the PDF differs from Word's from here.{{locator}}</message>
 </catalogue>

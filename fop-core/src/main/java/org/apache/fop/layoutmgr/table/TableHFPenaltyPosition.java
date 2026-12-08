@@ -16,8 +16,8 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: whether the break lies inside a row kept together (fop/CR-074). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * Apache FOP 2.12: whether the break lies inside a row kept together (fop/CR-074), and that row's index (fop/CR-075).
+ * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -41,6 +41,8 @@ class TableHFPenaltyPosition extends Position {
     protected List<ListElement> footerElements;
     /** fop/CR-074: whether this break lies inside a row that keeps together, not between two rows */
     boolean insideKeptRow;
+    /** fop/CR-075: the index of that row in its table's body, where {@link #insideKeptRow} */
+    int keptRowIndex = -1;
 
     /**
      * Creates a new TableHFPenaltyPosition

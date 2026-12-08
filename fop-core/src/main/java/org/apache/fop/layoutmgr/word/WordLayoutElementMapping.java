@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
- * docx4j:wp-justification (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075). See README.md, "Changes from Apache
+ * FOP 2.11". */
 
 /* $Id$ */
 
@@ -49,6 +50,8 @@ import org.apache.fop.fo.ElementMapping;
  * <li>{@code docx4j:space-shrink}: how far the spaces of a justified line may be compressed to pull a word in (see
  * {@link #SPACE_SHRINK});</li>
  * <li>{@code docx4j:wp-justification}: WordPerfect justification's allowance (see {@link #WP_JUSTIFICATION});</li>
+ * <li>{@code docx4j:kept-row-overflow}: Word's rule for a kept row taller than the page (see
+ * {@link #KEPT_ROW_OVERFLOW});</li>
  * <li>{@code docx4j:hyphenation-zone}, {@code docx4j:hyphen-limit} and {@code docx4j:hyphenate-caps}: the
  * document's hyphenation settings (see {@link #HYPHENATION_ZONE}).</li>
  * </ul>
@@ -90,6 +93,15 @@ public class WordLayoutElementMapping extends ElementMapping {
      * &#xa7;6.6 item 104).
      */
     public static final String WP_JUSTIFICATION = "wp-justification";
+    /**
+     * on fo:root, "true" below compatibility mode 15: Word's rule for a row kept together ({@code w:cantSplit}) that is
+     * taller than the page applies. Word moves such a row to a fresh page and never divides it, running it past the
+     * page's foot and edge and losing what lies beyond (docx4j-76's round gold-w7, mode 14; at mode 15 Word divides
+     * it). With it the renderer follows {@code docx4j.convert.out.fo.wordLayout.contentLoss}: Word's way, the default,
+     * or the row divided to keep its content; either way an event says which. Read only where the renderer has the
+     * capability {@code kept-row-overflow} (fop/CR-075).
+     */
+    public static final String KEPT_ROW_OVERFLOW = "kept-row-overflow";
 
     /** on fo:root: w:hyphenationZone in twips - the largest gap this document's Word
      *  engine tolerates at the end of a line before it hyphenates the next word.

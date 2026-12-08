@@ -18,8 +18,9 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's flow manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout (fop/CR-031,
   * docx4j CR-071); and a list read again from a restart post-processed as a fresh one (fop/CR-041); and a row kept
- * together, Word's cantSplit, not bounded as a keep chain where the row alone fits the page (fop/CR-074).
- * See README.md, "Changes from Apache FOP 2.11". */
+ * together, Word's cantSplit, not bounded as a keep chain where the row alone fits the page (fop/CR-074); and a kept
+ * row taller than the page, below compatibility mode 15, set whole as Word sets it or divided, as contentLoss says, and
+ * logged either way (fop/CR-075). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -32,7 +33,9 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 import org.apache.fop.fo.pagination.Flow;
+import org.apache.fop.layoutmgr.inline.WordLineLayoutManager;
 import org.apache.fop.layoutmgr.word.LeadingGlue;
+import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
 import org.apache.fop.layoutmgr.word.WordLayoutSettings;
 
 /**
@@ -59,6 +62,10 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
 
     private static final Log LOG = LogFactory.getLog(WordFlowLayoutManager.class);
 
+    /** fop/CR-075: the kept rows already reported under contentLoss, by table and row, so that a restart, which reads
+     *  the list again, does not report one twice. */
+    private final java.util.Set<Object> reportedKeptRows = new java.util.HashSet<Object>();
+
     public WordFlowLayoutManager(PageSequenceLayoutManager pslm, Flow node) {
         super(pslm, node);
     }
@@ -82,7 +89,7 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
         List<ListElement> elements = super.getNextKnuthElements(context, alignment, restartPosition, restartLM);
         if (elements != null) {
             moveLeadingBehindBreaks(elements);
-            boundKeepChains(elements, availableBPD(), settings());
+            boundKeepChains(elements, availableBPD(), settings(), keptRowOverflow());
         }
         return elements;
     }
@@ -136,6 +143,16 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
      * @since 17.1.0
      */
     static void boundKeepChains(List<ListElement> elements, int available, WordLayoutSettings settings) {
+        boundKeepChains(elements, available, settings, null);
+    }
+
+    /**
+     * As {@link #boundKeepChains(List, int, WordLayoutSettings)}, with Word's rule for a kept row taller than the page
+     * where the document is below compatibility mode 15 (fop/CR-075).
+     * @param overflow that rule, or null where docx4j wrote no {@code docx4j:kept-row-overflow}
+     */
+    static void boundKeepChains(List<ListElement> elements, int available, WordLayoutSettings settings,
+            KeptRowOverflow overflow) {
 
         if (available <= 0 || elements == null || elements.isEmpty()) {
             return;
@@ -209,7 +226,7 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
                      * the header instead, not built). Bounded with the header's height, a 24-line row under a 28-line
                      * header was divided on every page (Enterprise CR-001 §6.6 item 108). A row taller than the page
                      * on its own is still bounded and divides: unmeasured, and otherwise its content runs off. */
-                    bound(chain, height - headerFooter, rowLimit, reduced, available);
+                    boundKeptRow(chain, height - headerFooter, rowLimit, reduced, available, overflow);
                 } else {
                     bound(chain, atBreak, rowsOnly || isTableContent(p) ? rowLimit : limit, reduced, available);
                 }
@@ -235,8 +252,10 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
             chain.add(p);
             rowsOnly &= isTableContent(p);
             keptRowOnly &= isBreakInsideKeptRow(p);
-            if ((keptRowOnly ? height - headerFooter : height) > (rowsOnly ? rowLimit : limit)) {
-                // this chain cannot be satisfied on any page; let the breaker into it
+            if ((keptRowOnly ? height - headerFooter : height) > (rowsOnly ? rowLimit : limit)
+                    && !(keptRowOnly && overflow != null)) {
+                // this chain cannot be satisfied on any page; let the breaker into it (a kept row under Word's rule
+                // for one taller than the page is decided where its chain ends, once, fop/CR-075)
                 bound(chain, height, rowsOnly ? rowLimit : limit, reduced, available);
                 chain.clear();
                 height = 0;
@@ -245,8 +264,105 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
                 headerFooter = 0;
             }
         }
-        bound(chain, !chain.isEmpty() && keptRowOnly ? height - headerFooter : height, rowsOnly ? rowLimit : limit,
-                reduced, available);
+        if (!chain.isEmpty() && keptRowOnly) {
+            boundKeptRow(chain, height - headerFooter, rowLimit, reduced, available, overflow);
+        } else {
+            bound(chain, height, rowsOnly ? rowLimit : limit, reduced, available);
+        }
+    }
+
+    /**
+     * A row kept together whose chain has ended (fop/CR-074, fop/CR-075): bounded only where the row alone exceeds the
+     * page. Where it does and the document is below compatibility mode 15, contentLoss decides: Word's way, the
+     * default, leaves it unbounded, so FOP sets it whole on a fresh page, past the foot and the paper's edge, as Word
+     * sets it (Word's round gold-w7, mode 14: lines 56 to 60 of 60 in no PDF); {@code keep} bounds it, and it divides,
+     * the pages after it then differing from Word's. Either way it is logged, once a row (Jason's rule).
+     */
+    private static void boundKeptRow(List<KnuthPenalty> chain, int rowHeight, long rowLimit, int reduced,
+            int available, KeptRowOverflow overflow) {
+        if (overflow == null || rowHeight <= rowLimit) {
+            bound(chain, rowHeight, rowLimit, reduced, available);
+            return;
+        }
+        if (overflow.keep) {
+            bound(chain, rowHeight, rowLimit, reduced, available);
+        }
+        overflow.report(chain, rowHeight, available);
+    }
+
+    /** Word's rule for a kept row taller than the page, below compatibility mode 15, and how to log it (fop/CR-075). */
+    static final class KeptRowOverflow {
+        static final String RULE = "a w:cantSplit row taller than the page, below compatibility mode 15";
+        final boolean keep;
+        private final BlockLevelEventProducer events;
+        private final Object source;
+        private final java.util.Set<Object> reported;
+
+        KeptRowOverflow(boolean keep, BlockLevelEventProducer events, Object source, java.util.Set<Object> reported) {
+            this.keep = keep;
+            this.events = events;
+            this.source = source;
+            this.reported = reported;
+        }
+
+        /** Fires one event for the row whose chain this is, once a row however often the list is read again. */
+        void report(List<KnuthPenalty> chain, int rowHeight, int available) {
+            List<Object> key = null;
+            for (KnuthPenalty p : chain) {
+                key = keptRowKeyOf(p);
+                if (key != null) {
+                    break;
+                }
+            }
+            if (key != null && !reported.add(key)) {
+                return;
+            }
+            org.xml.sax.Locator loc = key != null && key.get(0) instanceof org.apache.fop.fo.FObj
+                    ? ((org.apache.fop.fo.FObj) key.get(0)).getLocator() : null;
+            String row = key != null ? "row " + (((Integer) key.get(1)) + 1) + ", " : "";
+            if (keep) {
+                events.wordContentKept(source, RULE, String.format(java.util.Locale.ROOT,
+                        "%s%.1fpt divided over pages of %.1fpt, where Word sets it whole and loses its end", row,
+                        rowHeight / 1000.0, available / 1000.0), loc);
+            } else {
+                events.wordContentLost(source, RULE, String.format(java.util.Locale.ROOT,
+                        "%s%.1fpt set whole on a page of %.1fpt, %.1fpt of it past the page's foot", row,
+                        rowHeight / 1000.0, available / 1000.0, (rowHeight - available) / 1000.0), loc);
+            }
+        }
+    }
+
+    /** Word's rule for a kept row taller than the page, where docx4j wrote {@code docx4j:kept-row-overflow="true"} on
+     *  fo:root (fop/CR-075); else null. */
+    private KeptRowOverflow keptRowOverflow() {
+        org.apache.fop.fo.FONode root = getFObj();
+        while (root != null && root.getParent() != null) {
+            root = root.getParent();
+        }
+        if (!(root instanceof org.apache.fop.fo.FObj) || !"true".equals(WordLineLayoutManager.foreignAttribute(
+                (org.apache.fop.fo.FObj) root, WordLayoutElementMapping.KEPT_ROW_OVERFLOW))) {
+            return null;
+        }
+        return new KeptRowOverflow(settings().keepContentWordLoses(),
+                BlockLevelEventProducer.Provider.get(getFObj().getUserAgent().getEventBroadcaster()), this,
+                reportedKeptRows);
+    }
+
+    /** The kept row a break lies in, by its positions walked inward (fop/CR-075); null where it is none. */
+    static List<Object> keptRowKeyOf(KnuthPenalty p) {
+        org.apache.fop.layoutmgr.Position pos = p.getPosition();
+        for (int depth = 0; pos != null && depth < 16; depth++) {
+            List<Object> key = org.apache.fop.layoutmgr.table.TableContentLayoutManager.keptRowKey(pos);
+            if (key != null) {
+                return key;
+            }
+            org.apache.fop.layoutmgr.Position inner = pos.getPosition();
+            if (inner == pos) {
+                break;
+            }
+            pos = inner;
+        }
+        return null;
     }
 
     /** Reduce the chain's keeps to the finite penalty where the segment's height exceeds the limit. */

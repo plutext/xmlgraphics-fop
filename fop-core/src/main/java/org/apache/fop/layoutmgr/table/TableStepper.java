@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: a row's first part must have room for the after padding and border its cells give up at a split
  * (fop/CR-025); a header taller than the page is not repeated (fop/CR-056); a break inside a row kept together is
- * marked as one, for Word mode's keep bounding (fop/CR-074). See README.md, "Changes from Apache FOP 2.11". */
+ * marked as one, with its row's index, for Word mode's keep bounding (fop/CR-074, fop/CR-075). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -281,6 +282,7 @@ public class TableStepper {
                 // Word mode's keep bounding leaves alone where the row alone fits a page
                 penaltyPos.insideKeptRow = rowGroup[activeRowIndex].getKeepTogether().getPenalty()
                         == KnuthPenalty.INFINITE;
+                penaltyPos.keptRowIndex = rowGroup[activeRowIndex].getIndex(); // fop/CR-075
             } else if (activeRowIndex < rowGroup.length - 1) {
                 keep = keep.compare(rowGroup[activeRowIndex].getKeepWithNext());
                 keep = keep.compare(rowGroup[activeRowIndex + 1].getKeepWithPrevious());

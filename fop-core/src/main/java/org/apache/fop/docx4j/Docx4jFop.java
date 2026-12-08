@@ -411,6 +411,17 @@ public final class Docx4jFop {
      */
     public static final String WP_JUSTIFICATION = "wp-justification";
 
+    /**
+     * Word's rule for a row kept together ({@code w:cantSplit}) taller than the page, in Word mode
+     * ({@link #WORD_LAYOUT}): {@code docx4j:kept-row-overflow="true"} on {@code fo:root}, written below compatibility
+     * mode 15, has such a row set whole on a fresh page and run past the page's foot and edge, losing what lies beyond
+     * as Word does, where the property {@code docx4j.convert.out.fo.wordLayout.contentLoss} is {@code word}, the
+     * default; with {@code keep} the row is divided and its content kept. Either way a WARN event says which
+     * ({@code BlockLevelEventProducer.wordContentLost} or {@code wordContentKept}). Without this capability the
+     * attribute is unread and the row divides (fop/CR-075).
+     */
+    public static final String KEPT_ROW_OVERFLOW = "kept-row-overflow";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -457,6 +468,7 @@ public final class Docx4jFop {
         caps.add(REGION_WRAPPED_SHAPES);
         caps.add(ANCHORED_DRAWING_BAND);
         caps.add(WP_JUSTIFICATION);
+        caps.add(KEPT_ROW_OVERFLOW);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

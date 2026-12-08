@@ -19,7 +19,7 @@
  * Apache FOP 2.11: in Word mode a repeated table header's footnotes are placed once, on the header's first page
  * (fop/CR-055); a table header taller than the page is laid out once, its rows broken as the body's, and the table
  * begins on a new page (fop/CR-056); hook word-layout's question whether a break lies inside a row kept together
- * (fop/CR-074). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-074), and which row and table it is (fop/CR-075). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -84,6 +84,20 @@ public class TableContentLayoutManager implements PercentBaseContext {
      */
     public static boolean isHeaderOrFooterBox(Position pos) {
         return pos instanceof TableHeaderFooterPosition;
+    }
+
+    /**
+     * Word mode (fop/CR-075): the row a break inside a kept row lies in, as its table's FO and the row's index, which
+     * a restart does not change; null for any other position.
+     * @param pos a position, unwrapped to the table's own
+     * @return the row's key, or null
+     */
+    public static java.util.List<Object> keptRowKey(Position pos) {
+        if (!(pos instanceof TableHFPenaltyPosition) || !((TableHFPenaltyPosition) pos).insideKeptRow
+                || pos.getLM() == null) {
+            return null;
+        }
+        return java.util.Arrays.<Object>asList(pos.getLM().getFObj(), ((TableHFPenaltyPosition) pos).keptRowIndex);
     }
 
 

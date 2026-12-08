@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: the warnings of hook page-master-by-content (fop/CR-017), page-number-restart (fop/CR-017.2)
- * and measured-region-extents (fop/CR-018). See README.md, "Changes from Apache FOP 2.11". */
+ * and measured-region-extents (fop/CR-018); and Word mode's contentLoss, content lost as Word loses it or kept where
+ * Word would lose it (fop/CR-075). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -305,4 +306,26 @@ public interface BlockLevelEventProducer extends EventProducer {
      * @event.severity WARN
      */
     void measuredExtentUnsupported(Object source, String masterName, Locator loc);
+
+    /**
+     * Word mode's contentLoss is Word's way (fop/CR-075): content is lost where Word loses it, so that the pages after
+     * it are Word's.
+     * @param source the event source
+     * @param rule the place where Word loses content
+     * @param detail what is lost
+     * @param loc the location of the error or null
+     * @event.severity WARN
+     */
+    void wordContentLost(Object source, String rule, String detail, Locator loc);
+
+    /**
+     * Word mode's contentLoss is {@code keep} (fop/CR-075): content Word would lose is kept, and the PDF differs from
+     * Word's from there.
+     * @param source the event source
+     * @param rule the place where Word loses content
+     * @param detail what is kept
+     * @param loc the location of the error or null
+     * @event.severity WARN
+     */
+    void wordContentKept(Object source, String rule, String detail, Locator loc);
 }

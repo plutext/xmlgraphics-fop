@@ -17,7 +17,7 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's settings (fop/CR-031, docx4j CR-071); the default space compression Word's 0.25
- * (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-071); contentLoss (fop/CR-075). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -27,6 +27,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 
 import org.apache.fop.layoutmgr.KnuthElement;
 
@@ -46,6 +49,14 @@ public final class WordLayoutSettings {
 
     /** The prefix of every key. */
     public static final String PREFIX = "docx4j.convert.out.fo.wordLayout.";
+
+    private static final Log LOG = LogFactory.getLog(WordLayoutSettings.class);
+
+    /** {@code contentLoss}'s value for Word's way, the default: content is lost where Word loses it (fop/CR-075). */
+    public static final String CONTENT_LOSS_WORD = "word";
+
+    /** {@code contentLoss}'s value for keeping content Word would lose, the PDF then differing from Word's. */
+    public static final String CONTENT_LOSS_KEEP = "keep";
 
     /**
      * The space compression of a justified line where the document does not state one: Word's floor of a quarter of a
@@ -102,6 +113,21 @@ public final class WordLayoutSettings {
             }
         }
         values = Collections.unmodifiableMap(copy);
+        String loss = values.get(PREFIX + "contentLoss");
+        if (loss != null && !CONTENT_LOSS_WORD.equalsIgnoreCase(loss) && !CONTENT_LOSS_KEEP.equalsIgnoreCase(loss)) {
+            LOG.warn(PREFIX + "contentLoss=" + loss + " is neither " + CONTENT_LOSS_WORD + " nor " + CONTENT_LOSS_KEEP
+                    + ": " + CONTENT_LOSS_WORD + ", the default, applies");
+        }
+    }
+
+    /**
+     * {@code contentLoss} (fop/CR-075, Jason's rule): where Word loses content (a {@code w:cantSplit} row taller than
+     * the page, below compatibility mode 15, is the first such place), whether to keep it, the PDF then differing from
+     * Word's from there, rather than lose it as Word does, the default. Each place logs which it did.
+     * @return whether {@code contentLoss} is {@code keep}, ignoring case; any other value, or none, is Word's way
+     */
+    public boolean keepContentWordLoses() {
+        return CONTENT_LOSS_KEEP.equalsIgnoreCase(value("contentLoss"));
     }
 
     /**
