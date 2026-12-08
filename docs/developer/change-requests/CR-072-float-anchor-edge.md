@@ -146,4 +146,14 @@ every render exiting 0; `corpus/run115.sh`, `cmp115.py`; `out115/` for the next 
 all eight documents, with Word's rows on each page, y within 0.5pt, and the anchor after the last part. r114 gave the
 same; through docx4j an empty anchor has its line.
 
-**The gate:** handed to docx4j-76 on 2026-12-08. Pending.
+**The gate:** handed to docx4j-76 on 2026-12-08.
+
+**Gated PASS 2026-12-08** by docx4j-76 on the r7910 machine: x630 (x629's docx4j classes, 74e7d0e79, on r115) against
+x629 on r114.
+- real, real3, real-c2: 0 lines either way. real2: +1 line, 6705 up 0.0040 (the heading back). The probes: 0 movers.
+- The ndb cut (n630 against n629): +92 lines, 1 up, 0 down: be1fd554f4 up 0.3097, its table drawn, on p9 (the
+  inherited keep-together, §6).
+- No page count changed, no new errors. Events: the corpora's region-body overflows equal (3,376); the ndb cut's one
+  fewer (1,344 to 1,343), be1fd554f4's on page 8 gone.
+
+**x630 on r115 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
