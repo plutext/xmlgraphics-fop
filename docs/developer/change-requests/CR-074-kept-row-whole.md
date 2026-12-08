@@ -1,7 +1,8 @@
 # CR-074: Word mode keeps a cantSplit row whole under a repeated header
 
-- **Status:** BUILT on branch `CR-074-kept-row-whole`, cut from `2.12-docx4j.4` at 19e4db545 on 2026-12-08 (code
-  ee2fe95be); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at e0bb76267 on 2026-12-09, on Jason's word ("yes"), after
+  docx4j-76's gate on drop r118 (x636 on r7910, §6). Built on branch `CR-074-kept-row-whole`, cut from `2.12-docx4j.4`
+  at 19e4db545 (code ee2fe95be).
   - Ordered: by Jason here on 2026-12-08 ("Build fop/CR-074 with fix (a) now"), after docx4j-76's round gold-w6 and the
     fork's reading (Enterprise §6.6 item 108).
 - **Serves:** Enterprise CR-001 §6.6 item 108, fix (a): a `w:cantSplit` row that cannot fit under a repeated header,
@@ -10,7 +11,7 @@
 - **Capability:** none. A fix of Word mode's keep bounding (fop/CR-031, docx4j 17.1.0's and 17.3.1's); docx4j writes
   nothing new.
 - **Upstream:** none; Word mode is the fork's.
-- **Registry:** `fop/CR-074`, in progress.
+- **Registry:** `fop/CR-074`, done.
 
 ## 1. The failure
 
@@ -129,11 +130,15 @@ x635 (the same on r117).
   Word's p94 to p96 rows fall into our p92 and p93, unread.
 - Region overflows: the ndb cut +26, all in 5fbd8a7228, and the probes +16, all kept rows past the foot, as Word's.
 
-**x636 on r118 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
+**x636 on r118 is the fork's baseline.**
+
+**Merged 2026-12-09** at e0bb76267 on Jason's word ("yes"); the merged head's unsigned release build has jars equal to
+r118's, entry for entry.
 
 **Word's round gold-w7** (docx4j-76, 2026-12-08; table-cantsplit-taller-than-page and -compat14): a `w:cantSplit` row
 taller than the page body (60 lines against 49), no header. In both modes Word moves the row to a fresh page rather
 than start it in the room left. At mode 15 it is divided at the foot (49 lines, then 11). At mode 14 it is never
 divided: lines 51 to 55 in the bottom margin, lines 56 to 60 in no PDF at all, lost. r118: 6 pages in both modes, page
 parity 1.0000 at mode 15 (the row moved, then divided, as Word's); at mode 14 0.9189, where the fork divides the row
-rather than lose its last lines as Word does. Kept so: a recommendation of docx4j-76's and the fork's, Jason's call.
+rather than lose its last lines as Word does. Jason's answer (2026-12-09): a general property, `contentLoss`, whose
+default follows Word, logged whichever way it goes; drafted as fop/CR-075.

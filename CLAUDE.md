@@ -218,18 +218,20 @@ Word mode) fix (a) is BUILT as `fop/CR-074` on Jason's word ("Build fop/CR-074 w
 `CR-074-kept-row-whole` cut from `2.12-docx4j.4` at 19e4db545 (code ee2fe95be, docs fe2cde29b). Drop r118
 (`~/fop-renderers/r118-CR-074-ee2fe95be/`, core sha256 7212ffe4...) GATED PASS by docx4j-76 on r7910: x636 against
 x635 (0 movers on the corpora and probes; gold-w6 at modes 12/14 at Word's pages; ndb 5fbd8a7228 152 to 129 pages,
-Word 132). x636 on r118 is the fork's baseline. Not merged: the merge is Jason's.**
+Word 132). x636 on r118 is the fork's baseline. MERGED to `2.12-docx4j.4` by fast-forward at e0bb76267 on
+2026-12-09 on Jason's word ("yes"); the release jars equal r118's.**
 - **The change:** `WordFlowLayoutManager.boundKeepChains` judges a chain made only of breaks inside a row kept
   together (`TableHFPenaltyPosition.insideKeptRow`, set by `TableStepper`) by the row's own height, the break's width
   and the table's header and footer boxes left out: the row is set whole under the header, past the foot, as FOP's own
   layout does and Word does at modes 12 and 14. A row taller than the page alone still divides.
 - **Measured:** CI 4375/0; gold-w6 at modes 12/14 at Word's pages (line for line but p1, where Word leaves the header
   alone); mode 15 closer (fix (b), the header omitted, not built); the corpus against r117 all 556 the same.
-- **Next:** the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, on Jason's word. In its record commit:
-  CR-074's head block (merged, Registry done), the `.4` release note's gate line; Enterprise item 108 narrowed (`git
-  status` first); then the registry's done with a re-baseline. Keep the working tree on `CR-074-kept-row-whole` until
-  then. Also Jason's: gold-w7 shows Word at mode 14 losing the end of a kept row taller than the page, where r118
-  divides it (recommended kept so).
+- **Recorded at the merge:** CR-074's head block (merged, Registry done) and the `.4` release note's gate line in the
+  record commit; Enterprise item 108 narrowed to fix (b); the registry's done with a re-baseline.
+- **Next, on Jason's word ("yes, and please log whenever the contentLoss property is triggered either way"):** draft
+  `fop/CR-075`, a general `docx4j.convert.out.fo.wordLayout.contentLoss=word|keep` (default `word`), first used for
+  Word's mode-14 kept row taller than the page (gold-w7: Word never divides it and loses its last lines), logged
+  either way: content lost, or the PDF differing from Word. Building it waits on his word.
 
 The paragraph that follows is the state before it, kept.
 
