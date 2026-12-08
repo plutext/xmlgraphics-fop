@@ -232,8 +232,9 @@ x633 on r117 is the fork's baseline. MERGED to `2.12-docx4j.4` by fast-forward a
   the same, 12 changed, 27 groups closer to Word, 0 further, 5 neither (11257: Word breaks after an inline picture,
   not handled). CR-073 §4, §6.
 - **Recorded at the merge:** CR-073's head block (merged, Registry done) and the `.4` release note's gate line in the
-  record commit; Enterprise items 106 and 107 closed in the fork; the registry's done with a re-baseline. The working
-  tree is on `2.12-docx4j.4`.
+  record commit; Enterprise items 106 and 107 closed in the fork (cd41e64); registry `fop/CR-073` done, re-baselined at
+  de9f25163 (portfolio 823f95a); `fop/release-2.12-docx4j.4` proposed, nothing blocking it. The working tree is on
+  `2.12-docx4j.4`.
 - **`.4` is ready for release:** CR-070 (and its §9), CR-071, CR-072 and CR-073, all gated and merged, 42
   capabilities. Local, past origin's 433edd4c0: the push, the version commit, the deploy and the tag are Jason's
   (`docs/developer/releasing.md`).
