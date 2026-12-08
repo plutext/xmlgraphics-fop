@@ -228,10 +228,12 @@ Word 132). x636 on r118 is the fork's baseline. MERGED to `2.12-docx4j.4` by fas
   alone); mode 15 closer (fix (b), the header omitted, not built); the corpus against r117 all 556 the same.
 - **Recorded at the merge:** CR-074's head block (merged, Registry done) and the `.4` release note's gate line in the
   record commit; Enterprise item 108 narrowed to fix (b); the registry's done with a re-baseline.
-- **Next, on Jason's word ("yes, and please log whenever the contentLoss property is triggered either way"):** draft
-  `fop/CR-075`, a general `docx4j.convert.out.fo.wordLayout.contentLoss=word|keep` (default `word`), first used for
-  Word's mode-14 kept row taller than the page (gold-w7: Word never divides it and loses its last lines), logged
-  either way: content lost, or the PDF differing from Word. Building it waits on his word.
+- **Then, on Jason's word ("yes, and please log whenever the contentLoss property is triggered either way"):**
+  `fop/CR-075` DRAFTED (331bf2a39, `docs/developer/change-requests/CR-075-content-loss.md`): a general
+  `docx4j.convert.out.fo.wordLayout.contentLoss=word|keep` (default `word`), first used for Word's mode-14 kept row
+  taller than the page (gold-w7: Word never divides it and loses its last lines), with two WARN events either way
+  (`wordContentLost`, `wordContentKept`). docx4j's flag `docx4j:kept-row-overflow="true"` below mode 15, capability
+  `kept-row-overflow`, agreed with docx4j-76. Not ordered: building waits on Jason's word.
 
 The paragraph that follows is the state before it, kept.
 
