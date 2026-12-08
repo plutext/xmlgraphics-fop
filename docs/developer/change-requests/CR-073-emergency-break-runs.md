@@ -145,11 +145,12 @@ r117) against x630 (the same classes on r115).
   - b535008087 +0.1010, 25897f5751 +0.0631.
   - 2b479f55f8, 23 to 34 pages (Word 33). About ten pages of a table r115 squeezed are restored, page for page with
     Word's, one page late; the extra page is at the cover, as on r115.
-  - The one down, d9b54326f3 -0.0090, is docx4j's: a btLr cell merged down that docx4j never rotates. r115
-    overflowed its words a word a line; r117 breaks the unrotated text a glyph a line, right for a horizontal cell
-    that narrow; Word rotates it (the register's cell-btlr-vmerge-measure).
+  - The one down, d9b54326f3 -0.0090, is docx4j's: a btLr cell merged down 27 rows, which docx4j rotates but
+    measures at 11pt, the first row's height, where it should be the merged rows'. r115 overflowed the 11pt a word a
+    line; r117 breaks each word a glyph a line, right for an 11pt measure (the register's cell-btlr-vmerge-measure;
+    docx4j-76's correction of its first reading, "never rotated").
 - FOP's region overflows: the corpora 3376 to 3374. The ndb cut 1343 to 1779, all in documents that moved up or stood
-  level (2b479f55f8 +308, 6fffde4ae2 +94, ...). In 2b479f55f8 there is one per restored line, cell text running past its
-  cell, which Word clips at the same words. Lines once dropped are now set, and each logs its overflow.
+  level (2b479f55f8 +308, 6fffde4ae2 +94, ...). In 2b479f55f8 they are the glyph lines in a 1.3pt column under 5.15pt
+  paddings (item 107's shape), one per line, which Word sets too, clipped (Enterprise register 397c7b4, 52abab5).
 
 **x633 on r117 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
