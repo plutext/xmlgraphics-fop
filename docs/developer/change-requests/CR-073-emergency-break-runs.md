@@ -133,4 +133,23 @@ checkstyle 0; spotbugs 0.
 same in all. Against Word's goldens: 27 changed groups of lines closer to Word, 0 further, 5 neither. Those 5 are
 11257 (§5) and four of 3331's and real2 1679's groups, which Word's extraction joins differently.
 
-**The gate:** handed to docx4j-76 on 2026-12-08. Pending.
+**The gate:** handed to docx4j-76 on 2026-12-08.
+
+**Gated PASS 2026-12-08** by docx4j-76 on the r7910 machine: x633 (docx4j's fs6 classes, 7203f34a5 and 868195717, on
+r117) against x630 (the same classes on r115).
+- The corpora: 9 up, 0 down, +49 lines. real +4 (10855, 1657); real2 +4 (12363, 8695); real3 +22 (7320, 12301);
+  real-c2 +19 (1679 +0.0503, 7320, 12363). The probes: 0 movers.
+- The two probes: cell-indent-exceeds-width +0.7374, cell-emergency-break-runs +0.0417, one page count now right.
+- The ndb cut: +229 lines, 10 up, 1 down, one more page count right.
+  - 6fffde4ae2 +0.1334, 22 to 26 pages (Word 26).
+  - b535008087 +0.1010, 25897f5751 +0.0631.
+  - 2b479f55f8, 23 to 34 pages (Word 33). About ten pages of a table r115 squeezed are restored, page for page with
+    Word's, one page late; the extra page is at the cover, as on r115.
+  - The one down, d9b54326f3 -0.0090, is docx4j's: a btLr cell merged down that docx4j never rotates. r115
+    overflowed its words a word a line; r117 breaks the unrotated text a glyph a line, right for a horizontal cell
+    that narrow; Word rotates it (the register's cell-btlr-vmerge-measure).
+- FOP's region overflows: the corpora 3376 to 3374. The ndb cut 1343 to 1779, all in documents that moved up or stood
+  level (2b479f55f8 +308, 6fffde4ae2 +94, ...). In 2b479f55f8 there is one per restored line, cell text running past its
+  cell, which Word clips at the same words. Lines once dropped are now set, and each logs its overflow.
+
+**x633 on r117 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.

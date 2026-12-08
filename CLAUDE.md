@@ -217,7 +217,9 @@ Last updated 2026-12-08, late. **Enterprise §6.6 items 106 and 107 (Word mode's
 at a measure of zero or less; docx4j-76's compare-merged-table probes) are BUILT as `fop/CR-073` on Jason's word here
 ("yes", with CR-072's merge), on branch `CR-073-emergency-break-runs` cut from `2.12-docx4j.4` at f7ef1a53b (code
 b03a29ee1 and 7976a4494, docs fcea7de3a). Drop r117 (`~/fop-renderers/r117-CR-073-7976a4494/`, core sha256
-46308f58...) handed to docx4j-76 for the gate; not gated, not merged.**
+46308f58...) GATED PASS by docx4j-76 on r7910: x633 against x630 (the corpora 9 up, 0 down, +49 lines; the ndb cut
++229 lines, 10 up, 1 down (docx4j's unrotated btLr cell); 6fffde4ae2 and 2b479f55f8 to Word's page counts or near).
+x633 on r117 is the fork's baseline. Not merged: the merge is Jason's.**
 - **The change (`WordLineLayoutManager.emergencyBreaks`):** a zero-width break between two text runs of an over-long
   word (`isRunBoundary`, `isTextBox`; never at a glue, a refused solidus join or beside a field); at a measure of 0 or
   less every word broken, one glyph a line, the space kept on its glyph's line (`lineHoldsNothing`), except in a list
@@ -228,7 +230,10 @@ b03a29ee1 and 7976a4494, docs fcea7de3a). Drop r117 (`~/fop-renderers/r117-CR-07
 - **Measured:** CI's command 4371/0; Word's two probes through docx4j at Word's lines; corpus r117 against r115 544
   the same, 12 changed, 27 groups closer to Word, 0 further, 5 neither (11257: Word breaks after an inline picture,
   not handled). CR-073 §4, §6.
-- **Next:** docx4j-76's gate on r117; the merge is Jason's. Keep the working tree on `CR-073-emergency-break-runs`.
+- **Next:** the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, on Jason's word. In its record commit:
+  CR-073's head block (merged, Registry done), the `.4` release note's gate line; Enterprise items 106 and 107 closed
+  (`git status` first); then the registry's done with a re-baseline. Keep the working tree on
+  `CR-073-emergency-break-runs` until then.
 - **Lesson:** read a corpus run's movers against Word's goldens before handing a drop over; a mover can be a loss the
   scoreboard would show only as a small number.
 
