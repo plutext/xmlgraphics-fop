@@ -238,6 +238,14 @@ Last updated 2026-12-09, 08:05, after CR-075's merge and r7910's acceptance.
       row (FOP's design). A further difference, neither built nor ordered.
   - ndb 5fbd8a7228 is mode 14 yet follows mode 15's rule, cause unmeasured. docx4j-76's reduction probe waits on
     Jason's word.
+- **docx4j-76's ndb2 triage** (2026-12-09; `~/fidelity-ndb/triage/ndb2.md`, parts A and B) named four fork causes:
+  - LB15, recorded as Enterprise §6.6 item 109 (3490fb3). The pair table's QU x OP is `^`, the rule as it stood
+    before Unicode 15.1; 547e741fe3, 26 lines. Nothing built.
+  - The other three are put to Jason, not recorded (their fork mechanisms are untraced):
+    - square-obstacles-narrow-flow: 008e54e6e2, 47 lines and a page; two zero-height square obstacles leave no room,
+      and the flow stays narrowed for pages (CR-024's code);
+    - footnote-fit-line-extent: 689072d58f, about 77 lines; Word wants the last line's whole box above a note;
+    - row-split-leading: aeb0ace263, 8 lines, one row read.
 - **Corpus runs go to r7910 now** (accepted by docx4j-portfolio-9e on 2026-12-09, no slot needed; its rules are in the
   memory note `r7910-offload-machine`).
   - The harness is `~/fop-session-tools/harness-fs9/`: docx4j-76's fs9 class set (docx4j d63e58438, deterministic
