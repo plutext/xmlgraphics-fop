@@ -3545,11 +3545,17 @@ public class WordLineLayoutManager extends LineLayoutManager {
         if (!emergencyBreakEnabled || par == null) {
             return;
         }
-        if (available < 0) {
+        if (available <= 0) {
             // fop/CR-073: an indent past the cell or the page leaves the paragraph no measure, and Word sets it one
             // glyph a line at the indent, the trailing space kept (docx4j-76's probe cell-indent-exceeds-width, ndb
             // 6fffde4ae2 and 2b479f55f8; Enterprise CR-001 §6.6 item 107). Every word is then too long for any line:
-            // each is broken, where until fop/CR-073 none was, and each was set whole past the measure
+            // each is broken, where until fop/CR-073 none was, and each was set whole past the measure. Only in a
+            // paragraph of Word's: not in a list item, whose label or body docx4j may write with no width where Word
+            // sets the number whole (corpus real2 6116's label "e)", broken "e" / ")" before this exception); and not
+            // where a hanging first line still has room, which is unmeasured, and left as before
+            if (available + hangingRoom(par) > 0 || inListItem()) {
+                return;
+            }
             available = 0;
         }
         int overrunTolerance = overrunTolerance(available);
@@ -3633,7 +3639,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 if (!el.isBox() || el.isAuxiliary()) {
                     continue;
                 }
-                if (laterBox != null && isRunBoundary(par, idx, laterIdx)) {
+                if (laterBox != null && isTextBox(el) && isTextBox(laterBox) && isRunBoundary(par, idx, laterIdx)) {
                     // fop/CR-073: a break between this box and the word's next, a run boundary: Word breaks there as
                     // anywhere, where the glyphs either side shared a line ("L" + "imitations" set "Li"; docx4j-76's
                     // probe cell-emergency-break-runs, ndb b535008087; Enterprise CR-001 §6.6 item 106). It goes right
@@ -3882,6 +3888,47 @@ public class WordLineLayoutManager extends LineLayoutManager {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether a box is a text manager's (fop/CR-073): a run boundary is a break only between two runs of text. Beside a
+     * field it is not: a page-number citation is measured with a placeholder until it is resolved, so "1/2" written as
+     * a page number, "/" and the citation measured over-long in its narrow cell and broke "1" / "/2", where it fits
+     * once resolved and Word sets it whole (corpus real3 and real-c2 3765).
+     */
+    private static boolean isTextBox(KnuthElement box) {
+        return box instanceof KnuthInlineBox && tlmOf(box) != null;
+    }
+
+    /**
+     * Whether this block lies in a list item's label or body, below any table cell (fop/CR-073): a list item's
+     * label or body may have no width as docx4j writes them, which is not Word's indent past its measure.
+     */
+    private boolean inListItem() {
+        for (org.apache.fop.fo.FONode n = fobj; n != null; n = n.getParent()) {
+            if (n instanceof org.apache.fop.fo.flow.ListItemLabel || n instanceof org.apache.fop.fo.flow.ListItemBody) {
+                return true;
+            }
+            if (n instanceof org.apache.fop.fo.flow.table.TableCell || n instanceof org.apache.fop.fo.pagination.Flow
+                    || n instanceof org.apache.fop.fo.pagination.StaticContent) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The room a hanging first line has past the paragraph's measure (fop/CR-073): the negative width of the
+     * text-indent box FOP puts among a paragraph's leading elements, or 0.
+     */
+    private static int hangingRoom(Paragraph par) {
+        for (int i = 0; i < par.size() && i < par.ignoreAtStart; i++) {
+            KnuthElement e = (KnuthElement) par.get(i);
+            if (e.isBox() && e.getPosition() == null && e.getWidth() < 0) {
+                return -e.getWidth();
+            }
+        }
+        return 0;
     }
 
     /**

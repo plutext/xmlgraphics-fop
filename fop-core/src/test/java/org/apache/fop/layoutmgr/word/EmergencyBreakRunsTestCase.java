@@ -159,6 +159,29 @@ public class EmergencyBreakRunsTestCase {
                 lines(cellFo("140pt", "start-indent=\"145pt\"", "a text of five words")));
     }
 
+    /** Not beside a field: a page number and the run after it keep together, as a page-number citation is measured
+     *  with a placeholder until resolved (corpus 3765's "1/2", broken "1" / "/2" before this exception). */
+    @Test
+    public void aFieldAndItsTextKeepTogether() throws Exception {
+        List<String> got = lines(cellFo("2pt", "", "<fo:page-number/><fo:inline>ab</fo:inline>"));
+        assertEquals(Arrays.asList("1a", "b"), got);
+    }
+
+    /** Not in a list item: a label of no width keeps its number whole, as Word sets it (corpus 6116's "e)"). */
+    @Test
+    public void aListLabelOfNoWidthIsNotBroken() throws Exception {
+        String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"m\" page-width=\"400pt\""
+                + " page-height=\"600pt\" margin=\"20pt\"><fo:region-body/></fo:simple-page-master>"
+                + "</fo:layout-master-set><fo:page-sequence master-reference=\"m\">"
+                + "<fo:flow flow-name=\"xsl-region-body\" font-family=\"Helvetica\" font-size=\"11pt\">"
+                + "<fo:list-block provisional-distance-between-starts=\"0pt\" provisional-label-separation=\"0pt\">"
+                + "<fo:list-item><fo:list-item-label end-indent=\"label-end()\"><fo:block>e)</fo:block>"
+                + "</fo:list-item-label><fo:list-item-body start-indent=\"body-start()\"><fo:block>text</fo:block>"
+                + "</fo:list-item-body></fo:list-item></fo:list-block></fo:flow></fo:page-sequence></fo:root>";
+        assertEquals(Arrays.asList("e)", "text"), lines(fo));
+    }
+
     /** With a little measure left the rule was already Word's, and a word that fits is not broken. */
     @Test
     public void aMeasureLeftIsAsBefore() throws Exception {
