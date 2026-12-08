@@ -1,0 +1,110 @@
+# CR-074: Word mode keeps a cantSplit row whole under a repeated header
+
+- **Status:** BUILT on branch `CR-074-kept-row-whole`, cut from `2.12-docx4j.4` at 19e4db545 on 2026-12-08 (code
+  ee2fe95be); not gated, not merged.
+  - Ordered: by Jason here on 2026-12-08 ("Build fop/CR-074 with fix (a) now"), after docx4j-76's round gold-w6 and the
+    fork's reading (Enterprise §6.6 item 108).
+- **Serves:** Enterprise CR-001 §6.6 item 108, fix (a): a `w:cantSplit` row that cannot fit under a repeated header,
+  divided in Word mode where Word sets it whole. Fix (b), Word's mode-15 rule (the header omitted on such a page), is
+  not built.
+- **Capability:** none. A fix of Word mode's keep bounding (fop/CR-031, docx4j 17.1.0's and 17.3.1's); docx4j writes
+  nothing new.
+- **Upstream:** none; Word mode is the fork's.
+- **Registry:** `fop/CR-074`, in progress.
+
+## 1. The failure
+
+docx4j-76's round gold-w6 (Word 16.0.20326.20318; golden.ps1 540d075e, both controls glyph-same; probes
+table-cantsplit-auto-header and table-cantsplit-header-mixed, docx4j a13d4fe6a). The page is A4 with 49 exact 14pt
+lines, under a 28-line `w:tblHeader` row, over `w:cantSplit` rows.
+
+- **Word at modes 12 and 14:** the header repeats on every page. A kept row that doesn't fit in the room left goes to
+  the next page, whole under the header, past the foot if it must. Rows that fit share a page. auto-header has 12
+  pages, mixed 5.
+- **Word at mode 15:** a page whose first body row is a kept row that can't fit under the header gets no header.
+  auto-header has 11 pages, mixed 4.
+- **The fork (Word mode, r117):** every mode repeats the header and divides every kept row. auto-header has 15 pages,
+  mixed 6. ndb 5fbd8a7228 (mode 14) has 152 pages to Word's 132.
+
+Measured in the fork in plain XSL (`~/fop-session-tools/2026-12-08-cantsplit-header/`, README.txt): FOP's own layout
+already sets each kept row whole under the header and lets rows that fit share a page, Word's mode-12/14 rule. Word
+mode divides them.
+
+## 2. The cause
+
+`WordFlowLayoutManager.boundKeepChains` (docx4j 17.1.0's, moved by fop/CR-031) lets the page breaker into a keep
+chain taller than the page. A chain made only of a table's keeps is bounded at the page itself
+(`keepChainRowTolerance`, 1.0, docx4j 17.3.1's), as measured for rows kept with the next (Word breaks between them at
+modes 12, 14 and 15).
+
+A row's own keep-together is such a chain too. Its height is judged with the width of the break that ends it, and
+under a repeated header that width is the header's height (the stepper carries it in every break's width). So a
+24-line row under a 28-line header measured 52 lines against the page's 49. Its keeps fell to 900, and the row was
+divided.
+
+## 3. The change
+
+- **The break inside a kept row is marked.** `TableStepper` sets `TableHFPenaltyPosition.insideKeptRow` on a break
+  inside a row whose keep-together is infinite, Word's cantSplit. `TableContentLayoutManager.isBreakInsideKeptRow`
+  reads it.
+- **Such a chain is judged by the row's own height.** In `boundKeepChains`, a chain made only of breaks inside a kept
+  row is bounded only where the row's own height exceeds the page. That leaves out the break's width (the header's
+  height) and the table's header and footer boxes (`isTableHeaderOrFooterBox`). FOP puts the header's own box second
+  to last in the table's list, right after the last row, which had divided the table's last kept row.
+  - The row is then set whole under the header, past the foot if it must, as FOP's own layout sets it.
+  - A row taller than the page on its own still divides: unmeasured in Word, and kept whole its lines would run off.
+- **Unchanged:**
+  - chains of keeps between rows;
+  - chains mixing a row's keeps with others;
+  - rows not kept together;
+  - every keep outside tables.
+
+Files: `WordFlowLayoutManager.java`, `table/TableStepper.java`, `table/TableHFPenaltyPosition.java`,
+`table/TableContentLayoutManager.java`.
+
+## 4. Tests and measurements
+
+`KeptRowUnderHeaderTestCase` (Word mode; each page's lines by row):
+
+- Four 24-line kept rows: each whole under the header, a page each. Was each divided, 9 pages.
+- Rows of 10, 24, 10, 10, 24 and 10 lines: rows 3 and 4 share a page, the 24-line rows whole, Word's mode 14. Was the
+  24-line rows divided.
+- Rows not kept: divided under the header, as before.
+- A 60-line kept row with no header: divided, as before.
+
+The first two fail without the change. CI's command: 4375 tests, 0 failures; checkstyle 0; spotbugs 0.
+
+Word's gold-w6 probes through `Docx4J.toPDF` (`~/fop-session-tools/2026-12-08-cantsplit-header/probe/`), pages
+against Word's:
+
+| probe | Word | r117 | CR-074 |
+|---|---|---|---|
+| auto-header, mode 12 | 12 | 15 | 12 |
+| auto-header, mode 14 | 12 | 15 | 12 |
+| auto-header, mode 15 | 11 | 15 | 12 |
+| mixed, mode 14 | 5 | 6 | 5 |
+| mixed, mode 15 | 4 | 6 | 5 |
+| table-cantsplit-tall-header (exact rows) | 15 | 13 | 13 |
+| keep-next-table-first-row-4-cantsplit | 2 | 2 | 2 |
+
+- At modes 12 and 14 the lines match Word's page for page, but for page 1 of auto-header. Word sets the title and the
+  header alone there; FOP moves the header with the first row to page 2, as r117 does.
+- mixed at mode 14 has no changed line against Word's.
+
+## 5. Not addressed
+
+- **Mode 15** (item 108's fix (b)): Word omits the repeated header on a page whose first row is a kept row that cannot
+  fit under it. Not built. It would need a flag from docx4j at mode 15, and a change to how FOP's table repeats its
+  header. Mixed's row 5 exception (divided at the foot of a headerless page) stays open.
+- **The first page:** Word leaves a header that fits alone at the table's start where the first kept row does not fit
+  under it. FOP moves the header with the first row.
+- **table-cantsplit-tall-header:** its exact-height rows are not kept by `w:cantSplit`'s rule here; Word's 15 pages
+  against 13, unread.
+
+## 6. Drop and gate
+
+**Drop r118:** `~/fop-renderers/r118-CR-074-ee2fe95be/`, core sha256
+7212ffe47b8d0025c1babb9f2d6f2b8fae5cf5a54d0a0083446e6a72b54ca80d; util and events are r117's files. Against r117, the
+core jar differs in the four classes above.
+
+The corpus against r117 and the gate: pending.
