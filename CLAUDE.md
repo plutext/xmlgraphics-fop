@@ -213,7 +213,7 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-09, morning, before Jason's /clear.
+Last updated 2026-12-09, 07:51, after CR-075's gate pass and the r7910 check.
 - **`2.12-docx4j.4`** holds CR-070 to CR-074, all gated and merged, with 43 capabilities on CR-075's branch and 42 on
   `.4`. It was pushed at 661fbfeae (CR-070 to CR-073); the local branch is 10 commits past it (CR-074, CR-075's draft
   doc, CLAUDE.md). That push is Jason's. No `.4` release is planned yet (Jason via docx4j-76: "tell the fork not to
@@ -224,34 +224,39 @@ Last updated 2026-12-09, morning, before Jason's /clear.
     docx4j's `docx4j:kept-row-overflow="true"` (capability `kept-row-overflow`, the 43rd), a `w:cantSplit` row taller
     than the page is set whole as Word sets it at mode 14 (`word`) or divided (`keep`). One WARN event either way,
     once a row: `BlockLevelEventProducer.wordContentLost` / `wordContentKept`.
-  - Drop r119 (`~/fop-renderers/r119-CR-075-18b3803f4/`) was handed to docx4j-76 for the gate, with its flag; the gate
-    is pending. The corpus on the old harness gave r119 equal to r118 on all 556.
+  - Drop r119 (`~/fop-renderers/r119-CR-075-18b3803f4/`) is GATED PASS by docx4j-76 on r7910 (2026-12-09): x640 (no
+    flag, against x639 on r118) 0 movers, events equal; x641 (docx4j b8c7e0d6c's flag) 0 line movers, gold-w7 mode 14
+    at Word's pages with two lost-content warnings. x640 and x641 on r119 are the fork's baselines. Recorded in CR-075
+    §6 (c76d713b7) and Enterprise item 108 (0690df0). The corpus on the old harness gave r119 equal to r118 on all 556.
+  - At the merge's record commit: CR-075's head block (merged, Registry done), the `.4` release note's entry and gate
+    line, with docx4j-76's note that the log shows the messages, not the keys ("Word loses it", "Word would lose is
+    kept"). Enterprise item 108's line and Open tally (`git status` first). Then the registry's done, with a re-baseline.
   - Registry: in_progress (portfolio 683b3ab), not in `.4`'s depends_on unless Jason says.
   - The merge is Jason's. Keep the working tree on `CR-075-content-loss` until then.
 - **Item 108's fix (b)** (mode 15: omit the repeated header on a page whose first row is a kept row that doesn't fit
   under it) is not built, nor ordered.
-- **The corpus harness is changing; the r7910 check is IN PROGRESS.**
+- **The corpus harness changed; the r7910 check is DONE (2026-12-09), not byte-identical, awaiting
+  docx4j-portfolio-9e's acceptance.** Result: `~/fop-session-tools/harness-fs9/RESULT-r119-local-vs-r7910.txt`.
   - The old harness (`~/fop-session-tools/2026-11-18-cr050/corpus/`: `runNNN.sh`, `RenderFo` on CR-050's docx4j
-    classpath, gate-b485 FOs, `out113` to `out119`) is not reproducible across machines. On r7910 its docx4j scanned
-    the system fonts: 525 of 556 identical by layout, 28 positions and 3 texts differed.
+    classpath, gate-b485 FOs, `out113` to `out119`) is not reproducible across machines: its docx4j scanned the system
+    fonts. Never compare across the switch.
   - The new harness is `~/fop-session-tools/harness-fs9/`: docx4j-76's committed fs9 class set (docx4j d63e58438,
-    deterministic font discovery) copied byte for byte, run as `runall.sh <cp> <out-root> [java] [threads]` through
-    `org.docx4j.fidelity.Fidelity render` on the four corpora (557 docx, md5-identical on both machines). It writes
-    each document's FO and PDF.
-  - The new-harness baseline is r119, rendered:
-    - here (`harness-fs9/base-r119/`, started 07:18:09 on a portfolio slot with a 13 GB start floor);
-    - on r7910 (`~/fork/fs9/r119/`, with `FONTCONFIG_FILE=~/sysfonts/...` and `~/jdk-21.0.12`, the same JDK build).
-  - To finish the check:
-    - fetch r7910's PDFs (`ssh ... 'cd ~/fork/fs9/r119 && tar cf - */*.pdf'`);
-    - run `python3 harness-fs9/cmpfs9.py <local base-r119> <fetched>`, with the local mutool on both sides (r7910's is
-      1.23.10, ours 1.28.5);
-    - send docx4j-portfolio-9e the run's start and end times (`base-r119/run.txt`) and the result.
-  - Pass means byte-identical after normalisation. If only the ICC profile's platform tag differs (MSFT here, APPL
-    there; likely each system's lcms), report that as the one difference, not as a pass.
-  - Once it passes, the fork's corpus runs go to r7910 with no slot (memory `r7910-offload-machine`). Compare later
-    drops only against this fs9 baseline, never across the switch. Record "fs9 (d63e58438) + rNNN, Fidelity render"
-    with each run.
-- **Tell docx4j-76** when the r7910 fs9 run ends; it asked to hear about long runs there.
+    deterministic font discovery), run as `runall.sh <cp> <out-root> [java] [threads]` through
+    `org.docx4j.fidelity.Fidelity render` on the four corpora, writing each document's FO and PDF. `runall.sh` (the same
+    file on r7910, `~/fork/fs9/`) pins TZ=UTC and en_US. The corpora hold 556 docx, md5-identical on both machines
+    (2432 moved to `~/fidelity-real3/dropped/` at 07:21:30 on Jason's word, mid-run).
+  - **The baseline:** r119 on r7910, `~/fork/fs9/r119/`, recorded as "fs9 (d63e58438) + r119, 556 docx (2432 dropped
+    07:21:30)". The local twin is `base-r119/`, its real3 re-rendered. Its `real3-interrupted/` is not to be used.
+  - **The check:** every document's layout is the same on both machines. Four differences come from the machines:
+    - the output ICC profile's platform tag, in every PDF;
+    - the zlib build's compressed lengths, in every PDF (535 of 556 equal with these two masked);
+    - lcms's rewrite of an image's ICC header, in 5 documents;
+    - DATE/TIME fields evaluated from the clock, zone and locale, in 12 documents (now pinned, but the day still
+      changes between runs).
+    `cmpfs9.py` reports each kind apart. The proposal to docx4j-portfolio-9e: accept r7910 with these known.
+  - Once accepted, the fork's corpus runs go to r7910 with no slot (memory `r7910-offload-machine`). Fetch only the
+    comparison, not the PDFs. Record "fs9 (d63e58438) + rNNN, Fidelity render" with each run.
+  - docx4j-76 has been told the run ended, and about the date fields.
 
 The paragraph that follows is the state before it, kept.
 
