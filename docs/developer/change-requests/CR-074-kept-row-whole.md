@@ -107,4 +107,8 @@ against Word's:
 7212ffe47b8d0025c1babb9f2d6f2b8fae5cf5a54d0a0083446e6a72b54ca80d; util and events are r117's files. Against r117, the
 core jar differs in the four classes above.
 
-The corpus against r117 and the gate: pending.
+**The corpus against r117** (21:26:54 to 21:45:13 on 2026-12-08, every render exiting 0; `corpus/run118.sh`,
+`cmp118.py`; `out118/` for the next drop): all 556 the same. No corpus document has a kept row that a repeated header
+pushes past the page; the probes and the ndb cut (5fbd8a7228) are where the change shows.
+
+**The gate:** handed to docx4j-76 on 2026-12-08. Pending.
