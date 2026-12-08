@@ -213,6 +213,18 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-08, end. **`2.12-docx4j.4` is PUSHED** to origin at 661fbfeae on Jason's word ("push"), a
+fast-forward of 31 commits from 433edd4c0: CR-070 (and its §9), CR-071, CR-072, CR-073 and their records. CI green on
+Java 8, 11, 17, 21 and 25 (run 48032479701). The feature branches are local, not pushed. **Still unreleased:** the
+version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`); x633 on r117 is the baseline, and
+the merged head's release jars equal r117's.
+- **Waiting on others, nothing for the fork:** docx4j-76's table-cantsplit-auto-header round (a repeated header over
+  cantSplit rows; Word sets the header alone, then the kept rows with no header), on Jason's word in its session.
+- **Jason's, as before:** the JIRAs, pushes and pull requests of the upstream branches (CR-070's
+  `FOP-lb24-letter-prefix-postfix` and the older ones listed below).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-08, late. **Enterprise §6.6 items 106 and 107 (Word mode's emergency break at a run boundary and
 at a measure of zero or less; docx4j-76's compare-merged-table probes) are BUILT as `fop/CR-073` on Jason's word here
 ("yes", with CR-072's merge), on branch `CR-073-emergency-break-runs` cut from `2.12-docx4j.4` at f7ef1a53b (code
