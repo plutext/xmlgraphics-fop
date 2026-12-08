@@ -213,6 +213,21 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-08, later. **Enterprise §6.6 item 108 (a `w:cantSplit` row under a repeated header, divided in
+Word mode) fix (a) is BUILT as `fop/CR-074` on Jason's word ("Build fop/CR-074 with fix (a) now"), on branch
+`CR-074-kept-row-whole` cut from `2.12-docx4j.4` at 19e4db545 (code ee2fe95be, docs fe2cde29b). Drop r118
+(`~/fop-renderers/r118-CR-074-ee2fe95be/`, core sha256 7212ffe4...) handed to docx4j-76; not gated, not merged.**
+- **The change:** `WordFlowLayoutManager.boundKeepChains` judges a chain made only of breaks inside a row kept
+  together (`TableHFPenaltyPosition.insideKeptRow`, set by `TableStepper`) by the row's own height, the break's width
+  and the table's header and footer boxes left out: the row is set whole under the header, past the foot, as FOP's own
+  layout does and Word does at modes 12 and 14. A row taller than the page alone still divides.
+- **Measured:** CI 4375/0; gold-w6 at modes 12/14 at Word's pages (line for line but p1, where Word leaves the header
+  alone); mode 15 closer (fix (b), the header omitted, not built); the corpus against r117 all 556 the same.
+- **Next:** docx4j-76's gate on r118; the merge is Jason's. `.4` (unreleased, pushed at 661fbfeae) waits for CR-074 in
+  the registry. Keep the working tree on `CR-074-kept-row-whole` until the merge.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-08, end. **`2.12-docx4j.4` is PUSHED** to origin at 661fbfeae on Jason's word ("push"), a
 fast-forward of 31 commits from 433edd4c0: CR-070 (and its §9), CR-071, CR-072, CR-073 and their records. CI green on
 Java 8, 11, 17, 21 and 25 (run 48032479701). The feature branches are local, not pushed. **Still unreleased:** the
