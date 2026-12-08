@@ -52,7 +52,9 @@
  * from a list's start mid-page (fop/CR-060); and an empty page's node, made where content would overflow, holds its
  * previous node's footnotes, and a part read after a restart that removed every footnote list reads none (fop/CR-061);
  * and the nodes and element indexes kept here moved on with their elements where an element is inserted at the
- * paragraph's head (fop/CR-063). See README.md, "Changes from Apache FOP 2.11". */
+ * paragraph's head (fop/CR-063); and a float's anchor that opens its block takes the edge right before that block,
+ * a keep there giving way, and is read again from its own block, so that a float, or what is kept to it, is never
+ * left undrawn (fop/CR-072). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -223,6 +225,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private int preAnchorBreakWidth;
     /** Whether the edge node is the split edge, before the anchor, not an edge after it. */
     private boolean splitEdge;
+    // fop/CR-072: where the anchor opens its block (a flow child), the break right before that block, whatever its
+    // penalty, and the totals there; -1 where the anchor's block has content before it or opens the list
+    private int anchorBlockEdgeIdx = -1;
+    private int anchorBlockEdgeWidth;
+    private int anchorBlockEdgeStretch;
+    private int anchorBlockEdgeShrink;
     /** The anchor block's top in the page, for the split edge's page. */
     private int splitAnchorTopInPage;
     // hook obstacles-in-the-line (fop/CR-024 §11.5): an obstacle whose band, clearing the column, would push the
@@ -524,6 +532,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         edgeElementIdx = movedOn(edgeElementIdx);
         lastLegalBreakIdx = movedOn(lastLegalBreakIdx);
         preAnchorBreakIdx = movedOn(preAnchorBreakIdx);
+        anchorBlockEdgeIdx = movedOn(anchorBlockEdgeIdx);
         deferredBoxIndex = movedOn(deferredBoxIndex);
     }
 
@@ -674,6 +683,16 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
             preAnchorBreakIdx = lastLegalBreakIdx;
             preAnchorBreakWidth = lastLegalBreakWidth;
+            // fop/CR-072: where the anchor opens its block, the edge is right before that block, not at the last
+            // legal break: what lies between, a heading kept with the anchor's paragraph, is this page's content.
+            // Taken at the last legal break, the split edge left it out of the page and out of the block read again
+            // after the split, and it was never drawn; and a move found no break to restart from behind the keep, and
+            // the float was never drawn (Enterprise CR-001 §6.6 item 105, ndb be1fd554f4)
+            noteAnchorBlockEdge(box, boxIdx);
+            if (anchorBlockEdgeIdx > preAnchorBreakIdx) {
+                preAnchorBreakIdx = anchorBlockEdgeIdx;
+                preAnchorBreakWidth = anchorBlockEdgeWidth;
+            }
             int offset = floatOffsetOf((KnuthBlockBox) box);
             // hook float-offset (fop/CR-023): the float's top is `offset` below the top of its anchor
             // block including the block's own space-before, which is the box's position less that space,
@@ -3180,6 +3199,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     splitAnchorTopInPage = Math.max(0, floatAnchorListTop - node.totalWidth);
                 }
             }
+            if (!splitEdge && anchorBlockEdgeIdx > node.position
+                    && (getLastTooShort() == null || getLastTooShort().position <= node.position)) {
+                // fop/CR-072: the float moves to the next page with its anchor, which needs a break before the
+                // anchor's block to restart from; behind a keep there was none after the page's start, the restart
+                // came back to this page each time, and the float was never drawn. The keep gives way: the break
+                // right before the anchor's block is the one to restart from, as a too-short page
+                setLastTooShort(createNode(anchorBlockEdgeIdx, node.line + 1, fitnessClass, anchorBlockEdgeWidth,
+                        anchorBlockEdgeStretch, anchorBlockEdgeShrink, 1, 0, 0, 0, demerits, node));
+            }
             super.createForcedNodes(node, line, elementIdx, difference, r, demerits, fitnessClass, availableShrink,
                     availableStretch, newWidth, newStretch, newShrink);
             return;
@@ -3303,7 +3331,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * of one, qualifies; null otherwise, and the float moves whole.
      */
     private LayoutManager splitRestartLM(int anchorIdx) {
-        LayoutManager top = flowChildOf(positionOfNextContentBox(anchorIdx));
+        LayoutManager top = anchorFlowChild(anchorIdx);
         if (top == null) {
             return null;
         }
@@ -3314,6 +3342,74 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         }
         return top;
+    }
+
+    /**
+     * The flow's child the anchor box lies in (fop/CR-072): from the box's own position, else from the first box with
+     * content after it. The first content box alone was another block's where the anchor's paragraph holds nothing
+     * but the float: the split read that block again after the table's first part, never met the anchor box again,
+     * and the table's later parts were never drawn (Enterprise CR-001 §6.6 item 105's B).
+     */
+    private LayoutManager anchorFlowChild(int anchorIdx) {
+        LayoutManager top = anchorIdx >= 0 && anchorIdx < par.size()
+                ? flowChildOf(getElement(anchorIdx).getPosition()) : null;
+        return top != null ? top : flowChildOf(positionOfNextContentBox(anchorIdx));
+    }
+
+    /**
+     * Notes the break right before the anchor's block, and the totals there, where the anchor box opens that block
+     * and content of another lies before it in this list (fop/CR-072): the first glue or penalty after that content,
+     * whatever its penalty. -1 otherwise.
+     */
+    private void noteAnchorBlockEdge(KnuthBox box, int anchorIdx) {
+        anchorBlockEdgeIdx = -1;
+        LayoutManager top = anchorIdx < 0 ? null : anchorFlowChild(anchorIdx);
+        if (top == null) {
+            return;
+        }
+        int content = -1;
+        for (int i = anchorIdx - 1; i >= 0; i--) {
+            KnuthElement e = getElement(i);
+            if (e.isBox() && e.getWidth() > 0) {
+                if (flowChildOf(e.getPosition()) == top) {
+                    return; // the anchor's block has content before the anchor
+                }
+                content = i;
+                break;
+            }
+        }
+        if (content < 0) {
+            return;
+        }
+        int edge = -1;
+        for (int i = content + 1; i < anchorIdx; i++) {
+            if (!getElement(i).isBox()) {
+                edge = i;
+                break;
+            }
+        }
+        if (edge < 0) {
+            return;
+        }
+        // the totals before the edge's element: the anchor's, its own width already counted, less what lies from
+        // the edge to the anchor
+        int width = totalWidth - box.getWidth();
+        int stretch = totalStretch;
+        int shrink = totalShrink;
+        for (int i = edge; i < anchorIdx; i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                width -= e.getWidth();
+            } else if (e.isGlue()) {
+                width -= e.getWidth();
+                stretch -= e.getStretch();
+                shrink -= e.getShrink();
+            }
+        }
+        anchorBlockEdgeIdx = edge;
+        anchorBlockEdgeWidth = width;
+        anchorBlockEdgeStretch = stretch;
+        anchorBlockEdgeShrink = shrink;
     }
 
     /**

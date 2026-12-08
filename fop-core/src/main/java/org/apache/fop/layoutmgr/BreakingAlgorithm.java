@@ -19,7 +19,8 @@
  * Apache FOP 2.11: hook float-offset, the ordinary recovery when a float's edge was refused (fop/CR-023); and hook
  * obstacles-in-the-line, the main loop reading the elements again from an earlier node when a subclass asks
  * (fop/CR-024); the nodes made before recoverFromTooLong inserts a penalty at the paragraph's head moved on with
- * their elements (fop/CR-063). See README.md, "Changes from Apache FOP 2.11". */
+ * their elements (fop/CR-063); and a subclass may name the too-short node a restart takes (fop/CR-072). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -815,6 +816,15 @@ public abstract class BreakingAlgorithm {
      */
     protected final KnuthNode getLastTooShort() {
         return this.lastTooShort;
+    }
+
+    /**
+     * Names the node a restart takes as the last too-short break (fop/CR-072): a float's move needs a break before
+     * its anchor's block where a keep left no legal one after the page's start.
+     * @param node the node
+     */
+    protected final void setLastTooShort(KnuthNode node) {
+        this.lastTooShort = node;
     }
 
     /**
