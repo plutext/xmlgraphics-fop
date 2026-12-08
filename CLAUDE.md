@@ -213,6 +213,48 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, morning, before Jason's /clear.
+- **`2.12-docx4j.4`** holds CR-070 to CR-074, all gated and merged, with 43 capabilities on CR-075's branch and 42 on
+  `.4`. It was pushed at 661fbfeae (CR-070 to CR-073); the local branch is 10 commits past it (CR-074, CR-075's draft
+  doc, CLAUDE.md). That push is Jason's. No `.4` release is planned yet (Jason via docx4j-76: "tell the fork not to
+  hold its breath"). x636 on r118 is the gate baseline.
+- **`fop/CR-075`** (contentLoss, Jason's rule) is BUILT on branch `CR-075-content-loss`, cut from `.4` at a43ca265f
+  (code 18b3803f4, docs ba9b820ea, §6 9803f33c4).
+  - What it does: `docx4j.convert.out.fo.wordLayout.contentLoss=word|keep` (default `word`). Below mode 15, under
+    docx4j's `docx4j:kept-row-overflow="true"` (capability `kept-row-overflow`, the 43rd), a `w:cantSplit` row taller
+    than the page is set whole as Word sets it at mode 14 (`word`) or divided (`keep`). One WARN event either way,
+    once a row: `BlockLevelEventProducer.wordContentLost` / `wordContentKept`.
+  - Drop r119 (`~/fop-renderers/r119-CR-075-18b3803f4/`) was handed to docx4j-76 for the gate, with its flag; the gate
+    is pending. The corpus on the old harness gave r119 equal to r118 on all 556.
+  - Registry: in_progress (portfolio 683b3ab), not in `.4`'s depends_on unless Jason says.
+  - The merge is Jason's. Keep the working tree on `CR-075-content-loss` until then.
+- **Item 108's fix (b)** (mode 15: omit the repeated header on a page whose first row is a kept row that doesn't fit
+  under it) is not built, nor ordered.
+- **The corpus harness is changing; the r7910 check is IN PROGRESS.**
+  - The old harness (`~/fop-session-tools/2026-11-18-cr050/corpus/`: `runNNN.sh`, `RenderFo` on CR-050's docx4j
+    classpath, gate-b485 FOs, `out113` to `out119`) is not reproducible across machines. On r7910 its docx4j scanned
+    the system fonts: 525 of 556 identical by layout, 28 positions and 3 texts differed.
+  - The new harness is `~/fop-session-tools/harness-fs9/`: docx4j-76's committed fs9 class set (docx4j d63e58438,
+    deterministic font discovery) copied byte for byte, run as `runall.sh <cp> <out-root> [java] [threads]` through
+    `org.docx4j.fidelity.Fidelity render` on the four corpora (557 docx, md5-identical on both machines). It writes
+    each document's FO and PDF.
+  - The new-harness baseline is r119, rendered:
+    - here (`harness-fs9/base-r119/`, started 07:18:09 on a portfolio slot with a 13 GB start floor);
+    - on r7910 (`~/fork/fs9/r119/`, with `FONTCONFIG_FILE=~/sysfonts/...` and `~/jdk-21.0.12`, the same JDK build).
+  - To finish the check:
+    - fetch r7910's PDFs (`ssh ... 'cd ~/fork/fs9/r119 && tar cf - */*.pdf'`);
+    - run `python3 harness-fs9/cmpfs9.py <local base-r119> <fetched>`, with the local mutool on both sides (r7910's is
+      1.23.10, ours 1.28.5);
+    - send docx4j-portfolio-9e the run's start and end times (`base-r119/run.txt`) and the result.
+  - Pass means byte-identical after normalisation. If only the ICC profile's platform tag differs (MSFT here, APPL
+    there; likely each system's lcms), report that as the one difference, not as a pass.
+  - Once it passes, the fork's corpus runs go to r7910 with no slot (memory `r7910-offload-machine`). Compare later
+    drops only against this fs9 baseline, never across the switch. Record "fs9 (d63e58438) + rNNN, Fidelity render"
+    with each run.
+- **Tell docx4j-76** when the r7910 fs9 run ends; it asked to hear about long runs there.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-08, later. **Enterprise §6.6 item 108 (a `w:cantSplit` row under a repeated header, divided in
 Word mode) fix (a) is BUILT as `fop/CR-074` on Jason's word ("Build fop/CR-074 with fix (a) now"), on branch
 `CR-074-kept-row-whole` cut from `2.12-docx4j.4` at 19e4db545 (code ee2fe95be, docs fe2cde29b). Drop r118
