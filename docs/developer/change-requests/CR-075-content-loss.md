@@ -131,4 +131,8 @@ under the default, the corpora unmoved, and the events counted.
 932e790321967106f6f35c089188bb875c8df38d91af7eb8c44da95a005e6107; util and events are r118's files. Its event model
 carries the two events.
 
-The corpus against r118 and the gate: pending.
+**The corpus against r118** (06:49:48 to 07:08:22 on 2026-12-09, every render exiting 0; `corpus/run119.sh`,
+`cmp119.py`): all 556 the same. No corpus FO carries `docx4j:kept-row-overflow`, which docx4j writes only once a
+renderer has the capability.
+
+**The gate:** handed to docx4j-76 on 2026-12-09, with docx4j's flag. Pending.
