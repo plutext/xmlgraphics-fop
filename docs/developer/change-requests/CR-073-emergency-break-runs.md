@@ -1,14 +1,15 @@
 # CR-073: Word mode's emergency break at a run boundary and at no measure
 
-- **Status:** BUILT on branch `CR-073-emergency-break-runs`, cut from `2.12-docx4j.4` at f7ef1a53b (CR-072's merge
-  record) on 2026-12-08 (code b03a29ee1, then 7976a4494 after the corpus, §4); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 8ae92b850 on 2026-12-08, on Jason's word ("yes"), after
+  docx4j-76's gate on drop r117 (x633 on r7910, §6). Built on branch `CR-073-emergency-break-runs`, cut from
+  `2.12-docx4j.4` at f7ef1a53b (CR-072's merge record; code b03a29ee1, then 7976a4494 after the corpus, §4).
   - Ordered: by Jason here on 2026-12-08 ("yes", to building the fix for items 106 and 107, with CR-072's merge),
     after docx4j-76's hand-off of two shapes from its compare-merged-table probes and the fork's reading.
 - **Serves:** Enterprise CR-001 §6.6 items 106 (no break between two runs of one over-long word) and 107 (no word
   broken where the measure is zero or less).
 - **Capability:** none. A fix of Word mode's own rule (fop/CR-031, docx4j 17.1.0's emergency break).
 - **Upstream:** none; Word mode is the fork's.
-- **Registry:** `fop/CR-073`, in progress.
+- **Registry:** `fop/CR-073`, done.
 
 ## 1. The failure
 
@@ -153,4 +154,7 @@ r117) against x630 (the same classes on r115).
   level (2b479f55f8 +308, 6fffde4ae2 +94, ...). In 2b479f55f8 they are the glyph lines in a 1.3pt column under 5.15pt
   paddings (item 107's shape), one per line, which Word sets too, clipped (Enterprise register 397c7b4, 52abab5).
 
-**x633 on r117 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
+**x633 on r117 is the fork's baseline.**
+
+**Merged 2026-12-08** at 8ae92b850 on Jason's word ("yes"); the merged head's unsigned release build has jars equal to
+r117's, entry for entry.

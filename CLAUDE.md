@@ -219,7 +219,8 @@ at a measure of zero or less; docx4j-76's compare-merged-table probes) are BUILT
 b03a29ee1 and 7976a4494, docs fcea7de3a). Drop r117 (`~/fop-renderers/r117-CR-073-7976a4494/`, core sha256
 46308f58...) GATED PASS by docx4j-76 on r7910: x633 against x630 (the corpora 9 up, 0 down, +49 lines; the ndb cut
 +229 lines, 10 up, 1 down (docx4j's unrotated btLr cell); 6fffde4ae2 and 2b479f55f8 to Word's page counts or near).
-x633 on r117 is the fork's baseline. Not merged: the merge is Jason's.**
+x633 on r117 is the fork's baseline. MERGED to `2.12-docx4j.4` by fast-forward at 8ae92b850 on Jason's word
+("yes"); the release jars equal r117's.**
 - **The change (`WordLineLayoutManager.emergencyBreaks`):** a zero-width break between two text runs of an over-long
   word (`isRunBoundary`, `isTextBox`; never at a glue, a refused solidus join or beside a field); at a measure of 0 or
   less every word broken, one glyph a line, the space kept on its glyph's line (`lineHoldsNothing`), except in a list
@@ -230,10 +231,12 @@ x633 on r117 is the fork's baseline. Not merged: the merge is Jason's.**
 - **Measured:** CI's command 4371/0; Word's two probes through docx4j at Word's lines; corpus r117 against r115 544
   the same, 12 changed, 27 groups closer to Word, 0 further, 5 neither (11257: Word breaks after an inline picture,
   not handled). CR-073 §4, §6.
-- **Next:** the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, on Jason's word. In its record commit:
-  CR-073's head block (merged, Registry done), the `.4` release note's gate line; Enterprise items 106 and 107 closed
-  (`git status` first); then the registry's done with a re-baseline. Keep the working tree on
-  `CR-073-emergency-break-runs` until then.
+- **Recorded at the merge:** CR-073's head block (merged, Registry done) and the `.4` release note's gate line in the
+  record commit; Enterprise items 106 and 107 closed in the fork; the registry's done with a re-baseline. The working
+  tree is on `2.12-docx4j.4`.
+- **`.4` is ready for release:** CR-070 (and its §9), CR-071, CR-072 and CR-073, all gated and merged, 42
+  capabilities. Local, past origin's 433edd4c0: the push, the version commit, the deploy and the tag are Jason's
+  (`docs/developer/releasing.md`).
 - **Lesson:** read a corpus run's movers against Word's goldens before handing a drop over; a mover can be a loss the
   scoreboard would show only as a small number.
 
