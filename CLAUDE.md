@@ -213,6 +213,27 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-08, late. **Enterprise §6.6 items 106 and 107 (Word mode's emergency break at a run boundary and
+at a measure of zero or less; docx4j-76's compare-merged-table probes) are BUILT as `fop/CR-073` on Jason's word here
+("yes", with CR-072's merge), on branch `CR-073-emergency-break-runs` cut from `2.12-docx4j.4` at f7ef1a53b (code
+b03a29ee1 and 7976a4494, docs fcea7de3a). Drop r117 (`~/fop-renderers/r117-CR-073-7976a4494/`, core sha256
+46308f58...) handed to docx4j-76 for the gate; not gated, not merged.**
+- **The change (`WordLineLayoutManager.emergencyBreaks`):** a zero-width break between two text runs of an over-long
+  word (`isRunBoundary`, `isTextBox`; never at a glue, a refused solidus join or beside a field); at a measure of 0 or
+  less every word broken, one glyph a line, the space kept on its glyph's line (`lineHoldsNothing`), except in a list
+  item (`inListItem`) or a hanging first line with room.
+- **How it got there:** CI's first run caught a break at the solidus join (`SolidusBreakTestCase`). r116's corpus run,
+  read line by line against Word's goldens (`corpus/wordcheck116.py`), found 5 groups worse: a page number beside an
+  unresolved citation (3765) and a list label of no width (6116). Both are excepted now. r116 never went to the gate.
+- **Measured:** CI's command 4371/0; Word's two probes through docx4j at Word's lines; corpus r117 against r115 544
+  the same, 12 changed, 27 groups closer to Word, 0 further, 5 neither (11257: Word breaks after an inline picture,
+  not handled). CR-073 §4, §6.
+- **Next:** docx4j-76's gate on r117; the merge is Jason's. Keep the working tree on `CR-073-emergency-break-runs`.
+- **Lesson:** read a corpus run's movers against Word's goldens before handing a drop over; a mover can be a loss the
+  scoreboard would show only as a small number.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-08, night. **Enterprise §6.6 item 105 (docx4j-76's float loss, ndb be1fd554f4) is BUILT as
 `fop/CR-072` on Jason's word here ("fix the disappearing floating tables once the probe result is to hand"), after
 Word's rounds float-empty-anchor and float-bare-anchor (Word splits a text-anchored table at the foot, the anchor
@@ -233,8 +254,8 @@ be1fd554f4's table drawn, nothing down, events equal or fewer). x630 on r115 is 
 - **Recorded at the merge:** CR-072's head block (merged, Registry done) and the `.4` release note's gate line in the
   record commit; Enterprise item 105 closed in the fork; the registry's done with a re-baseline. Unreleased, local:
   `.4` (CR-070, its §9, CR-071, CR-072) is past origin's 433edd4c0; the push is Jason's.
-- **Next, on Jason's word ("yes", the same answer as the merge):** Enterprise items 106 and 107 (Word mode's emergency
-  break at a run boundary and at a measure of zero or less; e0be3f0) as one fork CR, `fop/CR-073`. Corpus runs go to r7910 once its reproducibility check against a local drop is done (memory note).
+- **Then, on Jason's word ("yes", the same answer as the merge):** Enterprise items 106 and 107 as `fop/CR-073` (the
+  paragraph above). Corpus runs go to r7910 once its reproducibility check against a local drop is done (memory note).
 - The two comments in `WpJustificationTestCase` and `WordLineLayoutManager.wpJustifies` calling the last line
   unmeasured are stale since gold-w2; fix with the next Java change.
 
