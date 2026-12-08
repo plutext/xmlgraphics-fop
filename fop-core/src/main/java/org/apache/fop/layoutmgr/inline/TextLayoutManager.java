@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: hook inline-access, getMappings, getLetterSpaceIPD, getSpaceCharIPD, getFOText; a
  * word is not split between a high surrogate and its low surrogate; and hook text-effects, a run's text areas marked
- * for the text-effect painter (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
+ * for the text-effect painter (fop/CR-043); and a line squeezed under WordPerfect justification takes the rest of
+ * its excess from its letters' spacing (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -300,6 +301,15 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
         } else {
             letterSpaceDim += (int) (letterSpaceIPD.getShrink() * ipdAdjust);
         }
+        // Word mode (fop/CR-071): a line WordPerfect justification squeezes past what its spaces give up takes the
+        // rest from its letters, this area its share by its letters' width; a remainder of the division goes to the
+        // word spaces
+        double letterSqueeze = context.getLetterSqueeze();
+        if (letterSqueeze > 0 && letterSpaceCount > 0) {
+            int share = (int) Math.round(letterSqueeze * lettersWidth(firstMappingIndex, lastMappingIndex));
+            letterSpaceDim -= share / letterSpaceCount;
+            difference -= share;
+        }
         int totalAdjust = (letterSpaceDim - letterSpaceIPD.getOpt()) * letterSpaceCount;
 
         // set word space adjustment
@@ -345,6 +355,18 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
                     - 2 * textArea.getTextLetterSpaceAdjust());
         }
         parentLayoutManager.addChildArea(textArea);
+    }
+
+    /** The width of the letters of the mappings first to last, inclusive, their spaces left out (fop/CR-071). */
+    private int lettersWidth(int first, int last) {
+        int width = 0;
+        for (int i = first; i <= last && i < mappings.size(); i++) {
+            GlyphMapping m = mappings.get(i);
+            if (!m.isSpace && m.areaIPD != null) {
+                width += m.areaIPD.getOpt();
+            }
+        }
+        return width;
     }
 
     private final class TextAreaBuilder {

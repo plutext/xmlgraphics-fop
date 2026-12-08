@@ -28,8 +28,9 @@
  * spaces its substitution merged, where the negative count had ended the layout (fop/CR-053); and the soft-return
  * merge's indexes cleared at the start of each breaking pass, where a restart had left the pass before's to be read
  * against a shorter list (fop/CR-066); and a word the emergency break split on an earlier pass left as it was when
- * its paragraph is broken again, where it had been set whole (fop/CR-069). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * its paragraph is broken again, where it had been set whole (fop/CR-069); and hook wp-justification: a justified
+ * line keeps its next word within WordPerfect justification's allowance and is squeezed, its spaces first and its
+ * letters the rest (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -241,6 +242,42 @@ public class WordLineLayoutManager extends LineLayoutManager {
             return new LineBreakPosition(thisLLM, knuthParagraphs.indexOf(par), firstElementIndex,
                     lastElementIndex, availableShrink, availableStretch, difference, ratio, 0, startIndent,
                     endIndent, line[0], ipd, 0, line[1], line[2]);
+        }
+
+        // ---- WordPerfect justification (hook wp-justification, fop/CR-071) -------
+
+        /** The lines WordPerfect justification's allowance kept a word on, to be squeezed, by their nodes. */
+        private final java.util.IdentityHashMap<KnuthNode, Boolean> squeezedNodes
+                = new java.util.IdentityHashMap<KnuthNode, Boolean>();
+
+        /** Whether this paragraph's lines are broken by WordPerfect justification's allowance: the document states
+         *  one and the paragraph is justified (its last line too, which Word's rule is not known to spare). */
+        private boolean wpJustifies() {
+            return alignment == Constants.EN_JUSTIFY && (wpAllowanceMpt > 0 || wpAllowanceShare > 0);
+        }
+
+        /** WordPerfect justification's allowance for the line being built: a length, or a share of its width (its
+         *  segment's, in a band laid in segments). */
+        private int wpAllowance() {
+            return wpAllowanceMpt > 0 ? wpAllowanceMpt : (int) Math.round(wpAllowanceShare * getLineWidth());
+        }
+
+        @Override
+        boolean isSqueezedLine(KnuthNode node) {
+            return squeezedNodes.containsKey(node);
+        }
+
+        /**
+         * A squeezed line's spaces give up to a quarter of their natural width, after its last tab, and its letters the
+         * rest. Word's round wp-justification-capacity-compat14 (docx4j-76, 2026-12-08; Liberation Serif 12pt on a
+         * 468pt measure): on 6-space lines that kept their next word at an excess of 5.85 to 17.83pt, each space was
+         * drawn 0.65 to 0.76pt narrower than its 3pt, nearly constant, and the 93 to 95 letters lost on average 0.024
+         * to 0.142pt, growing with the excess. A quarter is Word's own floor for a compressed space in ordinary
+         * justification ({@link WordLayoutSettings#DEFAULT_MAX_SPACE_SHRINK}).
+         */
+        @Override
+        int spaceSqueeze(KnuthSequence seq, int from, int to) {
+            return (int) Math.round(WP_SPACE_SHRINK * spacesWidth(seq, from, to));
         }
 
         // ---- Word-style greedy (first-fit) line breaking ------------------------
@@ -547,7 +584,8 @@ public class WordLineLayoutManager extends LineLayoutManager {
                         + " el=" + element);
             }
             boolean fits = difference >= 0
-                    || (fitsByShrinkingSpaces(elementIdx, difference) && worthCompressing(elementIdx, difference));
+                    || (wpJustifies() ? -difference <= wpAllowance()
+                    : fitsByShrinkingSpaces(elementIdx, difference) && worthCompressing(elementIdx, difference));
             // a break inside an over-long word is Word's last resort, and only once the
             // word has a line to itself; it must still be measured, though, or the line
             // holding it would never be found too long (see emergencyUsable)
@@ -678,9 +716,15 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * §49).  @since 17.3.1 for the tab
          */
         private int spacesWidth(int elementIdx) {
+            return spacesWidth(par, active.position + 1, elementIdx);
+        }
+
+        /** The natural width of the spaces of the elements from, inclusive, to to, exclusive, after the last tab
+         *  among them (see {@link #spacesWidth(int)}). */
+        private int spacesWidth(KnuthSequence seq, int from, int to) {
             int spaces = 0;
-            for (int i = active.position + 1; i < elementIdx; i++) {
-                KnuthElement e = getElement(i);
+            for (int i = Math.max(0, from); i < to && i < seq.size(); i++) {
+                KnuthElement e = (KnuthElement) seq.get(i);
                 if (!e.isGlue()) {
                     continue;
                 }
@@ -1206,6 +1250,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
             int fitness = r < -0.5 ? 0 : (r <= 0.5 ? 1 : (r <= 1 ? 2 : 3));
             KnuthNode node = createNode(idx, active.line + 1, fitness, tw, ts, tsh,
                     r, availableShrink, availableStretch, difference, 0, active);
+            if (difference < 0 && wpJustifies() && -difference <= wpAllowance()) {
+                squeezedNodes.put(node, Boolean.TRUE); // before the segment moves on: the allowance is its width's
+            }
             removeNode(active.line, active);
             active = node;
             if (segments != null) {
@@ -1419,6 +1466,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
         labelAscent = foreignLength(block, WordLayoutElementMapping.LABEL_ASCENT);
         maxSpaceShrink = documentSpaceShrink(block);
         maxHyphenSpaceShrink = documentHyphenSpaceShrink(maxSpaceShrink);
+        String wp = rootAttribute(block, WordLayoutElementMapping.WP_JUSTIFICATION);
+        wpAllowanceShare = wpShare(wp);
+        wpAllowanceMpt = wpAllowanceShare > 0 ? 0 : wpLength(wp);
 
         // the document's hyphenation settings (docx4j:hyphenation-zone, -hyphen-limit,
         // -hyphenate-caps on fo:root; WordLayoutFixups.lineBoxAttributes)
@@ -1452,6 +1502,44 @@ public class WordLineLayoutManager extends LineLayoutManager {
         tabLeftMpt = indParts.length > 0 ? twipsToMpt(indParts[0]) : 0;
         tabHanging = indParts.length > 1 && twipsToMpt(indParts[1]) < 0;
         decimalSeparator = (indParts.length > 2 && indParts[2].length() > 0) ? indParts[2].charAt(0) : '.';
+    }
+
+    /** {@code docx4j:wp-justification} as a percentage of the line's width, as a share; 0 where it is not one. */
+    static double wpShare(String v) {
+        if (v == null || !v.trim().endsWith("%")) {
+            return 0;
+        }
+        try {
+            double share = Double.parseDouble(v.trim().substring(0, v.trim().length() - 1).trim()) / 100;
+            return share > 0 ? share : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** {@code docx4j:wp-justification} as a length, in millipoints: points, or a number with a unit of pt, in, mm,
+     *  cm or pc; 0 where it is none of these, or not above 0. */
+    static int wpLength(String v) {
+        if (v == null) {
+            return 0;
+        }
+        String t = v.trim().toLowerCase(java.util.Locale.ROOT);
+        double perUnit = 1000;
+        String[][] units = {{"pt", "1000"}, {"in", "72000"}, {"mm", "2834.6457"}, {"cm", "28346.457"},
+            {"pc", "12000"}};
+        for (String[] u : units) {
+            if (t.endsWith(u[0])) {
+                perUnit = Double.parseDouble(u[1]);
+                t = t.substring(0, t.length() - 2).trim();
+                break;
+            }
+        }
+        try {
+            double mpt = Double.parseDouble(t) * perUnit;
+            return mpt > 0 ? (int) Math.round(mpt) : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private static int twipsToMpt(String twips) {
@@ -1529,6 +1617,24 @@ public class WordLineLayoutManager extends LineLayoutManager {
      * compatibility mode is below 15 (Word only compresses from its 2013 engine on).
      */
     private final double maxSpaceShrink;
+
+    /** How far a squeezed line's spaces give way under WordPerfect justification, as a share of their natural width
+     *  (fop/CR-071; see WordLineBreakingAlgorithm.spaceSqueeze). */
+    static final double WP_SPACE_SHRINK = 0.25;
+
+    /**
+     * WordPerfect justification's allowance ({@code docx4j:wp-justification} on fo:root, hook wp-justification,
+     * fop/CR-071, Enterprise CR-001 &#xa7;6.6 item 104), as a length in millipoints, or 0. Word, for a document with
+     * {@code w:compat/w:wpJustification} below compatibility mode 15, keeps a justified line's next word wherever the
+     * line's natural width with it exceeds the width available by at most this, with no ratio test and no cap per
+     * space (docx4j-76's probes wp-justification-*, Word 16.0.20326.20318, 2026-12-08: on a 468pt measure between
+     * 18.22 and 19.83pt, whatever the face, size, spaces or letters; at mode 15 the flag changes nothing).
+     */
+    private final int wpAllowanceMpt;
+
+    /** WordPerfect justification's allowance as a share of the line's width, where it is written as a percentage;
+     *  or 0. */
+    private final double wpAllowanceShare;
 
     /**
      * How far this line's spaces may be compressed to take a longer hyphenation
@@ -1836,6 +1942,26 @@ public class WordLineLayoutManager extends LineLayoutManager {
         } catch (RuntimeException e) {
             return 0;
         }
+    }
+
+    /**
+     * A squeezed line's letters give up its squeeze in proportion to their width (fop/CR-071): the width of its
+     * text's letters, its spaces left out, from the boxes of its text managers.
+     */
+    @Override
+    double letterSqueezeRatio(KnuthSequence seq, int from, int to, int squeeze) {
+        long letters = 0;
+        for (int i = Math.max(0, from); i <= to && i < seq.size(); i++) {
+            Object e = seq.get(i);
+            if (!(e instanceof KnuthBox) || ((KnuthBox) e).isAuxiliary()) {
+                continue;
+            }
+            org.apache.fop.fonts.GlyphMapping m = mappingOf(e);
+            if (m != null && !m.isSpace) {
+                letters += ((KnuthBox) e).getWidth();
+            }
+        }
+        return letters > 0 ? (double) squeeze / letters : 0;
     }
 
     /** The leaf layout manager a Knuth element came from, or null. */

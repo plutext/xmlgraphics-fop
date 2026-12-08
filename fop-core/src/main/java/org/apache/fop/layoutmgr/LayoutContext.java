@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: the FLOAT_RESTART flag, a block read again after a side float's edge keeping its resolved
  * space-before (fop/CR-020).; and hook column-widths, the span of a list read again restored
- * (fop/CR-026). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-026); and the letter squeeze of a line justified as WordPerfect justifies (fop/CR-071). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -114,6 +115,9 @@ public final class LayoutContext {
     /** Stretch or shrink value when making areas. */
     private double ipdAdjust;
 
+    /** Word mode (fop/CR-071): what a squeezed line's letters give up, per millipoint of their width. */
+    private double letterSqueeze;
+
     /** Stretch or shrink value when adding spaces. */
     private double dSpaceAdjust;
 
@@ -168,6 +172,7 @@ public final class LayoutContext {
         this.bpAlignment = parentLC.bpAlignment;
         this.dSpaceAdjust = parentLC.dSpaceAdjust;
         this.ipdAdjust = parentLC.ipdAdjust;
+        this.letterSqueeze = parentLC.letterSqueeze;
         this.alignmentContext = parentLC.alignmentContext;
         this.lineStartBorderAndPaddingWidth = parentLC.lineStartBorderAndPaddingWidth;
         this.lineEndBorderAndPaddingWidth = parentLC.lineEndBorderAndPaddingWidth;
@@ -478,6 +483,21 @@ public final class LayoutContext {
     /** @return ipd adjustment */
     public double getIPDAdjust() {
         return ipdAdjust;
+    }
+
+    /**
+     * Word mode (fop/CR-071): sets how much of their width the letters of the line being made give up, beyond what
+     * its spaces do, where WordPerfect justification kept a word on it that overflows it: a text manager narrows its
+     * letter spacing by this times the width of the letters in its area.
+     * @param squeeze millipoints per millipoint of letters' width, 0 for none
+     */
+    public void setLetterSqueeze(double squeeze) {
+        letterSqueeze = squeeze;
+    }
+
+    /** @return the line's letter squeeze (fop/CR-071), per millipoint of letters' width; 0 for none */
+    public double getLetterSqueeze() {
+        return letterSqueeze;
     }
 
     /** @param alignmentContext alignment context */

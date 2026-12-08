@@ -33,8 +33,9 @@
  * position (fop/CR-042). And the width the paragraphs were last broken at, read by a column-balancing trial
  * (fop/CR-059). And a restart taken again at the same position, for an edge at the start of the list it began, cuts
  * the paragraphs as they were before it (fop/CR-060). And Word mode's seam at the start of each breaking pass, where
- * the soft-return merge's indexes of the pass before are cleared (fop/CR-066). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * the soft-return merge's indexes of the pass before are cleared (fop/CR-066). And Word mode's seams for a line
+ * WordPerfect justification squeezes: its ratio from its spaces' share, its letters' share carried to its areas, and
+ * no overflow reported within the squeeze (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -153,6 +154,9 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         int overflowToReport;
         /** fop/CR-031 §10: the marked line's number in its paragraph, for that report */
         int overflowLine;
+        /** fop/CR-071: what the line's letters give up, beyond its spaces, where WordPerfect justification squeezes
+         *  it (millipoints) */
+        int letterSqueeze;
 
         /**
          * docx4j-fo-renderer hook {@code inline-access}: public, so that a consumer's line
@@ -294,6 +298,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             super(lm, l.parIndex, l.startIndex, l.getLeafPos(), l.availableShrink, l.availableStretch,
                     l.difference, l.ipdAdjust, l.dAdjust, si, l.endIndent, l.lineHeight, width, l.spaceBefore,
                     l.spaceAfter, l.baseline);
+            this.letterSqueeze = l.letterSqueeze;
             this.segmentStart = segmentStart;
             this.bandStartIntrusion = bandStartIntrusion;
             this.bandEndIntrusion = bandEndIntrusion;
@@ -671,8 +676,19 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                 addedPositions = 0;
             }
 
-            int lack = difference + bestActiveNode.availableShrink;
             int firstElementIndex = bestActiveNode.line > 1 ? bestActiveNode.previous.position + 1 : 0;
+            // Word mode (fop/CR-071): a line WordPerfect justification squeezes takes its spaces' share through the
+            // ratio, whatever its alignment, and the rest from its letters, which the glue's shrink does not count
+            int letterSqueeze = 0;
+            if (difference < 0 && isSqueezedLine(bestActiveNode)) {
+                int shrink = bestActiveNode.availableShrink - (addedPositions > 0 ? 0
+                        : ((Paragraph) par).lineFiller.getShrink());
+                int spaces = Math.max(0, Math.min(Math.min(-difference, shrink),
+                        spaceSqueeze(par, firstElementIndex, bestActiveNode.position)));
+                ratio = shrink > 0 ? -(double) spaces / shrink : 0;
+                letterSqueeze = -difference - spaces;
+            }
+            int lack = difference + bestActiveNode.availableShrink + letterSqueeze;
             // A line that does not fit beside a side float but would fit the column without it is marked,
             // and the page breaking sets it, with the rest of its paragraph, below the float (fop/CR-023)
             boolean marked = false;
@@ -714,6 +730,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                        ? 0 : ((Paragraph) par).lineFiller.getShrink()),
                    bestActiveNode.availableStretch,
                    difference, ratio, startIndent, endIndent);
+            lbp.letterSqueeze = letterSqueeze;
             if (marked) {
                 lbp.setOverflowsBesideFloat(true);
                 lbp.overflowToReport = overflowToReport;
@@ -753,6 +770,20 @@ public class LineLayoutManager extends InlineStackingLayoutManager
          *  @return true, here */
         boolean reportsOverflow(KnuthSequence par, int from, int to) {
             return true;
+        }
+
+        /** Word mode's seam (fop/CR-071): whether the line ending at a node was kept by WordPerfect justification's
+         *  allowance, to be squeezed.
+         *  @return false, here */
+        boolean isSqueezedLine(KnuthNode node) {
+            return false;
+        }
+
+        /** Word mode's seam (fop/CR-071): how much a squeezed line's spaces, its elements from and to, give up at
+         *  most (millipoints); its letters give up the rest.
+         *  @return 0, here */
+        int spaceSqueeze(KnuthSequence par, int from, int to) {
+            return 0;
         }
 
         /** Word mode's seam (fop/CR-031): whether a line is sized by Word's line box. */
@@ -2434,6 +2465,8 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         lc.setAlignmentContext(alignmentContext);
         lc.setSpaceAdjust(lbp.dAdjust);
         lc.setIPDAdjust(lbp.ipdAdjust);
+        lc.setLetterSqueeze(lbp.letterSqueeze > 0
+                ? letterSqueezeRatio(seq, startElementIndex, endElementIndex, lbp.letterSqueeze) : 0);
         lc.setLeadingSpace(new SpaceSpecifier(true));
         lc.setTrailingSpace(new SpaceSpecifier(false));
         lc.setFlags(LayoutContext.RESOLVE_LEADING_SPACE, true);
@@ -2465,6 +2498,13 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      *  @return alignment, here */
     int lineAlignment(KnuthSequence seq, int from, int to, int alignment) {
         return alignment;
+    }
+
+    /** Word mode's seam (fop/CR-071): what a squeezed line's letters, its elements from and to, give up per
+     *  millipoint of their width, for its squeeze in millipoints.
+     *  @return 0, here */
+    double letterSqueezeRatio(KnuthSequence seq, int from, int to, int squeeze) {
+        return 0;
     }
 
     /** Word mode's seam (fop/CR-031): whether a glue is a tab, which is no space to drop at a line's ends.

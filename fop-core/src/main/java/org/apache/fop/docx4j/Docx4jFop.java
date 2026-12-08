@@ -399,6 +399,18 @@ public final class Docx4jFop {
      */
     public static final String ANCHORED_DRAWING_BAND = "anchored-drawing-band";
 
+    /**
+     * Word's WordPerfect justification, in Word mode ({@link #WORD_LAYOUT}): {@code docx4j:wp-justification} on
+     * {@code fo:root}, a length ({@code "18.72pt"}) or a percentage of the line's width ({@code "4%"}), is the
+     * allowance by which a justified line's natural width, its next word included, may exceed the width available
+     * and the word still be kept; there is then no other cap on compressing its spaces and no comparison with the
+     * shorter line's stretch. Such a line is squeezed, its word spaces by up to a quarter of a space and its letters,
+     * through their letter spacing, the rest; it reports no overflow. For a document with
+     * {@code w:compat/w:wpJustification} below compatibility mode 15. Without this capability the attribute is unread
+     * (fop/CR-071, Enterprise CR-001 &#xa7;6.6 item 104).
+     */
+    public static final String WP_JUSTIFICATION = "wp-justification";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -444,6 +456,7 @@ public final class Docx4jFop {
         caps.add(SVG_GSUB_FEATURES);
         caps.add(REGION_WRAPPED_SHAPES);
         caps.add(ANCHORED_DRAWING_BAND);
+        caps.add(WP_JUSTIFICATION);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

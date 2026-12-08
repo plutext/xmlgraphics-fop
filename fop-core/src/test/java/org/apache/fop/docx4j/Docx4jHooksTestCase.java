@@ -78,7 +78,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.SVG_GSUB_FEATURES));
         assertTrue(Docx4jFop.has(Docx4jFop.REGION_WRAPPED_SHAPES));
         assertTrue(Docx4jFop.has(Docx4jFop.ANCHORED_DRAWING_BAND));
-        assertEquals(41, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.WP_JUSTIFICATION));
+        assertEquals(42, Docx4jFop.capabilities().size());
     }
 
     @Test

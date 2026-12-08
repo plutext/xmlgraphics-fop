@@ -16,8 +16,8 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
+ * docx4j:wp-justification (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -48,6 +48,7 @@ import org.apache.fop.fo.ElementMapping;
  * <ul>
  * <li>{@code docx4j:space-shrink}: how far the spaces of a justified line may be compressed to pull a word in (see
  * {@link #SPACE_SHRINK});</li>
+ * <li>{@code docx4j:wp-justification}: WordPerfect justification's allowance (see {@link #WP_JUSTIFICATION});</li>
  * <li>{@code docx4j:hyphenation-zone}, {@code docx4j:hyphen-limit} and {@code docx4j:hyphenate-caps}: the
  * document's hyphenation settings (see {@link #HYPHENATION_ZONE}).</li>
  * </ul>
@@ -79,6 +80,16 @@ public class WordLayoutElementMapping extends ElementMapping {
      *  only does that from compatibility mode 15 (the Word 2013 layout engine); for
      *  an older document docx4j writes 0. */
     public static final String SPACE_SHRINK = "space-shrink";
+    /**
+     * on fo:root, for a document with {@code w:compat/w:wpJustification} ("justify like WordPerfect 6.x") below
+     * compatibility mode 15: how far a justified line's natural width, its next word included, may exceed the width
+     * available and the word still be kept on it, as a length ({@code "18.72pt"}) or a percentage of the line's width
+     * ({@code "4%"}); absent, or 0, means off. Such a line is squeezed, its word spaces by up to a quarter of a space
+     * and its letters the rest, and there is no other cap and no comparison with the stretch the shorter line would
+     * take. Read only where the renderer has the capability {@code wp-justification} (fop/CR-071, Enterprise CR-001
+     * &#xa7;6.6 item 104).
+     */
+    public static final String WP_JUSTIFICATION = "wp-justification";
 
     /** on fo:root: w:hyphenationZone in twips - the largest gap this document's Word
      *  engine tolerates at the end of a line before it hyphenates the next word.

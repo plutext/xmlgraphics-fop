@@ -16,7 +16,8 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: Word mode's settings (fop/CR-031, docx4j CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.12: Word mode's settings (fop/CR-031, docx4j CR-071); the default space compression Word's 0.25
+ * (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -46,8 +47,14 @@ public final class WordLayoutSettings {
     /** The prefix of every key. */
     public static final String PREFIX = "docx4j.convert.out.fo.wordLayout.";
 
-    /** The space compression of a justified line where the document does not state one: Word 2013's 0.245. */
-    public static final double DEFAULT_MAX_SPACE_SHRINK = 0.245;
+    /**
+     * The space compression of a justified line where the document does not state one: Word's floor of a quarter of a
+     * space, from its 2013 engine on. Measured on Word's round gold-w1 (probe justified-compression-floor, docx4j-76,
+     * 2026-12-08: Times New Roman, Arial, Calibri and their clones at 11 and 12pt took 24.5 to 24.9% in every face,
+     * 25.0% in five of six, refused 25.5% in all) and gated on docx4j's mode-15 documents (x624 against x623r: +181
+     * lines, 33 documents up, 3 down, no page lost). It was 0.245 until fop/CR-071.
+     */
+    public static final double DEFAULT_MAX_SPACE_SHRINK = 0.25;
 
     /** The space compression of a line ending in a hyphen. */
     public static final double DEFAULT_MAX_HYPHEN_SPACE_SHRINK = 0.10;

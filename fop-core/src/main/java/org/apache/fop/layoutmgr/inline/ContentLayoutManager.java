@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: a leader's pattern is not squeezed with its line under WordPerfect justification (fop/CR-071). See
+ * README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.inline;
@@ -162,6 +166,7 @@ public class ContentLayoutManager extends AbstractBaseLayoutManager
         // to be modified
         LayoutContext childContext = LayoutContext.copyOf(context);
         childContext.setIPDAdjust(0.0);
+        childContext.setLetterSqueeze(0.0); // nor its letters (fop/CR-071)
         childLM.addAreas(posIter, childContext);
         ((InlineArea)holder).setIPD(savedIPD);
     }

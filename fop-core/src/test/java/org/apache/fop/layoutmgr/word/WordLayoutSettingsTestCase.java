@@ -16,8 +16,8 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: Word mode's switch and settings, tested (fop/CR-031, docx4j CR-071). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * Apache FOP 2.12: Word mode's switch and settings, tested (fop/CR-031, docx4j CR-071); the default space compression
+ * 0.25 (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -91,7 +91,7 @@ public class WordLayoutSettingsTestCase {
     public void testDocx4jDefaults() {
         WordLayoutSettings word = new WordLayoutSettings(new HashMap<String, String>());
         assertNull(word.configuredMaxSpaceShrink());
-        assertEquals(0.245, word.maxSpaceShrink(), 0);
+        assertEquals(0.25, word.maxSpaceShrink(), 0);
         assertEquals(0.10, word.maxHyphenSpaceShrink(), 0);
         assertEquals(0, word.minStretchToCompress(), 0);
         assertEquals(0.5, word.compressionToStretch(), 0);
