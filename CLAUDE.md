@@ -213,6 +213,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-08, night. **Enterprise §6.6 item 105 (docx4j-76's float loss, ndb be1fd554f4) is BUILT as
+`fop/CR-072` on Jason's word here ("fix the disappearing floating tables once the probe result is to hand"), after
+Word's rounds float-empty-anchor and float-bare-anchor (Word splits a text-anchored table at the foot, the anchor
+after the last part, a kept heading above the first). Branch `CR-072-float-anchor-edge`, cut from `2.12-docx4j.4` at
+8c1fa9b1c (code cd27fb2a4, docs eec519474); drop r115 (`~/fop-renderers/r115-CR-072-cd27fb2a4/`, core sha256
+b130a4c1...). Not gated, not merged.**
+- **The fix (`PageBreakingAlgorithm`, `BreakingAlgorithm.setLastTooShort`):** where a float's anchor opens its block,
+  the anchor's block is found from the anchor box itself (B: the block read again after a split was the next one, the
+  later parts never drawn) and the edge is the break right before that block, whatever its penalty (D: a kept heading
+  dropped at a split; A: a float that must move restarts there behind a keep, where it was drawn on no page).
+- **Measured:** CI's command 4365/0, checkstyle 0, spotbugs 0; `FloatAnchorEdgeTestCase` 6 of 6 fail without it. The
+  corpus against r114: 555 the same, real2 6705 regaining a heading every release since `.1` dropped (Word's y to
+  0.2pt). Word's eight probes through docx4j at Word's rows. CR-072 §7.
+- **Not addressed (§6):** be1fd554f4's table can't split through an inherited keep-together (docx4j's, pending its
+  keepLines probes); offset 0's fit test against the anchor's space-before (docx4j-76's space-before probe staged).
+- **Next:** docx4j-76's gate on r115; the merge is Jason's. Keep the working tree on `CR-072-float-anchor-edge` until
+  then. Corpus runs go to r7910 once its reproducibility check against a local drop is done (memory note).
+- The two comments in `WpJustificationTestCase` and `WordLineLayoutManager.wpJustifies` calling the last line
+  unmeasured are stale since gold-w2; fix with the next Java change.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-08, evening. **Enterprise §6.6 item 104 (docx4j-76's: Word's WordPerfect justification) is BUILT
 as `fop/CR-071` on Jason's word here ("yes to both", which also merged CR-070 §9 at f1038666f, record 4e6fdfd17), on
 branch `CR-071-wp-justification` cut from `2.12-docx4j.4` at 4e6fdfd17 (code 7ce7b60cf, docs 0b465e061), with Word's

@@ -47,9 +47,10 @@ Word splits the text-anchored table at the page's foot in every shape. Nothing m
 dropped, nothing goes past the edge. The anchor paragraph and everything after it come after the table's last part,
 and a keepNext heading before it stays above the table's first part.
 
-The round's anchors carry the harness's label ("P37"), so they are not empty. Bare anchors (float-bare-anchor-*,
-docx4j 88ed96a2f) are staged for Word's next round. docx4j gives an empty paragraph a line of its own, so through
-docx4j the labelled and bare probes lay out alike (§5).
+The round's anchors carry the harness's label ("P37"), so they are not empty. The bare anchors, a `w:p` with no runs
+(float-bare-anchor-*, docx4j 88ed96a2f, Word's round gold-w3 the same evening), lay out exactly as the labelled ones
+to the hundredth of a point, the empty anchor keeping the line at about 131.8 that "P37" had. docx4j gives an empty
+paragraph a line of its own, so through docx4j the labelled and bare probes lay out alike too (§5).
 
 ## 3. The cause
 
@@ -135,4 +136,14 @@ b130a4c163452ccf2e9518b24553ffcff4f17579f57689c8412d327178071f71; util and event
 them entry for entry. Against r114, the core jar differs in `BreakingAlgorithm` and `PageBreakingAlgorithm` and their
 inner classes alone. CI's command: 4365 tests, 0 failures; checkstyle 0; spotbugs 0.
 
-The corpus against r114 and the gate: pending.
+**The corpus against r114** (the fork's 556 documents through docx4j's RenderFo, 18:37:42 to 18:57:47 on 2026-12-08,
+every render exiting 0; `corpus/run115.sh`, `cmp115.py`; `out115/` for the next drop): 555 the same, 1 changed.
+- **real2 6705 gains a heading r114 lost:** "General information on this Scheme", kept with next before a floating
+  table that splits (shape D), drawn at y 297.04 on p1 (Word's 297.22). r114, and every release since 2.12-docx4j.1,
+  drew no such line; the rest of the document is unchanged.
+
+**Word's rounds through docx4j on r115** (`Docx4J.toPDF`, `probe/rows.py`): float-empty-anchor and float-bare-anchor,
+all eight documents, with Word's rows on each page, y within 0.5pt, and the anchor after the last part. r114 gave the
+same; through docx4j an empty anchor has its line.
+
+**The gate:** handed to docx4j-76 on 2026-12-08. Pending.
