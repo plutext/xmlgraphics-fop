@@ -30,7 +30,9 @@
  * against a shorter list (fop/CR-066); and a word the emergency break split on an earlier pass left as it was when
  * its paragraph is broken again, where it had been set whole (fop/CR-069); and hook wp-justification: a justified
  * line keeps its next word within WordPerfect justification's allowance and is squeezed, its spaces first and its
- * letters the rest (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * letters the rest (fop/CR-071); and Word mode's emergency break breaks an over-long word at its run boundaries too,
+ * and every word where the measure is zero or less, one glyph a line (fop/CR-073). See README.md, "Changes from Apache
+ * FOP 2.11". */
 
 /* $Id$ */
 
@@ -251,7 +253,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 = new java.util.IdentityHashMap<KnuthNode, Boolean>();
 
         /** Whether this paragraph's lines are broken by WordPerfect justification's allowance: the document states
-         *  one and the paragraph is justified (its last line too, which Word's rule is not known to spare). */
+         *  one and the paragraph is justified, its last line too (Word's round gold-w2, docx4j-76, 2026-12-08). */
         private boolean wpJustifies() {
             return alignment == Constants.EN_JUSTIFY && (wpAllowanceMpt > 0 || wpAllowanceShare > 0);
         }
@@ -569,6 +571,12 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (active == null || active.position == elementIdx) {
                 return;
             }
+            if (getLineWidth() <= 0 && !element.isForcedBreak() && lineHoldsNothing(elementIdx)) {
+                // fop/CR-073: with no measure every glyph is a line, and the break at a space's own penalty, right
+                // after the break at its glue, ended a line of nothing: an empty line between words. Word keeps the
+                // trailing space on the glyph's line (docx4j-76's probe cell-indent-exceeds-width)
+                return;
+            }
             int difference = computeDifference(active, element, elementIdx);
             if (!elementCanEndLine(element, endLine, difference)) {
                 return;
@@ -650,6 +658,18 @@ public class WordLineLayoutManager extends LineLayoutManager {
             // nothing fitted since the last break: an overlong word; break here, overfull
             commit(elementIdx, difference, r, availableShrink, availableStretch,
                     totalWidth, totalStretch, totalShrink, false);
+        }
+
+        /** Whether the line from the active node to a break holds nothing of width: no box or glue wider than 0. The
+         *  first line's node is the paragraph's first element, not a break, so it counts (as in emergencyUsable). */
+        private boolean lineHoldsNothing(int elementIdx) {
+            for (int i = active.line == 0 ? active.position : active.position + 1; i < elementIdx; i++) {
+                KnuthElement e = getElement(i);
+                if ((e.isBox() || e.isGlue()) && e.getWidth() > 0) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /**
@@ -3522,8 +3542,15 @@ public class WordLineLayoutManager extends LineLayoutManager {
      * @since 17.1.0
      */
     private void emergencyBreaks(Paragraph par, int available) {
-        if (!emergencyBreakEnabled || available <= 0 || par == null) {
+        if (!emergencyBreakEnabled || par == null) {
             return;
+        }
+        if (available < 0) {
+            // fop/CR-073: an indent past the cell or the page leaves the paragraph no measure, and Word sets it one
+            // glyph a line at the indent, the trailing space kept (docx4j-76's probe cell-indent-exceeds-width, ndb
+            // 6fffde4ae2 and 2b479f55f8; Enterprise CR-001 §6.6 item 107). Every word is then too long for any line:
+            // each is broken, where until fop/CR-073 none was, and each was set whole past the measure
+            available = 0;
         }
         int overrunTolerance = overrunTolerance(available);
         // collect first, split from the end backwards, so the indices stay valid
@@ -3599,11 +3626,26 @@ public class WordLineLayoutManager extends LineLayoutManager {
             // asks whether the line holds anything but this word, and the head of a
             // punctuation-led token or of a URL is part of it
             Object word = new Object();
+            KnuthElement laterBox = null;
+            int laterIdx = -1;
             for (int idx = range[1] - 1; idx >= range[0]; idx--) {
                 KnuthElement el = (KnuthElement) par.get(idx);
                 if (!el.isBox() || el.isAuxiliary()) {
                     continue;
                 }
+                if (laterBox != null && isRunBoundary(par, idx, laterIdx)) {
+                    // fop/CR-073: a break between this box and the word's next, a run boundary: Word breaks there as
+                    // anywhere, where the glyphs either side shared a line ("L" + "imitations" set "Li"; docx4j-76's
+                    // probe cell-emergency-break-runs, ndb b535008087; Enterprise CR-001 §6.6 item 106). It goes right
+                    // after this box, before the box is split; the later box, already split, starts where it stood
+                    KnuthPenalty boundary = runBoundaryBreak(el, laterBox);
+                    if (boundary != null) {
+                        emergencyElement.put(boundary, word);
+                        par.add(idx + 1, boundary);
+                    }
+                }
+                laterBox = el;
+                laterIdx = idx;
                 if (!splitForEmergencyBreak(par, idx, word)) {
                     // not splittable (a shaped mapping, say), but still this word's:
                     // a break inside one of its neighbours must not be blocked by it
@@ -3840,6 +3882,37 @@ public class WordLineLayoutManager extends LineLayoutManager {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether the elements between two boxes of one word, from and to exclusive, are a run boundary (fop/CR-073):
+     * nothing but auxiliary elements and infinite penalties. A glue, or a break {@code suppressWordBreaks} refused,
+     * is a join inside the word that a rule of Word's holds even in the emergency break: no break after a solidus
+     * ({@code SolidusBreakTestCase}, Word's break-longword golden).
+     */
+    private boolean isRunBoundary(Paragraph par, int from, int to) {
+        for (int k = from + 1; k < to; k++) {
+            KnuthElement e = (KnuthElement) par.get(k);
+            if (e.isGlue() || suppressedBreaks.containsKey(e)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A zero-width break between two boxes of one over-long word (fop/CR-073), on a position that stands for no glyph,
+     * wrapped as the earlier box's own is, or failing that the later's; null where neither is a text manager's.
+     */
+    private KnuthPenalty runBoundaryBreak(KnuthElement before, KnuthElement after) {
+        for (KnuthElement box : new KnuthElement[] {before, after}) {
+            org.apache.fop.layoutmgr.inline.TextLayoutManager tlm = box instanceof KnuthInlineBox ? tlmOf(box) : null;
+            Position aux = tlm == null ? null : auxiliaryLike(box.getPosition(), tlm);
+            if (aux != null) {
+                return new KnuthPenalty(0, 0, false, aux, true);
+            }
+        }
+        return null;
     }
 
     /** Split the single-mapping box at this index into one mapping and one box per

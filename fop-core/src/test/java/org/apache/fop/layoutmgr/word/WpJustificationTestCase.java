@@ -241,7 +241,8 @@ public class WpJustificationTestCase {
         }
     }
 
-    /** The paragraph's last line keeps its word and is squeezed as the others (Word's rule there unmeasured). */
+    /** The paragraph's last line keeps its word and is squeezed as the others, Word's rule there too (Word's round
+     *  gold-w2: 17.87pt kept, 19.88 refused, at 468pt). */
     @Test
     public void theLastLineIsSqueezedToo() throws Exception {
         Render r = render(fo("18.72pt", "justify", LINE + " gg"));
