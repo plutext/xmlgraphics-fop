@@ -211,3 +211,6 @@ them entry for entry.
 - **Word's round dx17-lb24-w2:** r113's text the same as r112's, 197 of 207 cells.
 
 Not gated: the output is r112's, which b615 gated. The merge, a fast-forward of `2.12-docx4j.4`, is Jason's.
+
+**Merged 2026-12-08** to `2.12-docx4j.4` by fast-forward to f1038666f, on Jason's word ("yes", to merging without
+a gate); unreleased. The merged head's unsigned release build has jars equal to r113's, entry for entry.

@@ -223,7 +223,8 @@ merged: the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Ja
 the merged head's release jars equal r112's; registry `fop/CR-070` done (portfolio 277356f). Item 103's close sent to
 docx4j-76. **Then, on Jason's word, CR-070 §9:** Word mode's backslash and per-cent rules (`noBreakBetween`'s backslash
 clause, `noBreakBeforePerCent`) retired on branch `CR-070-retire-word-rules` (bb7078096), docx4j reaching only
-`breakBefore`; drop r113 equal to r112 on all 556 corpus documents and the probe; not merged, Jason's word. Ask
+`breakBefore`; drop r113 equal to r112 on all 556 corpus documents and the probe; MERGED to `2.12-docx4j.4` by
+fast-forward at f1038666f on Jason's word ("yes", no gate), the release jars r113's. Ask
 docx4j-portfolio for a memory slot before any corpus run (memory note).
 - **The fix, Apache's:** FOP's pair table is from before Unicode 9.0 (UAX #14 revision 37 added `(AL|HL) x (PR|PO)` to
   LB24; not 8.0, as docx4j's notes said). AL x PR and AL x PO are now indirect, both modes, edited by hand in
