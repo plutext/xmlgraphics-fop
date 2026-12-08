@@ -1,7 +1,7 @@
 # CR-073: Word mode's emergency break at a run boundary and at no measure
 
 - **Status:** BUILT on branch `CR-073-emergency-break-runs`, cut from `2.12-docx4j.4` at f7ef1a53b (CR-072's merge
-  record) on 2026-12-08 (code b03a29ee1); not gated, not merged.
+  record) on 2026-12-08 (code b03a29ee1, then 7976a4494 after the corpus, §4); not gated, not merged.
   - Ordered: by Jason here on 2026-12-08 ("yes", to building the fix for items 106 and 107, with CR-072's merge),
     after docx4j-76's hand-off of two shapes from its compare-merged-table probes and the fork's reading.
 - **Serves:** Enterprise CR-001 §6.6 items 106 (no break between two runs of one over-long word) and 107 (no word
@@ -48,9 +48,15 @@ Measured in the fork in plain XSL, Word mode (`~/fop-session-tools/2026-12-08-em
   boundary (`isRunBoundary`): nothing between the two boxes but auxiliary elements and infinite penalties. A glue, or a
   break `suppressWordBreaks` refused, is a join Word's rules hold even in the emergency break: no break after a
   solidus (`SolidusBreakTestCase`, Word's break-longword golden). The first build put a break there too, and CI's
-  command caught it.
-- **No measure.** A widest line below 0 is taken as 0, so every word is too long for any line and is split: one glyph
-  a line at the indent.
+  command caught it. And only between two runs of text (`isTextBox`, 7976a4494): beside a field the boundary is not a
+  break. A page-number citation is measured with a placeholder until it is resolved, so corpus 3765's "1/2" (a page
+  number, "/" and the citation) looked over-long in its narrow cell and broke "1" / "/2", where it fits once resolved
+  and Word sets it whole.
+- **No measure.** A widest line of 0 or less (FOP clamps a negative one to 0) is taken as 0, so every word is too
+  long for any line and is split: one glyph a line at the indent. Not in a list item's label or body, above any table
+  cell (`inListItem`, 7976a4494): docx4j may write either with no width, which is not Word's indent past the measure,
+  and Word sets a number whole (corpus 6116's label "e)" broke "e" / ")"). Not where a hanging first line still has
+  room (`hangingRoom`): unmeasured, left as before.
 - **The space at no measure.** With no measure, a break with nothing of width before it (no box, no glue wider than
   0) ends no line (`lineHoldsNothing`). The break at a space's own penalty, right after the overfull break at its glue,
   had ended an empty line between words. Word keeps the trailing space on the glyph's line. This is confined to a line
@@ -68,9 +74,11 @@ Files: `layoutmgr/inline/WordLineLayoutManager.java`.
 - Two runs ("L" + "imitations", and "Lim" + "itations"): one glyph a line. Was "Li", then one a line.
 - Start-indent 145pt in a 140pt cell: "text text" and "a text of five words" one glyph a line, no line for a space.
   Was "text" / "", "text", whole.
+- A page number and a run after it in a 2pt column keep together: "1a" / "b".
+- A list label of no width keeps "e)" whole.
 - Guards: with 5pt left, one glyph a line as before; in a wide cell, "text text" on one line.
 
-The two fixes fail without the change; the guards pass both ways.
+The two fixes fail without the change, and the two exceptions fail on the first build (b03a29ee1).
 
 Word's two probes through `Docx4J.toPDF` (`probe/`), against Word's PDFs:
 
@@ -80,12 +88,30 @@ Word's two probes through `Docx4J.toPDF` (`probe/`), against Word's PDFs:
   - The cells' glyphs, which Word clips and mutool does not extract, are drawn in ours.
   - Page 2 opens with the last glyphs of the 5040 cell, which Word's page 1 holds clipped.
 
+**The first build's corpus run (drop r116, b03a29ee1)** against r115: the 556 documents, 19:20:51 to 19:39:07,
+every render exiting 0. 535 were the same and 21 changed (15 documents, some in two corpora), the text the same in
+all. Each changed group of lines was read against Word's golden (`corpus/wordcheck116.py`):
+
+- 29 groups came closer to Word: URLs and tokens broken where Word breaks them, and words a run boundary had split.
+  Examples: 10855's "diversity", 12363's "CHANTIER", 12301's "or" (nine times), 7320's "(1400+1500)", and 1679's
+  placeholder tokens.
+- 5 went further from Word, in two shapes: 3765's page number (twice in each of two corpora) and 6116's list label.
+  Both shapes are now excepted (§3).
+- 10 matched neither: Word's extraction joins those lines differently.
+
+Re-rendered on the exceptions (7976a4494), the 15 documents give 27 groups closer to Word, 0 further and 5 neither.
+6116 and 3765 are as r115. So are 3057, 13459 and 12723: the boundary there was beside a box that is no text, and
+12723's "patches", one of the gains, went with it.
+
 ## 5. Not addressed
 
 - **The clip.** Word clips a cell's glyphs at the cell's edge; the fork draws them past it (item 107's second part).
 - **Narrow measures above zero.** The space rule is confined to a measure of zero or less. With a positive measure
   narrower than a glyph, a space still ends an empty line (measured here: "text text" in a 2pt column sets t, e, x, t,
   an empty line, then t, e, x, t). Word's rule there is unmeasured.
+- **A run boundary beside a field or a picture.** Corpus 11257's caption sets an inline picture, then "3" and
+  ".6. att. ...", with nothing between; Word breaks after the picture. r115 broke "3." / "6.", and this change "3" /
+  ".6." (both runs are text): wrong either way. Word's break after an inline picture is unmeasured.
 - **table-cantsplit-tall-header:** waiting on docx4j-76's probes with auto-height rows.
 
 ## 6. Drop and gate
@@ -95,4 +121,16 @@ Word's two probes through `Docx4J.toPDF` (`probe/`), against Word's PDFs:
 them entry for entry. Against r115, the core jar differs in `WordLineLayoutManager` and its inner classes alone. CI's
 command: 4369 tests, 0 failures; checkstyle 0; spotbugs 0 (the first run failed `SolidusBreakTestCase`, §3).
 
-The corpus against r115 and the gate: pending.
+Drop r116 never went to the gate: its corpus run found the two shapes in §4, and r117 replaces it.
+
+**Drop r117:** `~/fop-renderers/r117-CR-073-7976a4494/`, core sha256
+46308f58efae5b1e06d97aa9a2f89394f2a501ad487d18f89a5df58ecf328630; util and events are r115's files. Against r115, the
+core jar differs in `WordLineLayoutManager` and its inner classes alone. CI's command: 4371 tests, 0 failures;
+checkstyle 0; spotbugs 0.
+
+**The corpus against r115** (19:53:38 to 20:11:44 on 2026-12-08, every render exiting 0; `corpus/run117.sh`,
+`cmp117.py`, `wordcheck117.py`; `out117/` for the next drop): 544 the same, 12 changed, the text and the page count the
+same in all. Against Word's goldens: 27 changed groups of lines closer to Word, 0 further, 5 neither. Those 5 are
+11257 (§5) and four of 3331's and real2 1679's groups, which Word's extraction joins differently.
+
+**The gate:** handed to docx4j-76 on 2026-12-08. Pending.
