@@ -135,7 +135,7 @@ same in all. Against Word's goldens: 27 changed groups of lines closer to Word, 
 
 **The gate:** handed to docx4j-76 on 2026-12-08.
 
-**Gated PASS 2026-12-08** by docx4j-76 on the r7910 machine: x633 (docx4j's fs6 classes, 7203f34a5 and 868195717, on
+**Gated PASS 2026-12-08** by docx4j-76 on the r7910 machine: x633 (docx4j's fs6 classes, 74e7d0e79, x630's own, on
 r117) against x630 (the same classes on r115).
 - The corpora: 9 up, 0 down, +49 lines. real +4 (10855, 1657); real2 +4 (12363, 8695); real3 +22 (7320, 12301);
   real-c2 +19 (1679 +0.0503, 7320, 12363). The probes: 0 movers.
