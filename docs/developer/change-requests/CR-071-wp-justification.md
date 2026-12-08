@@ -37,8 +37,11 @@ glyph.
   - On a 468pt measure, A is in (18.22, 19.83]pt, whatever the face (Liberation Serif, Arial, Courier New), the size
     (10, 12, 14pt), the spaces (6 to 24) or the letters (42 to 115).
   - Liberation Serif took cases needing 50% of every space.
-  - Whether A is a fixed amount or about 4% of the line (18.72pt) is open. Probe wp-justification-measure-compat14
-    (measures of 234 and 351pt) is in Word's next round.
+  - Whether A is a fixed amount or about 4% of the line (18.72pt) was open. Probe wp-justification-measure-compat14
+    (Word's round gold-w2, docx4j-76, 2026-12-08) settled it: **a share of the line**, in (3.82%, 3.94%]. Word kept
+    7.96pt and refused 9.22pt on a 234pt measure, 12.93 and 14.14 on 351pt, 17.87 and 19.11 on 468pt (Liberation
+    Serif 12, 6 or 12 spaces). docx4j writes "3.9%" since docx4j 161b8d51b. On r114, against "18.9pt": the measure
+    probe 0.8022 to 1.0000, the ndb cut +40 lines, none down.
 - **The squeeze** (wp-justification-capacity-compat14, Liberation Serif 12pt, 468pt; a drawn advance is the next
   glyph's x less this one's):
   - On 6-space lines that kept the next word, at excesses of 5.85, 7.85, 9.84, 11.85, 13.84, 15.84 and 17.83pt:
@@ -52,8 +55,9 @@ glyph.
 - **Only a squeezed line narrows its glyphs.** A line that does not keep the next word is stretched, its glyphs at
   their own widths (mean +0.004pt, at most 0.108, rounding at 300 dpi). The 6-space lines at an excess of 19.83pt or
   more drop the next word and draw their spaces at 4.29pt.
+- **A paragraph's last line keeps its word under the same rule** (gold-w2: 17.87pt kept, 19.88 refused, at 468pt),
+  as §4.1 builds it.
 - **Not measured:**
-  - a paragraph's last word overflowing its last line by under A (a case in Word's next round);
   - an allowance under CR-024's segments;
   - anything outside justified paragraphs.
 
@@ -86,8 +90,8 @@ all where its glue cannot absorb its excess.
 - **The fit** (`considerLegalBreak`): in a justified paragraph, a line keeps its next word when its excess is at most
   the allowance. A percentage is of the line's width: under CR-024's segments, the segment's.
   - There is no maxSpaceShrink cap and no c < s/2 test.
-  - The paragraph's last line is broken the same way, since the breaker does not know it is last. Word's rule there
-    is unmeasured; this keeps the word and squeezes it, docx4j-76's guess (§2).
+  - The paragraph's last line is broken the same way, since the breaker does not know it is last: Word's rule there
+    too, measured in round gold-w2 (§2).
   - Unchanged: hyphenation fragments (maxHyphenSpaceShrink, capped by space-shrink, so 0 below mode 15), the
     emergency break, and ragged paragraphs.
 - **Which lines are squeezed:** `commit` records a line committed within the allowance with a negative difference,
@@ -158,7 +162,8 @@ ending at 216.003pt.
 
 - Word's distribution of the squeeze beyond Liberation Serif's 6-space lines (§4.1): Courier New's whole-dot reading,
   and whole-dot rounding generally.
-- The last line, the allowance's form (fixed or a share), and segments, all pending Word's next round (§2).
+- Segments: an allowance under CR-024's segments is unmeasured. The last line and the allowance's form were settled
+  by Word's round gold-w2 (§2): a share of the line, 3.9%, the last line alike.
 - Stretching under the flag: §2's (b) finds stretched lines' glyphs at their own widths, as Word mode draws them.
 
 ## 7. Drop and gate
@@ -199,7 +204,8 @@ writing `docx4j:wp-justification` (the ndb cut with the four statutes against n6
     controls (none, preset-without, alone-compat15) unchanged at 1.0000.
 
 The breaks match Word's wherever they can be read. **x629 on r114 is the fork's baseline.** The measure probe (a fixed
-allowance or a share of the line, and the last line) is in Word's round gold-w2, pending.
+allowance or a share of the line, and the last line) came in with Word's round gold-w2 the same evening: a share,
+3.9%, which docx4j writes since 161b8d51b, and the last line alike (§2).
 
 **Merged 2026-12-08** at 0eb24bb2a on Jason's word ("yes"); the merged head's unsigned release build has jars equal to
 r114's, entry for entry.
