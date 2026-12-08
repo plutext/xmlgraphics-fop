@@ -135,4 +135,25 @@ carries the two events.
 `cmp119.py`): all 556 the same. No corpus FO carries `docx4j:kept-row-overflow`, which docx4j writes only once a
 renderer has the capability.
 
-**The gate:** handed to docx4j-76 on 2026-12-09, with docx4j's flag. Pending.
+**The gate:** handed to docx4j-76 on 2026-12-09, with docx4j's flag. **GATED PASS 2026-12-09** by docx4j-76 on r7910,
+an idle machine, on all three criteria:
+- **No flag:** x640 (docx4j cd698e280's classes, fs12, on r119) against x639 (the same classes on r118). 0 movers on
+  the four corpora, the 364 probes and the ndb cut. The overflow events are equal (3374 and 1805), and no contentLoss
+  event fires.
+- **The flag:** x641 against x640. docx4j b8c7e0d6c writes `docx4j:kept-row-overflow="true"` below mode 15 once a
+  renderer has `kept-row-overflow`. 0 line movers anywhere.
+  - gold-w7's table-cantsplit-taller-than-page-compat14: page parity 0.9189 to 1.0000, Word's pages, with two
+    `wordContentLost` warnings (table A's row 2 at 840.5pt and table B's row 1 at 840.8pt, on 698pt pages).
+  - With `-Ddocx4j.convert.out.fo.wordLayout.contentLoss=keep` (`~/fidelity-cs/cs641k`): 0.9189, r118's, with two
+    `wordContentKept` warnings.
+  - No document in the corpora or the ndb cut has the shape: 0 such events there.
+- **Mode 15:** table-cantsplit-taller-than-page at 1.0000 before and after.
+
+x640 and x641 on r119 are the fork's baselines. docx4j cd698e280 measures a rotated (`w:textDirection`) cell by the
+rows it spans (x639: +100 lines, 10 up), so corpus documents with rotated merged cells move against baselines older
+than x639.
+
+**For the release text:** the log carries the events' messages, not their keys, so a search for `wordContentLost` or
+`wordContentKept` finds nothing. Search for "Word loses it" and "Word would lose is kept" instead (docx4j-76).
+
+Not merged: the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
