@@ -1,7 +1,8 @@
 # CR-072: A float's anchor takes the edge right before its own block
 
-- **Status:** BUILT on branch `CR-072-float-anchor-edge`, cut from `2.12-docx4j.4` at 8c1fa9b1c on 2026-12-08 (code
-  cd27fb2a4); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 99b5de342 on 2026-12-08, on Jason's word ("yes"), after
+  docx4j-76's gate on drop r115 (x630 on r7910, §7). Built on branch `CR-072-float-anchor-edge`, cut from
+  `2.12-docx4j.4` at 8c1fa9b1c (code cd27fb2a4).
   - Ordered: by Jason here on 2026-12-08, "fix the disappearing floating tables once the probe result is to hand",
     after docx4j-76's triage report and the fork's reading (Enterprise §6.6 item 105). Word's round float-empty-anchor
     (§2) came in the same evening.
@@ -9,7 +10,7 @@
   crosses the page's foot (ndb be1fd554f4's "History of changes", never drawn).
 - **Capability:** none. A fix of the fork's own float rules (fop/CR-023, CR-033, CR-034); docx4j writes nothing new.
 - **Upstream:** none; the rules it corrects are the fork's.
-- **Registry:** `fop/CR-072`, in progress.
+- **Registry:** `fop/CR-072`, done.
 
 ## 1. The failure
 
@@ -156,4 +157,7 @@ x629 on r114.
 - No page count changed, no new errors. Events: the corpora's region-body overflows equal (3,376); the ndb cut's one
   fewer (1,344 to 1,343), be1fd554f4's on page 8 gone.
 
-**x630 on r115 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
+**x630 on r115 is the fork's baseline.**
+
+**Merged 2026-12-08** at 99b5de342 on Jason's word ("yes"); the merged head's unsigned release build has jars equal to
+r115's, entry for entry.

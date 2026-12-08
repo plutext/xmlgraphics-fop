@@ -219,8 +219,8 @@ Word's rounds float-empty-anchor and float-bare-anchor (Word splits a text-ancho
 after the last part, a kept heading above the first). Branch `CR-072-float-anchor-edge`, cut from `2.12-docx4j.4` at
 8c1fa9b1c (code cd27fb2a4, docs eec519474); drop r115 (`~/fop-renderers/r115-CR-072-cd27fb2a4/`, core sha256
 b130a4c1...). GATED PASS by docx4j-76 on r7910: x630 on r115 against x629 (real2 6705 +1 line, the ndb cut +92 lines,
-be1fd554f4's table drawn, nothing down, events equal or fewer). x630 on r115 is the fork's baseline. Not merged: the
-merge is Jason's.**
+be1fd554f4's table drawn, nothing down, events equal or fewer). x630 on r115 is the fork's baseline. MERGED to
+`2.12-docx4j.4` by fast-forward at 99b5de342 on Jason's word ("yes"); the release jars equal r115's.**
 - **The fix (`PageBreakingAlgorithm`, `BreakingAlgorithm.setLastTooShort`):** where a float's anchor opens its block,
   the anchor's block is found from the anchor box itself (B: the block read again after a split was the next one, the
   later parts never drawn) and the edge is the break right before that block, whatever its penalty (D: a kept heading
@@ -230,10 +230,11 @@ merge is Jason's.**
   0.2pt). Word's eight probes through docx4j at Word's rows. CR-072 §7.
 - **Not addressed (§6):** be1fd554f4's table can't split through an inherited keep-together (docx4j's, pending its
   keepLines probes); offset 0's fit test against the anchor's space-before (docx4j-76's space-before probe staged).
-- **Next:** the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, on Jason's word. In its record commit:
-  CR-072's head block (merged, Registry done), the `.4` release note's gate line; Enterprise item 105 closed (`git
-  status` first); then the registry's done with a re-baseline. Keep the working tree on `CR-072-float-anchor-edge`
-  until then. Corpus runs go to r7910 once its reproducibility check against a local drop is done (memory note).
+- **Recorded at the merge:** CR-072's head block (merged, Registry done) and the `.4` release note's gate line in the
+  record commit; Enterprise item 105 closed in the fork; the registry's done with a re-baseline. Unreleased, local:
+  `.4` (CR-070, its §9, CR-071, CR-072) is past origin's 433edd4c0; the push is Jason's.
+- **Next, on Jason's word ("yes", the same answer as the merge):** Enterprise items 106 and 107 (Word mode's emergency
+  break at a run boundary and at a measure of zero or less; e0be3f0) as one fork CR, `fop/CR-073`. Corpus runs go to r7910 once its reproducibility check against a local drop is done (memory note).
 - The two comments in `WpJustificationTestCase` and `WordLineLayoutManager.wpJustifies` calling the last line
   unmeasured are stale since gold-w2; fix with the next Java change.
 
