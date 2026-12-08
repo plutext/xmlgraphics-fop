@@ -166,4 +166,18 @@ ending at 216.003pt.
 1733fdd1cbd3c6c04c93cdc4e69b19ba754e098954be9e6fbe76b91f6e568132; util and events are r113's files, the build's equal to
 them entry for entry. CI's command: 4359 tests, 0 failures; checkstyle 0; spotbugs 0.
 
-The corpus against r113 and the gate: pending.
+**The corpus against r113** (the fork's 556 documents through docx4j's RenderFo, 17:46:01 to 18:06:04 on 2026-12-08,
+every render exiting 0; `corpus/run114.sh`, `cmp114.py`, `linesum114.py`; `out114/` for the next drop): 541 the same,
+15 changed.
+- **All 15 are the 0.25 default.** No corpus FO carries `docx4j:wp-justification` (docx4j writes it only on the
+  capability), and all 15 are mode-15 documents with no `docx4j:space-shrink`. None of the 351 FOs that carry
+  `docx4j:space-shrink="0"` changed.
+- 14 have one or two changed groups of lines in justified paragraphs, the text the same. The pulled-up line checked,
+  13419's ("... the parent company"), has its 18 spaces compressed by 24.71% of their width, between the old 0.245
+  and Word's 0.25.
+- real2 8814 has one page fewer (37 to 36), its text differing only in page numbers (its TOC and footers).
+- The counts of mutool's lines move in two documents (177, 10495) where justified lines are read as word fragments;
+  their text is the same.
+
+**The gate:** handed to docx4j-76 on 2026-12-08: r114 alone against x627 (the 0.25 default), then with docx4j's half
+writing `docx4j:wp-justification` (the ndb cut with the four statutes against n627). Pending.

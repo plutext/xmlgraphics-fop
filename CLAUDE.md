@@ -213,6 +213,34 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-08, evening. **Enterprise §6.6 item 104 (docx4j-76's: Word's WordPerfect justification) is BUILT
+as `fop/CR-071` on Jason's word here ("yes to both", which also merged CR-070 §9 at f1038666f, record 4e6fdfd17), on
+branch `CR-071-wp-justification` cut from `2.12-docx4j.4` at 4e6fdfd17 (code 7ce7b60cf, docs 0b465e061), with Word's
+0.25 space floor (`WordLayoutSettings.DEFAULT_MAX_SPACE_SHRINK`, was 0.245) in the same drop. Drop r114
+(`~/fop-renderers/r114-CR-071-7ce7b60cf/`, core sha256 1733fdd1...). Not gated, not merged.**
+- **What it does:** `docx4j:wp-justification` on fo:root (a length or a percentage of the line), capability
+  `wp-justification` (the 42nd): a justified line keeps its next word within the allowance (its last line too), squeezed
+  spaces first (to a quarter of a space, through the ratio) and letters the rest (`LayoutContext.letterSqueeze`, negative
+  letter spacing in `TextLayoutManager`); no overflow reported. docx4j writes it once a drop carries the capability, and
+  moves its own 0.25 constant then. Interface agreed with docx4j-76; Word's last line, the allowance's form and
+  Courier's distribution unmeasured (CR-071 §6).
+- **Measured:** CI's command 4359/0, checkstyle 0, spotbugs 0; `WpJustificationTestCase` 5 of 8 fail with the rule off.
+  The corpus against r113: 541 of 556 the same, the 15 others mode-15 documents moved by the 0.25 default alone (no FO
+  carries the new attribute), line breaks with the text the same, 8814 a page fewer (CR-071 §7; `corpus/run114.sh`,
+  `cmp114.py`, `out114/` for the next drop).
+- **Registry:** `fop/CR-071` in_progress, baselined at 0b465e061; `fop/release-2.12-docx4j.4` depends on CR-070 and
+  CR-071 (portfolio cf6bf59, af3c990).
+- **Next:** hand r114 to docx4j-76 for its gate (the four corpora, the probes, the ndb cut with the statutes); the merge
+  is Jason's. Keep the working tree on `CR-071-wp-justification` until the merge.
+- **Also read 2026-12-08, nothing built:** docx4j-76's float loss (ndb be1fd554f4). An fo:float whose anchor paragraph
+  holds only the float loses content at the page's foot: moved behind a keep, never drawn (A); split with a block after,
+  the parts after the first never placed, silently, in every release since `.1` (B); taller than a page, cut below its
+  edge (C). Notes `~/fop-session-tools/2026-12-08-float-loss/README.txt`; §6.6 item 105 proposed to docx4j-76, not
+  added; a fix is Jason's word.
+- Report times from `date`, not from memory (docx4j-portfolio-9e corrected a start time).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-08. **Enterprise §6.6 item 103 (docx4j-76's: a line broken between a letter and a following $, €,
 £, ¥, % or °) is BUILT as `fop/CR-070` on Jason's word here ("yes"), on branch `CR-070-letter-before-prefix-postfix`
 cut from `2.12-docx4j.4` at 433edd4c0 (code cf337f2d0, docs a1ac03c11), and GATED PASS by docx4j-76 on drop r112:
