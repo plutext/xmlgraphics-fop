@@ -235,8 +235,8 @@ alone against x627, the 0.25 default: 49 up, 4 down at x624's knife edge, nothin
 - **Registry:** `fop/CR-071` in_progress, baselined at 0b465e061; `fop/release-2.12-docx4j.4` depends on CR-070 and
   CR-071 (portfolio cf6bf59, af3c990).
 - **Recorded at the merge:** CR-071's head block (merged, Registry done) and the `.4` release note's gate line in the
-  record commit; Enterprise item 104 closed in the fork; the registry's done with a re-baseline, through
-  docx4j-portfolio-9e. The working tree is on `2.12-docx4j.4`. Unreleased, local: `.4` (CR-070, its §9, CR-071) is
+  record commit; Enterprise item 104 closed in the fork (c1b08cd); registry `fop/CR-071` done, re-baselined at 8d89fe488
+  (portfolio 8963115); `fop/release-2.12-docx4j.4` proposed, nothing blocking it. The working tree is on `2.12-docx4j.4`. Unreleased, local: `.4` (CR-070, its §9, CR-071) is
   past origin's 433edd4c0; the push is Jason's.
 - **Open:** Word's round gold-w2 (the allowance's form, the last line) may refine CR-071; item 105 (the float loss)
   waits on docx4j-76's probe float-empty-anchor-* and Jason's word for a fix.
