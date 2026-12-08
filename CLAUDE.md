@@ -226,8 +226,9 @@ Last updated 2026-12-09, 08:05, after CR-075's merge and r7910's acceptance.
     row. The log shows the messages, not the keys: grep "Word loses it" and "Word would lose is kept".
   - Gate (docx4j-76, r7910): x640 (no flag) 0 movers, events equal; x641 (docx4j b8c7e0d6c's flag) 0 line movers,
     gold-w7 mode 14 at Word's pages. CR-075 §6.
-  - Enterprise item 108: merged line and Open tally at b6cca47. Registry: done with a re-baseline at 7492da370, and
-    CR-075 in `fop/release-2.12-docx4j.4`'s depends_on, sent to docx4j-portfolio-9e (its reply pending).
+  - Enterprise item 108: merged line and Open tally at b6cca47. Registry (portfolio e1cca84): `fop/CR-075` done,
+    re-baselined at 7492da370; `fop/release-2.12-docx4j.4` retitled "CR-070 to CR-075", depending on CR-070 to CR-075,
+    all done, nothing blocking it.
 - **Item 108's fix (b)** (mode 15: omit the repeated header on a page whose first row is a kept row that doesn't fit
   under it) is not built, nor ordered.
 - **Corpus runs go to r7910 now** (accepted by docx4j-portfolio-9e on 2026-12-09, no slot needed; its rules are in the
