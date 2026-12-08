@@ -1,7 +1,9 @@
 # CR-075: contentLoss, Word's losses kept or not, and logged either way
 
-- **Status:** BUILT on branch `CR-075-content-loss`, cut from `2.12-docx4j.4` at a43ca265f on 2026-12-09 (code
-  18b3803f4), on Jason's word ("yes, build CR-075"); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 9292d5ea5 on 2026-12-09, on Jason's word ("merge CR-075
+  into 2.12-docx4j.4"), after docx4j-76's gate on drop r119 (x640 and x641 on r7910, §6). Built on branch
+  `CR-075-content-loss`, cut from `2.12-docx4j.4` at a43ca265f (code 18b3803f4), on Jason's word ("yes, build
+  CR-075").
   - Asked for by Jason here on 2026-12-09, answering gold-w7's mode-14 giant row: "what if we had a PDF ContentLoss
     property which defaults to LikeWord? ... Users would be encouraged to set the ContentLoss property to retain
     content". Then, to the draft and its merge order: "yes, and please log whenever the contentLoss property is
@@ -10,7 +12,7 @@
   the page at mode 14. It would serve, later, any other place where Word loses content and the fork has to choose.
 - **Capability:** `kept-row-overflow`, the 43rd, for docx4j's per-rule flag (§3.2).
 - **Upstream:** none; Word mode is the fork's.
-- **Registry:** `fop/CR-075`, in progress.
+- **Registry:** `fop/CR-075`, done.
 
 ## 1. The question
 
@@ -156,4 +158,5 @@ than x639.
 **For the release text:** the log carries the events' messages, not their keys, so a search for `wordContentLost` or
 `wordContentKept` finds nothing. Search for "Word loses it" and "Word would lose is kept" instead (docx4j-76).
 
-Not merged: the merge, a fast-forward of `2.12-docx4j.4` to the branch's head, is Jason's.
+Merged at 9292d5ea5 on Jason's word ("merge CR-075 into 2.12-docx4j.4"); the merged head's unsigned release build
+(`-Prelease clean verify -DskipTests -Dgpg.skip=true`) has jars equal to r119's, entry for entry.
