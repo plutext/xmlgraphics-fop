@@ -1,7 +1,8 @@
 # CR-071: WordPerfect justification, and Word's 0.25 space floor
 
-- **Status:** BUILT on branch `CR-071-wp-justification`, cut from `2.12-docx4j.4` at 4e6fdfd17 (CR-070 §9's merge
-  record) on 2026-12-08 (code 7ce7b60cf); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 0eb24bb2a on 2026-12-08, on Jason's word ("yes"), after
+  docx4j-76's gate on drop r114 (x628 and x629 on r7910, §7). Built on branch `CR-071-wp-justification`, cut from
+  `2.12-docx4j.4` at 4e6fdfd17 (CR-070 §9's merge record; code 7ce7b60cf).
   - Ordered: by Jason here on 2026-12-08 ("yes to both"), after docx4j-76's hand-off of Enterprise §6.6 item 104 and
     its request for the 0.25 default; the same word merged CR-070 §9.
 - **Serves:** Enterprise CR-001 §6.6 item 104: under `w:compat/w:wpJustification` below compatibility mode 15, Word
@@ -11,7 +12,7 @@
 - **Capability:** `wp-justification`, the 42nd. docx4j writes `docx4j:wp-justification` on `fo:root` only where it
   is present, and keeps writing `docx4j:space-shrink="0"` below mode 15. The 0.25 default needs no capability.
 - **Upstream:** none. Word's rules, in Word mode.
-- **Registry:** `fop/CR-071`, in progress.
+- **Registry:** `fop/CR-071`, done.
 
 ## 1. The failure
 
@@ -198,5 +199,7 @@ writing `docx4j:wp-justification` (the ndb cut with the four statutes against n6
     controls (none, preset-without, alone-compat15) unchanged at 1.0000.
 
 The breaks match Word's wherever they can be read. **x629 on r114 is the fork's baseline.** The measure probe (a fixed
-allowance or a share of the line, and the last line) is in Word's round gold-w2, pending. The merge, a fast-forward of
-`2.12-docx4j.4` to the branch's head, is Jason's.
+allowance or a share of the line, and the last line) is in Word's round gold-w2, pending.
+
+**Merged 2026-12-08** at 0eb24bb2a on Jason's word ("yes"); the merged head's unsigned release build has jars equal to
+r114's, entry for entry.
