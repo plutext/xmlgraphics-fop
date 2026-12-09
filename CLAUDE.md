@@ -221,8 +221,12 @@ it). Keep it there until both merge.**
 - **`fop/CR-077`** (item 110, 008e54e6e2's square obstacles), ordered by Jason ("fix item 110 (the square
   obstacles)"): fault (2) only, `PageBreaker.continueBesideObstacles` setting the intrusions back where a start edge
   clears to a band's foot with nothing beside. Drop r123 (code 8295f51fc, docs 565d58bc2;
-  `~/fop-renderers/r123-CR-077-8295f51fc/`, r7910 `~/cp/r123/`), handed to docx4j-76 against x644; 008e54e6e2 at
-  Word's 6 pages (143 to 197 lines on Word's page); the corpus 554 of 556 the same against r121. CI 4389/0.
+  `~/fop-renderers/r123-CR-077-8295f51fc/`, r7910 `~/cp/r123/`) GATED PASS by docx4j-76 (x645 against x644: 0 movers
+  on the corpora and 366 probes, events equal; 008e54e6e2 7 to 6 pages, 110 to 157 of Word's 159 matched lines;
+  record c75c88052). **x645 on r123 is the fork's baseline.** CI 4389/0. The merge is Jason's: a fast-forward of
+  `2.12-docx4j.4` to this branch's head takes CR-076 and CR-077 together. At it, both CRs' head blocks (merged,
+  Registry done; CR-076's "Ordered" line to form (a)), the `.4` release note's gate lines and "Gate:" lines, items 109
+  and 110 closed in the fork (110's fault (1) stays open), then the registry's done with re-baselines.
   - **Fault (1) open:** r122 (d7f702a4a, never handed over) also measured a paragraph-anchored obstacle against the
     column's own width, and moved real2 5604 away from Word through a further fault: `scanObstaclesOfFirstPage` arms
     the page's later boxes before the box in hand, so a logo first in its paragraph is armed later, at the wrong
