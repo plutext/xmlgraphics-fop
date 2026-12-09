@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: hook obstacles-in-the-line, two obstacles anchored in one paragraph on a page after their element
- * list's first (fop/CR-077, Enterprise CR-001 §6.6 item 110). See README.md, "Changes from Apache FOP 2.11". */
+ * list's first (fop/CR-077 and fop/CR-079, Enterprise CR-001 §6.6 item 110). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -57,9 +58,11 @@ import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
  * mode. On the list's first page both are armed before the walk; on a later page the first is armed at its box, its
  * edge taken before the holder, and the second is met in the list read again beside the first's band. Its edge,
  * clearing to the band's foot with nothing beside the lines, left the first's narrowing on for every later line.
+ * The second was measured there against the column the first narrowed, so a pair that left a segment between them
+ * laid page 2's band lines over the first (fop/CR-079).
  *
- * <p>Not tested, not fixed (CR-077 &#xa7;6): the second is measured there against the column the first narrowed, so a
- * pair that leaves a segment between them lays page 2's band lines over the first.</p>
+ * <p>And two pictures at the start of a paragraph at the page's top (corpus real2 5604, Word's round gold-w12's A
+ * shape): the first page's scan armed the second before the first, whose holder was then passed (fop/CR-079).</p>
  *
  * <p>A4, a column of 451.3pt, Courier 10pt (six points a character) on 12pt lines: words of five characters, 36pt with
  * the space after, twelve to a full line. Seventy one-line paragraphs fill page 1 (58 lines) and twelve lines of page
@@ -184,5 +187,80 @@ public class ObstaclePairBesideBandTestCase {
             assertEquals("band line " + i, 3, lines.get(i)[0]);
         }
         assertFullWidth(lines.subList(3, lines.size()));
+    }
+    /** gold-w12's A shape: a word band picture, its band from the paragraph's top, clamped to the body's. */
+    private static String picture(double left, double width) {
+        return "<fo:block-container height=\"0pt\" overflow=\"visible\" start-indent=\"0pt\" end-indent=\"0pt\">"
+                + "<fo:block-container absolute-position=\"absolute\" docx4j:anchored-band=\"word\""
+                + " docx4j:top-clamp=\"0pt\" top=\"-25pt\" left=\"" + left + "pt\" width=\"" + width + "pt\""
+                + " height=\"120pt\" fox:wrap=\"square\" fox:wrap-sides=\"both\" fox:wrap-distances=\"0pt 0pt 9pt 9pt\""
+                + " overflow=\"visible\"><fo:block font-size=\"0pt\" line-height=\"0pt\"/></fo:block-container>"
+                + "</fo:block-container>";
+    }
+
+    /**
+     * A paragraph at the page's top holding two pictures at its start, 120pt tall at -25pt (clamped to the body's
+     * top), at x -19.6 (106.35pt wide) and 386.4 (100pt wide): with their 9pt sides a gap of 95.75 to 377.4.
+     * @param rightFirst whether the right picture is anchored first, as in corpus real2 5604
+     */
+    private static Document layoutHeading(boolean rightFirst) throws Exception {
+        String right = picture(386.4, 100);
+        String left = picture(-19.6, 106.35);
+        String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
+                + " xmlns:fox=\"http://xmlgraphics.apache.org/fop/extensions\""
+                + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"A4\" page-width=\"595.3pt\""
+                + " page-height=\"841.9pt\" margin=\"72pt\"><fo:region-body/></fo:simple-page-master>"
+                + "</fo:layout-master-set><fo:page-sequence master-reference=\"A4\">"
+                + "<fo:flow flow-name=\"xsl-region-body\" font-family=\"Courier\" font-size=\"10pt\""
+                + " line-height=\"12pt\"><fo:block " + WORD + ">" + (rightFirst ? right + left : left + right)
+                + words("abcde", 200) + "</fo:block></fo:flow></fo:page-sequence></fo:root>";
+        FopFactoryBuilder b = new FopFactoryBuilder(new File(".").toURI());
+        b.setWordLayout(WordLayoutTestSupport.settings());
+        FopFactory factory = b.build();
+        FOUserAgent ua = factory.newFOUserAgent();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Fop fop = factory.newFop(MimeConstants.MIME_FOP_AREA_TREE, ua, out);
+        Transformer t = TransformerFactory.newInstance().newTransformer();
+        t.transform(new StreamSource(new ByteArrayInputStream(fo.getBytes("UTF-8"))),
+                new SAXResult(fop.getDefaultHandler()));
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        dbf.setNamespaceAware(true);
+        return dbf.newDocumentBuilder().parse(new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    /**
+     * Word's round gold-w12, B1 as B2: on page 2 the band's lines are laid in the segment between the two, three words
+     * a line, as on page 1. Measured in the narrowed column, the second dropped the first from the band's segments and
+     * the lines ran from the left one's room to the column's end, over the right one: nine words.
+     */
+    @Test
+    public void aPairLeavingASegmentOnALaterPage() throws Exception {
+        List<int[]> lines = lines(layout(70, 100, 40));
+        assertEquals(2, lines.get(0)[1]);
+        assertSegmentThenFull(lines);
+    }
+
+    /**
+     * gold-w12's A shape: both pictures narrow their paragraph's lines in the band, seven words in the 281.65pt gap,
+     * the right one anchored first. The right one was never armed and the lines ran to the column's end, ten words.
+     */
+    @Test
+    public void twoPicturesAtThePagesTopRightFirst() throws Exception {
+        assertGapThenFull(lines(layoutHeading(true)));
+    }
+
+    /** The same, the left one anchored first (gold-w12's A2, Word's lines as A1's). */
+    @Test
+    public void twoPicturesAtThePagesTopLeftFirst() throws Exception {
+        assertGapThenFull(lines(layoutHeading(false)));
+    }
+
+    /** The band, 120pt from the body's top, holds the paragraph's first ten lines, seven words each; then twelve. */
+    private static void assertGapThenFull(List<int[]> lines) {
+        for (int i = 0; i < 10; i++) {
+            assertEquals("band line " + i, 7, lines.get(i)[0]);
+        }
+        assertFullWidth(lines.subList(10, lines.size()));
     }
 }
