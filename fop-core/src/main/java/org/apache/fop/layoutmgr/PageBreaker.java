@@ -37,7 +37,8 @@
  * context's (fop/CR-050); and a paragraph any band pushes keeping only its share of the gap (fop/CR-051); and the
  * widths a line manager was laid out at recorded with its restarts, for a column-balancing trial (fop/CR-059); and
  * a block whose next element after an edge carries no position of a child read again from the child its following
- * element names, not from the block itself (fop/CR-067). See README.md, "Changes from Apache FOP 2.11". */
+ * element names, not from the block itself (fop/CR-067); and the intrusions set back where a start edge clears to a
+ * band's foot with nothing beside the lines there (fop/CR-077). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1372,6 +1373,13 @@ public class PageBreaker extends AbstractBreaker {
                 // the float ends at the event plus the clearance, measured from where it began
                 pslm.recordEndOfFloat(y - floatYOffset + clearance);
             } else {
+                // a start edge met while an earlier band is handled, in the list read again beside it: the band it
+                // set stays narrowing the lines unless it is set back here, as an end edge sets it back before it comes
+                // here, and the lines after were narrowed until a forced break (fop/CR-077, Enterprise CR-001 §6.6
+                // item 110: two obstacles anchored in one paragraph on a page after the list's first)
+                pslm.setStartIntrusionAdjustment(0);
+                pslm.setEndIntrusionAdjustment(0);
+                pslm.setBandSegments(null);
                 floatYOffset = y;
                 handleEndOfFloat(clearance);
             }
