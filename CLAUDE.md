@@ -229,7 +229,10 @@ Last updated 2026-12-09, 15:30. **On Jason's word ("Item 111: yes to both; Item 
   the note; the contents page moves with its printed page numbers): retracted in CR-078 §5 (96fbce7aa, in the
   worktree `../fop-cr078-wt` on `CR-078-footnote-line-leading`) and the registry (portfolio 4224b13). Read again, the
   rule is broader than Word's at breaks inside a paragraph. Word's rounds gold-w14 (mid-paragraph, 1.5 spacing,
-  notes cited later) and gold-w15 (tall notes) are staged by docx4j-76 and wait for Jason's "Run it" at the VM.
+  notes cited later) and gold-w15 (tall notes) are READ: Word's rule is r124's (211 of 216 and 36 of 36 pages). 4899
+  p22 traced (CR-078 §5.2, 62959dd1f): r124's page 22 begins at an earlier break among page 21's blank paragraphs, so
+  the corpus loss is the page breaker's choice there, not the threshold; why is the next trace. Item 111 at Enterprise
+  4523aec. A widow-control probe is with Jason through docx4j-76.
   CR-078's registry `doc:` is out while its branch isn't checked out here (portfolio f007e8a).
 
 The paragraph that follows is the state before it, kept.
