@@ -56,7 +56,8 @@
  * a keep there giving way, and is read again from its own block, so that a float, or what is kept to it, is never
  * left undrawn (fop/CR-072); and an obstacle anchored in its paragraph measured against its column's own width, the box
  * in hand armed before the first page's scan arms the boxes after it (fop/CR-079); and the clear of the first block
- * after an edge (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
+ * after an edge (fop/CR-080); and Word mode's leading below a page's last line counted where the page places
+ * footnotes (fop/CR-078). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -85,6 +86,7 @@ import org.apache.fop.layoutmgr.AbstractBreaker.PageBreakPosition;
 import org.apache.fop.layoutmgr.WhitespaceManagementPenalty.Variant;
 import org.apache.fop.layoutmgr.inline.LineLayoutManager;
 import org.apache.fop.layoutmgr.list.ListItemLayoutManager;
+import org.apache.fop.layoutmgr.word.LeadingGlue;
 import org.apache.fop.traits.MinOptMax;
 import org.apache.fop.util.ListUtil;
 
@@ -2418,6 +2420,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return -getLineWidth(activeNode) - 1;
         }
         int actualWidth = totalWidth - pageNode.totalWidth;
+        int notesHere = 0;
         int footnoteSplit;
         boolean canDeferOldFN;
         actualWidth += pageNode.totalVariantsWidth;
@@ -2438,6 +2441,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     // there is enough space to insert all footnotes:
                     // add the whole allFootnotes length
                     actualWidth += allFootnotes;
+                    notesHere = allFootnotes;
                     insertedFootnotesLength = pageNode.insertedFootnotes + allFootnotes;
                     footnoteListIndex = footnotesList.size() - 1;
                     footnoteElementIndex
@@ -2455,6 +2459,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     //    this is the first feasible break; in this case it is allowed
                     //    to break and defer, if necessary, old and new footnotes
                     actualWidth += footnoteSplit;
+                    notesHere = footnoteSplit;
                     insertedFootnotesLength = pageNode.insertedFootnotes + footnoteSplit;
                     // footnoteListIndex has been set in getFootnoteSplit()
                     // footnoteElementIndex has been set in getFootnoteSplit()
@@ -2483,6 +2488,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // page was (fop/CR-041: corpus 2451's page 14, 13.4pt; Enterprise CR-001 §6.6 item 67)
             actualWidth += footnoteSeparatorLength.getOpt();
         }
+        if (notesHere > 0 || pageNode.position == 0 && floatPageFootnotes > 0) {
+            // Word mode: above a footnote area Word counts the page's last line whole, the leading below its text
+            // too. Word mode keeps that leading behind the break, a LeadingGlue, so that it drops at a page's foot
+            // as Word drops it there (fop/CR-031); a page placing footnotes counts it (fop/CR-078, Enterprise CR-001
+            // §6.6 item 111: Word's round gold-f4, double spacing; corpus ndb 689072d58f)
+            actualWidth += leadingAfterBreak(elementIndex);
+        }
         int diff = getLineWidth(activeNode) - actualWidth;
         if (autoHeight && diff < 0) {
             //getLineWidth() for auto-height parts return 0 so the diff will be negative
@@ -2490,6 +2502,21 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         } else {
             return diff;
         }
+    }
+
+    /**
+     * @param breakIndex the index of a break
+     * @return the width of Word mode's leading right after the break, the leading below the text of the line before
+     *         it, or 0 (fop/CR-078)
+     */
+    private int leadingAfterBreak(int breakIndex) {
+        if (breakIndex + 1 < par.size()) {
+            KnuthElement next = getElement(breakIndex + 1);
+            if (next instanceof LeadingGlue) {
+                return next.getWidth();
+            }
+        }
+        return 0;
     }
 
     /**
