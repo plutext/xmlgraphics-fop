@@ -18,7 +18,8 @@
 <!-- $Id$ -->
 <!-- Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
      from Apache FOP 2.11: hook obstacles-in-the-line, fox:wrap on an absolutely positioned fo:block-container
-     (fop/CR-024 phase A). -->
+     (fop/CR-024 phase A); case 21 read again: a page-anchored band meeting a list's first line takes the page's
+     start as its edge (fop/CR-081). -->
 <testcase>
   <info>
     <p>
@@ -51,8 +52,8 @@
       the start of the rest, and an obstacle's top met while another is on is an event as a foot is. 19: two cases in one
       page-sequence separated by a forced page break, each with its own picture: the scan of a list's first page
       stops at a forced break. 20: two top-and-bottom frames anchored at the page's top with a gap between them: the body's
-      lines go in the gap, as Word lays a frame's text (the frame-page-bands probe). 21: a frame above every line of its page, anchored at the page's foot (corpus
-      5218): no edge is taken and nothing moves. 25 to 27: a paragraph's last line fitted above a band together
+      lines go in the gap, as Word lays a frame's text (the frame-page-bands probe). 21: a frame at the page's top, anchored at the page's foot (corpus
+      5218): its band meets the list's first line, which goes below it with the rest (fop/CR-081). 25 to 27: a paragraph's last line fitted above a band together
       with the border and padding its block closes with (Word's probes of 2026-10-16, m1's bordered empty
       paragraph): 25: a one-line paragraph whose line fits above a column-wide band but whose 30pt padding and
       1.44pt border do not goes below the band; 26: with the padding 0 the border fits and the line stays above;
@@ -400,8 +401,10 @@
     <eval expected="0" xpath="count((//pageViewport)[25]//lineArea[@ipd &lt; 451000 and not(ancestor::block[@positioning])])"/>
     <eval expected="1" xpath="count((//pageViewport)[25]//flow/block[@bpd='40000' and not(@positioning)])"/>
     <eval expected="1" xpath="count((//pageViewport)[25]//flow/block[@bpd='48000' and not(@positioning)])"/>
-    <!-- 21: a column-wide frame at the page's top (8 to 68 in the flow) anchored in the page's last paragraph, the body beginning 300pt down: the band lies above every line, so nothing is cleared, the anchor stays on the page with the frame, and the page is as without the frame -->
+    <!-- 21: a column-wide frame at the page's top (8 to 68 in the flow) anchored in the page's last paragraph; the first block's 300pt space-before is discarded at the page's top, so the list's first line (0 to 16) meets the band: the page's start is the edge, a list's start being no break, and the first line goes below the frame with the rest, the anchor staying on the page with the frame (fop/CR-081; before it the first line was left under the frame and the lines after it cleared, and this comment said the body began 300pt down) -->
     <eval expected="32" xpath="count(//pageViewport)"/>
+    <eval expected="68000" xpath="(//pageViewport)[26]//flow/block[1]/@bpd"/>
+    <eval expected="68000" xpath="//word[.='da0']/ancestor::block[parent::flow]/preceding-sibling::block[1]/@bpd"/>
     <eval expected="1" xpath="count((//pageViewport)[26]//word[.='anchor'])"/>
     <eval expected="1" xpath="count((//pageViewport)[26]//block[@positioning='fixed'])"/>
     <eval expected="0" xpath="count((//pageViewport)[26]//flow/block[@bpd &gt; 200000 and not(@positioning)]) - 1"/>

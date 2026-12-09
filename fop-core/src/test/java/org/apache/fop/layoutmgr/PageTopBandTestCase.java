@@ -1,0 +1,255 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook obstacles-in-the-line, a page-anchored obstacle's band meeting the page's first line taking
+ * the page's start as its edge (fop/CR-081, Enterprise CR-001 §6.6 item 113). See README.md, "Changes from Apache
+ * FOP 2.11". */
+
+/* $Id$ */
+
+package org.apache.fop.layoutmgr;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.sax.SAXResult;
+import javax.xml.transform.stream.StreamSource;
+
+import org.junit.AfterClass;
+import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import static org.junit.Assert.assertEquals;
+
+import org.apache.fop.apps.FOUserAgent;
+import org.apache.fop.apps.Fop;
+import org.apache.fop.apps.FopFactory;
+import org.apache.fop.apps.FopFactoryBuilder;
+import org.apache.fop.apps.MimeConstants;
+import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
+import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
+
+/**
+ * A page-anchored obstacle whose band meets the first line of its page: the line goes below the band, as every line
+ * after it does (fop/CR-081, Enterprise CR-001 &#xa7;6.6 item 113; Word's round gold-w21, probes float-page-above-flow
+ * and -two: a full-width table anchored to the page at the body's top, after 25 paragraphs). fop/CR-024 &#xa7;11.2's
+ * rewind takes the first legal break after which a line crosses the band's top, which follows the page's first line;
+ * the page's start was the edge only where it was a break and the band covered it. So the first line was left under
+ * the band where the page begins an element list (page 1; a page a break-before starts) or where the band's top lies
+ * within the line. fop/CR-050 had built the rule for a word processor's drawings alone.
+ *
+ * <p>Both modes. A4, a column of 451.3pt, Courier 10pt on 12pt lines, one line a paragraph. The obstacle is a fixed
+ * container 100pt tall across the column, in a zero-height holder after the paragraphs as docx4j writes a page-anchored
+ * table, square on both sides, 9pt either side: it clears the column, so a line meeting its band goes to its foot.</p>
+ */
+public class PageTopBandTestCase {
+
+    /** FOP's own pair table back for the tests that follow in this JVM (fop/CR-031 &#xa7;3.5). */
+    @AfterClass
+    public static void restoreFopPairTable() {
+        WordLayoutTestSupport.restoreFopPairTable();
+    }
+
+    private static final String WORD = " docx4j:line-box=\"12pt\" docx4j:baseline=\"9pt\" docx4j:line-rule=\"auto\"";
+
+    /** A one-line paragraph, its run naming its document font as docx4j writes every run. */
+    private static String para(String label, String attrs, boolean word) {
+        return "<fo:block" + (word ? WORD : "") + attrs + "><fo:inline docx4j:font=\"Courier\">" + label
+                + " abcde abcde</fo:inline></fo:block>";
+    }
+
+    private static String paras(String prefix, int from, int to, boolean word) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = from; i <= to; i++) {
+            sb.append(para(prefix + (i < 10 ? "0" : "") + i, "", word));
+        }
+        return sb.toString();
+    }
+
+    /** The holder and its fixed container, the band from page y top to top + 100pt, across the column. */
+    private static String obstacle(double top) {
+        return "<fo:block-container start-indent=\"0pt\" end-indent=\"0pt\" overflow=\"visible\">"
+                + "<fo:block-container absolute-position=\"fixed\" top=\"" + top + "pt\" left=\"72pt\""
+                + " width=\"451.3pt\" height=\"100pt\" fox:wrap=\"square\" fox:wrap-sides=\"both\""
+                + " fox:wrap-distances=\"0pt 0pt 9pt 9pt\" overflow=\"visible\"><fo:block font-size=\"0pt\""
+                + " line-height=\"0pt\"/></fo:block-container></fo:block-container>";
+    }
+
+    private static Document layout(String flow, boolean word) throws Exception {
+        String fo = "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
+                + " xmlns:fox=\"http://xmlgraphics.apache.org/fop/extensions\""
+                + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"A4\" page-width=\"595.3pt\""
+                + " page-height=\"841.9pt\" margin=\"72pt\"><fo:region-body/></fo:simple-page-master>"
+                + "</fo:layout-master-set><fo:page-sequence master-reference=\"A4\">"
+                + "<fo:flow flow-name=\"xsl-region-body\" font-family=\"Courier\" font-size=\"10pt\""
+                + " line-height=\"12pt\">" + flow + "</fo:flow></fo:page-sequence></fo:root>";
+        FopFactoryBuilder b = new FopFactoryBuilder(new File(".").toURI());
+        if (word) {
+            b.setWordLayout(WordLayoutTestSupport.settings());
+        }
+        FopFactory factory = b.build();
+        FOUserAgent ua = factory.newFOUserAgent();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Fop fop = factory.newFop(MimeConstants.MIME_FOP_AREA_TREE, ua, out);
+        Transformer t = TransformerFactory.newInstance().newTransformer();
+        t.transform(new StreamSource(new ByteArrayInputStream(fo.getBytes("UTF-8"))),
+                new SAXResult(fop.getDefaultHandler()));
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        dbf.setNamespaceAware(true);
+        return dbf.newDocumentBuilder().parse(new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    private static int intAttr(Element e, String name) {
+        String v = e.getAttribute(name);
+        return v.length() == 0 ? 0 : Integer.parseInt(v);
+    }
+
+    private static int bpda(Element e) {
+        return e.hasAttribute("bpda") ? intAttr(e, "bpda") : intAttr(e, "bpd");
+    }
+
+    /** Each line's top in the flow, in mpt, keyed by its first word, stacked through the block-level areas. */
+    private static int stack(Element parent, int y0, List<Object[]> out) {
+        int y = y0;
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element)) {
+                continue;
+            }
+            Element e = (Element) n;
+            if ("block".equals(e.getLocalName())) {
+                if (e.hasAttribute("positioning")) {
+                    continue;
+                }
+                stack(e, y + intAttr(e, "space-before"), out);
+                y += bpda(e);
+            } else if ("lineArea".equals(e.getLocalName())) {
+                String text = e.getTextContent().replaceAll("\\s+", " ").trim();
+                if (text.length() > 0) {
+                    out.add(new Object[] {text.split(" ")[0], y});
+                }
+                y += bpda(e);
+            }
+        }
+        return y;
+    }
+
+    /** The top of the line beginning with a word on a page (1-based), or -1. */
+    private static int top(Document doc, int page, String first) {
+        List<Object[]> lines = new ArrayList<Object[]>();
+        stack((Element) doc.getElementsByTagName("flow").item(page - 1), 0, lines);
+        for (Object[] l : lines) {
+            if (first.equals(l[0])) {
+                return (Integer) l[1];
+            }
+        }
+        return -1;
+    }
+
+    private static void assertTop(Document doc, int page, String first, int topMpt, boolean word) {
+        assertEquals(first + "'s top on page " + page + (word ? ", Word mode" : ", FOP's layout"), topMpt,
+                top(doc, page, first));
+    }
+
+    /**
+     * gold-w21's float-page-above-flow (af-y1440): the band at the body's top on page 1, an element list's start, no
+     * break: the first line goes to the band's foot, 100pt, with the rest; it was left at 0, under the band.
+     */
+    @Test
+    public void aBandAtTheBodysTopOnTheFirstPage() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(paras("P", 1, 25, word) + obstacle(72) + paras("A", 1, 3, word), word);
+            assertTop(doc, 1, "P01", 100000, word);
+            assertTop(doc, 1, "P02", 112000, word);
+            assertTop(doc, 1, "A01", 400000, word);
+        }
+    }
+
+    /** af-y1600: the band's top 6pt down, within the first line: that line goes below it; it was laid before it. */
+    @Test
+    public void aBandWhoseTopLiesWithinTheFirstLine() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(paras("P", 1, 25, word) + obstacle(78), word);
+            assertTop(doc, 1, "P01", 106000, word);
+            assertTop(doc, 1, "P02", 118000, word);
+        }
+    }
+
+    /** af-y1720's kind: a band whose top lies below the first two lines leaves them where they are. */
+    @Test
+    public void aBandBelowTheFirstLinesLeavesThem() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(paras("P", 1, 25, word) + obstacle(100), word);
+            assertTop(doc, 1, "P01", 0, word);
+            assertTop(doc, 1, "P02", 12000, word);
+            assertTop(doc, 1, "P03", 128000, word);
+        }
+    }
+
+    /**
+     * af-pb: page 2 begins at a break-before, after a block with a space after it, and the band covers its top: the
+     * list read again from that block's start. CR-050's test for a list begun at a flow child's start never matched a
+     * block's break-before, the space resolver's position for it having lost the block, and the first line stayed.
+     */
+    @Test
+    public void aBandAtTheTopOfAPageABreakBeforeStarts() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(para("P00", " space-after=\"10pt\"", word)
+                    + para("P01", " break-before=\"page\"", word) + paras("P", 2, 25, word) + obstacle(72), word);
+            assertTop(doc, 1, "P00", 0, word);
+            assertTop(doc, 2, "P01", 100000, word);
+            assertTop(doc, 2, "P02", 112000, word);
+        }
+    }
+
+    /**
+     * af-nat1600: page 2 begins at a natural break mid-list, and the band's top lies within its first line: the page's
+     * start, a break, is the edge, where the line crossing the top was laid before it.
+     */
+    @Test
+    public void aBandWhoseTopLiesWithinTheFirstLineAfterANaturalBreak() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(paras("F", 1, 58, word) + paras("P", 1, 25, word) + obstacle(78), word);
+            assertTop(doc, 1, "F58", 684000, word);
+            assertTop(doc, 2, "P01", 106000, word);
+            assertTop(doc, 2, "P02", 118000, word);
+        }
+    }
+
+    /** af-p1two: a two-line first paragraph: both its lines go below the band; the first was left under it. */
+    @Test
+    public void aTwoLineFirstParagraph() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            StringBuilder two = new StringBuilder();
+            for (int i = 0; i < 12; i++) {
+                two.append(" abcde");
+            }
+            Document doc = layout("<fo:block" + (word ? WORD : "") + "><fo:inline docx4j:font=\"Courier\">T01"
+                    + two + " T02" + two + "</fo:inline></fo:block>" + paras("P", 2, 25, word) + obstacle(72), word);
+            assertTop(doc, 1, "T01", 100000, word);
+            assertTop(doc, 1, "T02", 112000, word);
+        }
+    }
+}

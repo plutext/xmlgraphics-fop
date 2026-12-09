@@ -40,7 +40,9 @@
  * element names, not from the block itself (fop/CR-067); and the intrusions set back where a start edge clears to a
  * band's foot with nothing beside the lines there (fop/CR-077); and the first block after an edge beside obstacles
  * clearing the bands whose side its clear names, and the list after an end edge at an obstacle's top read from the
- * flow's height where the flow lies below the top (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
+ * flow's height where the flow lies below the top (fop/CR-080); and a list begun at a flow child that gave the list
+ * before nothing but its break-before counted as begun at the child's start (fop/CR-081). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -85,8 +87,12 @@ public class PageBreaker extends AbstractBreaker {
     private UnequalColumnBalancer.ListOrigin lastListOrigin;
     /** Whether the current list, read from a flow child, began at that child's start (fop/CR-050). */
     private boolean lastListAtChildStart;
-    /** The manager of the forced break the list before ended at, or null (fop/CR-050). */
-    private LayoutManager lastListBreakLM;
+    /**
+     * The flow child the last element of the list before that names one belongs to, or null (fop/CR-081): a child
+     * other than the one a list begins at gave that list nothing, or only its break-before, whose position the space
+     * resolver has unwrapped past the child.
+     */
+    private LayoutManager lastListLastChild;
     /** Whether the list being read is read again from a flow child's start, at an edge at its start (fop/CR-050). */
     private boolean listStartRestart;
     /** The part of the space kept below a drawing's band that is the space-after before it (fop/CR-050). */
@@ -316,11 +322,15 @@ public class PageBreaker extends AbstractBreaker {
             }
         }
         ownPagesOfNewList();
-        lastListBreakLM = null;
+        lastListLastChild = null;
         if (blockLists != null && !blockLists.isEmpty()) {
             BlockSequence seq = blockLists.get(blockLists.size() - 1);
-            Position end = seq.isEmpty() ? null : ((ListElement) seq.get(seq.size() - 1)).getPosition();
-            lastListBreakLM = end == null ? null : end.getLM();
+            for (int i = seq.size() - 1; i >= 0 && lastListLastChild == null; i--) {
+                Position p = ((ListElement) seq.get(i)).getPosition();
+                if (p != null && p.getLM() == childFLM && p.getPosition() != null) {
+                    lastListLastChild = p.getPosition().getLM();
+                }
+            }
         }
         return next;
     }
@@ -367,8 +377,11 @@ public class PageBreaker extends AbstractBreaker {
             }
             lastListOrigin = new UnequalColumnBalancer.ListOrigin(index);
             // a child begun already began the list before, unless all it gave was the break-before that list
-            // ended at (fop/CR-050)
-            lastListAtChildStart = current == null || current.isFinished() || current == lastListBreakLM;
+            // ended at (fop/CR-050). Read from the list's elements (fop/CR-081): the manager of the break the list
+            // ended at, which CR-050 compared, is never a flow child's, the space resolver's position for a block's
+            // break-before unwrapping the block's own to null (Word's round gold-w21's af-pb, a page-anchored band
+            // at the top of a page a break-before starts, the page's first line left under it)
+            lastListAtChildStart = current == null || current.isFinished() || current != lastListLastChild;
             return;
         }
         lastListOrigin = new UnequalColumnBalancer.ListOrigin(positionAtIPDChange, restartLM, firstElements);

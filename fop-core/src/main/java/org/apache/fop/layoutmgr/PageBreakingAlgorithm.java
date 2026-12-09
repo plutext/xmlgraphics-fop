@@ -57,7 +57,8 @@
  * left undrawn (fop/CR-072); and an obstacle anchored in its paragraph measured against its column's own width, the box
  * in hand armed before the first page's scan arms the boxes after it (fop/CR-079); and the clear of the first block
  * after an edge (fop/CR-080); and Word mode's leading below a page's last line counted where the page places
- * footnotes (fop/CR-078). See README.md, "Changes from Apache FOP 2.11". */
+ * footnotes (fop/CR-078); and a page-anchored obstacle's band meeting the page's first line taking the page's start
+ * as its edge (fop/CR-081). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1147,11 +1148,18 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         armedObstacle = obstacle;
-        if (obstacle.isWordBand() && firstLineOfPageCrosses(pageStart, bandTop)
+        if ((obstacle.isWordBand() || obstacle.isPageRelative())
+                && firstLineOfPageCrosses(pageStart, bandTop, bandBottom)
                 && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable)) {
             // hook anchored-drawing-band (fop/CR-050): a drawing's band meets every line, the page's first too, which
             // goes below it or beside it (Word's anchor-top round, item 79): the page's start is the edge. At a
-            // list's start that is no break, and the page breaker reads the list again from where it began
+            // list's start that is no break, and the page breaker reads the list again from where it began.
+            // A page-anchored obstacle's band too (fop/CR-081, Enterprise CR-001 §6.6 item 113; Word's round
+            // gold-w21, a page-anchored table at the body's top): the rewind below takes the first legal break after
+            // which a line crosses the top, which lies after the page's first line, and left that line under the
+            // band at a list's start (page 1, after a forced break) or where the top lies within the line. Not an
+            // obstacle anchored in its paragraph: met in the first page's scan after this edge it would be given up
+            // (block-container_fox-wrap_anchored's third case), where a drawing is left for the list after it
             armedTopInFlow = bandTop - pageTopInList;
             if (pageStart.line > 0) {
                 takePageTopEdge(pageStart);
@@ -1243,12 +1251,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     /**
-     * Whether the first line of the page beginning at a node, its text, reaches below a height (fop/CR-050): the
-     * glue and penalties at the page's top are discarded, a box of no height (a drawing's holder) read past.
+     * Whether the first line of the page beginning at a node, its text, meets a band: reaches below its top and
+     * begins above its foot (fop/CR-050; the foot since fop/CR-081, a band wholly above a line that a space read past
+     * a holder put lower being no band it crosses): the glue and penalties at the page's top are discarded, a box of
+     * no height (a drawing's holder) read past.
      * @param pageStart the page's start, a break or the list's start
-     * @param top the height, in this list's widths
+     * @param top the band's top, in this list's widths
+     * @param foot the band's foot, in this list's widths
      */
-    private boolean firstLineOfPageCrosses(KnuthNode pageStart, int top) {
+    private boolean firstLineOfPageCrosses(KnuthNode pageStart, int top, int foot) {
         int bottom;
         int from;
         if (pageStart.line == 0) {
@@ -1263,7 +1274,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             KnuthElement e = getElement(i);
             if (e.isBox()) {
                 if (e.getWidth() > 0) {
-                    return bottom + textBottomOfBox(i) > top;
+                    LineLayoutManager.LineBreakPosition line = lineOf(e.getPosition());
+                    int textTop = line == null ? 0 : line.getSpaceBefore();
+                    return bottom + textBottomOfBox(i) > top && bottom + textTop < foot;
                 }
                 seenBox = true;
             } else if (e.isGlue()) {
