@@ -1,7 +1,9 @@
 # CR-078: Word mode counts a page's last line whole above a footnote area
 
-- **Status:** REVISED on branch `CR-078-footnote-line-leading`, cut from `2.12-docx4j.4` at afa98a513 and rebased
-  onto it at ab04aeb62 (CR-079, CR-080); the rule gated on mode 15 (§8); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 96b74c60d on 2026-12-09, on Jason's word ("Merge CR-078"),
+  after docx4j-76's gate on drop r128 (x652 and x653, §8). Built on branch `CR-078-footnote-line-leading`, cut from
+  `2.12-docx4j.4` at afa98a513 and rebased onto it at ab04aeb62 (CR-079, CR-080); the rule gated on mode 15 (code
+  fc45d5ff2, §8).
   - Ordered: by Jason here on 2026-12-09 ("fix item 111"), after the trace he ordered first ("trace cause 6 and
     record it"); revised on his word ("Revise CR-078") after Word's round gold-w18.
 - **Serves:** Enterprise CR-001 §6.6 item 111: a double-spaced page with footnotes takes one more line than Word's
@@ -9,7 +11,7 @@
 - **Capability:** `footnote-line-leading`, the 44th: docx4j writes `docx4j:footnote-line-leading="true"` on fo:root
   from compatibility mode 15.
 - **Upstream:** none; Word mode's leading is the fork's (fop/CR-031).
-- **Registry:** `fop/CR-078`, in_progress.
+- **Registry:** `fop/CR-078`, done.
 
 ## 1. The failure
 
@@ -225,3 +227,7 @@ Handed to docx4j-76 for the gate.
     exact28 and cited-later at 100% either way. The few 1.5-spaced lines left are unread, not a blocker.
 - docx4j's attribute is uncommitted there. **x653 on r128 is this branch's baseline.** The merge is Jason's.
 
+**Merged** to `2.12-docx4j.4` by fast-forward at 96b74c60d on 2026-12-09, on Jason's word ("Merge CR-078"). The merged
+head's unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`) has jars equal to r128's, entry
+for entry. Its effect needs docx4j's attribute writer, uncommitted there at the merge; without the attribute nothing
+changes (x652).
