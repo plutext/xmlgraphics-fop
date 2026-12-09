@@ -213,6 +213,39 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 13:00. **`fop/CR-076` (Enterprise §6.6 item 109, UAX #14's LB15 as Unicode 15.1 left it) is
+BUILT on Jason's word here ("order the item 109 table fix, if docx4j-76 agrees"; docx4j-76 agreed to form (b)), on
+branch `CR-076-lb15-quote-bracket` cut from `2.12-docx4j.4` at af53d1102 (code 1228bc5f2, docs 7aa3545de, 67a375ec1).
+Drop r120 (`~/fop-renderers/r120-CR-076-1228bc5f2/`; r7910 `~/cp/r120/`) is handed to docx4j-76 for the gate against
+x641 on r119; not gated, not merged.**
+- **The change:** QU x OP an indirect break in `LineBreakPairTable.txt` and `LineBreakUtils.PAIR_TABLE` (by hand, as
+  CR-070), both modes; `LineBreakStatus` keeps it prohibited after an initial quotation mark (Pi) in LB15a's context
+  (`opensQuotation`: the start, or SP, BK, CR, LF, NL, OP, QU, GL, ZW before it), so German's closing “ after a letter
+  breaks. Apache's `testNextChar` expectation for `' (In Quotes) '` moves. No capability.
+- **Measured:** CI's command 4385/0; 547e741fe3 +26 lines on Word's page (r7910); the corpus r120 against r119 on
+  r7910 523 the same, 16 dates, 17 quote-bracket seams in 13 documents, 25 groups closer to Word, 0 further (CR-076 §5;
+  `harness-fs9/qbclass.py`, `wordcheck.py`).
+- **Upstream, Jason's:** JIRA draft `docs/upstream/lb15-quote-bracket.txt`; branch `FOP-lb15-quote-bracket` (7c4b6a3a5)
+  in `../fop-upstream-wt`, fop-core 3734/0 on main deadc1c7e. The worktree's target classes are main's after the
+  without-fix check.
+- **Registry:** `fop/CR-076` in_progress, baselined at 7aa3545de; `fop/release-2.12-docx4j.4` "CR-070 to CR-076",
+  blocked on it (portfolio 86af8d9). Enterprise item 109's Fork line at 6db5b00. **Keep the working tree on
+  `CR-076-lb15-quote-bracket` until the merge:** tasks.py reads the doc from it.
+- **At the merge**, in its record commit: CR-076's head block (merged, Registry done), the `.4` release note's gate line
+  and "Gate:" line, Enterprise item 109 closed (`git status` first). Then the registry's done, with a re-baseline.
+- **Also today, on Jason's word ("cut down shape (1) and trace it here"):** ndb2 cause 11 (008e54e6e2's square
+  obstacles) reduced and traced, recorded as Enterprise §6.6 item 110 (be9b5f9, agreed with docx4j-76): fop/CR-024
+  §11.8, two obstacles anchored in one paragraph on a page after their list's first; the second armed against the
+  column the first narrowed (1), and the first's intrusion never set back at the second's start edge (2), so every
+  later line is narrowed until a forced break. In every 2.12 release. A sketch for (2) gives 008e54e6e2 Word's 6
+  pages. Nothing built or ordered; docx4j-76 asks Jason. Tools `~/fop-session-tools/2026-12-09-square-pair/`.
+- **Causes 6 and 24** (footnote-fit-line-extent, row-split-leading): docx4j-76's Word probes are specified, not built;
+  docx4j-76 asks Jason whether to build them, with the Pi-quote case, and stage them after gold-f3.
+- **Long documents:** `Fidelity render` (the fork's corpus runs) ignores `-Dfidelity.long`; the fork keeps all 556
+  (docx4j-76 agreed).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 08:05, after CR-075's merge and r7910's acceptance.
 - **`2.12-docx4j.4`** holds CR-070 to CR-075, all gated and merged, 43 capabilities. It was pushed at 661fbfeae (CR-070
   to CR-073); the local branch is past it (CR-074, CR-075, their records, CLAUDE.md), and that push is Jason's. No `.4`
