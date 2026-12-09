@@ -24,9 +24,9 @@ Two faults, both in every 2.12 release:
      were honoured, K5 only in part (2 below).
 2. **The list after an obstacle's top measured from the top.** In `deactivateNode`, an end edge taken for an
    obstacle's top recorded `Math.min(floatHeight, edge)`: the top where the line after the edge crosses it, as §11.8
-   meant. Where the glue after the edge, a paragraph's space-after, carries the next line wholly below the top, the
-   content lies at the edge, below the top, and the list read next beside both bands was measured from the top: every
-   height in it lay that far above its lines, and the band's foot was reached that far late.
+   meant. Where a paragraph's space-after carries the next line wholly below the top, the content lies below the top,
+   and the list read next beside both bands was measured from the top: every height in it lay that far above its
+   lines, and the band's foot was reached that far late.
    - gold-w17's K5: 13pt. Its in-list clear cleared to the left picture's foot as measured, 13pt above the content's,
      and so laid the clearing block beside the right picture by chance near Word's place.
    - Without clear: a paragraph after such an anchor keeps its narrowed lines that much past a band's foot.
@@ -52,9 +52,14 @@ one paragraph, the right one's foot at 146.6, the left one's at 132.0:
   for it, every consecutive band on a side it names with it, as §11.20 clears for a first box wider than the room.
   `PageBreakingAlgorithm.firstBlockAfterEdgeClear` reads the block as `clearsFloatAtNextBox` reads one inside a list:
   the first in the first box's position chain with a clear, absent from the chain of the box before the edge.
-- **`PageBreakingAlgorithm.deactivateNode`:** an end edge at an obstacle's top records the content's height at the
-  edge, the glue before the next box included, where it had the lesser of that and the top. Where the line after the
-  edge crosses the top the two are the same.
+- **`PageBreaker`, an end edge's handling:** at an obstacle's top (`nextEventIsTop`), the next list starts at the
+  flow's height where the flow lies below the top, not at the top. Where the line after the edge crosses the top, the
+  flow lies above it and nothing changes.
+  - r126 (§7) took the edge's own height instead, in `deactivateNode`. That height holds the glue after the break,
+    which the flow keeps where it is a paragraph's space-after (K5: the flow 25.4pt, the edge 25.4) and drops where it
+    is the space between two blocks (ndb 559dcf675c: the flow 73.6pt, the edge 79.6, the top 73.9). On 559dcf675c
+    r126 measured the list beside an icon 6pt ahead of its content, and page 1's last bullet went to page 2, where
+    r125 and Word keep it (gate x649).
 
 ## 4. Tests
 
@@ -81,12 +86,20 @@ height alone only the last passes. The text is in runs naming their document fon
   - K2 111.3 / 112.0 / 158.8: this FO still carries `clear="start"` for left, which docx4j no longer writes;
   - a4a4ad540d: Call 170.7 / 108.0 / 172.5; its heading 194.2 / 131.5 / 196.0.
 
-On r126 (§7):
+On r126 (§7; its change 2 since revised, §3):
 - **CI's command:** 4397 tests, 0 failures; checkstyle 0; spotbugs 0.
 - **The corpus, r126 against r125 on r7910** (fs9, docx4j d63e58438, which writes no clear breaks): every render
   exits 0; 554 of 556 the same, 5361 and 11875 in their time fields. Neither change is reached by those FOs: the clear
   breaks come with docx4j's fs17, and no document there has a band's top after a forced page break with the content
   carried past it.
+
+- **docx4j-76's gate x649** (fs17 on r126 against x648): the corpora and probes unchanged, events equal; ndb
+  a4a4ad540d +1 in both forms, every line Word's; 30aaf19677 +1 (a line below an obstacle full width, as Word's);
+  559dcf675c −2 (§3, r126's change 2). gold-w17 on r7910: K1, K3, K5 at 170.3 (Word 172.7, docx4j's offset as r125's
+  K1); K4 "after the break" 146.9 (146.9), Call 170.3 (170.6); a4a4ad540d's Call 170.7 and heading 194.2, Word's.
+  K2 with fs18 (no clear for left) is docx4j's own loss, pre-existing.
+- **The revision** (`cr080h/fix2`, an overlay on r125): 559dcf675c identical to r125 line for line; 30aaf19677 as
+  r126; gold-w17 and a4a4ad540d as r126; `ClearBesideBandTestCase` 5 of 5.
 
 ## 6. Not addressed
 
@@ -111,4 +124,9 @@ A pass would be, against x648 (fs17 on r125):
   11257, ndb a4a4ad540d and af540c50e4) read against Word where they move; every other document and probe unchanged;
   events equal.
 
-Handed to docx4j-76 for the gate against x648.
+Handed to docx4j-76 for the gate against x648: x649 (§5), one mover against, 559dcf675c, from change 2 as r126 had it.
+
+**Drop r127:** `~/fop-renderers/r127-CR-080-6dd7a735d/`, built from the branch at 6dd7a735d (change 2 revised, §3) by
+CI's command (4397 tests, 0 failures; checkstyle 0; spotbugs 0); on r7910 at `~/cp/r127/`, its classpath
+`~/fork/fs9/cp-fs9-r127.txt`; core sha256 e97901667e42cd51fc0c51a12cfd2330c8b43c52d4d139ffb495f7177f954616; util and
+events r119's files. A pass is r126's, with 559dcf675c as on x648.
