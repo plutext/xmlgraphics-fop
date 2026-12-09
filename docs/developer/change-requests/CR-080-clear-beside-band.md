@@ -81,6 +81,13 @@ height alone only the last passes. The text is in runs naming their document fon
   - K2 111.3 / 112.0 / 158.8: this FO still carries `clear="start"` for left, which docx4j no longer writes;
   - a4a4ad540d: Call 170.7 / 108.0 / 172.5; its heading 194.2 / 131.5 / 196.0.
 
+On r126 (§7):
+- **CI's command:** 4397 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **The corpus, r126 against r125 on r7910** (fs9, docx4j d63e58438, which writes no clear breaks): every render
+  exits 0; 554 of 556 the same, 5361 and 11875 in their time fields. Neither change is reached by those FOs: the clear
+  breaks come with docx4j's fs17, and no document there has a band's top after a forced page break with the content
+  carried past it.
+
 ## 6. Not addressed
 
 - **K4's 2.3pt:** the line after a clear at a 1.15-spaced paragraph lies 2.3pt below Word's (K1's 0.7pt is r125's
@@ -89,3 +96,19 @@ height alone only the last passes. The text is in runs naming their document fon
   follow)`, is taken from a height already scaled, and grows by the same ratio at each restart (12pt lines to 18.3pt
   and 28pt with Courier's 7.86pt in a 12pt box). docx4j names the font on every run (`docx4j:font`), which takes the
   line box itself, so its FOs do not reach it; found writing this CR's test, not traced, in every 2.12 release.
+
+## 7. Drop and gate
+
+**Drop r126:** `~/fop-renderers/r126-CR-080-5a83f7db0/`, built from branch `CR-080-clear-beside-band` at 5a83f7db0
+by CI's command; on r7910 at `~/cp/r126/`, its classpath `~/fork/fs9/cp-fs9-r126.txt`; core sha256
+5dd30a2406789e1b3934fe1c7612560c73c3292e589536e7cd74ca226ccf2d27; util and events r119's files.
+- **On r7910:** `~/fork/fs9/r126/`, `cmp-r125-r126.txt`. gold-w17's and a4a4ad540d's renders here:
+  `~/fop-session-tools/2026-12-09-square-pair/clear/` (`*-tree.pdf`).
+
+A pass would be, against x648 (fs17 on r125):
+- gold-w17's K1, K3, K4 and K5 and a4a4ad540d's heading below the pictures at §5's places;
+- the documents whose clear breaks fs17 writes (real 4621 and 2009, real2 and real-c2 6541, real3 3411, 2331 and
+  11257, ndb a4a4ad540d and af540c50e4) read against Word where they move; every other document and probe unchanged;
+  events equal.
+
+Handed to docx4j-76 for the gate against x648.
