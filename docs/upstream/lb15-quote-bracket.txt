@@ -7,6 +7,9 @@ JIRA, NOT FILED: drafted 2026-12-09 by the fork session, to be posted only on Ja
   without the fix. Rename the branch, and its commit's subject, to FOP-NNNN once filed.
 - Component layout/line breaking. Affects 2.12 and main. Improvement or Bug, Minor: a conformance gap against
   UAX #14 since Unicode 15.1, no content lost.
+- This draft and the branch propose Unicode 15.1's rule, LB15a's exception for an initial mark included. The fork
+  ships Word's rule instead, the table change alone (CR-076 §3.1, from r121): Word's round gold-f4 breaks after an
+  initial mark that follows a space too. Whether the pull request says so, or carries Word's form, is Jason's.
 - Its test changes one expectation of Apache's own (testNextChar's "' (In Quotes) '"), which pinned LB15 as it
   stood; say so in the pull request.
 - Reproducer: the FO in the description, or the test. Re-measure on main before posting.

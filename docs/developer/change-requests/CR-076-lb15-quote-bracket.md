@@ -38,8 +38,8 @@ So under 15.1 the space after a final quotation mark (”) is a break before an 
 an initial one (“) is not (LB15a), and a quotation mark directly against the bracket still is not (LB19, `QU ×`).
 Apache `main` has the old table too.
 
-Word mode adds nothing for quotation marks. Its pair-table changes (`WordBreakOpportunities.applyWordPairTable`: HY x NU,
-the space before , . : ; ? !) do not touch QU or OP.
+Word mode adds nothing for quotation marks. Its pair-table changes (`WordBreakOpportunities.applyWordPairTable`: HY x
+NU, the space before , . : ; ? !) do not touch QU or OP.
 
 ## 3. The fix
 
@@ -50,11 +50,32 @@ Two forms were put to docx4j-76 (2026-12-09):
 - **(b) the table and the mark's direction:** as (a), and `LineBreakStatus` keeps the break prohibited after an initial
   quotation mark that opens a quotation. That is 15.1's answer for this pair.
 
-docx4j-76 agreed to (b). As built:
+docx4j-76 agreed to (b), and r120 was built with it (§3.2). **Word's round gold-f4 then showed Word breaks after an
+initial mark that follows a space too** (§3.1), so the fork takes (a) from r121, Word's rule, and the upstream branch
+keeps (b), Unicode's.
+
+### 3.1 As built from r121: the table only, Word's rule
+
+docx4j-76's round gold-f4 (Word 20440, 2026-12-09; `~/claude-scratch-archive/docx4j/gold-f4-results/`, probe
+`linebreak-quote-bracket`): eight shapes, each at eight widths where the mark fits line 1 and ` (p.` doesn't. Word
+breaks at the space after the mark and keeps it on line 1 in all of them:
+- Q1 `family” (p.` (Pf), Q2 `family" (p.` (straight), Q3 `family“ (p.` (Pi after a letter), Q6 `family» (p.` (Pf);
+- **Q4 `family “ (p.` and Q5 `family « (p.`: a Pi mark after a space, LB15a's own context.** Word ends line 1 with
+  `family “` and `family «`; r120 would have ended it with `family`.
+- Against the bracket, `family”(p.` and `family “(p.`, Word keeps them together, as FOP does.
+
+So Word's rule is `QU SP ÷ OP` for every quotation mark. As built from r121:
 - **The table:** QU x OP is `%`, an indirect break (a break only across a space), in `LineBreakPairTable.txt` and in
   `LineBreakUtils.PAIR_TABLE`'s QU row (the 27th cell, 4 to 1). Both modes: the table is FOP's.
   - **Edited by hand in both,** as fop/CR-070 did for LB24: regenerating `LineBreakUtils` reads current Unicode data,
     which would change many characters' classes. The generated file's change notice and a comment at the table say so.
+- **`LineBreakStatus` is Apache's again;** r120's direction check is gone.
+- **The fork departs from Unicode 15.1 here, in both modes:** LB15a would keep the space after a Pi mark that opens a
+  quotation. FOP's own layout follows Word's rule as Word mode does, as fop/CR-070's table change serves both. The
+  upstream branch has 15.1's rule, (b) (§7).
+
+### 3.2 r120: the table and the quotation mark's direction (superseded)
+
 - **The direction (`LineBreakStatus.nextChar`):** whenever a character other than a space or a combining mark is read,
   the status notes whether it is an initial quotation mark that opens a quotation: class QU, general category Pi
   (`Character.INITIAL_QUOTE_PUNCTUATION`: “ ‘ « ‹ ‛ ‟), and LB15a's context before it (the start of the text, or a
@@ -64,33 +85,46 @@ docx4j-76 agreed to (b). As built:
     the space, as 15.1 has it. Without it, every Pi mark would keep the bracket.
   - `reset()` leaves the note alone. It is read only while the left class is QU, which the same character sets, and
     `nextChar` itself resets after a mandatory break, after the note is taken.
-- **What breaks now:** the space after a final mark (” ’ » ›) and after a straight one (" ', neither Pi nor Pf), before
-  an opening bracket. **What doesn't:** the space after an initial mark that opens a quotation; a mark directly
+- **What broke:** the space after a final mark (” ’ » ›) and after a straight one (" ', neither Pi nor Pf), before
+  an opening bracket. **What didn't:** the space after an initial mark that opens a quotation; a mark directly
   against the bracket.
+
+In both forms:
 - **Only this pair changes.** LB15a's other effect (no break after an initial mark's space before anything, such as «
-  texte » with plain spaces) and LB15b's are not taken: FOP's table breaks there as before, and Word is unmeasured.
+  texte » with plain spaces) and LB15b's are not taken: FOP's table breaks there as before.
 - **Word mode:** `WordBreakOpportunities.breakBefore`, which docx4j's autofit column sizer calls, reads the same status,
   so a column's minimum for `family” (p.` is now its widest part, `family”`, not the whole.
 
 ## 4. Tests
 
-- **`LineBreakStatusTestCase.testQuotationMarkBeforeBracket`** (Apache's test class; the upstream test): the break
-  actions for a final, a straight and a single final mark before a bracket ("a” (b", "a\" (b", "a’ [b"), the ndb's
-  "child!” (M12-6)", two spaces, a mark against the bracket, an initial mark at the start, after a space (“ and «), after
-  a bracket and after a leading space, and German's closing “ after a letter.
+As of r121:
+- **`LineBreakStatusTestCase.testQuotationMarkBeforeBracket`** (Apache's test class): the break actions for a final, a
+  straight and a single final mark before a bracket ("a” (b", "a\" (b", "a’ [b"), the ndb's "child!” (M12-6)", two
+  spaces, a mark against the bracket; an initial mark at the start, after a space (“ and «), after a bracket and after
+  a letter, and German's closing “ after „: all a break at the space; an initial mark against the bracket, none.
 - **`LineBreakStatusTestCase.testNextChar`:** Apache's expectation for `' (In Quotes) '` moves at its third character:
-  the straight apostrophe, neither initial nor final, now breaks at the space before the bracket (15.1's reading). It
-  pinned LB15 as it stood.
-- **`QuoteBeforeBracketTestCase`** (Courier 12pt, 13 characters to a 100pt cell):
+  the straight apostrophe now breaks at the space before the bracket. It pinned LB15 as it stood.
+- **`QuoteBeforeBracketTestCase`** (Courier 12pt, 13 characters to a 100pt cell), gold-f4's shapes:
   - "aaaa bbbbb” (p. 133)" is set "aaaa bbbbb”" / "(p. 133)" in Word mode and in FOP's own layout; was "aaaa" /
     "bbbbb” (p." / "133)";
-  - the same with a straight mark;
-  - after an initial mark, “ or «, the mark goes down with the bracket's word: "aaaa bbbbb" / "“ (p. 1)".
-- **Without the fix,** `testQuotationMarkBeforeBracket`, `testNextChar` (with its new expectation) and three of
-  `QuoteBeforeBracketTestCase`'s four fail. **With the table alone, form (a),** `testQuotationMarkBeforeBracket` and
-  `anInitialQuotationMarkKeepsTheBracket` fail ("aaaa bbbbb “" / "(p. 1)").
+  - the same with a straight mark, an initial mark after a letter (Q3) and a closing guillemet (Q6);
+  - after an initial mark that follows a space, “ or « (Q4, Q5): "aaaa bbbbb “" / "(p. 1)".
+- **r120's tests** asserted 15.1's LB15a for Q4 and Q5 ("aaaa bbbbb" / "“ (p. 1)"); gold-f4 measured Word the other way.
+  The upstream branch keeps them (§7).
 
 ## 5. Measurements
+
+### 5.1 On r121
+
+- **ndb 547e741fe3** on r7910: line for line r120's, 719 lines on Word's page (r119 693, Word 730).
+- **The corpus:** r121 against r119 on r7910 (fs9, mutool 1.23.10): every render exits 0; 523 the same, 33 differ, the
+  same documents in the same classes as r120's (§5.2). r121 against r120: 554 the same; the other two, 5361 and 11875,
+  differ in their time fields alone, the runs half an hour apart. No corpus document has an initial mark after a space
+  before a bracket, the one shape r120 and r121 set apart. So §5.2's reading of the movers against Word holds for r121.
+- **Bytecode against r119:** core differs in `LineBreakUtils` alone; util and events are r119's files.
+- **CI's command:** 4386 tests, 0 failures; checkstyle 0; spotbugs 0.
+
+### 5.2 On r120 (form (b), superseded)
 
 On r120 (§7):
 - **ndb 547e741fe3** through the fs9 harness on r7910, against Word's golden (18 pages in all three): lines on Word's
@@ -126,17 +160,28 @@ On r120 (§7):
 - **The rest of LB15a and LB15b.** See §3: only QU x OP changes.
 - **The rest of the table's age.** FOP's classes and pair table are older still (fop/CR-070 §6). Unicode 16.0's LB19
   and LB19a (quotation marks in East Asian context) are not taken either.
-- **Word after an initial quotation mark is unmeasured.** docx4j-76 will add `“ (`, with and without the space, and `«
-  (` at a line's end to the next Word round it puts to Jason, after gold-f3. If Word differs from 15.1 there,
-  `LineBreakStatus.opensQuotation` and the note it feeds are the one place to change.
+- **Unicode 15.1's LB15a, in the fork.** Word breaks where LB15a would not (§3.1), so the fork follows Word; FOP's own
+  layout in the fork does too.
 
 ## 7. Drop and gate
 
-**Drop r120:** `~/fop-renderers/r120-CR-076-1228bc5f2/`, built from branch `CR-076-lb15-quote-bracket` at 1228bc5f2;
-on r7910 at `~/cp/r120/`, its classpath `~/fork/fs9/cp-fs9-r120.txt`.
+**Drop r121** (form (a), §3.1): `~/fop-renderers/r121-CR-076-4f5c1514c/`, built from branch
+`CR-076-lb15-quote-bracket` at 4f5c1514c; on r7910 at `~/cp/r121/`, its classpath `~/fork/fs9/cp-fs9-r121.txt`.
+- **The jars:** core sha256 b615ba6929751f23285810dc7b8edc3ae44981895c3e83e75244f6a71154a752; util and events r119's
+  files (603585da..., 2addc6e9...).
+- **Measured:** §5.1. On r7910: `~/fork/fs9/r121/`, `cmp-r119-r121.txt`, `cmp-r120-r121.txt`, `one-547e/r121/`.
+- **Handed to docx4j-76** for the gate against x641 on r119, in place of r120. Its pass: r120's below, and gold-f4's
+  Q4 and Q5 shapes broken as Word breaks them.
+
+**The upstream branch** `FOP-lb15-quote-bracket` (7c4b6a3a5) keeps r120's form (b), Unicode 15.1's LB15a: Apache
+follows UAX #14, and the fork carries Word's departure. Whether the pull request carries (b), or (a) with Word's
+reading, is Jason's when he files.
+
+**Drop r120 (superseded):** `~/fop-renderers/r120-CR-076-1228bc5f2/`, built from branch `CR-076-lb15-quote-bracket`
+at 1228bc5f2; on r7910 at `~/cp/r120/`, its classpath `~/fork/fs9/cp-fs9-r120.txt`.
 - **The jars:** core sha256 23670c5a8704f83d2fefb170336fc3af1d6af7a0ef559449d36ce5e12b23a75b; util and events r119's
   files (603585da..., 2addc6e9...), this build's equal to them entry for entry.
-- **Measured:** §5.
+- **Measured:** §5.2.
 - **Tools:** `~/fop-session-tools/harness-fs9/` (`runall.sh`, `cmpfs9.py`, `qbclass.py`, `wordcheck.py`); on r7910,
   `~/fork/fs9/r120/`, `cmp-r119-r120.txt`, `qb-r119-r120.txt`, `wordcheck-r120.txt`, and `one-547e/`.
 
