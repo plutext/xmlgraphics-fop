@@ -57,8 +57,25 @@ Without the fix the first two fail; the others pass either way.
   auto480 9 of 18 cases at Word's body lines to 18 of 18; auto240 and exact28 18 of 18 either way; 689072d58f lines on
   Word's page 1186 to 1449 of Word's 1486, 52 pages either way.
 
-To come with the drop (§7): CI's command, the corpus on r7910 against r123, gold-f4's probes and 689072d58f on the
-drop.
+On r124 (§7):
+- **CI's command:** 4393 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **gold-f4 on r7910:** auto480 9 of 18 cases at Word's body lines on r123, 18 of 18 on r124; auto240 and exact28 18
+  of 18 on both. **689072d58f:** 1186 to 1451 lines on Word's page (of 1486), 52 pages on both.
+- **The corpus, r124 against r123 on r7910:** 545 of 556 the same; 5361 and 11875 in their time fields; **nine moved,
+  most away from Word** (lines on Word's page, r123 to r124):
+  - real3 4899: 2202 to 1449, 80 pages to 81 (Word 80);
+  - 2451: 2045 to 1885 (real-c2) and 2019 to 1929 (real3), 71 pages to 72 (Word 71);
+  - real2 5743: 372 to 274, 17 pages to 18 (Word 17); real2 6960: 1894 to 1879; real3 11231: 58 to 34;
+  - real-c2 7320: 2751 to 2750; real3 7320: 1286 to 1370; real2 1587: 135 to 167.
+- **Two things read on the movers:**
+  - **The rule fires on a page with no footnote.** 4899's page 2, a table of contents, draws no note in Word or on
+    r123, and the first citation lies far later in the FO; yet every break there was measured with 36.6pt of notes
+    pending (`totalFootnotesLength` 36621, the page's inserted 0), so CR-078 counted the leading and the page lost a
+    line. Where those 36.6pt come from is not read; the same accounting is in r123, which CR-078 only exposes.
+  - **Where notes are drawn, Word keeps lines this rule drops:** on the first differing page Word keeps the line
+    in 2451 (p15), 5743 (p9) and 11231 (p23), moves it in 6960 (p41) and real3 7320 (p8). gold-f4 measured only
+    double-spaced, paragraph-final lines (each line a paragraph); these include breaks inside a paragraph and 1.5
+    spacing.
 
 ## 6. Not addressed
 
@@ -69,4 +86,10 @@ drop.
 
 ## 7. Drop and gate
 
-To come.
+**Drop r124:** `~/fop-renderers/r124-CR-078-e4bb7f640/`, built from branch `CR-078-footnote-line-leading` at
+e4bb7f640; on r7910 at `~/cp/r124/`, its classpath `~/fork/fs9/cp-fs9-r124.txt`; core sha256
+c9f35cc2a59a25a6d4c674f79d5dd61e5ede7d42d2560d77fa9e771274c9f193; util and events r119's files.
+- **On r7910:** `~/fork/fs9/r124/`, `cmp-r123-r124.txt`, `one-fn/` (gold-f4's probes), `one-689/`.
+- **Not handed to the gate:** the corpus moves away from Word (§5). The rule is narrower in Word than gold-f4
+  showed, and its trigger fires where no note is drawn. What it would take is put to Jason: the phantom notes traced,
+  and a Word round for a line above a footnote area inside a paragraph and at 1.5 spacing.
