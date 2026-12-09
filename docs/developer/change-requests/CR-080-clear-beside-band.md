@@ -130,3 +130,7 @@ Handed to docx4j-76 for the gate against x648: x649 (§5), one mover against, 55
 CI's command (4397 tests, 0 failures; checkstyle 0; spotbugs 0); on r7910 at `~/cp/r127/`, its classpath
 `~/fork/fs9/cp-fs9-r127.txt`; core sha256 e97901667e42cd51fc0c51a12cfd2330c8b43c52d4d139ffb495f7177f954616; util and
 events r119's files. A pass is r126's, with 559dcf675c as on x648.
+- **The corpus, r127 against r125 on r7910** (fs9): every render exits 0; 554 of 556 the same, 5361 and 11875 in
+  their time fields (`cmp-r125-r127.txt`).
+
+Handed to docx4j-76 for the gate against x648.
