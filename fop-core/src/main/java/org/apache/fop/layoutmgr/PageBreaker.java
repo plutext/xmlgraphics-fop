@@ -38,7 +38,8 @@
  * widths a line manager was laid out at recorded with its restarts, for a column-balancing trial (fop/CR-059); and
  * a block whose next element after an edge carries no position of a child read again from the child its following
  * element names, not from the block itself (fop/CR-067); and the intrusions set back where a start edge clears to a
- * band's foot with nothing beside the lines there (fop/CR-077). See README.md, "Changes from Apache FOP 2.11". */
+ * band's foot with nothing beside the lines there (fop/CR-077); and the first block after an edge beside obstacles
+ * clearing the bands whose side its clear names (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1324,7 +1325,17 @@ public class PageBreaker extends AbstractBreaker {
         top = Math.max(top, y);
         int[] active = activeObstaclesAt(top, y);
         int end = y;
+        int firstClear = alg.firstBlockAfterEdgeClear();
         while (true) {
+            if (active != null && active[2] == 0 && clearsSideOf(firstClear, active)) {
+                // the first block after the edge clears a side a band there narrows: it goes below the band, as
+                // a word processor sets the text after a clearing break. The breaking algorithm tests clear only
+                // between two boxes of a list (fop/CR-022), so a clearing block opening the list read beside a
+                // band was laid in it, where a band's event, another obstacle's top, took its edge right before
+                // the block (fop/CR-080, Enterprise CR-001 §6.6 item 112: Word's round gold-w17, K3 and K4;
+                // ndb a4a4ad540d). Every consecutive band on a side it names is cleared
+                active = new int[] {active[0], active[1], 1};
+            }
             if (active == null) {
                 // a band whose top falls inside the first line after the edge is beside that line: its text
                 // crosses the top, so it is no line in the gap above the band, and a clearing band there clears it
@@ -1396,6 +1407,16 @@ public class PageBreaker extends AbstractBreaker {
         obstacleFloat = true;
         handleStartOfFloat(Math.max(0, next - end), end, 0, false);
         edgeHeightHoldsSpace = ending;
+    }
+
+    /**
+     * Whether a block's clear names a side the obstacles beside the lines narrow (fop/CR-080).
+     * @param clear the block's clear, {@link Constants#EN_NONE} for none
+     * @param active the intrusions at the start and end sides, as {@link #activeObstaclesAt} gives them
+     */
+    private static boolean clearsSideOf(int clear, int[] active) {
+        return clear == Constants.EN_BOTH || clear == Constants.EN_START && active[0] > 0
+                || clear == Constants.EN_END && active[1] > 0;
     }
 
     /**

@@ -55,8 +55,9 @@
  * paragraph's head (fop/CR-063); and a float's anchor that opens its block takes the edge right before that block,
  * a keep there giving way, and is read again from its own block, so that a float, or what is kept to it, is never
  * left undrawn (fop/CR-072); and an obstacle anchored in its paragraph measured against its column's own width, the box
- * in hand armed before the first page's scan arms the boxes after it (fop/CR-079). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * in hand armed before the first page's scan arms the boxes after it (fop/CR-079); and the clear of the first block
+ * after an edge, and an end edge at an obstacle's top taken at the content's height where the content lies below the
+ * top (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2196,6 +2197,40 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     }
 
     /**
+     * The clear of the first block-level FO that starts after the float edge being handled: the first in the first
+     * box's position chain that carries clear and is absent from the chain of the box before the edge, as
+     * {@link #clearsFloatAtNextBox} reads a break inside a list (fop/CR-080).
+     *
+     * @return the FO's clear; {@link Constants#EN_NONE} when none starts there, or no box follows before a forced
+     * break
+     */
+    int firstBlockAfterEdgeClear() {
+        if (bestFloatEdgeNode == null) {
+            return Constants.EN_NONE;
+        }
+        Position previous = positionOfPreviousBox(bestFloatEdgeNode.position);
+        for (int i = bestFloatEdgeNode.position; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox() && e.getWidth() > 0 && !e.isAuxiliary()) {
+                for (Position p = e.getPosition(); p != null; p = nextInChain(p)) {
+                    LayoutManager lm = p.getLM();
+                    if (lm == null || previous != null && chainHasLM(previous, lm)) {
+                        continue;
+                    }
+                    int clear = clearOf(lm.getFObj());
+                    if (clear != Constants.EN_NONE) {
+                        return clear;
+                    }
+                }
+                return Constants.EN_NONE;
+            } else if (e.isForcedBreak() && i != bestFloatEdgeNode.position) {
+                return Constants.EN_NONE;
+            }
+        }
+        return Constants.EN_NONE;
+    }
+
+    /**
      * The width of the first line's first run after the float edge being handled, the least that line holds: its
      * boxes up to the first legal break, white space left out (LineLayoutManager.firstRunWidth); -1 when the first
      * box after the edge is no line, or none follows (CR-024 §13.9 item 7).
@@ -3754,9 +3789,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // content after the edge is laid out below (fop/CR-022)
             int edge = Math.max(totalWidth, floatEdgeWidth);
             if (floatEndsAtTop) {
-                // an obstacle's top: the lines after the edge go on where they are, narrowed by it too (§11.8)
+                // an obstacle's top: the lines after the edge go on where they are, narrowed by it too (§11.8).
+                // Where they lie below the top already, the glue after the edge carrying the next line past it (a
+                // paragraph's space-after), the next list's heights start where they are, not at the top: from the
+                // top, every height in it lay that far above the lines, and a band's foot was reached that far
+                // late (fop/CR-080: gold-w17's K5, 13pt)
                 floatClearance = 0;
-                floatHeight = Math.min(floatHeight, edge);
+                floatHeight = edge;
             } else if (edge + floatEdgeTextOffset >= floatHeight) {
                 // the next line's box, as a word processor draws it, lies below the foot: it stays where it is,
                 // and the content after the edge starts at its top (CR-024 §11.3)
