@@ -86,7 +86,8 @@ On r125 (§7):
 **Drop r125:** `~/fop-renderers/r125-CR-079-ebf5bfe46/`, built from branch `CR-079-obstacle-pair-column` at
 ebf5bfe46; on r7910 at `~/cp/r125/`, its classpath `~/fork/fs9/cp-fs9-r125.txt`; core sha256
 915f8b15c9ef92d2028b6c2059bc4df61e4867db8c4a8ba0b77ad1e1987d9d07; util and events r119's files.
-- **On r7910:** `~/fork/fs9/r125/`, `cmp-r123-r125.txt`. gold-w12's renders: `~/fop-session-tools/2026-12-09-square-pair/w12/`.
+- **On r7910:** `~/fork/fs9/r125/`, `cmp-r123-r125.txt`. gold-w12's renders:
+  `~/fop-session-tools/2026-12-09-square-pair/w12/`.
 
 A pass would be:
 - gold-w12's probe at Word's lines (162 of 162);
