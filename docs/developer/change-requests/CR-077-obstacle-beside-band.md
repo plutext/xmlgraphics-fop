@@ -122,4 +122,13 @@ A pass would be:
 
 Handed to docx4j-76 for the gate against x644 on r121.
 
+**GATED PASS 2026-12-09** by docx4j-76 on r7910: x645 (fs15, docx4j d1db5dc9e, on r123) against x644 (the same
+classes on r121), the full run, long documents included.
+- **The four corpora and the 366 probes:** 0 movers, 0 page changes, no new error. **FOP events:** equal per document
+  in every corpus.
+- **The ndb cut** (n645 against n644): only 008e54e6e2 moved: 7 pages to 6, as Word; matched lines 110 to 157 of Word's
+  159, parity 0.6918 to 0.9874; candidate lines 214 to 165, the lines after the rules full width.
+- **x645 on r123 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` (after or with CR-076's), is
+  Jason's.
+
 **r122** (d7f702a4a, `~/fop-renderers/r122-CR-077-d7f702a4a/`, both parts) was not handed over (§3).
