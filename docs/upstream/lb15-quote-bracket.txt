@@ -1,0 +1,36 @@
+JIRA, NOT FILED: drafted 2026-12-09 by the fork session, to be posted only on Jason's OK here. The text from
+"Summary" on is in JIRA markup, one line per paragraph.
+- fop/CR-076 (docs/developer/change-requests/CR-076-lb15-quote-bracket.md), for Enterprise CR-001 §6.6 item 109
+  (docx4j-76's ndb2 triage, ndb 547e741fe3).
+- The upstream branch is to be cut from Apache main as FOP-lb15-quote-bracket in ../fop-upstream-wt (CR-076 §7). Rename
+  the branch, and its commit's subject, to FOP-NNNN once filed.
+- Component layout/line breaking. Affects 2.12 and main. Improvement or Bug, Minor: a conformance gap against
+  UAX #14 since Unicode 15.1, no content lost.
+- Its test changes one expectation of Apache's own (testNextChar's "' (In Quotes) '"), which pinned LB15 as it
+  stood; say so in the pull request.
+- Reproducer: the FO in the description, or the test. Re-measure on main before posting.
+
+Summary
+-------
+No line break at the space between a closing quotation mark and an opening bracket (UAX #14 LB15, Unicode 15.1)
+
+Description
+-----------
+FOP never breaks a line at the space between a quotation mark and an opening bracket, whatever the mark's direction. So a closing quotation mark, the space after it and a following parenthesised reference stay together: in a block that holds "aaaa bbbbb”" but not "aaaa bbbbb” (p.", the text "aaaa bbbbb” (p. 133)" is set "aaaa" / "bbbbb” (p." / "133)" where it should be "aaaa bbbbb”" / "(p. 133)".
+{code:xml}
+<fo:block-container width="100pt">
+  <fo:block font-family="Courier" font-size="12pt">aaaa bbbbb&#x201D; (p. 133)</fo:block>
+</fo:block-container>
+{code}
+Courier 12pt is 7.2pt a character, so the block holds thirteen.
+
+The cause: FOP's line-break pair table (fop-core/src/main/codegen/unicode/data/LineBreakPairTable.txt, and the LineBreakUtils generated from it) holds QU × OP as a prohibited break even across spaces. That is UAX #14's LB15, "QU SP* × OP", as it stood before Unicode 15.1. UAX #14 revision 51 (Unicode 15.1) replaced LB15 with LB15a to LB15d. LB15a keeps the spaces after an initial quotation mark (general category Pi) unbroken where the mark opens a quotation: at the start of the text, or after a space, a mandatory break, OP, QU, GL or ZW. LB15b keeps a final one (Pf) with what precedes it. Neither keeps a final or straight quotation mark with a following bracket, so the space between them is a break (LB18); a mark directly against the bracket still is not (LB19).
+
+Fix (pull request to follow):
+* QU × OP becomes an indirect break, a break only across spaces, in LineBreakPairTable.txt and in LineBreakUtils.PAIR_TABLE, both edited by hand. Regenerating LineBreakUtils reads current data from unicode.org, which would change many characters' classes and wants a change of its own.
+* The table has one class, QU, for both directions, so LineBreakStatus.nextChar notes whether the character on the left is an initial quotation mark in LB15a's context. There it keeps QU × OP prohibited across the spaces, as LB15a has it.
+* Only this pair changes. LB15a's and LB15b's other effects are not taken here.
+
+The test LineBreakStatusTestCase.testQuotationMarkBeforeBracket reads the break actions for a final, a straight and a single final quotation mark before a bracket; two spaces; a mark directly against the bracket; an initial mark at the start, after a space and after a bracket; and German's closing “ (Pi) after a letter, which LB15a does not cover. testNextChar's expectation for "' (In Quotes) '" moves at its third character: the straight apostrophe is neither initial nor final, so since 15.1 the space before the bracket is a break. On main the new test fails.
+
+Found through docx4j, laying out a Word document in which Word breaks "...and his or her family” / (p. 133)" and FOP set the whole of "family” (p." on the next line.
