@@ -134,3 +134,13 @@ events r119's files. A pass is r126's, with 559dcf675c as on x648.
   their time fields (`cmp-r125-r127.txt`).
 
 Handed to docx4j-76 for the gate against x648.
+
+**GATED PASS 2026-12-09** by docx4j-76 on r7910: x650 (fs17, docx4j writing the clear breaks, on r127) against x648
+(the same on r125), long documents included.
+- **The four corpora and the probes:** unchanged; events equal to x648's.
+- **The ndb cut:** +3, nothing down: a4a4ad540d +1 in both forms, every line Word's; 30aaf19677 +1. 559dcf675c at
+  x648's layout (x649's −2 undone).
+- **gold-w17 on r127** (fs18, docx4j writing no clear for left): K1, K3 and K5's Call at 170.3 (Word 172.7, the 2.4pt
+  r125 has at K1); K4's "after the break" at 146.9, Word's, its Call 170.3 (170.6). K2 at 95.7 (111.3) is docx4j's own
+  loss at a break opening a paragraph's flow.
+- **x650 on r127 is the fork's baseline** for this branch. The merge is Jason's.
