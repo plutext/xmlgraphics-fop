@@ -213,6 +213,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-10, 10:30. **On Jason's word ("build it then have fable review it"):**
+- **`fop/CR-081`** (Enterprise §6.6 item 113, docx4j-76's, Word's round gold-w21: a page-anchored band over a page's
+  first line left that line under it) is BUILT on branch `CR-081-page-top-band`, cut from `2.12-docx4j.4` at
+  4e3947118; **the working tree is on it** (tasks.py reads the doc from it). Code 1d51cda03 and f1faa9d77, docs to
+  c020d53c4. CR-050's first-line edge widened to page-relative obstacles; a page a break-before starts read again from
+  its block (CR-050's test never matched). No capability (docx4j-76 agreed).
+- **A Fable session reviewed r129 (1d51cda03) read-only and found a severe regression:** a second page-anchored
+  obstacle on the page given up, the lines run over it. Fixed at f1faa9d77 (the scan stops at the page-top edge; a
+  rewind to a list's start keeps `initialize`'s width count, a bug in every 2.12 release; a second obstacle takes the
+  page top too). CR-081 §3, §7. r129 never handed over.
+- **Drop r130** (`~/fop-renderers/r130-CR-081-f1faa9d77/`, r7910 `~/cp/r130/`): CI 4410/0; gold-w21 45/45 and 55/55
+  at Word's; corpus fs9 against r128 549 of 556 the same, 3475's page 6 space only. **Handed to docx4j-76's gate
+  x660** against x659. The merge, and whether it joins `.4`, are Jason's. Registry in_progress (portfolio a4e3633);
+  docx4j CR-032.6 depends on it.
+- `.4` (CR-070 to CR-080) is unchanged, local, past origin's 661fbfeae; its push and release are Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 20:35. **On Jason's word ("Merge CR-078"):**
 - **`fop/CR-078` MERGED** to `2.12-docx4j.4` by fast-forward at 96b74c60d, record 0b0949b25; release jars equal r128's;
   item 111 closed (Enterprise 1d70140); registry done and joined to `.4` ("CR-070 to CR-080"; portfolio
