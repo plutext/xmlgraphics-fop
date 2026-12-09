@@ -95,3 +95,22 @@ A pass would be:
   5604's two heading lines read as §6's cause, not this CR's; events equal.
 
 Handed to docx4j-76 for the gate against x645 on r123.
+
+**GATED PASS 2026-12-09** by docx4j-76 on r7910: x646 (fs15, docx4j d1db5dc9e, on r125) against x645 (the same
+classes on r123), the full run, long documents included.
+- **The four corpora:** only real2 5604 moved, −2 lines, §6's preserved spaces; 3411, 9255 and 4253 have no line change
+  (their pictures, §5, are not scored). **The 366 probes:** 0 movers. **Events:** equal but real3 719, a date
+  document ("line" 20 to 18).
+- **The ndb cut** (n646 against n645): two movers, both reproduced alone on r123 and r125:
+  - **a4a4ad540d, 57 to 58 matched lines,** but its heading "Augsburg-Munich International Doctoral Program", one
+    line in Word, is set as three narrow lines between two pictures. Read here: the two pictures (`wrapSquare
+    bothSides`, a 133pt gap between their sides) are anchored in an empty, centred paragraph at the page's top, drawn
+    where Word draws them on r123 and r125 alike. Word lays that empty paragraph's line below both pictures, and the
+    following paragraphs with it ("Call for Applications" at y 170.7: the band's foot 146.6, a 11.5pt line, 12pt
+    space-after); r123 set them in the band beside the right picture only (the left one unarmed, the scan's order),
+    r125 in the gap between both, as gold-w12's A and B cases have Word do where the anchor paragraph holds text.
+    Word's rule for an empty anchor paragraph is unmeasured; its redline twin (the heading on page 4) was already
+    three narrow lines on r123.
+  - **e1047ee31c, 138 to 136:** a redline whose two documents' texts overprint; its one picture is drawn where Word
+    draws it on both; read as the overprint's line order, not this change's.
+- **x646 on r125 is the fork's baseline.** The merge is Jason's.
