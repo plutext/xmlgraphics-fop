@@ -213,6 +213,30 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 14:30. **Two drops at or headed for docx4j-76's gate, both on Jason's word here; the working
+tree is on `CR-077-obstacle-beside-band`, stacked on `CR-076-lb15-quote-bracket` (tasks.py reads both CRs' docs from
+it). Keep it there until both merge.**
+- **`fop/CR-076`** (item 109): r121 GATED PASS (x644 against x643; 14 movers all up, +112 lines). The merge, a
+  fast-forward of `2.12-docx4j.4` to 34cf936f9 or to CR-077's head after its gate, is Jason's. Details below.
+- **`fop/CR-077`** (item 110, 008e54e6e2's square obstacles), ordered by Jason ("fix item 110 (the square
+  obstacles)"): fault (2) only, `PageBreaker.continueBesideObstacles` setting the intrusions back where a start edge
+  clears to a band's foot with nothing beside. Drop r123 (code 8295f51fc, docs 565d58bc2;
+  `~/fop-renderers/r123-CR-077-8295f51fc/`, r7910 `~/cp/r123/`), handed to docx4j-76 against x644; 008e54e6e2 at
+  Word's 6 pages (143 to 197 lines on Word's page); the corpus 554 of 556 the same against r121. CI 4389/0.
+  - **Fault (1) open:** r122 (d7f702a4a, never handed over) also measured a paragraph-anchored obstacle against the
+    column's own width, and moved real2 5604 away from Word through a further fault: `scanObstaclesOfFirstPage` arms
+    the page's later boxes before the box in hand, so a logo first in its paragraph is armed later, at the wrong
+    height. Arming the box in hand first draws 5604's logos as Word's but breaks the band's first line where Word
+    doesn't. A Word probe is proposed (CR-077 §6), not ordered.
+  - Registry: `fop/CR-077` in_progress, baselined at ac3552b4b, depends on CR-076; `.4` "CR-070 to CR-077" waits for
+    both (portfolio 39eb3a5). The notes update (r123, fault (2) only) goes with the gate's result.
+- **Item 111 recorded** (Enterprise e6b309f, agreed with docx4j-76): above a footnote area Word mode doesn't count the
+  last body line's leading (its `LeadingGlue` behind the break), where Word counts the line's whole height; an overlay
+  counting it puts gold-f4 auto480 at 18 of 18 and 689072d58f 1186 to 1449 lines on Word's page. Nothing built, nor
+  ordered. Tools `~/fop-session-tools/2026-12-09-footnote-fit/`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 13:30. **`fop/CR-076` (Enterprise §6.6 item 109: a break at the space between a quotation
 mark and an opening bracket) is BUILT on Jason's word here ("order the item 109 table fix, if docx4j-76 agrees"), on
 branch `CR-076-lb15-quote-bracket` cut from `2.12-docx4j.4` at af53d1102. Drop r121 (code 4f5c1514c, docs 3b5a041bc;
