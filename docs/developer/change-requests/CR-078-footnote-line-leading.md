@@ -211,3 +211,17 @@ A pass would be, in two parts:
 
 Handed to docx4j-76 for the gate.
 
+**GATED PASS 2026-12-09** by docx4j-76 on r7910, in two parts:
+- **Control, x652** (fs19 on r128, no attribute, against x651 on r127): 0 movers in all six sets; events equal.
+- **Candidate, x653** (fs20, docx4j writing `docx4j:footnote-line-leading` from mode 15, on r128, against x652):
+  - the four corpora and the probes: 0 movers, events equal (every document r124 moved there is below mode 15);
+  - the ndb cut +120, its three movers all mode 15: 689072d58f 1388 to 1503 of 1517 lines, page parity 0.75 to 0.99;
+    260b98f6e8 +6; 636ef078e7 −1 matched line, every changed page nearer Word's (p4's last body line 721.0 to 684.0,
+    Word 669.7);
+  - gold-w18's cuts: base, mode14 and serif unchanged at Word's step; mode15 from step +2 to −6, Word's; as-probes to a
+    20.6pt gap, inside Word's threshold (20.3 to 21.3);
+  - Word's footnote rounds (`~/fn-read`): auto480 line-extent and inside-br 612 to 621 of 621, tall notes 1007 to
+    1017 of 1017, inside-wrap 1365 to 1374 of 1377; auto360 795 to 800 of 801 and 1800 to 1805 of 1809; auto240,
+    exact28 and cited-later at 100% either way. The few 1.5-spaced lines left are unread, not a blocker.
+- docx4j's attribute is uncommitted there. **x653 on r128 is this branch's baseline.** The merge is Jason's.
+
