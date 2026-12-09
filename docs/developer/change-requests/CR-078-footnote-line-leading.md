@@ -133,6 +133,32 @@ On Jason's word ("trace why 4899's page 21/22 boundary moves"); overlays `tr78b2
   4899, off in every probe), the separator's style, the fonts (Carlito 12 here, the probes' Times). A Word round on
   4899's page 22 cut down, one factor at a time, would settle it; not ordered.
 
+### 5.4 Word's round gold-w18: the compatibility mode decides (2026-12-09)
+
+docx4j-76's round, seven cuts of 4899's page 22, each in 25 sections stepping the top margin from -12 to +12pt (Word
+20440; base step 0 is Word's 4899 page 22 exactly). The gap is the first note line's top less the last body line's
+text bottom:
+
+| Variant (mode from Word's re-save) | Kept down to | Moved at |
+|---|---|---|
+| base: mode 11, widow control absent | 15.8 | 14.8 |
+| widow control off, and on | 15.8 | 14.8 |
+| mode 14 | 15.8 | 14.8 |
+| mode 15 | 23.8 | 22.8 |
+| Liberation Serif, mode 11 | 13.6 | 12.6 |
+| as the probes: serif, mode 15, widow control off | 21.3 | 20.3 |
+
+- **Mode 15** fits the last line by its whole height, the 1.5 leading counted (7.3pt for Calibri, 6.9pt for
+  Liberation Serif), as gold-f4 and gold-w14 found: every probe was mode 15.
+- **Modes 11 to 14** fit it by its text, as r123 does. Widow control and the fonts change nothing.
+- **So r124's rule is Word's in mode 15 only.** The corpus's moved lines read by their documents' modes (from Word's
+  re-saves): 4899 p22 and 6960 p41 mode 11, 11231 p23 and 2451 p15 mode 12, where Word keeps the line; 689072d58f mode
+  15, where it counts it. real3 7320 p8 is mode 14 and Word moves the line there too, which mode 14's rule does not
+  explain: something else decides that page, unread.
+- **The shape this asks for**, as `space-shrink`, `wp-justification` and `kept-row-overflow` are read: an attribute on
+  fo:root that docx4j writes from mode 15, `docx4j:footnote-line-leading="true"`, read only where the renderer has a
+  capability `footnote-line-leading`; without it r123's rule. Not built: CR-078 is held, and its revision is Jason's.
+
 ## 6. Not addressed
 
 - **Exact spacing:** gold-f4's exact28 agreed with Word in all 18 cases before this change and with the overlay
