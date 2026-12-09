@@ -83,6 +83,20 @@ On r124 (§7):
     or two-line notes. Word's round gold-w14 (docx4j-76, ordered by Jason) measures a break inside a paragraph at
     double and 1.5 spacing, and a page whose note is cited later.
 
+### 5.1 Word's round gold-w14 (docx4j-76, 2026-12-09)
+
+Ordered by Jason ("Item 111: yes to both"): gold-f4's 18 stepped cases with the body one paragraph (w:br lines, and
+wrapping prose) at double and 1.5 spacing, the lines-per-paragraph control at 1.5, and a page whose note is cited
+later.
+- **Word** counts the line's whole height above a footnote area at a break inside a paragraph as at a paragraph's end,
+  w:br or wrapped, and at 1.5 spacing (≈6.9pt below the text) as at double. The page with no note carries no space.
+- **r124** matches Word's last body line on 211 of 216 pages (r125, without the rule, 165): br-auto480 36 of 36,
+  wrap-auto480 54 of 54, br-auto360 35 of 36, wrap-auto360 52 of 54, lines-auto360 35 of 36. The miss is C17 in each
+  1.5 probe (a 2-line note): Word keeps line 30 with a 22.3pt gap, r124 moves it, a knife edge of about 0.5pt.
+- So the rule's shape is Word's where widow control is off, as in every probe. The corpus losses (§5) are breaks inside
+  paragraphs where Word keeps the line, with widow control on: what the probes held fixed. A widow-control probe is
+  proposed to Jason; gold-w15 (tall note areas) is running.
+
 ## 6. Not addressed
 
 - **Exact spacing:** gold-f4's exact28 agreed with Word in all 18 cases before this change and with the overlay
