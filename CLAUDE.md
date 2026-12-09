@@ -213,6 +213,19 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 20:35. **On Jason's word ("Merge CR-078"):**
+- **`fop/CR-078` MERGED** to `2.12-docx4j.4` by fast-forward at 96b74c60d, record 0b0949b25; release jars equal r128's;
+  item 111 closed (Enterprise 1d70140); registry done and joined to `.4` ("CR-070 to CR-080"; portfolio
+  d06f129). **x652 and x653 on r128 are the merged baselines.** docx4j's `docx4j:footnote-line-leading`
+  writer is committed there at 6993aefaf on VERSION_17_3_9 (unpushed), with the clear breaks (b221ab64a) and the
+  header-row keep (03b452829). **The working tree is on `2.12-docx4j.4`.**
+- **`.4` holds CR-070 to CR-080**, all gated and merged, 44 capabilities; local, past origin's 661fbfeae. The push, the
+  version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`). Nothing is ordered.
+- **Unread, not blocking:** the few 1.5-spaced lines left in gold-w14/w15 under CR-078; CR-080's K4 2.3pt; the latent
+  pitch compounding for a Word-mode run with no `docx4j:font` (CR-080 §6).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 19:00. **On Jason's word ("Merge CR-080 and Revise CR-078"):**
 - **`fop/CR-080` MERGED** to `2.12-docx4j.4` by fast-forward at 0f2b98d82, record ab04aeb62; release jars equal r127's;
   registry done and joined to `.4` ("CR-070 to CR-077, CR-079, CR-080"; portfolio aca6d88); item 112 closed (Enterprise
