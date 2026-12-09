@@ -118,5 +118,8 @@ classes on r123), the full run, long documents included.
 **a4a4ad540d resolved** (Word's round gold-w16, docx4j-76): Word uses the gap after an empty anchor paragraph as well
 (cases E1 to E3), so this CR's gap is Word's rule. The document's anchor paragraph ends with `<w:br
 w:type="textWrapping" w:clear="all"/>`, which sends what follows below both pictures; docx4j writes it as a plain
-break. That is docx4j's to carry (`clear` on the block after such a break); the fork's `clear` (fop/CR-022) ends a
-band's float at the next block naming its side, by the code (`clearsFloatAtNextBox`), not rendered here.
+break. That is docx4j's to carry (`clear` on the block after such a break). The fork's side, first read from the code
+as honoured, is not: with docx4j writing `clear="both"` (fs17, uncommitted there) r125 still lays the block in the gap,
+since the band's event at the left picture's top takes its edge right before it, and the list read again beside the
+bands begins with it, where `clearsFloatAtNextBox` does not look. A fix (`continueBesideObstacles`) is proposed to Jason
+as its own CR; not this CR's.
