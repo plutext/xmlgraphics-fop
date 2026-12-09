@@ -150,7 +150,8 @@ text bottom:
 
 - **Mode 15** fits the last line by its whole height, the 1.5 leading counted (7.3pt for Calibri, 6.9pt for
   Liberation Serif), as gold-f4 and gold-w14 found: every probe was mode 15.
-- **Modes 11 to 14** fit it by its text, as r123 does. Widow control and the fonts change nothing.
+- **Modes 11 and 14** fit it by its text, as r123 does, and mode 12's corpus pages agree (11231 p23, 2451 p15; not
+  measured in the round). Widow control and the fonts change nothing.
 - **So r124's rule is Word's in mode 15 only.** The corpus's moved lines read by their documents' modes (from Word's
   re-saves): 4899 p22 and 6960 p41 mode 11, 11231 p23 and 2451 p15 mode 12, where Word keeps the line; 689072d58f mode
   15, where it counts it. real3 7320 p8 is mode 14 and Word moves the line there too, which mode 14's rule does not
