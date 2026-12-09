@@ -213,6 +213,17 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 16:30. **Since the block below:** CR-079 GATED PASS (x646), its a4a4ad540d question resolved
+(Word's round gold-w16: Word uses the gap; the document's `w:br w:clear="all"`). docx4j now writes clear breaks
+(uncommitted there; its gate x648, real3 2331 +2), and the fork does not honour them beside a band where the clearing
+block opens the list read beside it, or names `end`: **Enterprise §6.6 item 112** (68f80bb, agreed with docx4j-76),
+from Word's round gold-w17. A sketch (`~/fop-session-tools/2026-12-09-square-pair/clr80`, `-Dsketch.clr=true`:
+`continueBesideObstacles` clearing for a first block whose `clear` names an active side) fixes K3, K4 and
+a4a4ad540d, double-counts K5. **Proposed to Jason as fop/CR-080, not ordered.** Item 111: gold-w14 and gold-w15 read
+(r124's rule is Word's); 4899's loss is a page boundary at blank paragraphs, its trace waiting on Jason's word.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 15:30. **On Jason's word ("Item 111: yes to both; Item 110's fault 1: build the fix"):**
 - **`fop/CR-079`** (item 110's fault (1)) is BUILT on branch `CR-079-obstacle-pair-column`, cut from `2.12-docx4j.4`
   at afa98a513 (code ebf5bfe46, docs 64ce18509, 038c3ad20); the working tree is on it. Drop r125
