@@ -213,6 +213,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 17:00. **On Jason's word ("Build the clear fix as fop/CR-080; Merge CR-079; trace why 4899's
+page 21/22 boundary moves"):**
+- **`fop/CR-079` MERGED** to `2.12-docx4j.4` by fast-forward at 5750272f7, record 793005924; release jars equal r125's;
+  registry done and joined to `.4` ("CR-070 to CR-077, CR-079"; portfolio ea3ca78); item 110 closed (Enterprise
+  c77069f). Local; the push is Jason's. **x646 on r125 is the baseline.**
+- **`fop/CR-080`** (item 112) BUILT on branch `CR-080-clear-beside-band` from 793005924 (code 5a83f7db0, docs
+  acdc5c0f7, 4491e97e5); the working tree is on it. Drop r126 (`~/fop-renderers/r126-CR-080-5a83f7db0/`, r7910
+  `~/cp/r126/`) handed to docx4j-76 for the gate against x648 (fs17, clear breaks, on r125). Two changes: the first
+  block after an edge beside obstacles clears the bands its `clear` names; an end edge at an obstacle's top records
+  the content's height where a space-after carried it past the top. gold-w17 K1, K3 to K5 and a4a4ad540d within 0.7
+  to 2.8pt of Word; CI 4397/0; corpus (fs9, no clear breaks) 554 of 556 the same. Registry in_progress (portfolio
+  98d974c), not linked to `.4`. Found, not fixed (CR-080 §6): a run with no `docx4j:font` grows its pitch at each
+  restart in Word mode; docx4j's FOs don't reach it.
+- **4899 traced:** CR-078 §5.2's "page boundary at blank paragraphs" RETRACTED (wrong list pages). r124's rule acts on
+  page 22 itself (2.3pt spare, 5.0pt over with the leading); Word keeps the line with about 3.7pt free, half its
+  leading. CR-078 §5.3 (d085a1e62, worktree), item 111 (Enterprise 076bd13). A cut-down Word round of 4899 p22 (widow
+  control, separator, fonts) put to Jason, not ordered. CR-078 stays held.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 16:30. **Since the block below:** CR-079 GATED PASS (x646), its a4a4ad540d question resolved
 (Word's round gold-w16: Word uses the gap; the document's `w:br w:clear="all"`). docx4j now writes clear breaks
 (uncommitted there; its gate x648, real3 2331 +2), and the fork does not honour them beside a band where the clearing
