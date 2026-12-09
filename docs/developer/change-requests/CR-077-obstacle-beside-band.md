@@ -89,7 +89,12 @@ Without the fix the page-2 test fails; the page-1 tests pass either way.
 - **r122** (both, superseded), on r7910 against r121: 552 of 556 the same, three the known date and time documents,
   and 5604 (§3).
 
-To come with the drop (§7): CI's command, the corpus on r7910 against r121, the bytecode against r121.
+- **r123** (§7) on r7910: 008e54e6e2 6 pages, 197 lines on Word's page, as r122. The corpus against r121 (fs9,
+  mutool 1.23.10): every render exits 0; 554 of 556 the same, the other two 5361 and 11875 in their time fields alone
+  (the runs an hour apart). No corpus document has item 110's shape.
+- **Bytecode against r121:** core differs in `PageBreaker` alone (with its inner class, line numbers); util and events
+  are r119's files.
+- **CI's command:** 4389 tests, 0 failures; checkstyle 0; spotbugs 0.
 
 ## 6. Not addressed
 
@@ -105,4 +110,16 @@ To come with the drop (§7): CI's command, the corpus on r7910 against r121, the
 
 ## 7. Drop and gate
 
-To come.
+**Drop r123:** `~/fop-renderers/r123-CR-077-8295f51fc/`, built from branch `CR-077-obstacle-beside-band` at 8295f51fc
+(stacked on fop/CR-076's gated r121); on r7910 at `~/cp/r123/`, its classpath `~/fork/fs9/cp-fs9-r123.txt`.
+- **The jars:** core sha256 2fff363e3824c5bccb19a0dacf421a9695ff7737fdab2a54ce57bc57f2547bd2; util and events r119's
+  files (603585da..., 2addc6e9...).
+- **Measured:** §5. On r7910: `~/fork/fs9/r123/`, `cmp-r121-r123.txt`, `one-008e/`.
+
+A pass would be:
+- ndb 008e54e6e2 at Word's 6 pages, its lines after the rules full width;
+- every corpus document and probe unchanged against r121; event counts equal.
+
+Handed to docx4j-76 for the gate against x644 on r121.
+
+**r122** (d7f702a4a, `~/fop-renderers/r122-CR-077-d7f702a4a/`, both parts) was not handed over (§3).
