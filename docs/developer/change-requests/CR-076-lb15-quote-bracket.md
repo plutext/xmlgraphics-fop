@@ -173,6 +173,18 @@ On r120 (§7):
 - **Handed to docx4j-76** for the gate against x641 on r119, in place of r120. Its pass: r120's below, and gold-f4's
   Q4 and Q5 shapes broken as Word breaks them.
 
+**GATED PASS 2026-12-09** by docx4j-76 on r7910: x644 (fs15, docx4j d1db5dc9e, on r121) against x643 (the same classes
+on r119), the full run, long documents included.
+- **The four corpora:** 14 movers, all up, +112 lines (3959, 5554, 11398, 7639, 13118, 12672, 12284, 6293, 7320, 6416,
+  9919, some in two corpora); no page change, no new error.
+- **The 364 probes:** 0 movers. **FOP events:** equal per document in every corpus.
+- **The ndb cut** (n644 against n643): 547e741fe3 692 to 718 matched lines (Word 730), 18 pages as Word; b7f325bd51
+  +2, 42148810f2 +2, 246c7fcf50 +3. dd9c48af48 -6, 714166b02d -1 and badc3ff7cc -1 are not this change's: rendered
+  alone, r119 and r121 give them identical lines and scores, the full runs' scores differ by run order (docx4j's side,
+  docx4j-76 chasing it).
+- **gold-f4's quote probe on r121:** all 72 paragraphs end line 1 where Word does (r119 24 of 72).
+- **x643 and x644 are the fork's baselines.** The merge, a fast-forward of `2.12-docx4j.4`, is Jason's.
+
 **The upstream branch** `FOP-lb15-quote-bracket` (7c4b6a3a5) keeps r120's form (b), Unicode 15.1's LB15a: Apache
 follows UAX #14, and the fork carries Word's departure. Whether the pull request carries (b), or (a) with Word's
 reading, is Jason's when he files.
