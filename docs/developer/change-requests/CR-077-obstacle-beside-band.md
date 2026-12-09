@@ -47,17 +47,27 @@ end, over the right obstacle, its row dropped from the segments the narrowed wid
 
 ## 3. The fix
 
-- **`PageBreakingAlgorithm.armObstacleHeldBy`:** an obstacle anchored in its paragraph is measured against its
-  column's own width, `getCurrentPV().getCurrentSpan().getColumnWidth()`, as `continueBesideObstacles` measures the
-  page's set, not the column less the intrusions of a band or float being handled. Where nothing is handled the two
-  are the same.
-- **`PageBreaker.continueBesideObstacles`:** where a start edge's clearance ends with nothing beside the lines, the
-  intrusion adjustments and the band's segments are set back before the band ends, as the end-edge path sets them
-  back before it comes there. Where something is still beside the lines, the adjustments are set to it as before.
+**`PageBreaker.continueBesideObstacles`:** where a start edge's clearance ends with nothing beside the lines, the
+intrusion adjustments and the band's segments are set back before the band ends, as the end-edge path sets them back
+before it comes there. Where something is still beside the lines, the adjustments are set to it as before. That is
+fault (2); fault (1) is not fixed (§6).
 
-Both are needed. (2) alone, measured as an overlay, gives the pair full width after its band but leaves the segment
-case's lines over the first obstacle. (1) alone, by the code (not measured), still ends a clearing band through the
-path that leaves the adjustments on.
+**Why not (1) as well.** r122 (d7f702a4a) fixed both: `armObstacleHeldBy` measured a paragraph-anchored obstacle
+against its column's own width. Its corpus run against r121 moved one document, real2 5604, away from Word, and the
+reason is a further fault the narrowed width had been hiding:
+- 5604's first paragraph holds two logos 120pt tall, the right one's holder first. `scanObstaclesOfFirstPage` arms
+  the obstacles of the page's later boxes before the box in hand, so the left logo was armed first; its band at the
+  page's top took the edge there, and the right logo was never armed at its own holder. It was matched later through
+  the paragraph's own position, 47 to 72pt down, measured from there.
+- Against the narrowed column its room lay outside, so before r122 it narrowed nothing and was drawn unclamped,
+  24.2pt above Word's. r122 armed it at the wrong height: drawn 48.3pt below Word's, its band reaching "Laboratorio
+  de Principios de", which moved 32.2pt left of Word's.
+- An overlay arming the box in hand first put both logos where Word draws them, but the band's first line then broke
+  where Word's does not: Word leaves its first line beside the right logo full, for a reason not read. 5604's lines on
+  Word's page: r121 321, r122 321 (one 32pt off), that overlay 319.
+
+So (1) waits on Word's rule for that first line; fault (2) alone gives 008e54e6e2 everything both did (§5). r122 was
+not handed to the gate.
 
 ## 4. Tests
 
@@ -65,26 +75,28 @@ path that leaves the adjustments on.
 one-line paragraphs put the anchor on page 2's thirteenth line, and 600 words follow it, to page 3):
 - a pair leaving no room, on the list's first page and on page 2: every line after the band twelve words (was six on
   page 2, to the flow's end);
-- a pair leaving a 110pt segment, 40pt tall, on page 1 and page 2: the band's first three lines three words each in
-  the segment, then twelve (was nine on page 2, over the right obstacle).
+- a pair leaving a 110pt segment, 40pt tall, on page 1: the band's first three lines three words each in the segment,
+  then twelve. A guard; page 2's segment case is fault (1)'s and is not tested.
 
-Without the fix the two page-2 tests fail; the page-1 controls pass either way.
+Without the fix the page-2 test fails; the page-1 tests pass either way.
 
 ## 5. Measurements
 
-- **The cut** (`cut/gen2.py`) through docx4j's path, an overlay of the fix on r119: the pair on page 2 full width after
-  the band, as on page 1; the segment variant in the segment on page 2, as on page 1; each obstacle alone, and both on
-  page 1, unchanged.
-- **ndb 008e54e6e2**, the same overlay: 7 pages to 6, Word's; lines on Word's page 143 to 197 of Word's 231.
+- **The cut** (`cut/gen2.py`) through docx4j's path, overlays on r119: the pair on page 2 full width after the band,
+  as on page 1, with fault (2)'s fix alone; the segment variant on page 2 still over the first obstacle (fault (1));
+  each obstacle alone, and both on page 1, unchanged.
+- **ndb 008e54e6e2:** 7 pages to 6, Word's; lines on Word's page 143 to 197 of Word's 231, with (2) alone as with both.
+- **r122** (both, superseded), on r7910 against r121: 552 of 556 the same, three the known date and time documents,
+  and 5604 (§3).
 
-- **CI's command:** 4390 tests, 0 failures; checkstyle 0; spotbugs 0.
-- **Bytecode against r121:** core differs in `PageBreaker` and `PageBreakingAlgorithm` (with their inner classes, line
-  numbers) alone; util and events are r119's files.
-
-To come with the drop (§7): the corpus on r7910 against r121.
+To come with the drop (§7): CI's command, the corpus on r7910 against r121, the bytecode against r121.
 
 ## 6. Not addressed
 
+- **Fault (1):** a paragraph-anchored obstacle met in a list read beside another's band is measured against the
+  column less that band's intrusions. Fixing it needs the scan's order (§3) and Word's rule for 5604's first line,
+  for which a Word probe is the next step: two side-by-side square-wrapped pictures in one paragraph, at the page's
+  top, offsets that clamp to the margin, a centred heading of two lines beside them.
 - **An obstacle met beside an `fo:float`'s band.** The page's set holds obstacles only; a side float's intrusion,
   where a list read beside it meets an obstacle, is replaced by the obstacles' as before this change. Not measured in
   the corpus.

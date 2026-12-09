@@ -54,8 +54,7 @@
  * and the nodes and element indexes kept here moved on with their elements where an element is inserted at the
  * paragraph's head (fop/CR-063); and a float's anchor that opens its block takes the edge right before that block,
  * a keep there giving way, and is read again from its own block, so that a float, or what is kept to it, is never
- * left undrawn (fop/CR-072); and an obstacle anchored in its paragraph measured against its column's own width, not
- * the column a band being handled narrowed (fop/CR-077). See README.md, "Changes from Apache FOP 2.11". */
+ * left undrawn (fop/CR-072). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1003,11 +1002,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             bandBottom = totalWidth - above + obstacle.getBandBottom() + clamp;
             roomStart = obstacle.getRoomStart();
             roomEnd = obstacle.getRoomEnd();
-            // the column's own width, as the page's set measures every row (continueBesideObstacles): a list read
-            // again beside an earlier obstacle's band has the column less that band's intrusions, and the second of
-            // two obstacles anchored in one paragraph, met there on a page after the list's first, was measured in it
-            // (fop/CR-077, Enterprise CR-001 §6.6 item 110: corpus ndb 008e54e6e2)
-            columnWidth = pslm.getCurrentPV().getCurrentSpan().getColumnWidth();
+            columnWidth = pslm.getCurrentColumnWidth();
         }
         // a word processor's drawing that would overlap an earlier one of the page, either saying allowOverlap="0",
         // goes to its right, its left or below it (fop/CR-050 §16)
