@@ -195,3 +195,19 @@ On Jason's word ("Revise CR-078"), after gold-w18 (§5.4).
   Without the attribute every page is as r123's, below mode 15 Word's.
 - **Tests:** `FootnoteLineLeadingTestCase`'s cases carry the attribute; `belowMode15TheLastLineFitsByItsText`, without
   it, keeps ten lines above the note. On r127's classes alone the two attribute cases fail (ten lines, not nine).
+- **CI's command:** 4402 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **Drop r128:** `~/fop-renderers/r128-CR-078-fc45d5ff2/`, built from the branch at fc45d5ff2 by CI's command; on
+  r7910 at `~/cp/r128/`, its classpath `~/fork/fs9/cp-fs9-r128.txt`; core sha256
+  e27669cfeafe4c32fd1e8e29380856cf5c2759c7912e519296cafbe384281b27; util and events r119's files.
+- **The corpus, r128 against r127 on r7910** (fs9, which writes no such attribute): every render exits 0; 554 of 556
+  the same, 5361 and 11875 in their time fields (`cmp-r127-r128.txt`).
+- **689072d58f** (its fs9 FO, the attribute added by hand on fo:root): r128 lays it out as r124 line for line, 52
+  pages; without the attribute, as before (`~/fop-session-tools/2026-12-09-footnote-fit/c689/`).
+
+A pass would be, in two parts:
+- **control:** docx4j's FOs without the attribute (fs19 on r128) against x651 (fs19 on r127): 0 movers, events equal;
+- **candidate:** docx4j writing the attribute from mode 15: 689072d58f and the mode 15 probes (gold-f4, gold-w14,
+  gold-w15, gold-w18's mode 15 cuts) at Word's; documents below mode 15 unchanged.
+
+Handed to docx4j-76 for the gate.
+
