@@ -163,7 +163,13 @@ A read-only review by a Fable session on Jason's word, of 1d51cda03 (drop r129),
 **Drop r130:** `~/fop-renderers/r130-CR-081-f1faa9d77/`, built from the branch at f1faa9d77 by CI's command; on r7910 at
 `~/cp/r130/`, its classpath `~/fork/fs9/cp-fs9-r130.txt`; core sha256
 b1510a5ca0c9eda977ab325e981189cf813c62c6426715da601fed29a8360e77; util and events r119's files.
-- **The corpus, r130 against r128 on r7910** (fs9, docx4j d63e58438): to come.
+- **The corpus, r130 against r128 on r7910** (fs9, docx4j d63e58438): every render exits 0; as r129, 549 of 556 the
+  same, 3475's page 6 space beside the logo, 278 and 3236 the same by layout, 5361 and 11875 their time fields; r130
+  against r129 554 the same, those two their time fields (`cmp-r128-r130.txt`, `cmp-r129-r130.txt`). fs9 writes no
+  page-anchored table as an obstacle (docx4j's rule (a) is fs26's), so the corpus reaches only the frames and pictures
+  it already wrote.
+
+Handed to docx4j-76 for the gate x660 (fs26 on r130) against x659 (fs26 on r128).
 
 A pass would be, against x659 (docx4j-76's fs26 on r128):
 - gold-w21's `float-page-above-flow` and `-two` at Word's lines, and the variants' first lines below the band;
