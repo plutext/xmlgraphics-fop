@@ -2,8 +2,9 @@ JIRA, NOT FILED: drafted 2026-12-09 by the fork session, to be posted only on Ja
 "Summary" on is in JIRA markup, one line per paragraph.
 - fop/CR-076 (docs/developer/change-requests/CR-076-lb15-quote-bracket.md), for Enterprise CR-001 §6.6 item 109
   (docx4j-76's ndb2 triage, ndb 547e741fe3).
-- The upstream branch is to be cut from Apache main as FOP-lb15-quote-bracket in ../fop-upstream-wt (CR-076 §7). Rename
-  the branch, and its commit's subject, to FOP-NNNN once filed.
+- The upstream branch is FOP-lb15-quote-bracket in ../fop-upstream-wt, cut from Apache main at deadc1c7e, one commit
+  7c4b6a3a5 (local, not pushed): fop-core 3734 tests, 0 failures, checkstyle 0 on main; the new test fails on main
+  without the fix. Rename the branch, and its commit's subject, to FOP-NNNN once filed.
 - Component layout/line breaking. Affects 2.12 and main. Improvement or Bug, Minor: a conformance gap against
   UAX #14 since Unicode 15.1, no content lost.
 - Its test changes one expectation of Apache's own (testNextChar's "' (In Quotes) '"), which pinned LB15 as it

@@ -92,7 +92,34 @@ docx4j-76 agreed to (b). As built:
 
 ## 5. Measurements
 
-To come with the drop (§7): CI's command; the corpus on r7910 against r119's baseline; the bytecode against r119.
+On r120 (§7):
+- **ndb 547e741fe3** through the fs9 harness on r7910, against Word's golden (18 pages in all three): lines on Word's
+  page 693 on r119, 719 on r120, of Word's 730. That is +26, item 109's count. The two breaks are Word's: p2 "...his
+  or her family”" / "(p. 133)", p9 "...He is a normal child!”" / "(M12-6)"; p9's paragraph takes a line less, and the
+  line it frees pulls p10's first line back.
+- **The corpus:** r120 against r119 on the fork's 556 documents, both on r7910 (harness fs9, docx4j d63e58438, TZ UTC,
+  en_US; `cmpfs9.py`, mutool 1.23.10). Every render exits 0, 556 PDFs a side. 523 are the same; 33 differ.
+  - **16 in dates alone,** the 12 documents with date and time fields (the known third difference; r119 ran on 8
+    December UTC, r120 on 9 December): 13749, 278, 5075 and 12723 in two corpora each, 13886, 2860, 14350, 11875,
+    719, 6156, 11256, 5361.
+  - **17 at a quotation mark before a bracket,** 13 documents (3959, 6541, 7320 and 12672 in two corpora each; 13459,
+    9919, 11398, 5554, 13118, 7639, 12284, 6416, 6293). Each changed line group either ends a line at the mark and opens
+    the next with the bracket, or is the rest of such a paragraph re-flowing. They are straight marks ('left'),
+    single and double curly ones (‘place’, ”), » in Russian and ” after „ in Romanian.
+  - **Page counts:** unchanged in all 33.
+- **Against Word's goldens** (`wordcheck.py`, each changed group's lines, stripped, looked up in Word's lines): 28
+  groups, 25 closer to Word (more of the new lines are Word's), 0 further, 3 neither.
+  - Two of the three are 7320's justified paragraph in two corpora: its new lines are both Word's, and its old
+    stretched line read as fragments.
+  - The third is 13459 (real-c2): "‘Acknowledge All’" is now on the first line, as in Word. But Word also keeps the
+    "(" there and breaks before an inline picture after it, a break FOP doesn't offer. That's not this CR's.
+- **Bytecode against r119:** core differs in `LineBreakStatus` and `LineBreakUtils` alone; util and events are r119's
+  files.
+- **CI's command:** 4385 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **Upstream:** `FOP-lb15-quote-bracket` (7c4b6a3a5) on Apache `main` deadc1c7e: fop-core 3734 tests, 0 failures,
+  checkstyle 0. On `main` without the fix `testQuotationMarkBeforeBracket` and `testNextChar`'s moved expectation fail.
+  The worktree's `fop-core/target/classes` hold `main`'s line-break classes after that check; rebuild before using
+  them.
 
 ## 6. Not addressed
 
@@ -105,4 +132,19 @@ To come with the drop (§7): CI's command; the corpus on r7910 against r119's ba
 
 ## 7. Drop and gate
 
-To come.
+**Drop r120:** `~/fop-renderers/r120-CR-076-1228bc5f2/`, built from branch `CR-076-lb15-quote-bracket` at 1228bc5f2;
+on r7910 at `~/cp/r120/`, its classpath `~/fork/fs9/cp-fs9-r120.txt`.
+- **The jars:** core sha256 23670c5a8704f83d2fefb170336fc3af1d6af7a0ef559449d36ce5e12b23a75b; util and events r119's
+  files (603585da..., 2addc6e9...), this build's equal to them entry for entry.
+- **Measured:** §5.
+- **Tools:** `~/fop-session-tools/harness-fs9/` (`runall.sh`, `cmpfs9.py`, `qbclass.py`, `wordcheck.py`); on r7910,
+  `~/fork/fs9/r120/`, `cmp-r119-r120.txt`, `qb-r119-r120.txt`, `wordcheck-r120.txt`, and `one-547e/`.
+
+A pass would be:
+- 547e741fe3 at Word's breaks on p2 and p9, its lines on Word's page up;
+- the movers those of §5, each a break at the space between a quotation mark and an opening bracket or its paragraph's
+  re-flow, read against Word before calling a loss;
+- every other document unchanged; event counts equal but for overflow warnings, which may move only where such a
+  line is now broken.
+
+Handed to docx4j-76 for the gate against x641 on r119 (docx4j b8c7e0d6c).
