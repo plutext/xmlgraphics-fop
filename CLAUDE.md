@@ -213,6 +213,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 19:00. **On Jason's word ("Merge CR-080 and Revise CR-078"):**
+- **`fop/CR-080` MERGED** to `2.12-docx4j.4` by fast-forward at 0f2b98d82, record ab04aeb62; release jars equal r127's;
+  registry done and joined to `.4` ("CR-070 to CR-077, CR-079, CR-080"; portfolio aca6d88); item 112 closed (Enterprise
+  873fca1). Local; the push is Jason's. **x650 on r127 is the merged baseline; docx4j-76's current is x651 (fs19).**
+- **`fop/CR-078` REVISED:** rebased onto ab04aeb62 (cherry-picked, its CLAUDE.md commit dropped; the old head kept as
+  local branch `CR-078-pre-rebase`, aa956d929); the worktree `../fop-cr078-wt` is removed and **the main working tree
+  is on `CR-078-footnote-line-leading`** (tasks.py reads the doc from it). The rule counts the leading above a footnote
+  area only where fo:root carries `docx4j:footnote-line-leading="true"` (docx4j writes it from mode 15, gold-w18),
+  capability `footnote-line-leading`, the 44th (code fc45d5ff2). CI 4402/0; drop r128
+  (`~/fop-renderers/r128-CR-078-fc45d5ff2/`) corpus 554 of 556 the same; 689072d58f with the attribute as r124. Handed
+  to docx4j-76 for a two-part gate (control fs19 against x651; candidate with docx4j writing the attribute). Registry
+  re-baselined at edb326d83 (portfolio d42b883). real3 7320 p8's reading retracted (a mismatched pairing; CR-078 §8,
+  Enterprise c042a3d).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 18:00. **Since the block below:**
 - **`fop/CR-080` GATED PASS** (x650 on r127 against x648: ndb +3, nothing down). Gate x649 on r126 had found
   559dcf675c −2 from change 2 (the edge's height holds the glue after the break, which the flow drops between two
