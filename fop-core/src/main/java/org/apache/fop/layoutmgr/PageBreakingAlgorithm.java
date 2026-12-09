@@ -56,8 +56,7 @@
  * a keep there giving way, and is read again from its own block, so that a float, or what is kept to it, is never
  * left undrawn (fop/CR-072); and an obstacle anchored in its paragraph measured against its column's own width, the box
  * in hand armed before the first page's scan arms the boxes after it (fop/CR-079); and the clear of the first block
- * after an edge, and an end edge at an obstacle's top taken at the content's height where the content lies below the
- * top (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
+ * after an edge (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -3789,13 +3788,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // content after the edge is laid out below (fop/CR-022)
             int edge = Math.max(totalWidth, floatEdgeWidth);
             if (floatEndsAtTop) {
-                // an obstacle's top: the lines after the edge go on where they are, narrowed by it too (§11.8).
-                // Where they lie below the top already, the glue after the edge carrying the next line past it (a
-                // paragraph's space-after), the next list's heights start where they are, not at the top: from the
-                // top, every height in it lay that far above the lines, and a band's foot was reached that far
-                // late (fop/CR-080: gold-w17's K5, 13pt)
+                // an obstacle's top: the lines after the edge go on where they are, narrowed by it too (§11.8)
                 floatClearance = 0;
-                floatHeight = edge;
+                floatHeight = Math.min(floatHeight, edge);
             } else if (edge + floatEdgeTextOffset >= floatHeight) {
                 // the next line's box, as a word processor draws it, lies below the foot: it stays where it is,
                 // and the content after the edge starts at its top (CR-024 §11.3)

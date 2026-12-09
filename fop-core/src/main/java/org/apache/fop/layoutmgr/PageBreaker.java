@@ -39,7 +39,8 @@
  * a block whose next element after an edge carries no position of a child read again from the child its following
  * element names, not from the block itself (fop/CR-067); and the intrusions set back where a start edge clears to a
  * band's foot with nothing beside the lines there (fop/CR-077); and the first block after an edge beside obstacles
- * clearing the bands whose side its clear names (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
+ * clearing the bands whose side its clear names, and the list after an end edge at an obstacle's top read from the
+ * flow's height where the flow lies below the top (fop/CR-080). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1939,6 +1940,16 @@ public class PageBreaker extends AbstractBreaker {
                 // the event this edge was taken for, in the page: the foot of what ended, or the top of the next
                 // obstacle; the obstacles beside the lines below it, if any, go on from here (§11.8)
                 int eventY = effectiveFloatHeight + floatYOffset;
+                if (nextEventIsTop) {
+                    // an obstacle's top, where the lines after the edge go on where they are (§11.8): where they lie
+                    // below the top already, the space after the edge carrying the next line past it, the next list
+                    // starts at the flow's height, not at the top. From the top, every height in it lay that far
+                    // above its lines and a band's foot was reached that far late (fop/CR-080: gold-w17's K5,
+                    // 13pt). The edge's own height is no measure of it: it holds the glue after the break, which
+                    // the flow keeps where it is a paragraph's space-after (K5) and drops where it is the space
+                    // between two blocks (ndb 559dcf675c, 6pt)
+                    eventY = Math.max(eventY, pslm.getCurrentPV().getCurrentFlow().getBPD());
+                }
                 // an anchored band whose holder is not laid yet begins below the foot (fop/CR-024 phase B)
                 alg.deferUnreadAnchoredBands(alg.getBestFloatEdgeNode().position, eventY);
                 continueBesideObstacles(alg, eventY, eventY, true);
