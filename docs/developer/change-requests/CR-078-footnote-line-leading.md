@@ -67,15 +67,21 @@ On r124 (§7):
   - 2451: 2045 to 1885 (real-c2) and 2019 to 1929 (real3), 71 pages to 72 (Word 71);
   - real2 5743: 372 to 274, 17 pages to 18 (Word 17); real2 6960: 1894 to 1879; real3 11231: 58 to 34;
   - real-c2 7320: 2751 to 2750; real3 7320: 1286 to 1370; real2 1587: 135 to 167.
-- **Two things read on the movers:**
-  - **The rule fires on a page with no footnote.** 4899's page 2, a table of contents, draws no note in Word or on
-    r123, and the first citation lies far later in the FO; yet every break there was measured with 36.6pt of notes
-    pending (`totalFootnotesLength` 36621, the page's inserted 0), so CR-078 counted the leading and the page lost a
-    line. Where those 36.6pt come from is not read; the same accounting is in r123, which CR-078 only exposes.
-  - **Where notes are drawn, Word keeps lines this rule drops:** on the first differing page Word keeps the line
-    in 2451 (p15), 5743 (p9) and 11231 (p23), moves it in 6960 (p41) and real3 7320 (p8). gold-f4 measured only
-    double-spaced, paragraph-final lines (each line a paragraph); these include breaks inside a paragraph and 1.5
-    spacing.
+- **Read on the movers** (corrected 2026-12-09, below):
+  - **Retracted: "the rule fires on a page with no footnote".** The trace's page 2 was the second page of its element
+    list, which begins at 4899's "HYRJE" (document page 4): it is document page 5, which carries footnote 1 in Word
+    and on r123. The rule fired where notes are drawn. 4899's document page 2, a table of contents, changed because
+    its entries print page numbers (fields): a later page broken differently changes them, and the contents lines
+    with them. No phantom notes.
+  - **On the first page that differs and is not a contents page, every one holding notes:**
+    - Word keeps the line r124 moves, at a break inside a paragraph: 4899 p22, 11231 p23, 6960 p41; at a
+      paragraph's end with 41 note lines on the page: 2451 p15 (real-c2 and real3). r123's page is Word's page in
+      4899 and 2451.
+    - Word moves it, as r124 does: real3 7320 p8, inside a paragraph.
+    - real-c2 7320 p22, 5743 p9, 1587 p14: the pages already differed from Word's; no reading.
+  - So the rule as built is broader than Word's; gold-f4 measured only paragraph-final, double-spaced lines with one-
+    or two-line notes. Word's round gold-w14 (docx4j-76, ordered by Jason) measures a break inside a paragraph at
+    double and 1.5 spacing, and a page whose note is cited later.
 
 ## 6. Not addressed
 
@@ -90,6 +96,6 @@ On r124 (§7):
 e4bb7f640; on r7910 at `~/cp/r124/`, its classpath `~/fork/fs9/cp-fs9-r124.txt`; core sha256
 c9f35cc2a59a25a6d4c674f79d5dd61e5ede7d42d2560d77fa9e771274c9f193; util and events r119's files.
 - **On r7910:** `~/fork/fs9/r124/`, `cmp-r123-r124.txt`, `one-fn/` (gold-f4's probes), `one-689/`.
-- **Not handed to the gate:** the corpus moves away from Word (§5). The rule is narrower in Word than gold-f4
-  showed, and its trigger fires where no note is drawn. What it would take is put to Jason: the phantom notes traced,
-  and a Word round for a line above a footnote area inside a paragraph and at 1.5 spacing.
+- **Not handed to the gate:** the corpus moves away from Word (§5); the rule is broader than Word's. On Jason's word
+  ("Item 111: yes to both") the trace was done (§5: no phantom notes, the claim retracted) and Word's round gold-w14
+  ordered; the rule is to be narrowed from it.
