@@ -101,7 +101,8 @@ later.
 
 - **gold-w15** (docx4j-76; tall note areas, three notes of 4 or 10 lines each cited on lines 1 to 3, double spacing):
   Word's threshold is gold-f4's. r124 matches Word's last body line on 36 of 36 pages (r125 26).
-- **4899 page 22 under r124** (local trace overlays, `~/fop-session-tools/2026-12-09-footnote-fit/tr78b`, `tr123`):
+- **4899 page 22 under r124**, RETRACTED by §5.3 (read on wrong list pages; the elements are a paragraph's lines, not
+  blank paragraphs) (local trace overlays, `~/fop-session-tools/2026-12-09-footnote-fit/tr78b`, `tr123`):
   the line r124 moves is not the leading's threshold at work. r123's page 22 begins at the break after element 1725,
   r124's at 1718: the same visible page 21 (its foot blank paragraphs) and page 22, but in the breaker's measure
   r124's page 22 carries 43.9pt more from its start (two 1.5-spaced lines), so at its last candidates the note area no
@@ -110,6 +111,27 @@ later.
   read yet.
 - So every probe has Word's rule as r124 has it (gold-f4 18 of 18, gold-w14 211 of 216, gold-w15 36 of 36); the corpus
   losses come from the page breaker's choice elsewhere, which the next trace reads.
+
+### 5.3 4899 page 22 read again (2026-12-09)
+
+On Jason's word ("trace why 4899's page 21/22 boundary moves"); overlays `tr78b21` (r124) and `tr12321` (r123) in
+`~/fop-session-tools/2026-12-09-footnote-fit/`, printing every chosen page break and the candidates around them.
+- **§5.2's reading was wrong.** 4899's body list begins on document page 7, so its page 16 is document page 22, not
+  19; the breaks at 1718 and 1725 end list page 18, document page 24. The elements there are a 1.5-spaced paragraph's
+  lines (a 14.648pt box, the break, a 7.325pt `LeadingGlue`), not blank paragraphs.
+- **The rule acts on page 22 itself.** The two paths agree to element 1431 (page 22's start) and part there: r123
+  ends page 22 at 1530 with 2.3pt to spare, notes and all; counting the 7.3pt leading after that break leaves it
+  5.0pt over, so r124 ends the page one line earlier, at 1527 ("…ti shm" to page 23). Every later boundary moves,
+  and r124 ends with a page more. So the corpus loss is the rule, where Word keeps the line.
+- **Word's page 22:** the line where r123 has it (706.5 against 706.0), the notes alike (735.3 against 734.8), the
+  separator's rule 1.6pt lower (728.2 against 726.6). With docx4j's separator, a 13.43pt block whose rule lies 6.4pt
+  down, Word's separator begins near 721.5 and its last line box ends near 717.8: Word keeps the line with about
+  3.7pt free below it, half its 7.3pt leading. Estimated from glyph boxes and the rule, not measured from Word's
+  layout.
+- **So Word's rule is not r124's here.** gold-w14 measured Word counting the whole leading at 1.5 spacing (C17's
+  0.5pt aside); on 4899's page 22 Word counts at most half of it. What separates them is unread: widow control (on in
+  4899, off in every probe), the separator's style, the fonts (Carlito 12 here, the probes' Times). A Word round on
+  4899's page 22 cut down, one factor at a time, would settle it; not ordered.
 
 ## 6. Not addressed
 
