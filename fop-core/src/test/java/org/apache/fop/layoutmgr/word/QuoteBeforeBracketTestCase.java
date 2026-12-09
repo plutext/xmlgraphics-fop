@@ -16,9 +16,8 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: UAX #14's LB15 as Unicode 15.1 left it, a line broken at the space between a final quotation mark
- * and an opening bracket (fop/CR-076, Enterprise CR-001 §6.6 item 109). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * Apache FOP 2.12: a line broken at the space between a quotation mark and an opening bracket, as Word breaks it
+ * (fop/CR-076, Enterprise CR-001 §6.6 item 109). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -52,13 +51,15 @@ import org.apache.fop.apps.FopFactoryBuilder;
 import org.apache.fop.apps.MimeConstants;
 
 /**
- * A line breaks at the space between a final quotation mark and an opening bracket, and not at the space after an
- * initial one, as UAX #14 has it since Unicode 15.1 (LB15 replaced by LB15a to LB15d), where FOP's pair table, from
- * before it, kept the quotation mark, the space and the bracket together whatever the mark's direction (fop/CR-076,
- * Enterprise CR-001 &#xa7;6.6 item 109).
+ * A line breaks at the space between a quotation mark and an opening bracket, whatever the mark's direction, as Word
+ * breaks it, where FOP's pair table, with UAX #14's LB15 as it stood before Unicode 15.1, kept the mark, the space and
+ * the bracket together (fop/CR-076, Enterprise CR-001 &#xa7;6.6 item 109).
  *
  * <p>Word (ndb 547e741fe3, mode 15, Times New Roman 12): "...and his or her family\u201D / (p. 133)" and
- * "child!\u201D / (M12-6)", the line to the quotation mark short of the measure by 9pt and 19pt.</p>
+ * "child!\u201D / (M12-6)", the line to the quotation mark short of the measure by 9pt and 19pt. Word's round
+ * gold-f4 (docx4j-76, 2026-12-09), each shape at eight widths: line 1 ends at the quotation mark for a final mark, a
+ * straight one, an initial one after a letter, and an initial one after a space (\u201C and \u00AB), where Unicode
+ * 15.1's LB15a would keep the space.</p>
  *
  * <p>Courier 12pt is 7.2pt a character, so a 100pt cell holds 13.</p>
  */
@@ -152,14 +153,22 @@ public class QuoteBeforeBracketTestCase {
                 lines(cellFo("aaaa bbbbb\" (p. 133)", "100pt"), true));
     }
 
-    /** LB15a: after an initial quotation mark that opens a quotation the space is no break, so the mark goes down with
-     *  the bracket's word ("aaaa bbbbb \u201C" would fit the cell). The pair table alone, its one class for both
-     *  directions, would have broken there. */
+    /** gold-f4's Q3 and Q6: an initial mark after a letter, and a closing guillemet, break there too. */
     @Test
-    public void anInitialQuotationMarkKeepsTheBracket() throws Exception {
-        assertEquals(Arrays.asList("aaaa bbbbb", "\u201C (p. 1)"),
+    public void otherMarksAfterALetterBreakBeforeTheBracket() throws Exception {
+        assertEquals(Arrays.asList("aaaa bbbbb\u201C", "(p. 133)"),
+                lines(cellFo("aaaa bbbbb\u201C (p. 133)", "100pt"), true));
+        assertEquals(Arrays.asList("aaaa bbbbb\u00BB", "(p. 133)"),
+                lines(cellFo("aaaa bbbbb\u00BB (p. 133)", "100pt"), true));
+    }
+
+    /** gold-f4's Q4 and Q5: an initial mark after a space, which opens a quotation, keeps line 1 and the bracket goes
+     *  down ("aaaa bbbbb \u201C" fits the cell). Unicode 15.1's LB15a would keep the space; Word breaks it. */
+    @Test
+    public void anInitialQuotationMarkAfterASpaceBreaksToo() throws Exception {
+        assertEquals(Arrays.asList("aaaa bbbbb \u201C", "(p. 1)"),
                 lines(cellFo("aaaa bbbbb \u201C (p. 1)", "100pt"), true));
-        assertEquals(Arrays.asList("aaaa bbbbb", "\u00AB (p. 1)"),
+        assertEquals(Arrays.asList("aaaa bbbbb \u00AB", "(p. 1)"),
                 lines(cellFo("aaaa bbbbb \u00AB (p. 1)", "100pt"), true));
     }
 }

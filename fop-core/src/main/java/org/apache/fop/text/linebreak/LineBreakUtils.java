@@ -18,9 +18,9 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: hook pair-table, setLineBreakPairProperty (the generator in src/main/codegen does not
  * know it; re-add after regenerating); and UAX #14's LB24, AL x PR and AL x PO an indirect break, edited by hand here
- * and in src/main/codegen/unicode/data/LineBreakPairTable.txt (fop/CR-070); and QU x OP an indirect break, LB15 as
- * Unicode 15.1 left it, edited by hand in both likewise (fop/CR-076). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * and in src/main/codegen/unicode/data/LineBreakPairTable.txt (fop/CR-070); and QU x OP an indirect break, Word's
+ * break at the space between a quotation mark and an opening bracket, edited by hand in both likewise (fop/CR-076).
+ * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -59,9 +59,10 @@ public final class LineBreakUtils {
 
     // fop/CR-070: AL x PO and AL x PR (the AL row's 28th and 29th cells) are 1, an indirect break, as UAX #14's LB24
     // has had them since Unicode 9.0; LineBreakPairTable.txt says the same, so a regeneration keeps them.
-    // fop/CR-076: QU x OP (the QU row's 27th cell) is 1, an indirect break: Unicode 15.1 replaced LB15
-    // (QU SP* x OP) with LB15a to LB15d, so the space after a final quotation mark before an opening bracket is a
-    // break. LineBreakStatus keeps it prohibited after an initial one (LB15a); LineBreakPairTable.txt says the same.
+    // fop/CR-076: QU x OP (the QU row's 27th cell) is 1, an indirect break, as Word breaks at the space between any
+    // quotation mark and an opening bracket (Word's round gold-f4). Unicode 15.1 replaced LB15 (QU SP* x OP) with LB15a
+    // to LB15d, which keep it after an initial mark that opens a quotation; Word does not. LineBreakPairTable.txt says
+    // the same.
     private static final byte[][] PAIR_TABLE = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         {0, 1, 0, 1, 0, 0, 0, 4, 2, 4, 0, 4, 1, 0, 0, 1, 0, 1, 4, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 4, 4, 0, 4},
