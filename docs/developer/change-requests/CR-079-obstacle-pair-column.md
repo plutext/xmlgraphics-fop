@@ -114,3 +114,9 @@ classes on r123), the full run, long documents included.
   - **e1047ee31c, 138 to 136:** a redline whose two documents' texts overprint; its one picture is drawn where Word
     draws it on both; read as the overprint's line order, not this change's.
 - **x646 on r125 is the fork's baseline.** The merge is Jason's.
+
+**a4a4ad540d resolved** (Word's round gold-w16, docx4j-76): Word uses the gap after an empty anchor paragraph as well
+(cases E1 to E3), so this CR's gap is Word's rule. The document's anchor paragraph ends with `<w:br
+w:type="textWrapping" w:clear="all"/>`, which sends what follows below both pictures; docx4j writes it as a plain
+break. That is docx4j's to carry (`clear` on the block after such a break); the fork's `clear` (fop/CR-022) ends a
+band's float at the next block naming its side, by the code (`clearsFloatAtNextBox`), not rendered here.
