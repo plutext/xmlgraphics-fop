@@ -213,6 +213,20 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 18:00. **Since the block below:**
+- **`fop/CR-080` GATED PASS** (x650 on r127 against x648: ndb +3, nothing down). Gate x649 on r126 had found
+  559dcf675c −2 from change 2 (the edge's height holds the glue after the break, which the flow drops between two
+  blocks); revised to the flow's height (6dd7a735d), drop r127 (`~/fop-renderers/r127-CR-080-6dd7a735d/`). **x650 on
+  r127 is the branch's baseline.** The merge (a fast-forward of `2.12-docx4j.4` to `CR-080-clear-beside-band`) and
+  whether it joins `.4` are Jason's. At the merge: CR-080's head block (its code line names 5a83f7db0; add 6dd7a735d),
+  merged, Registry done; the `.4` release note's gate line; item 112 closed (`git status` first).
+- **Item 111 settled by Word's round gold-w18:** the compatibility mode decides. Mode 15 counts the leading (r124);
+  modes 11 and 14 fit by the text (r123). Proposed revision of CR-078: `docx4j:footnote-line-leading="true"` on fo:root
+  from mode 15, capability `footnote-line-leading` (agreed with docx4j-76); real3 7320 p8 (mode 14, Word moves the
+  line) to trace first. Not ordered. Enterprise 6fa70c3, CR-078 §5.4 (aa956d929).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 17:00. **On Jason's word ("Build the clear fix as fop/CR-080; Merge CR-079; trace why 4899's
 page 21/22 boundary moves"):**
 - **`fop/CR-079` MERGED** to `2.12-docx4j.4` by fast-forward at 5750272f7, record 793005924; release jars equal r125's;
