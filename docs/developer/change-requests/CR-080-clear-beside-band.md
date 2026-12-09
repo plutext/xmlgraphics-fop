@@ -1,14 +1,15 @@
 # CR-080: A clearing block beside obstacles' bands, and the list after an obstacle's top measured from the content
 
-- **Status:** BUILT on branch `CR-080-clear-beside-band`, cut from `2.12-docx4j.4` at 793005924 (code 5a83f7db0); not
-  gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 0f2b98d82 on 2026-12-09, on Jason's word ("Merge CR-080"),
+  after docx4j-76's gate on drop r127 (x650, §7). Built on branch `CR-080-clear-beside-band`, cut from `2.12-docx4j.4`
+  at 793005924 (code 5a83f7db0, change 2 revised at 6dd7a735d).
   - Ordered: by Jason here on 2026-12-09 ("Build the clear fix as fop/CR-080"), after Word's round gold-w17.
 - **Serves:** Enterprise CR-001 §6.6 item 112: `clear` beside an obstacle's band not honoured where the clearing block
   opens the list read beside the band, or names the end side.
 - **Capability:** none. docx4j writes `clear` on the block after a `w:br w:clear` break (its `WordLayoutFixups
   .clearBreaks`, uncommitted there), which every release since `2.11-docx4j.6` reads in a list (fop/CR-022).
 - **Upstream:** none; the fork's own (fop/CR-024 §11.8, fop/CR-022).
-- **Registry:** `fop/CR-080`, in_progress.
+- **Registry:** `fop/CR-080`, done.
 
 ## 1. The failure
 
@@ -144,3 +145,7 @@ Handed to docx4j-76 for the gate against x648.
   r125 has at K1); K4's "after the break" at 146.9, Word's, its Call 170.3 (170.6). K2 at 95.7 (111.3) is docx4j's own
   loss at a break opening a paragraph's flow.
 - **x650 on r127 is the fork's baseline** for this branch. The merge is Jason's.
+
+**Merged** to `2.12-docx4j.4` by fast-forward at 0f2b98d82 on 2026-12-09, on Jason's word ("Merge CR-080"). The merged
+head's unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`) has jars equal to r127's, entry
+for entry.
