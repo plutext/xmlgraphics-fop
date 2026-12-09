@@ -213,6 +213,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 15:30. **On Jason's word ("Item 111: yes to both; Item 110's fault 1: build the fix"):**
+- **`fop/CR-079`** (item 110's fault (1)) is BUILT on branch `CR-079-obstacle-pair-column`, cut from `2.12-docx4j.4`
+  at afa98a513 (code ebf5bfe46, docs 64ce18509, 038c3ad20); the working tree is on it. Drop r125
+  (`~/fop-renderers/r125-CR-079-ebf5bfe46/`, r7910 `~/cp/r125/`) is handed to docx4j-76 against x645.
+  - `PageBreakingAlgorithm`: a paragraph-anchored obstacle measured against its column's own width;
+    `scanObstaclesOfFirstPage` arms the box in hand before the page's later boxes. gold-w12 162 of 162 lines at Word's;
+    the corpus 549 of 556 the same, four pictures at or toward Word's places, 5604's heading two lines off through 17
+    preserved spaces Word hangs (CR-079 §6, untraced). CI 4392/0. Registry in_progress (portfolio ada88be).
+- **Item 111:** the "phantom notes" were a misreading (an element list's page 2 is 4899's document page 5, which has
+  the note; the contents page moves with its printed page numbers): retracted in CR-078 §5 (96fbce7aa, in the
+  worktree `../fop-cr078-wt` on `CR-078-footnote-line-leading`) and the registry (portfolio 4224b13). Read again, the
+  rule is broader than Word's at breaks inside a paragraph. Word's rounds gold-w14 (mid-paragraph, 1.5 spacing,
+  notes cited later) and gold-w15 (tall notes) are staged by docx4j-76 and wait for Jason's "Run it" at the VM.
+  CR-078's registry `doc:` is out while its branch isn't checked out here (portfolio f007e8a).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 15:15. **On Jason's word ("merge CR-076 and CR-077 into 2.12-docx4j.4; do A Word round for
 item 110's other fault (fault 1); fix item 111"):**
 - **`fop/CR-076` and `fop/CR-077` are MERGED** to `2.12-docx4j.4` by fast-forward at 6cc0ccd85; record commit afa98a513
