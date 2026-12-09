@@ -1,14 +1,16 @@
 # CR-077: Two obstacles anchored in one paragraph, on a page after their element list's first
 
-- **Status:** BUILT on branch `CR-077-obstacle-beside-band`, stacked on `CR-076-lb15-quote-bracket` at 34cf936f9
-  (fop/CR-076's gated head); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-076, on Jason's word
+  ("merge CR-076 and CR-077 into 2.12-docx4j.4"), after docx4j-76's gate on drop r123 (x645, §7). Built on branch
+  `CR-077-obstacle-beside-band`, stacked on `CR-076-lb15-quote-bracket` at 34cf936f9.
   - Ordered: by Jason here on 2026-12-09 ("trace cause 6 and record it, then fix item 110 (the square obstacles)"),
     after the trace he ordered first ("cut down shape (1) and trace it here").
 - **Serves:** Enterprise CR-001 §6.6 item 110: ndb 008e54e6e2's two square-wrapped rules narrow every later line, its
-  last three pages at half width and a page more than Word's.
+  last three pages at half width and a page more than Word's. Fault (2) is fixed; fault (1) is open, waiting on a
+  Word round Jason ordered at the merge (§6).
 - **Capability:** none. docx4j writes nothing new.
 - **Upstream:** none; the fault is the fork's own (fop/CR-024 §11.8).
-- **Registry:** `fop/CR-077`, in_progress.
+- **Registry:** `fop/CR-077`, done.
 
 ## 1. The failure
 
@@ -130,5 +132,10 @@ classes on r121), the full run, long documents included.
   159, parity 0.6918 to 0.9874; candidate lines 214 to 165, the lines after the rules full width.
 - **x645 on r123 is the fork's baseline.** The merge, a fast-forward of `2.12-docx4j.4` (after or with CR-076's), is
   Jason's.
+
+**Merged** to `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-076, on Jason's word ("merge
+CR-076 and CR-077 into 2.12-docx4j.4"). The merged head's unsigned release build (`-Prelease clean verify -DskipTests
+-Dgpg.skip=true`) has jars equal to r123's, entry for entry. At the merge Jason also ordered the Word round for fault
+(1) (§6), which docx4j-76 builds.
 
 **r122** (d7f702a4a, `~/fop-renderers/r122-CR-077-d7f702a4a/`, both parts) was not handed over (§3).

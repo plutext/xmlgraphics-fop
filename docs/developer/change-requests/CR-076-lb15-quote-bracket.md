@@ -1,15 +1,17 @@
 # CR-076: A line breaks at the space between a closing quotation mark and an opening bracket (UAX #14's LB15)
 
-- **Status:** BUILT on branch `CR-076-lb15-quote-bracket`, cut from `2.12-docx4j.4` at af53d1102; not gated, not
-  merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-077 stacked on it,
+  on Jason's word ("merge CR-076 and CR-077 into 2.12-docx4j.4"), after docx4j-76's gate on drop r121 (x644, §7).
+  Built on branch `CR-076-lb15-quote-bracket`, cut from `2.12-docx4j.4` at af53d1102.
   - Ordered: by Jason here on 2026-12-09 ("order the item 109 table fix, if docx4j-76 agrees"). docx4j-76 agreed the
-    same day to form (b) of §3, the table and the quotation mark's direction.
+    same day to form (b) of §3; Word's round gold-f4 then measured Word's rule, form (a), which r121 has (§3.1).
 - **Serves:** Enterprise CR-001 §6.6 item 109: "family” (p. 133)" kept on one line, so the line broke before
-  `family”`, where Word breaks at the space after the quotation mark (ndb 547e741fe3, 26 lines).
+  `family”`, where Word breaks at the space after the quotation mark (ndb 547e741fe3, 26 lines). Form (a), Word's
+  rule: a break at the space after any quotation mark before an opening bracket.
 - **Capability:** none. docx4j writes nothing new and has no workaround.
 - **Upstream:** Apache's. JIRA drafted, not filed (`docs/upstream/lb15-quote-bracket.txt`); branch
   `FOP-lb15-quote-bracket` in `../fop-upstream-wt`, local (§7). Filing, the push and the pull request are Jason's.
-- **Registry:** `fop/CR-076`, in_progress.
+- **Registry:** `fop/CR-076`, done.
 
 ## 1. The failure
 
@@ -184,6 +186,10 @@ on r119), the full run, long documents included.
   docx4j-76 chasing it).
 - **gold-f4's quote probe on r121:** all 72 paragraphs end line 1 where Word does (r119 24 of 72).
 - **x643 and x644 are the fork's baselines.** The merge, a fast-forward of `2.12-docx4j.4`, is Jason's.
+
+**Merged** to `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-077 stacked on it, on Jason's
+word ("merge CR-076 and CR-077 into 2.12-docx4j.4"). The merged head's unsigned release build (`-Prelease clean verify
+-DskipTests -Dgpg.skip=true`) has jars equal to r123's, entry for entry, which carries this CR's code as r121 did.
 
 **The upstream branch** `FOP-lb15-quote-bracket` (7c4b6a3a5) keeps r120's form (b), Unicode 15.1's LB15a: Apache
 follows UAX #14, and the fork carries Word's departure. Whether the pull request carries (b), or (a) with Word's
