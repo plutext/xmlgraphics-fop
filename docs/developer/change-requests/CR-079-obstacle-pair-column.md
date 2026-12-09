@@ -1,14 +1,15 @@
 # CR-079: Two obstacles anchored in one paragraph, each measured against the whole column and armed in turn
 
-- **Status:** BUILT on branch `CR-079-obstacle-pair-column`, cut from `2.12-docx4j.4` at afa98a513 (with its CLAUDE.md
-  state); not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 5750272f7 on 2026-12-09, on Jason's word ("Merge CR-079"),
+  after docx4j-76's gate on drop r125 (x646, §7). Built on branch `CR-079-obstacle-pair-column`, cut from
+  `2.12-docx4j.4` at afa98a513 (with its CLAUDE.md state).
   - Ordered: by Jason here on 2026-12-09 ("Item 110's fault 1: build the fix"), after Word's round gold-w12, which he
     ordered at fop/CR-077's merge.
 - **Serves:** Enterprise CR-001 §6.6 item 110's fault (1), which fop/CR-077 left open: the second of two obstacles in
   one paragraph measured in the column the first narrowed; and the first-page scan's order, which that fault hid.
 - **Capability:** none. docx4j writes nothing new.
 - **Upstream:** none; the fork's own (fop/CR-024 §11.8, fop/CR-050).
-- **Registry:** `fop/CR-079`, in_progress.
+- **Registry:** `fop/CR-079`, done.
 
 ## 1. The failure
 
@@ -123,3 +124,7 @@ as honoured, is not: with docx4j writing `clear="both"` (fs17, uncommitted there
 since the band's event at the left picture's top takes its edge right before it, and the list read again beside the
 bands begins with it, where `clearsFloatAtNextBox` does not look. A fix (`continueBesideObstacles`) is proposed to Jason
 as its own CR; not this CR's.
+
+**Merged** to `2.12-docx4j.4` by fast-forward at 5750272f7 on 2026-12-09, on Jason's word ("Merge CR-079"). The merged
+head's unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`) has jars equal to r125's, entry
+for entry.
