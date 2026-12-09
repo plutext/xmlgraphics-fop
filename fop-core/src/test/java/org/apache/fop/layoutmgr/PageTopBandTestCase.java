@@ -238,6 +238,38 @@ public class PageTopBandTestCase {
         }
     }
 
+    /**
+     * A second page-anchored band lower on the page, 228pt to 328pt in the flow, its holder after the first's: both
+     * honoured, the first line below the first and the line crossing the second's top (P11, 220pt to 232pt once the
+     * first has cleared 100pt) below the second. The first page's scan read on past the page-top edge and gave the
+     * second up, and the list read again after the first band's clearance, rewound to its start for the second, counted
+     * its heights from 0, not from that clearance, and took the edge 100pt late: the lines ran over it (the review).
+     */
+    @Test
+    public void aSecondBandLowerOnThePage() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(paras("P", 1, 25, word) + obstacle(72) + obstacle(300), word);
+            assertTop(doc, 1, "P01", 100000, word);
+            assertTop(doc, 1, "P10", 208000, word);
+            assertTop(doc, 1, "P11", 328000, word);
+            assertTop(doc, 1, "P12", 340000, word);
+        }
+    }
+
+    /**
+     * The same two bands, the lower one's holder first: the band at the page's top is the second armed, and it took
+     * the rewind of a second obstacle, its first line left under it.
+     */
+    @Test
+    public void aSecondBandWhoseHolderComesFirst() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(paras("P", 1, 25, word) + obstacle(300) + obstacle(72), word);
+            assertTop(doc, 1, "P01", 100000, word);
+            assertTop(doc, 1, "P10", 208000, word);
+            assertTop(doc, 1, "P11", 328000, word);
+        }
+    }
+
     /** af-p1two: a two-line first paragraph: both its lines go below the band; the first was left under it. */
     @Test
     public void aTwoLineFirstParagraph() throws Exception {

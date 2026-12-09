@@ -58,7 +58,8 @@
  * in hand armed before the first page's scan arms the boxes after it (fop/CR-079); and the clear of the first block
  * after an edge (fop/CR-080); and Word mode's leading below a page's last line counted where the page places
  * footnotes (fop/CR-078); and a page-anchored obstacle's band meeting the page's first line taking the page's start
- * as its edge (fop/CR-081). See README.md, "Changes from Apache FOP 2.11". */
+ * as its edge, the first page's scan stopped there, and a list read again from its start counting from where it
+ * began (fop/CR-081). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -208,6 +209,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private boolean obstaclesScanned;
     /** The flow's height on its page where this list starts, when the list starts mid-page (fop/CR-024). */
     private int listStartFlowY;
+    /**
+     * The width count this list's reading begins with, as initialize set it: a list after a float's foot counts
+     * from the flow's height there, the list's start node from 0 (fop/CR-081).
+     */
+    private int listStartTotalWidth;
     /** The page start to read the elements again from, for an obstacle whose band begins above its box (fop/CR-024). */
     private KnuthNode rewindTo;
     // hook anchored-drawing-band (fop/CR-050)
@@ -474,6 +480,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 pslm.clearPageObstacles();
             }
         }
+        listStartTotalWidth = totalWidth;
     }
 
     /**
@@ -901,6 +908,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 if (e != first) {
                     totalWidth = cumulative;
                     armObstacleHeldBy((KnuthBox) e);
+                    if (currentPageStart() == null) {
+                        // the page's start is the edge (takePageTopEdge): the obstacles of the boxes after this one
+                        // are left pending, met in the list read again from the page's top. Read on, an unmarked
+                        // one was given up (armObstacleHeldBy, the edge taken): a page-anchored table at the page's
+                        // top and a picture below it, the lines run over the picture (fop/CR-081's review)
+                        break;
+                    }
                 }
                 cumulative += e.getWidth();
             } else if (e.isGlue()) {
@@ -1133,6 +1147,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         armedObstacles.add(inFlow);
+        if (!first && armedObstacle != null && obstacleEdge && obstacle.isPageRelative() && !obstacle.isWordBand()
+                && firstLineOfPageCrosses(pageStart, bandTop, bandBottom)
+                && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable)) {
+            // a second page-anchored obstacle whose band meets the page's first line: the page's start is the edge,
+            // as for the first below, and the rows armed so far go to the page breaker as the page's set, the
+            // first's top a later event (fop/CR-081's review: a picture anchored before the table at the page's top)
+            rewindTo = null;
+            armedTopInFlow = bandTop - pageTopInList;
+            if (pageStart.line == 0) {
+                listStartEdge = true;
+            }
+            takePageTopEdge(pageStart);
+            return;
+        }
         if (!first) {
             // a second obstacle of the page while the first is pending: the edge is taken for the earlier top
             if (bandTop >= totalWidth) {
@@ -1213,6 +1241,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         rewindTo = null;
         removeAllNodes();
         int next = restartFrom(node, elementIndex);
+        if (node.line == 0) {
+            // the list's start node counts from 0, where initialize began the reading at the flow's height for a
+            // list after a float's foot: read again from it, every height was that far short of a band measured
+            // in the flow, and the edge was taken that far late, at or past the band's foot (fop/CR-081's review:
+            // a picture's band below a page-anchored table's, met in the list read after the table's clearance)
+            totalWidth = listStartTotalWidth;
+        }
         // the list's start node is no break: its totals hold nothing, so every element is read again from the
         // first, where a break node's trailing glue is in its totals and the reading goes on from its next box
         return node.line == 0 ? -1 : next;
