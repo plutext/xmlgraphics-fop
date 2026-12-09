@@ -213,6 +213,32 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-09, 15:15. **On Jason's word ("merge CR-076 and CR-077 into 2.12-docx4j.4; do A Word round for
+item 110's other fault (fault 1); fix item 111"):**
+- **`fop/CR-076` and `fop/CR-077` are MERGED** to `2.12-docx4j.4` by fast-forward at 6cc0ccd85; record commit afa98a513
+  (head blocks, §7, the `.4` release note's gate lines); the merged head's release jars equal r123's. Registry done
+  (portfolio 817ba73); `.4` "CR-070 to CR-077", all done, local afa98a513, 37 past origin's 661fbfeae: the push, version
+  commit, deploy and tag are Jason's. Enterprise 109 closed, 110 updated (ab3614e). **x645 on r123 is the baseline.**
+- **Word's round gold-w12** (docx4j-76) for item 110's fault (1): Word wraps the anchor paragraph's lines, its first
+  included, around both pictures, and measures the second against the full column on a later page as on the first.
+  An overlay of fault (1)'s fix (the column's own width) plus `scanObstaclesOfFirstPage` arming the box in hand first
+  (`~/fop-session-tools/2026-12-09-square-pair/fix3`, `-Dfix.scan=true`) matches Word on all 9 pages; 5604's
+  remaining line 1 difference is its 17 preserved trailing spaces, which Word hangs (untraced). Enterprise 9c687de.
+  The fix is NOT built, nor ordered.
+- **`fop/CR-078` (item 111) is BUILT and HELD:** branch `CR-078-footnote-line-leading` from afa98a513, code
+  e4bb7f640, drop r124; `computeDifference` counts the `LeadingGlue` after the break where the page places notes.
+  gold-f4 18 of 18 and 689072d58f +265 lines, but the corpus on r7910 moved nine documents, most away from Word
+  (4899 -753 lines and a page more; 2451 and 5743 a page more). Not handed to the gate (CR-078 §5, §7, d321070a3):
+  - the rule fires on 4899's contents page, where every break carries 36.6pt of notes pending though none is drawn
+    and the first citation is far later (`totalFootnotesLength` 36621; the same on r123, untraced);
+  - where notes are drawn Word keeps some lines it drops (breaks inside a paragraph, 1.5 spacing); gold-f4 tested
+    only double-spaced paragraph-final lines.
+  - Registry `fop/CR-078` in_progress (portfolio e54c217), not linked to `.4`; its `.4` release note entry is on the
+    branch only. Put to Jason: trace the phantom notes, and a Word round for those shapes.
+- The working tree is on `CR-078-footnote-line-leading` (tasks.py reads CR-078's doc from it).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-09, 14:30. **Two drops at or headed for docx4j-76's gate, both on Jason's word here; the working
 tree is on `CR-077-obstacle-beside-band`, stacked on `CR-076-lb15-quote-bracket` (tasks.py reads both CRs' docs from
 it). Keep it there until both merge.**
