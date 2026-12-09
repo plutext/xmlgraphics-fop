@@ -1,12 +1,13 @@
 # CR-078: Word mode counts a page's last line whole above a footnote area
 
-- **Status:** BUILT on branch `CR-078-footnote-line-leading`, cut from `2.12-docx4j.4` at afa98a513; not gated, not
-  merged.
+- **Status:** REVISED on branch `CR-078-footnote-line-leading`, cut from `2.12-docx4j.4` at afa98a513 and rebased
+  onto it at ab04aeb62 (CR-079, CR-080); the rule gated on mode 15 (§8); not gated, not merged.
   - Ordered: by Jason here on 2026-12-09 ("fix item 111"), after the trace he ordered first ("trace cause 6 and
-    record it").
+    record it"); revised on his word ("Revise CR-078") after Word's round gold-w18.
 - **Serves:** Enterprise CR-001 §6.6 item 111: a double-spaced page with footnotes takes one more line than Word's
   (Word's round gold-f4; ndb 689072d58f).
-- **Capability:** none. docx4j writes nothing new.
+- **Capability:** `footnote-line-leading`, the 44th: docx4j writes `docx4j:footnote-line-leading="true"` on fo:root
+  from compatibility mode 15.
 - **Upstream:** none; Word mode's leading is the fork's (fop/CR-031).
 - **Registry:** `fop/CR-078`, in_progress.
 
@@ -154,11 +155,11 @@ text bottom:
   measured in the round). Widow control and the fonts change nothing.
 - **So r124's rule is Word's in mode 15 only.** The corpus's moved lines read by their documents' modes (from Word's
   re-saves): 4899 p22 and 6960 p41 mode 11, 11231 p23 and 2451 p15 mode 12, where Word keeps the line; 689072d58f mode
-  15, where it counts it. real3 7320 p8 is mode 14 and Word moves the line there too, which mode 14's rule does not
-  explain: something else decides that page, unread.
+  15, where it counts it. real3 7320 p8, mode 14, where Word was read to move the line too, is no case of it: a
+  mismatched pairing, RETRACTED in §8.
 - **The shape this asks for**, as `space-shrink`, `wp-justification` and `kept-row-overflow` are read: an attribute on
   fo:root that docx4j writes from mode 15, `docx4j:footnote-line-leading="true"`, read only where the renderer has a
-  capability `footnote-line-leading`; without it r123's rule. Not built: CR-078 is held, and its revision is Jason's.
+  capability `footnote-line-leading`; without it r123's rule. Built on Jason's word (§8).
 
 ## 6. Not addressed
 
@@ -176,3 +177,21 @@ c9f35cc2a59a25a6d4c674f79d5dd61e5ede7d42d2560d77fa9e771274c9f193; util and event
 - **Not handed to the gate:** the corpus moves away from Word (§5); the rule is broader than Word's. On Jason's word
   ("Item 111: yes to both") the trace was done (§5: no phantom notes, the claim retracted) and Word's round gold-w14
   ordered; the rule is to be narrowed from it.
+
+## 8. The revision: the rule from compatibility mode 15 (2026-12-09)
+
+On Jason's word ("Revise CR-078"), after gold-w18 (§5.4).
+- **real3 7320 p8 read first.** Word's and the fork's pages part on page 2, the contents page, which ends differently;
+  from page 3 the fork's pages hold other text than Word's (Word's page 7 carries note 4, r123's note 5; Word's page 8
+  opens "Приказ №342н", r123's "необходимости проведения"). So §5's "Word moves it, as r124 does: real3 7320 p8"
+  paired two pages that are not the same page of text, and is RETRACTED: 7320 says nothing of the rule in mode 14.
+- **The branch** was rebased onto `2.12-docx4j.4` at ab04aeb62 (CR-079 and CR-080 merged), its CLAUDE.md commit
+  dropped (`.4` holds that text); the README row, the `.4` release note's entry and `PageBreakingAlgorithm`'s change
+  notice merged by hand.
+- **The change:** `computeDifference` counts the leading after the break where the page places footnotes only where
+  fo:root carries `docx4j:footnote-line-leading="true"` (`PageBreakingAlgorithm.footnoteLineLeading`, read once from
+  the root, as `WordFlowLayoutManager.keptRowOverflow` reads its attribute). `WordLayoutElementMapping
+  .FOOTNOTE_LINE_LEADING`; capability `Docx4jFop.FOOTNOTE_LINE_LEADING`, the 44th (`Docx4jHooksTestCase` 44).
+  Without the attribute every page is as r123's, below mode 15 Word's.
+- **Tests:** `FootnoteLineLeadingTestCase`'s cases carry the attribute; `belowMode15TheLastLineFitsByItsText`, without
+  it, keeps ten lines above the note. On r127's classes alone the two attribute cases fail (ten lines, not nine).
