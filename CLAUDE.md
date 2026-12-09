@@ -216,7 +216,11 @@ hunks alone through a temporary index from HEAD, never the shared index.
 Last updated 2026-12-09, 15:30. **On Jason's word ("Item 111: yes to both; Item 110's fault 1: build the fix"):**
 - **`fop/CR-079`** (item 110's fault (1)) is BUILT on branch `CR-079-obstacle-pair-column`, cut from `2.12-docx4j.4`
   at afa98a513 (code ebf5bfe46, docs 64ce18509, 038c3ad20); the working tree is on it. Drop r125
-  (`~/fop-renderers/r125-CR-079-ebf5bfe46/`, r7910 `~/cp/r125/`) is handed to docx4j-76 against x645.
+  (`~/fop-renderers/r125-CR-079-ebf5bfe46/`, r7910 `~/cp/r125/`) GATED PASS by docx4j-76 (x646 against x645: only
+  5604 −2 in the corpora, probes 0 movers; record 9aa39833b). **x646 on r125 is the baseline.** The merge, a
+  fast-forward of `2.12-docx4j.4` to this branch (afa98a513 is its base), is Jason's. Found at the gate, open: ndb
+  a4a4ad540d, two pictures anchored in an empty paragraph at the page's top: Word lays the text below both, r125 in
+  the gap (Enterprise 16e0c86); a probe proposed to docx4j-76.
   - `PageBreakingAlgorithm`: a paragraph-anchored obstacle measured against its column's own width;
     `scanObstaclesOfFirstPage` arms the box in hand before the page's later boxes. gold-w12 162 of 162 lines at Word's;
     the corpus 549 of 556 the same, four pictures at or toward Word's places, 5604's heading two lines off through 17
