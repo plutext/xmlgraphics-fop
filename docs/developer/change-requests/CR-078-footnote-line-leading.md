@@ -97,6 +97,20 @@ later.
   paragraphs where Word keeps the line, with widow control on: what the probes held fixed. A widow-control probe is
   proposed to Jason; gold-w15 (tall note areas) is running.
 
+### 5.2 Word's round gold-w15 and 4899 traced again (2026-12-09)
+
+- **gold-w15** (docx4j-76; tall note areas, three notes of 4 or 10 lines each cited on lines 1 to 3, double spacing):
+  Word's threshold is gold-f4's. r124 matches Word's last body line on 36 of 36 pages (r125 26).
+- **4899 page 22 under r124** (local trace overlays, `~/fop-session-tools/2026-12-09-footnote-fit/tr78b`, `tr123`):
+  the line r124 moves is not the leading's threshold at work. r123's page 22 begins at the break after element 1725,
+  r124's at 1718: the same visible page 21 (its foot blank paragraphs) and page 22, but in the breaker's measure
+  r124's page 22 carries 43.9pt more from its start (two 1.5-spaced lines), so at its last candidates the note area no
+  longer fits (the break after "…ti shmangin" is discarded, notes and all, with or without the leading). Why the
+  total-fit choice moves that boundary at blank paragraphs once the leading is counted on the pages with notes is not
+  read yet.
+- So every probe has Word's rule as r124 has it (gold-f4 18 of 18, gold-w14 211 of 216, gold-w15 36 of 36); the corpus
+  losses come from the page breaker's choice elsewhere, which the next trace reads.
+
 ## 6. Not addressed
 
 - **Exact spacing:** gold-f4's exact28 agreed with Word in all 18 cases before this change and with the overlay
