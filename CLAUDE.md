@@ -223,7 +223,9 @@ Last updated 2026-12-09, 19:00. **On Jason's word ("Merge CR-080 and Revise CR-0
   area only where fo:root carries `docx4j:footnote-line-leading="true"` (docx4j writes it from mode 15, gold-w18),
   capability `footnote-line-leading`, the 44th (code fc45d5ff2). CI 4402/0; drop r128
   (`~/fop-renderers/r128-CR-078-fc45d5ff2/`) corpus 554 of 556 the same; 689072d58f with the attribute as r124. Handed
-  to docx4j-76 for a two-part gate (control fs19 against x651; candidate with docx4j writing the attribute). Registry
+  to docx4j-76 for a two-part gate: GATED PASS (control x652 0 movers; candidate x653, docx4j writing the attribute,
+  uncommitted there: the ndb cut +120, all mode 15; **x653 on r128 is the branch's baseline**). The merge, a
+  fast-forward of `2.12-docx4j.4` to this branch, and whether it joins `.4`, are Jason's. Registry
   re-baselined at edb326d83 (portfolio d42b883). real3 7320 p8's reading retracted (a mismatched pairing; CR-078 §8,
   Enterprise c042a3d).
 
