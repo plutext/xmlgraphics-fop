@@ -61,7 +61,19 @@ Without the fix the three fail; fop/CR-077's three pass either way.
   Its heading's line 1 breaks before "de" where Word's holds it: 17 preserved spaces follow "de", which Word lets hang
   past the gap (Word's line 1 centred at 192.3, its spaces to 520.2). A separate cause, not this CR's (§6).
 
-To come with the drop (§7): CI's command, the corpus on r7910 against r123.
+On r125 (§7):
+- **CI's command:** 4392 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **gold-w12's probe** through the fs9 harness: 162 of 162 lines at Word's position (1.5pt); r123 140.
+- **The corpus, r125 against r123 on r7910** (fs9, mutool 1.23.10): every render exits 0; 549 of 556 the same; 5361
+  and 11875 in their time fields, 719 a date document's bytes (its layout the same). Four moved, read against Word's
+  goldens:
+  - real2 5604: the right logo drawn at Word's y (70.8, where r123 drew it at 46.6); lines at Word's position 198 as
+    before; lines on Word's page 319 to 317, the heading's line 1 breaking before "de" (§6's preserved spaces);
+  - real3 3411: a picture drawn at Word's place (r123 28.8pt off); its lines as before;
+  - real2 9255: a picture at Word's place (r123 13.7pt off); its lines as before;
+  - real3 4253: a picture 8.9pt from where r123 drew it, toward Word's (22.8pt off, was 31.7); its lines as before.
+- **Bytecode against r123:** core differs in `PageBreakingAlgorithm` (with its inner classes, line numbers) alone;
+  util and events are r119's files.
 
 ## 6. Not addressed
 
@@ -71,4 +83,14 @@ To come with the drop (§7): CI's command, the corpus on r7910 against r123.
 
 ## 7. Drop and gate
 
-To come.
+**Drop r125:** `~/fop-renderers/r125-CR-079-ebf5bfe46/`, built from branch `CR-079-obstacle-pair-column` at
+ebf5bfe46; on r7910 at `~/cp/r125/`, its classpath `~/fork/fs9/cp-fs9-r125.txt`; core sha256
+915f8b15c9ef92d2028b6c2059bc4df61e4867db8c4a8ba0b77ad1e1987d9d07; util and events r119's files.
+- **On r7910:** `~/fork/fs9/r125/`, `cmp-r123-r125.txt`. gold-w12's renders: `~/fop-session-tools/2026-12-09-square-pair/w12/`.
+
+A pass would be:
+- gold-w12's probe at Word's lines (162 of 162);
+- 5604, 3411, 9255 and 4253's pictures where §5 has them, every other document and probe unchanged against x645;
+  5604's two heading lines read as §6's cause, not this CR's; events equal.
+
+Handed to docx4j-76 for the gate against x645 on r123.
