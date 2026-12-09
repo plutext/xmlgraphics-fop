@@ -17,8 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
- * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
+ * (fop/CR-078). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -52,6 +52,8 @@ import org.apache.fop.fo.ElementMapping;
  * <li>{@code docx4j:wp-justification}: WordPerfect justification's allowance (see {@link #WP_JUSTIFICATION});</li>
  * <li>{@code docx4j:kept-row-overflow}: Word's rule for a kept row taller than the page (see
  * {@link #KEPT_ROW_OVERFLOW});</li>
+ * <li>{@code docx4j:footnote-line-leading}: Word's rule for a page's last line above a footnote area (see
+ * {@link #FOOTNOTE_LINE_LEADING});</li>
  * <li>{@code docx4j:hyphenation-zone}, {@code docx4j:hyphen-limit} and {@code docx4j:hyphenate-caps}: the
  * document's hyphenation settings (see {@link #HYPHENATION_ZONE}).</li>
  * </ul>
@@ -102,6 +104,13 @@ public class WordLayoutElementMapping extends ElementMapping {
      * capability {@code kept-row-overflow} (fop/CR-075).
      */
     public static final String KEPT_ROW_OVERFLOW = "kept-row-overflow";
+    /**
+     * on fo:root, "true" from compatibility mode 15: above a footnote area Word fits a page's last body line by its
+     * whole height, the leading below its text counted, where below mode 15 it fits it by its text (docx4j-76's round
+     * gold-w18: modes 11 and 14 by the text, mode 15 whole; gold-f4 and gold-w14, all mode 15). Read only where the
+     * renderer has the capability {@code footnote-line-leading} (fop/CR-078, Enterprise CR-001 &#xa7;6.6 item 111).
+     */
+    public static final String FOOTNOTE_LINE_LEADING = "footnote-line-leading";
 
     /** on fo:root: w:hyphenationZone in twips - the largest gap this document's Word
      *  engine tolerates at the end of a line before it hyphenates the next word.

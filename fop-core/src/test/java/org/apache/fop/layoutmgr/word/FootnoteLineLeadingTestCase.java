@@ -53,7 +53,8 @@ import org.apache.fop.apps.MimeConstants;
  * &#xa7;6.6 item 111). Word's round gold-f4: at double spacing Word keeps a page's last body line above its footnotes
  * only when the line's whole height fits, the space double spacing adds below the text included; at a page's foot
  * with no footnote that space may hang below the margin. Word mode keeps it behind the break, a {@link LeadingGlue},
- * which drops at any page break.
+ * which drops at any page break. Word's round gold-w18: so from compatibility mode 15 only; below it Word fits the line
+ * by its text. docx4j marks a mode 15 document with {@code docx4j:footnote-line-leading="true"} on fo:root.
  */
 public class FootnoteLineLeadingTestCase {
 
@@ -77,8 +78,15 @@ public class FootnoteLineLeadingTestCase {
      * @param oneParagraph the lines as one paragraph's, else each a paragraph of its own (gold-f4's shape)
      */
     private static Document layout(double bodyHeight, boolean note, boolean oneParagraph) throws Exception {
+        return layout(bodyHeight, note, oneParagraph, true);
+    }
+
+    /** @param mode15 whether fo:root carries docx4j:footnote-line-leading="true", as docx4j writes from mode 15 */
+    private static Document layout(double bodyHeight, boolean note, boolean oneParagraph, boolean mode15)
+            throws Exception {
         StringBuilder fo = new StringBuilder("<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
-                + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
+                + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\""
+                + (mode15 ? " docx4j:footnote-line-leading=\"true\"" : "") + ">"
                 + "<fo:layout-master-set><fo:simple-page-master master-name=\"p\" page-width=\"300pt\""
                 + " page-height=\"" + bodyHeight + "pt\" margin=\"0pt\"><fo:region-body/></fo:simple-page-master>"
                 + "</fo:layout-master-set><fo:page-sequence master-reference=\"p\">"
@@ -145,6 +153,13 @@ public class FootnoteLineLeadingTestCase {
     public void withoutANoteTheLeadingHangsBelowTheFoot() throws Exception {
         assertEquals(10, firstPageLines(layout(282.5, false, false)).size());
         assertEquals(10, firstPageLines(layout(282.5, false, true)).size());
+    }
+
+    /** Below mode 15, no attribute: Word fits the last line above the note by its text (gold-w18), ten lines. */
+    @Test
+    public void belowMode15TheLastLineFitsByItsText() throws Exception {
+        assertEquals(10, firstPageLines(layout(282.5, true, false, false)).size());
+        assertEquals(10, firstPageLines(layout(282.5, true, true, false)).size());
     }
 
     /** A body of 290pt holds ten lines whole above the note (287.5pt): the tenth stays. */

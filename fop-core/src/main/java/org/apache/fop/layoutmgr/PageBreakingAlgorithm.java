@@ -85,8 +85,10 @@ import org.apache.fop.layoutmgr.AbstractBreaker.FloatPosition;
 import org.apache.fop.layoutmgr.AbstractBreaker.PageBreakPosition;
 import org.apache.fop.layoutmgr.WhitespaceManagementPenalty.Variant;
 import org.apache.fop.layoutmgr.inline.LineLayoutManager;
+import org.apache.fop.layoutmgr.inline.WordLineLayoutManager;
 import org.apache.fop.layoutmgr.list.ListItemLayoutManager;
 import org.apache.fop.layoutmgr.word.LeadingGlue;
+import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
 import org.apache.fop.traits.MinOptMax;
 import org.apache.fop.util.ListUtil;
 
@@ -2488,11 +2490,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // page was (fop/CR-041: corpus 2451's page 14, 13.4pt; Enterprise CR-001 §6.6 item 67)
             actualWidth += footnoteSeparatorLength.getOpt();
         }
-        if (notesHere > 0 || pageNode.position == 0 && floatPageFootnotes > 0) {
-            // Word mode: above a footnote area Word counts the page's last line whole, the leading below its text
-            // too. Word mode keeps that leading behind the break, a LeadingGlue, so that it drops at a page's foot
-            // as Word drops it there (fop/CR-031); a page placing footnotes counts it (fop/CR-078, Enterprise CR-001
-            // §6.6 item 111: Word's round gold-f4, double spacing; corpus ndb 689072d58f)
+        if ((notesHere > 0 || pageNode.position == 0 && floatPageFootnotes > 0) && footnoteLineLeading()) {
+            // Word mode from compatibility mode 15: above a footnote area Word counts the page's last line whole, the
+            // leading below its text too. Word mode keeps that leading behind the break, a LeadingGlue, so that it
+            // drops at a page's foot as Word drops it there (fop/CR-031); a page placing footnotes counts it where
+            // docx4j marks the document (fop/CR-078, Enterprise CR-001 §6.6 item 111: Word's rounds gold-f4 and
+            // gold-w18, mode 15 whole, modes 11 and 14 by the text; corpus ndb 689072d58f)
             actualWidth += leadingAfterBreak(elementIndex);
         }
         int diff = getLineWidth(activeNode) - actualWidth;
@@ -2502,6 +2505,21 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         } else {
             return diff;
         }
+    }
+
+    /** Whether docx4j wrote {@code docx4j:footnote-line-leading="true"} on fo:root, read once (fop/CR-078). */
+    private Boolean footnoteLineLeading;
+
+    private boolean footnoteLineLeading() {
+        if (footnoteLineLeading == null) {
+            FONode root = topLevelLM == null ? null : topLevelLM.getFObj();
+            while (root != null && root.getParent() != null) {
+                root = root.getParent();
+            }
+            footnoteLineLeading = root instanceof FObj && "true".equals(WordLineLayoutManager.foreignAttribute(
+                    (FObj) root, WordLayoutElementMapping.FOOTNOTE_LINE_LEADING));
+        }
+        return footnoteLineLeading;
     }
 
     /**

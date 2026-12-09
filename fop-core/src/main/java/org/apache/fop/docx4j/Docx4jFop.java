@@ -422,6 +422,15 @@ public final class Docx4jFop {
      */
     public static final String KEPT_ROW_OVERFLOW = "kept-row-overflow";
 
+    /**
+     * Word's rule for a page's last line above a footnote area, in Word mode ({@link #WORD_LAYOUT}):
+     * {@code docx4j:footnote-line-leading="true"} on {@code fo:root}, written from compatibility mode 15, has a page
+     * that places footnotes fit its last body line by its whole height, the leading below its text counted, as Word
+     * does from mode 15; below it Word, and the renderer without the attribute, fit the line by its text. Without this
+     * capability the attribute is unread (fop/CR-078, Enterprise CR-001 &#xa7;6.6 item 111).
+     */
+    public static final String FOOTNOTE_LINE_LEADING = "footnote-line-leading";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -469,6 +478,7 @@ public final class Docx4jFop {
         caps.add(ANCHORED_DRAWING_BAND);
         caps.add(WP_JUSTIFICATION);
         caps.add(KEPT_ROW_OVERFLOW);
+        caps.add(FOOTNOTE_LINE_LEADING);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 
