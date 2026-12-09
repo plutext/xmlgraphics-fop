@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
+ * from Apache FOP 2.12: UAX #14's LB15a (Unicode 15.1), no break in the spaces after an initial quotation mark before
+ * an opening punctuation, the pair table's QU x OP being an indirect break (fop/CR-076). See README.md, "Changes
+ * from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.text.linebreak;
@@ -41,6 +46,12 @@ public class LineBreakStatus {
 
     private byte leftClass;
     private boolean hadSpace;
+    /**
+     * Whether the character {@link #leftClass} was taken from is an initial quotation mark that opens a quotation, as
+     * UAX #14's LB15a reads one (fop/CR-076). Read only while {@link #leftClass} is QU, which the same character sets,
+     * so {@link #reset()} leaves it alone: {@link #nextChar} resets after a mandatory break, after this is set.
+     */
+    private boolean leftInitialQuote;
 
     /**
      * Resets the class to the same state as if new LineBreakStatus() had just been called.
@@ -117,6 +128,18 @@ public class LineBreakStatus {
                 //nop
         }
 
+        // fop/CR-076: UAX #14's LB15a (Unicode 15.1): no break in the spaces after an initial quotation mark (QU of
+        // general category Pi) at the start or after a space, a mandatory break, OP, QU, GL or ZW. The pair table has
+        // one class for both directions, so the mark's is read here. Only the pair the table prohibited across spaces
+        // before Unicode 15.1 (LB15, QU SP* x OP) is kept for it; a final or undirected mark breaks there (LB18).
+        boolean leftIsInitialQuote = leftInitialQuote;
+        if (currentClass != LineBreakUtils.LINE_BREAK_PROPERTY_SP
+                && currentClass != LineBreakUtils.LINE_BREAK_PROPERTY_CM) {
+            leftInitialQuote = currentClass == LineBreakUtils.LINE_BREAK_PROPERTY_QU
+                    && Character.getType(c) == Character.INITIAL_QUOTE_PUNCTUATION
+                    && opensQuotation();
+        }
+
         /* Check 1: First character or initial character after a reset/mandatory break? */
         switch (leftClass) {
             case -1:
@@ -187,6 +210,8 @@ public class LineBreakStatus {
         /* Normal treatment, if the first two checks did not return */
         boolean savedHadSpace = hadSpace;
         hadSpace = false;
+        boolean afterInitialQuote = leftIsInitialQuote && leftClass == LineBreakUtils.LINE_BREAK_PROPERTY_QU
+                && currentClass == LineBreakUtils.LINE_BREAK_PROPERTY_OP;
         byte breakAction = LineBreakUtils.getLineBreakPairProperty(leftClass, currentClass);
         switch (breakAction) {
             case PROHIBITED_BREAK:
@@ -196,7 +221,7 @@ public class LineBreakStatus {
 
             case INDIRECT_BREAK:
                 leftClass = currentClass;
-                if (savedHadSpace) {
+                if (savedHadSpace && !afterInitialQuote) {
                     return INDIRECT_BREAK;
                 } else {
                     return PROHIBITED_BREAK;
@@ -219,6 +244,29 @@ public class LineBreakStatus {
             default:
                 assert false;
                 return breakAction;
+        }
+    }
+
+    /**
+     * LB15a's context for an initial quotation mark (fop/CR-076): the start of the text, or a space, a mandatory
+     * break, or an opening punctuation, quotation mark, glue or zero-width space before it. A space is
+     * {@link #hadSpace}, or {@link #leftClass} itself where the text began with it.
+     */
+    private boolean opensQuotation() {
+        switch (leftClass) {
+            case -1:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_BK:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_CR:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_LF:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_NL:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_OP:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_QU:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_GL:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_SP:
+            case LineBreakUtils.LINE_BREAK_PROPERTY_ZW:
+                return true;
+            default:
+                return hadSpace;
         }
     }
 

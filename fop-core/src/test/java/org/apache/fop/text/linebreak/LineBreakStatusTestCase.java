@@ -16,8 +16,9 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
- * from Apache FOP 2.12: testLetterBeforePrefixOrPostfix, UAX #14's LB24 (fop/CR-070). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * from Apache FOP 2.12: testLetterBeforePrefixOrPostfix, UAX #14's LB24 (fop/CR-070); testQuotationMarkBeforeBracket,
+ * LB15 as Unicode 15.1 left it, and testNextChar's straight quotation mark before a bracket with it (fop/CR-076). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -248,9 +249,11 @@ public class LineBreakStatusTestCase {
             "^^^^%^^^^^^"
             ));
 
+        // fop/CR-076: a straight quotation mark is neither initial nor final, so since Unicode 15.1 (LB15 replaced by
+        // LB15a to LB15d) the space between it and an opening bracket is a break; it was prohibited (QU SP* x OP)
         assertTrue(testBreak(
             "' (In Quotes) '",
-            "^^^^^^%^^^^^^^%"
+            "^^%^^^%^^^^^^^%"
             ));
 
         // SA -- Complex-context Dependent Characters (South East Asian) (P)
@@ -346,6 +349,32 @@ public class LineBreakStatusTestCase {
         assertTrue(testBreak("$abcd$efgh", "^^^^^^^^^^"));
         assertTrue(testBreak("Ab Abcd$", "^^^%^^^^"));
         assertTrue(testBreak("Abcd $5", "^^^^^%^"));
+    }
+
+    /**
+     * UAX #14 since Unicode 15.1, which replaced LB15 ({@code QU SP* x OP}) with LB15a to LB15d: the space between a
+     * final quotation mark and an opening bracket is a break (LB18); after an initial one that opens a quotation, at
+     * the start or after a space, a mandatory break, OP, QU, GL or ZW, it is not (LB15a); and a mark directly against
+     * the bracket is no break (LB19).
+     */
+    @Test
+    public void testQuotationMarkBeforeBracket() {
+        // a final mark (Pf), a straight mark (neither Pi nor Pf), a single final mark
+        assertTrue(testBreak("a\u201D (b", "^^^%^"));
+        assertTrue(testBreak("a\" (b", "^^^%^"));
+        assertTrue(testBreak("a\u2019 [b", "^^^%^"));
+        assertTrue(testBreak("child!\u201D (M12-6)", "^^^^^^^^%^^^^^^"));
+        assertTrue(testBreak("a\u201D  (b", "^^^^%^"));
+        // directly against the bracket: no break, as before
+        assertTrue(testBreak("a\u201D(b", "^^^^"));
+        // an initial mark (Pi) that opens a quotation: at the start, after a space, after an opening bracket
+        assertTrue(testBreak("\u201C (b", "^^^^"));
+        assertTrue(testBreak("a \u201C (b", "^^%^^^"));
+        assertTrue(testBreak("a \u00AB (b", "^^%^^^"));
+        assertTrue(testBreak("(\u2018 (b", "^^^^^"));
+        assertTrue(testBreak(" \u201C (b", "^_^^^"));
+        // an initial mark that closes one, after a letter (German, "Zitat" in U+201E and U+201C): a break
+        assertTrue(testBreak("a\u201Eb\u201C (c", "^^^^^%^"));
     }
 
     private boolean testBreak(String paragraph, String breakActions) {
