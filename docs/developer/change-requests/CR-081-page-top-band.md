@@ -212,6 +212,19 @@ the same. The ndb cut up: e1047ee31c +19 matched lines (0.81 to 0.92), 559dcf675
   heading first with a retained 18pt space-before; the heading at 76.1 (Word 93.8, r128 94.1), every line 18pt high.
 Traced here (§3, 4) on the gate's FOs, and fixed.
 
+**Drop r131:** `~/fop-renderers/r131-CR-081-c4726f232/`, built from the branch at c4726f232 by CI's command; on r7910 at
+`~/cp/r131/`, its classpath `~/fork/fs9/cp-fs9-r131.txt`; core sha256
+fa4012c0b7997b4e39491531ee47cf716b9379919d32f47c424a72746e4b5609; util and events r119's files.
+- **Through docx4j's FOs here** (RenderFo, `runfo2.sh`): gold-w21's two probes, the nine variants and x660's two
+  documents line for line as the revision's overlay (§5).
+- **The corpus, r131 against r130 on r7910** (fs9, docx4j d63e58438, mutool 1.23.10): every render exits 0; 540 of 556
+  the same, the other 16 their date and time fields alone, every line in place (the run crossed a UTC midnight from
+  r130's; `datecheck.py`: text equal with the digits masked, positions to 0.05pt). Against r128, as r130: 3475's page 6
+  space, 3236 the same by layout, and those fields (`cmp-r128-r131.txt`, `cmp-r130-r131.txt`).
+
+Handed to docx4j-76 for the next gate against x659.
+
 A pass would be, against x659 (docx4j-76's fs26 on r128):
 - gold-w21's `float-page-above-flow` and `-two` at Word's lines, and the variants' first lines below the band;
-- the corpora with no losses, 3475's page 6 the same; events equal.
+- the corpora with no losses, 3475's page 6 the same; events equal;
+- the ndb cut: 30aaf19677 and 7dfa52fb98 (with 8df6dfa8d7) at x659's or better, nothing else down.
