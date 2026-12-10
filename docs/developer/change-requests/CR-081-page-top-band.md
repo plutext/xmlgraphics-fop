@@ -228,3 +228,16 @@ A pass would be, against x659 (docx4j-76's fs26 on r128):
 - gold-w21's `float-page-above-flow` and `-two` at Word's lines, and the variants' first lines below the band;
 - the corpora with no losses, 3475's page 6 the same; events equal;
 - the ndb cut: 30aaf19677 and 7dfa52fb98 (with 8df6dfa8d7) at x659's or better, nothing else down.
+
+**Gate x661, PASS** (docx4j-76, r7910, 2026-12-10 12:19 to 12:24, against x659; r131's jars checked before the run):
+- the four corpora and the 366 probes: 0 documents on any column, so 3475's page 6 space shows on none;
+- events as x660's: against x659 only 9775's bcov 910 to 911, its layout the same;
+- gold-w21's eight float-page renders and the nine variants identical to r130's: above-flow and -two at Word's lines;
+- the ndb re-saves 6 up, 0 down: 082d9aa8f2 +3 and c997f74452 +4 (both to 1.0000), 29379c07bf +2, 559dcf675c +2
+  (page parity 0.58 to 0.89), e1047ee31c +1, 036dd6afba page parity; the originals 4 up, 0 down; 30aaf19677,
+  7dfa52fb98 and 8df6dfa8d7 at x659's exactly.
+- Given up against r130: e1047ee31c's re-save +1 (0.8095 to 0.8155) where r130 had +19 (0.9226), from the deferred
+  edge; not a loss against x659. Untraced (FOs on r7910, `~/fidelity-ndb/score/n660/fop/` and `n661/fop/`).
+
+Recorded by docx4j-76: Enterprise 3cd467e (item 113's Gated line), docx4j 434469b42 (CR-032). The merge, and whether
+it joins `.4`, are Jason's.
