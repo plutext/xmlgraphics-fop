@@ -58,7 +58,7 @@
  * in hand armed before the first page's scan arms the boxes after it (fop/CR-079); and the clear of the first block
  * after an edge (fop/CR-080); and Word mode's leading below a page's last line counted where the page places
  * footnotes (fop/CR-078); and a page-anchored obstacle's band meeting the page's first line taking the page's start
- * as its edge, the first page's scan stopped there, and a list read again from its start counting from where it
+ * as its edge once the page's other obstacles are armed, and a list read again from its start counting from where it
  * began (fop/CR-081). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -214,6 +214,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * from the flow's height there, the list's start node from 0 (fop/CR-081).
      */
     private int listStartTotalWidth;
+    /** The page start a band meeting its first line asks to be the edge, taken once the page is armed (CR-081). */
+    private KnuthNode pageTopEdgeWanted;
+    /** The lowest top among the bands that ask for the page-top edge, in the page's flow (CR-081). */
+    private int pageTopWantedInFlow;
+    /** Whether the obstacles of a page's boxes are being armed ahead of the walk (CR-081). */
+    private boolean scanningPage;
     /** The page start to read the elements again from, for an obstacle whose band begins above its box (fop/CR-024). */
     private KnuthNode rewindTo;
     // hook anchored-drawing-band (fop/CR-050)
@@ -416,6 +422,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     @Override
     protected void initialize() {
         super.initialize();
+        pageTopEdgeWanted = null;
         insertedFootnotesLength = 0;
         pageFootnoteBase = 0;
         floatPageFootnotes = 0;
@@ -886,35 +893,42 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 || !((PageSequenceLayoutManager) topLevelLM).getObstacleRegistry().hasPending()) {
             return;
         }
-        KnuthNode pageStart = currentPageStart();
-        if (pageStart == null) {
+        if (currentPageStart() == null) {
             return;
         }
+        scanningPage = true;
+        try {
+            // the box in hand first, as the walk meets it: an obstacle it holds is armed before those of the boxes
+            // after it. Armed after them, its holder was passed while a later obstacle's edge was taken, and it was
+            // matched only further on, through its paragraph's own position, at the wrong height (fop/CR-079,
+            // Enterprise CR-001 §6.6 item 110: corpus real2 5604's two logos; Word's round gold-w12)
+            armObstacleHeldBy(first);
+            if (currentPageStart() == null) {
+                return;
+            }
+            armObstaclesOfPageAfter(first);
+        } finally {
+            scanningPage = false;
+        }
+        takeWantedPageTopEdge();
+    }
+
+    /**
+     * The obstacles of the boxes after one, to the end of the page it lies on, each armed as if met where it lies
+     * (§11.8; the first page's scan, and fop/CR-081's page-top edge on a later page).
+     */
+    private void armObstaclesOfPageAfter(KnuthBox first) {
+        KnuthNode pageStart = currentPageStart();
         int pageTopInList = pageTopInList(pageStart);
         int pageHeight = getLineWidth(pageStart);
         int saved = totalWidth;
         int cumulative = totalWidth - first.getWidth();
-        // the box in hand first, as the walk meets it: an obstacle it holds is armed before those of the boxes after
-        // it. Armed after them, its holder was passed while a later obstacle's edge was taken, and it was matched only
-        // further on, through its paragraph's own position, at the wrong height (fop/CR-079, Enterprise CR-001 §6.6
-        // item 110: corpus real2 5604's two logos; Word's round gold-w12)
-        armObstacleHeldBy(first);
-        if (currentPageStart() == null) {
-            return;
-        }
         for (int i = par.indexOf(first); i < par.size(); i++) {
             KnuthElement e = getElement(i);
             if (e.isBox()) {
                 if (e != first) {
                     totalWidth = cumulative;
                     armObstacleHeldBy((KnuthBox) e);
-                    if (currentPageStart() == null) {
-                        // the page's start is the edge (takePageTopEdge): the obstacles of the boxes after this one
-                        // are left pending, met in the list read again from the page's top. Read on, an unmarked
-                        // one was given up (armObstacleHeldBy, the edge taken): a page-anchored table at the page's
-                        // top and a picture below it, the lines run over the picture (fop/CR-081's review)
-                        break;
-                    }
                 }
                 cumulative += e.getWidth();
             } else if (e.isGlue()) {
@@ -1147,19 +1161,16 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         armedObstacles.add(inFlow);
+        boolean meetsFirstLine = firstLineOfPageCrosses(pageStart, bandTop, bandBottom)
+                && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable);
         if (!first && armedObstacle != null && obstacleEdge && obstacle.isPageRelative() && !obstacle.isWordBand()
-                && firstLineOfPageCrosses(pageStart, bandTop, bandBottom)
-                && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable)) {
+                && meetsFirstLine) {
             // a second page-anchored obstacle whose band meets the page's first line: the page's start is the edge,
-            // as for the first below, and the rows armed so far go to the page breaker as the page's set, the
-            // first's top a later event (fop/CR-081's review: a picture anchored before the table at the page's top)
-            rewindTo = null;
-            armedTopInFlow = bandTop - pageTopInList;
-            if (pageStart.line == 0) {
-                listStartEdge = true;
+            // as for the first below (fop/CR-081's review: a picture anchored before the table at the page's top)
+            if (clears) {
+                wordBandTopInFlow = Math.min(wordBandTopInFlow, bandTop - pageTopInList);
             }
-            takePageTopEdge(pageStart);
-            return;
+            wantPageTopEdge(pageStart, bandTop - pageTopInList);
         }
         if (!first) {
             // a second obstacle of the page while the first is pending: the edge is taken for the earlier top
@@ -1173,21 +1184,39 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
             pendingFloatTop = armedTop;
             armedTopInFlow = armedTop - pageTopInList;
+            pageTopEdgeFrom(box);
             return;
         }
         armedObstacle = obstacle;
-        if ((obstacle.isWordBand() || obstacle.isPageRelative())
-                && firstLineOfPageCrosses(pageStart, bandTop, bandBottom)
-                && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable)) {
+        if (obstacle.isPageRelative() && !obstacle.isWordBand() && meetsFirstLine) {
+            // a page-anchored obstacle's band meeting the page's first line (fop/CR-081, Enterprise CR-001 §6.6 item
+            // 113; Word's round gold-w21, a page-anchored table at the body's top): the page's start is the edge, as
+            // for a drawing below. The rewind below took the first legal break after which a line crosses the top,
+            // which lies after the page's first line, and left that line under the band at a list's start (page 1,
+            // after a forced break) or where the top lies within the line. The edge is taken once the page's other
+            // obstacles are armed, each as a second obstacle of the page's set, as the rewind armed them: taken at
+            // once, those after it were given up, or met in the list read again beside this band as first obstacles
+            // of a list that ends at its foot, or took a second page-top edge (gate x660: ndb 30aaf19677's second
+            // picture run over, 7dfa52fb98's heading 18pt high). Not an obstacle anchored in its paragraph, whose
+            // band moves with its paragraph (block-container_fox-wrap_anchored's third case)
+            armedTop = Math.max(bandTop, pageStart.totalWidth);
+            pendingFloatTop = armedTop;
+            armedTopInFlow = armedTop - pageTopInList;
+            obstacleEdge = true;
+            if (clears) {
+                // a word processor's drawing anchored below a band that clears the column waits for the list after
+                // the edge, where its paragraph lies once the band has pushed it down, as after a drawing's band
+                // (fop/CR-050's in turn; the review's x12, a drawing drawn 100pt above its paragraph as in r128)
+                wordBandTopInFlow = Math.min(wordBandTopInFlow, bandTop - pageTopInList);
+            }
+            wantPageTopEdge(pageStart, bandTop - pageTopInList);
+            pageTopEdgeFrom(box);
+            return;
+        }
+        if (obstacle.isWordBand() && meetsFirstLine) {
             // hook anchored-drawing-band (fop/CR-050): a drawing's band meets every line, the page's first too, which
             // goes below it or beside it (Word's anchor-top round, item 79): the page's start is the edge. At a
-            // list's start that is no break, and the page breaker reads the list again from where it began.
-            // A page-anchored obstacle's band too (fop/CR-081, Enterprise CR-001 §6.6 item 113; Word's round
-            // gold-w21, a page-anchored table at the body's top): the rewind below takes the first legal break after
-            // which a line crosses the top, which lies after the page's first line, and left that line under the
-            // band at a list's start (page 1, after a forced break) or where the top lies within the line. Not an
-            // obstacle anchored in its paragraph: met in the first page's scan after this edge it would be given up
-            // (block-container_fox-wrap_anchored's third case), where a drawing is left for the list after it
+            // list's start that is no break, and the page breaker reads the list again from where it began
             armedTopInFlow = bandTop - pageTopInList;
             if (pageStart.line > 0) {
                 takePageTopEdge(pageStart);
@@ -1269,6 +1298,53 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (log.isDebugEnabled()) {
             log.debug("Obstacle armed at the page's top: " + armedObstacle + ", the edge at " + pageStart.position);
         }
+    }
+
+    /** The page start an obstacle's band meeting its first line asks to be the edge (fop/CR-081). */
+    private void wantPageTopEdge(KnuthNode pageStart, int topInFlow) {
+        if (pageTopEdgeWanted == null) {
+            pageTopEdgeWanted = pageStart;
+            pageTopWantedInFlow = topInFlow;
+        } else {
+            pageTopWantedInFlow = Math.max(pageTopWantedInFlow, topInFlow);
+        }
+    }
+
+    /**
+     * Outside the first page's scan, the page's start wanted as the edge is taken once the page's later obstacles
+     * are armed (fop/CR-081): a page begun at a break mid-list, which no scan reads.
+     */
+    private void pageTopEdgeFrom(KnuthBox box) {
+        if (pageTopEdgeWanted == null || scanningPage) {
+            return;
+        }
+        scanningPage = true;
+        try {
+            armObstaclesOfPageAfter(box);
+        } finally {
+            scanningPage = false;
+        }
+        takeWantedPageTopEdge();
+    }
+
+    /**
+     * The page's start wanted as the edge, taken (fop/CR-081): every row armed for the page goes to the page
+     * breaker as its set, the lines beside the bands that meet the first line from the page's top, a lower band's
+     * top a later event (§11.8).
+     */
+    private void takeWantedPageTopEdge() {
+        if (pageTopEdgeWanted == null || currentPageStart() == null) {
+            pageTopEdgeWanted = null;
+            return;
+        }
+        KnuthNode pageStart = pageTopEdgeWanted;
+        pageTopEdgeWanted = null;
+        rewindTo = null;
+        if (pageStart.line == 0) {
+            listStartEdge = true;
+        }
+        takePageTopEdge(pageStart);
+        armedTopInFlow = pageTopWantedInFlow;
     }
 
     /**

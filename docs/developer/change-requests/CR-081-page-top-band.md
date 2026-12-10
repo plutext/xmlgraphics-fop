@@ -59,12 +59,24 @@ again from its start, for a marked drawing either.
    begun at the child's start. Read from the list before's own elements: the last that names a flow child names
    another. This replaces CR-050's comparison with the break's manager (`lastListBreakLM`), which never matched.
 
-After the review (§7), three more, all in `PageBreakingAlgorithm`:
+After the review (§7) and gate x660 (§8), the page-top edge is taken in a second form, and two more changes, all in
+`PageBreakingAlgorithm`:
 
-4. **`scanObstaclesOfFirstPage`:** the scan stops once the page's start is the edge. Read on, it met every later
-   obstacle of the page with the reading over, and an unmarked one was given up (`armObstacleHeldBy`, the edge
-   taken), so a page-anchored table at the page's top and a picture lower down left the lines over the picture. Left
-   pending, the later obstacles are met in the list read again from the page's top.
+4. **The page-top edge, wanted and then taken** (`wantPageTopEdge`, `takeWantedPageTopEdge`, `pageTopEdgeFrom`): a
+   page-anchored obstacle whose band meets the page's first line no longer takes the page's start as the edge at once.
+   It is armed as the rewind arms a first obstacle, so the page's other obstacles are armed after it as second
+   obstacles of one set, as in r128, and the page-top edge is taken once they are: at the end of the first page's scan,
+   or, on a page the walk reaches at a break mid-list, after `armObstaclesOfPageAfter` has armed the rest of the page
+   (the scan's loop, now shared). Every row goes to the page breaker as the page's set; the lines beside the bands that
+   meet the first line begin at the page's top, a lower band's top is a later event (§11.8).
+   - r129 took the edge at once, and the scan, reading on with the edge taken, gave every later unmarked obstacle up:
+     the lines ran over a picture below the table (the review's finding 1).
+   - r130 stopped the scan there instead, leaving them pending, met again in the list read from the page's top. That
+     list, beside a band that narrows the column, ends at its foot: a later obstacle met in it as a first obstacle was
+     armed and lost (gate x660: ndb 30aaf19677's second picture run over). And a second picture meeting the first
+     line took a second page-top edge in that list, whose restart lost the first block's retained space-before (ndb
+     7dfa52fb98's heading, 18pt high).
+   - Marked drawings keep CR-050's page-top edge, taken at once, as before.
 5. **`rewindRequested`:** a rewind to a list's start restores the width count `initialize` began the list with. A list
    after a float's foot counts from the flow's height there (`listStartFlowY`), but its start node holds 0, and
    `restartFrom` takes the node's totals, so every height read again was that far short of a band measured in the
@@ -73,9 +85,14 @@ After the review (§7), three more, all in `PageBreakingAlgorithm`:
    release: on a page begun at a natural break whose top a band covers, a second band lower down was run over (the
    review's x6).
 6. **`armObstacleHeldBy`, a second obstacle:** where a page-anchored obstacle armed while another is pending meets the
-   page's first line, the page's start is the edge too, and the rows armed so far go to the page breaker as the page's
-   set, the first's top a later event (§11.8). Without it the rule held for the first obstacle met only: a picture
-   anchored before the table at the page's top took the rewind, and the table left the first line under it.
+   page's first line, the page's start is wanted as the edge too (4). Without it the rule held for the first obstacle
+   met only: a picture anchored before the table at the page's top took the rewind, and the table left the first line
+   under it (the review's finding 2).
+7. **A word processor's drawing below a band that clears the column waits** (`wordBandTopInFlow`, CR-050's in turn):
+   where the band wanted at the page's top clears the column, a marked drawing anchored in a paragraph below its top is
+   left for the list after the edge, where its paragraph lies once the band has pushed it down. Armed with the band,
+   as in r128, it was placed where its paragraph lay before the push (the review's x12: 100pt above it). Beside a band
+   that only narrows the column the drawing is armed with the set, as in r128 (7dfa52fb98's centred picture).
 
 ## 4. Tests
 
@@ -91,9 +108,15 @@ the paragraphs, as docx4j writes a page-anchored table):
   first's: the first line at 100pt, the line crossing the second's top (P11) at its foot, 328pt;
 - `aSecondBandWhoseHolderComesFirst` (x1b): the same, the holders the other way round.
 
-Seven of the eight fail on r128 (its `PageBreaker` and `PageBreakingAlgorithm` ahead of the branch's classes), each at
-its first assertion, the line at 0; the control passes either way. On 1d51cda03 (drop r129) the two two-band tests
-fail, P11 at 220pt over the second band and P01 at 0 under the first.
+- `aSecondPictureBelowOneAtThePagesTop` (gate x660's 30aaf19677): two pictures at the left, the first meeting the
+  first line, the second lower: the lines beside each nine words, twelve between;
+- `aHeadingsKeptSpaceBesideTwoPicturesAtThePagesTop` (x660's 7dfa52fb98): a heading with a retained 18pt space-before,
+  then pictures at the left and the right of the body's top: the heading 18pt down;
+- `aDrawingAnchoredBelowABandAcrossThePagesTop` (the review's x12): ANCH's first line beside its drawing.
+
+Nine of the eleven fail on r128 (its `PageBreaker` and `PageBreakingAlgorithm` ahead of the branch's classes); the
+control and the heading's space pass. On 1d51cda03 (drop r129) the two two-band tests fail; on f1faa9d77 (drop r130)
+the two x660 tests fail, the second picture's lines twelve words, the heading at 0.
 
 `block-container_fox-wrap.xml` case 21 (a frame at the page's top, corpus 5218's shape) is this item's shape. Its
 comment said the body began 300pt down and nothing was cleared. In every release the first block's 300pt space-before
@@ -107,8 +130,8 @@ foot. Its first line now goes below the frame with the rest; the comment is rewr
   - float-page-above-flow and -two: every line at Word's within 0.5pt, 45 of 45 and 55 of 55 (r128 10 and 20);
   - af-y1440, af-pb, af-nat1440: 205.0 (Word's 204.7 for the probe); af-y1460 206.0; af-y1600 and af-nat1600 213.0;
     af-p1two both lines below; af-y1720 and af-y3000 as r128.
-- **CI's command:** 1d51cda03, 4408 tests, 0 failures, 5 skipped; f1faa9d77, 4410 tests, 0 failures, 5 skipped;
-  checkstyle 0 and spotbugs 0 each time.
+- **CI's command:** 1d51cda03, 4408 tests, 0 failures, 5 skipped; f1faa9d77, 4410 tests, 0 failures, 5 skipped; the
+  revision, 4413 tests, 0 failures, 5 skipped; checkstyle 0 and spotbugs 0 each time.
 - **FOP's five `fox:wrap` layout tests**, every line's place against r128: four the same; `block-container_fox-wrap`
   19 lines on case 21's page, its first line below the frame. Cases 13 and 14 move only zero-height blocks. The same
   on f1faa9d77.
@@ -119,6 +142,11 @@ foot. Its first line now goes below the frame with the rest; the comment is rewr
   CR-024 §11.5's deferral now applies, the table drawn on page 2 with its anchor; r128 cleared its band on page 1 and
   drew both tables on page 2. Lists after a break-before on a block-container, a list-block or a table re-read whole
   (x4, x5, x9). Word's two probes stay at 45 of 45 and 55 of 55.
+- **The revision (§3, 4 and 7), as an overlay on r128:** gold-w21 and the variants as r130; the review's probes as
+  r130 but x14 (below); x660's two documents through the gate's FOs: 30aaf19677 identical to r128 (38 of 72 lines at
+  Word's; r130 21), 7dfa52fb98 r128's but one line 0.1pt (the heading at 94.1, Word's 93.8; r130 76.1). x14's tall
+  second table is cleared on page 1 with the set, as r128 does, the first line below the first table (r130 deferred
+  it to page 2 with its anchor).
 
 ## 6. Not addressed
 
@@ -130,6 +158,8 @@ foot. Its first line now goes below the frame with the rest; the comment is rewr
 - **A list after a span change** (x3): the band is placed the span's height too low in the list's coordinates, so the
   first line is not seen to cross it, and the lines after it are cleared 12pt late. As r128. The `PageBreaker` change
   (3) counts such a list as begun at its child's start, so once the offset is fixed the rule reaches it.
+- **A tall page-anchored table whose clearance pushes the holders to the next page** (x14): the bands are cleared on
+  the page the reading began on and the tables drawn on the holders' page, as r128.
 - **A marked drawing's band wholly above a first line a kept space put lower** (x7): r128 took the page's start as the
   edge and pushed the line the band's height further down (P01 at 132pt); with (2) it stays (104pt), its text clear of
   the band. Word unmeasured for this shape; it changes CR-050's output there.
@@ -140,7 +170,8 @@ A read-only review by a Fable session on Jason's word, of 1d51cda03 (drop r129),
 (`~/fop-session-tools/2026-12-10-pagetop-band/review/`, `gen.py`):
 1. **A regression, severe** (verified here): on a page where the rule fires, a later page-anchored obstacle was given
    up in the first page's scan and the lines ran over it (x1, x1c, x8, x16, and docx4j's Word-mode FOs with a second
-   holder, x13). Fixed by (4); its trace here found (5) behind it.
+   holder, x13). Fixed first by stopping the scan, which gate x660 failed, and then by (4); the trace found (5)
+   behind it.
 2. **Order:** the rule held for the first obstacle met only (x1b). Fixed by (6).
 3. **Not reached, as r128:** a two-column page's first column (x15), a list after a span change (x3). §6.
 4. **CR-050's output changed** by (2) for a marked drawing's band wholly above a first line that a kept space put lower
@@ -170,6 +201,16 @@ b1510a5ca0c9eda977ab325e981189cf813c62c6426715da601fed29a8360e77; util and event
   it already wrote.
 
 Handed to docx4j-76 for the gate x660 (fs26 on r130) against x659 (fs26 on r128).
+
+**Gate x660, FAILED** (docx4j-76, r7910, 2026-12-10): the four corpora and the 366 probes 0 documents on any column;
+gold-w21's above-flow probes at Word's; the variants as here; events equal but 9775's bcov 9 to 10 with its layout
+the same. The ndb cut up: e1047ee31c +19 matched lines (0.81 to 0.92), 559dcf675c +2 and a page, 29379c07bf +2,
+036dd6afba page parity. Two ndb regressions, both the fork's (the FOs the same but temporary image names):
+- **30aaf19677** (both forms), 56 to 41 matched: two margin-anchored square pictures on page 1, the first meeting the
+  first line, the second at 449pt; from "Doordat je de plastic bubbelflessen leegt" the lines ran over the second.
+- **7dfa52fb98** (and 8df6dfa8d7's twin), 25 to 26 candidate lines: two square pictures at the body's top, a centred
+  heading first with a retained 18pt space-before; the heading at 76.1 (Word 93.8, r128 94.1), every line 18pt high.
+Traced here (§3, 4) on the gate's FOs, and fixed.
 
 A pass would be, against x659 (docx4j-76's fs26 on r128):
 - gold-w21's `float-page-above-flow` and `-two` at Word's lines, and the variants' first lines below the band;

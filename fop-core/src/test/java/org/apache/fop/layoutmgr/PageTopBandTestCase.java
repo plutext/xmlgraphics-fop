@@ -270,6 +270,123 @@ public class PageTopBandTestCase {
         }
     }
 
+    /** A picture at page x 72, its band 9pt wider on the right, anchored to the page, held where it stands. */
+    private static String picture(double top, double left, double size) {
+        return "<fo:block-container start-indent=\"0pt\" end-indent=\"0pt\" overflow=\"visible\">"
+                + "<fo:block-container absolute-position=\"fixed\" top=\"" + top + "pt\" left=\"" + left + "pt\""
+                + " width=\"" + size + "pt\" height=\"" + size + "pt\" fox:wrap=\"square\" fox:wrap-sides=\"both\""
+                + " fox:wrap-distances=\"0pt 0pt 9pt 9pt\" overflow=\"visible\"><fo:block font-size=\"0pt\""
+                + " line-height=\"0pt\"/></fo:block-container></fo:block-container>";
+    }
+
+    /** The number of words of the line of a page (1-based) whose top is a height, or -1. */
+    private static int wordsAt(Document doc, int page, int topMpt) {
+        List<Object[]> lines = new ArrayList<Object[]>();
+        stackWords((Element) doc.getElementsByTagName("flow").item(page - 1), 0, lines);
+        for (Object[] l : lines) {
+            if ((Integer) l[0] == topMpt) {
+                return (Integer) l[1];
+            }
+        }
+        return -1;
+    }
+
+    private static int stackWords(Element parent, int y0, List<Object[]> out) {
+        int y = y0;
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element)) {
+                continue;
+            }
+            Element e = (Element) n;
+            if ("block".equals(e.getLocalName())) {
+                if (e.hasAttribute("positioning")) {
+                    continue;
+                }
+                stackWords(e, y + intAttr(e, "space-before"), out);
+                y += bpda(e);
+            } else if ("lineArea".equals(e.getLocalName())) {
+                String text = e.getTextContent().replaceAll("\\s+", " ").trim();
+                out.add(new Object[] {y, text.length() == 0 ? 0 : text.split(" ").length});
+                y += bpda(e);
+            }
+        }
+        return y;
+    }
+
+    /**
+     * Gate x660's ndb 30aaf19677: two pictures at the left of the column, anchored to the page, the first meeting the
+     * page's first line (0 to 100pt in the flow), the second lower (228pt to 328pt), their holders after a long
+     * paragraph: the lines beside each are narrowed, nine words to the twelve of a full line. Taken at once, the
+     * page-top edge left the second to the list read beside the first, which ends at its foot, and the lines ran over
+     * it.
+     */
+    @Test
+    public void aSecondPictureBelowOneAtThePagesTop() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            StringBuilder long1 = new StringBuilder("<fo:block" + (word ? WORD : "")
+                    + "><fo:inline docx4j:font=\"Courier\">");
+            for (int i = 0; i < 400; i++) {
+                long1.append(i > 0 ? " " : "").append("abcde");
+            }
+            long1.append("</fo:inline></fo:block>");
+            Document doc = layout(long1 + picture(72, 72, 100) + picture(300, 72, 100), word);
+            String mode = word ? ", Word mode" : ", FOP's layout";
+            assertEquals("the first line beside the first picture" + mode, 9, wordsAt(doc, 1, 0));
+            assertEquals("a line between the pictures" + mode, 12, wordsAt(doc, 1, 180000));
+            assertEquals("a line beside the second picture" + mode, 9, wordsAt(doc, 1, 240000));
+        }
+    }
+
+    /**
+     * Gate x660's ndb 7dfa52fb98: a heading first, its 18pt space-before retained, then a paragraph holding a picture
+     * at the left of the body's top and one holding a picture at its right: the heading's line, meeting both bands,
+     * stays 18pt down. Each picture took the page-top edge in turn; the second took it in the list read again for the
+     * first, and the heading's space was lost.
+     */
+    @Test
+    public void aHeadingsKeptSpaceBesideTwoPicturesAtThePagesTop() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            Document doc = layout(para("H01", " space-before=\"18pt\" space-before.conditionality=\"retain\""
+                    + " keep-with-next=\"always\"", word)
+                    + "<fo:block" + (word ? WORD : "") + ">" + picture(72, 72, 76.8)
+                    + "<fo:inline docx4j:font=\"Courier\">P02 abcde</fo:inline></fo:block>"
+                    + "<fo:block" + (word ? WORD : "") + ">" + picture(72, 446.5, 76.8)
+                    + "<fo:inline docx4j:font=\"Courier\">P03 abcde</fo:inline></fo:block>"
+                    + paras("P", 4, 20, word), word);
+            assertTop(doc, 1, "H01", 18000, word);
+        }
+    }
+
+    /**
+     * The review's x12: the band across the column at the page's top, then a paragraph (ANCH, at 400pt once the
+     * band has pushed the paragraphs before it 100pt down) with a word processor's drawing at its own top on the right
+     * (`docx4j:anchored-band="word"`): the drawing waits for the list after the band's edge, as after a drawing's band
+     * (fop/CR-050's in turn), and its paragraph's first line is beside it. Armed with the band, it was placed where its
+     * paragraph lay before the push, 100pt above it, and the line ran the column's width (as in r128).
+     */
+    @Test
+    public void aDrawingAnchoredBelowABandAcrossThePagesTop() throws Exception {
+        for (boolean word : new boolean[] {true, false}) {
+            StringBuilder anch = new StringBuilder("<fo:block" + (word ? WORD : "") + ">"
+                    + "<fo:block-container height=\"0pt\" start-indent=\"0pt\" end-indent=\"0pt\" overflow=\"visible\">"
+                    + "<fo:block-container absolute-position=\"absolute\" top=\"0pt\" left=\"301.3pt\" width=\"150pt\""
+                    + " height=\"100pt\" fox:wrap=\"square\" fox:wrap-sides=\"both\""
+                    + " fox:wrap-distances=\"0pt 0pt 9pt 9pt\""
+                    + " docx4j:anchored-band=\"word\" docx4j:top-clamp=\"0pt\" overflow=\"visible\"><fo:block"
+                    + " font-size=\"0pt\" line-height=\"0pt\"/></fo:block-container></fo:block-container>"
+                    + "<fo:inline docx4j:font=\"Courier\">ANCH");
+            for (int i = 0; i < 60; i++) {
+                anch.append(" abcde");
+            }
+            anch.append("</fo:inline></fo:block>");
+            Document doc = layout(paras("P", 1, 25, word) + obstacle(72) + anch, word);
+            assertTop(doc, 1, "ANCH", 400000, word);
+            int words = wordsAt(doc, 1, 400000);
+            assertEquals("ANCH's first line beside the drawing" + (word ? ", Word mode" : ", FOP's layout"), true,
+                    words > 0 && words < 12);
+        }
+    }
+
     /** af-p1two: a two-line first paragraph: both its lines go below the band; the first was left under it. */
     @Test
     public void aTwoLineFirstParagraph() throws Exception {
