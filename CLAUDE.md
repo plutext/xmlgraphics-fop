@@ -213,6 +213,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-10, 20:34. **On Jason's word ("merge"): `fop/CR-081` (item 113) is MERGED to `2.12-docx4j.4` by
+fast-forward at f3b9c1f3a, record 96ff14667, and joins `.4`.** The merged head's unsigned release build has jars equal
+to r131's, entry for entry. **x661 on r131 is the fork's baseline.** **The working tree is on `2.12-docx4j.4`.**
+- **Closed:** Enterprise item 113 in the fork (34f2a82, CR-001 alone). Registry: `fop/CR-081` done, re-baselined at
+  96ff14667, and `.4` retitled "CR-070 to CR-081" with CR-081 among its dependencies (portfolio 30c2389; the r131
+  notes at db3a204). docx4j-76 was told.
+- **`.4` holds CR-070 to CR-081**, all gated and merged, 44 capabilities; local, past origin's 661fbfeae. The push, the
+  version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`). Nothing is ordered.
+- **Unread, not blocking:** e1047ee31c keeps +1 of r130's +19 on r131 (from the deferred edge; FOs on r7910
+  `~/fidelity-ndb/score/n660/fop/`, `n661/fop/`). Also, as before: CR-078's few 1.5-spaced lines, CR-080's K4 2.3pt,
+  and the latent pitch compounding (CR-080 §6).
+- **Memory-slot watcher:** ssd-mate runs long-lived `mvn cargo:run` servers on this machine, so a watcher that kills by
+  the pattern `plexus.classworlds` would kill them. Watch and kill only the build's own PID.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-10, 12:26. **`fop/CR-081` (item 113): r130 FAILED docx4j-76's gate x660; revised, drop r131
 GATED PASS (x661 against x659). Not merged: the merge, a fast-forward of `2.12-docx4j.4` to this branch, and whether it
 joins `.4`, are Jason's.** The working tree is on `CR-081-page-top-band` (tasks.py reads the doc from it).
