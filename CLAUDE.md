@@ -213,6 +213,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-10, 12:19. **`fop/CR-081` (item 113): r130 FAILED docx4j-76's gate x660; revised, drop r131 at
+the next gate.** The working tree is on `CR-081-page-top-band`.
+- **x660** (against x659): gold-w21 at Word's, the corpora and probes 0 movers, the ndb cut 4 up, but two ndb losses,
+  the fork's: 30aaf19677 (a second picture met in the float list beside the first, armed as first, lost at its foot,
+  the lines run over it) and 7dfa52fb98 (a second page-top edge in the re-read list; the restart lost a heading's
+  retained 18pt). Both from r130 taking the page-top edge mid-way through arming the page's obstacles.
+- **c4726f232:** the edge is wanted when a band meets the first line and taken once the page's obstacles are armed as
+  one set (r128's arming); a page begun mid-list arms the rest of the page first; r130's scan stop and second edge
+  removed; a marked drawing below a clearing band waits for it (x12). CI 4413/0. Record f363de685 (CR §3 to §8, README
+  row, `.4` note).
+- **Drop r131** (`~/fop-renderers/r131-CR-081-c4726f232/`, r7910 `~/cp/r131/`, core sha256 fa4012c0...): equal to
+  the verified overlay on gold-w21 (45/45, 55/55), the variants and x660's two documents (30aaf19677 identical to r128,
+  7dfa52fb98 one line 0.1pt); fs9 against r130 540 of 556 the same, 16 date fields only. Handed to docx4j-76 for the
+  gate against x659. The registry notes update goes to docx4j-portfolio-9e with the gate's result. The merge, and
+  whether it joins `.4`, are Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-10, 10:30. **On Jason's word ("build it then have fable review it"):**
 - **`fop/CR-081`** (Enterprise §6.6 item 113, docx4j-76's, Word's round gold-w21: a page-anchored band over a page's
   first line left that line under it) is BUILT on branch `CR-081-page-top-band`, cut from `2.12-docx4j.4` at
