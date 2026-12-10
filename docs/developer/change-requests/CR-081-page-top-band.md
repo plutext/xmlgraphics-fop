@@ -1,13 +1,15 @@
 # CR-081: A page-anchored band meeting a page's first line takes the page's start as its edge
 
-- **Status:** BUILT on branch `CR-081-page-top-band`, cut from `2.12-docx4j.4` at 4e3947118. Not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at f3b9c1f3a on 2026-12-10, on Jason's word ("merge"), after
+  docx4j-76's gate on drop r131 (x661, §8). Built on branch `CR-081-page-top-band`, cut from `2.12-docx4j.4` at
+  4e3947118 (code 1d51cda03, f1faa9d77 and c4726f232, §3).
   - Ordered: by Jason here on 2026-12-10 ("build it then have fable review it"), after the trace of §2.
 - **Serves:** Enterprise CR-001 §6.6 item 113: a page-anchored obstacle's band over a page's first line leaves that
   line under it. docx4j CR-032 phase 6 step 2's rule (a), a page-anchored table that fits set on its anchor's page at
   its `tblpY`, needs it.
 - **Capability:** none. docx4j writes nothing new.
 - **Upstream:** none; the fork's own (fop/CR-024 §11.2, fop/CR-050).
-- **Registry:** `fop/CR-081`, in_progress.
+- **Registry:** `fop/CR-081`, done.
 
 ## 1. The failure
 
@@ -241,3 +243,7 @@ A pass would be, against x659 (docx4j-76's fs26 on r128):
 
 Recorded by docx4j-76: Enterprise 3cd467e (item 113's Gated line), docx4j 434469b42 (CR-032). The merge, and whether
 it joins `.4`, are Jason's.
+
+**Merged** to `2.12-docx4j.4` by fast-forward at f3b9c1f3a on 2026-12-10, on Jason's word ("merge"); it joins `.4`.
+The merged head's unsigned release build (`-Prelease clean verify -DskipTests -Dgpg.skip=true`) has jars equal to
+r131's, entry for entry. **x661 on r131 is the fork's baseline.**
