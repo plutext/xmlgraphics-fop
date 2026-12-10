@@ -213,8 +213,9 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-10, 12:19. **`fop/CR-081` (item 113): r130 FAILED docx4j-76's gate x660; revised, drop r131 at
-the next gate.** The working tree is on `CR-081-page-top-band`.
+Last updated 2026-12-10, 12:26. **`fop/CR-081` (item 113): r130 FAILED docx4j-76's gate x660; revised, drop r131
+GATED PASS (x661 against x659). Not merged: the merge, a fast-forward of `2.12-docx4j.4` to this branch, and whether it
+joins `.4`, are Jason's.** The working tree is on `CR-081-page-top-band` (tasks.py reads the doc from it).
 - **x660** (against x659): gold-w21 at Word's, the corpora and probes 0 movers, the ndb cut 4 up, but two ndb losses,
   the fork's: 30aaf19677 (a second picture met in the float list beside the first, armed as first, lost at its foot,
   the lines run over it) and 7dfa52fb98 (a second page-top edge in the re-read list; the restart lost a heading's
@@ -225,9 +226,14 @@ the next gate.** The working tree is on `CR-081-page-top-band`.
   row, `.4` note).
 - **Drop r131** (`~/fop-renderers/r131-CR-081-c4726f232/`, r7910 `~/cp/r131/`, core sha256 fa4012c0...): equal to
   the verified overlay on gold-w21 (45/45, 55/55), the variants and x660's two documents (30aaf19677 identical to r128,
-  7dfa52fb98 one line 0.1pt); fs9 against r130 540 of 556 the same, 16 date fields only. Handed to docx4j-76 for the
-  gate against x659. The registry notes update goes to docx4j-portfolio-9e with the gate's result. The merge, and
-  whether it joins `.4`, are Jason's.
+  7dfa52fb98 one line 0.1pt); fs9 against r130 540 of 556 the same, 16 date fields only.
+- **Gate x661 on r131, PASS** (docx4j-76, CR §8, record 1e81029e1): 0 movers on the corpora and probes, events as
+  x660's, gold-w21 and the variants at Word's, ndb 6 up and 0 down, x660's three at x659's. **x661 on r131 is the
+  branch's baseline.** e1047ee31c keeps +1 of r130's +19 (untraced; FOs on r7910 `~/fidelity-ndb/score/n660/fop/`,
+  `n661/fop/`). Enterprise 3cd467e (item 113 Gated), docx4j 434469b42. Registry notes sent to docx4j-portfolio-9e.
+- **At the merge**, in its record commit: CR-081's head block (merged, Registry done), the `.4` release note's gate
+  line, Enterprise item 113 closed with the merge (`git status` first; docx4j-76 asked for it); then the registry's
+  done with a re-baseline.
 
 The paragraph that follows is the state before it, kept.
 
