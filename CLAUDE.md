@@ -213,6 +213,15 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-11, 19:20. **`fop/CR-082` drop 2: r133 FAILED docx4j-76's gate x685 (markers on): an Apache
+`XMLWhiteSpaceHandler` defect dropped a run's trailing space before an id-only wrapper (six documents; r131 the same with
+plain wrappers). Fixed at 18b5de515 (any call seeing text clears the pending inlines); drop r134
+(`~/fop-renderers/r134-CR-082-18b5de515/`, r7910 `~/cp/r134/`, core sha256 93735d89...), CI 4442/0, fs9 553 of 556
+the same, the one mover 7235's TOC space before a leader, toward Word (CR §14). Handed to docx4j-76's re-gate. Its
+upstream report is Jason's.**
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-11, 18:45. **`fop/CR-082`: drop 1 (r132) GATED PASS by docx4j-76 (x682 control byte-identical,
 x683; k and the top as Word's on 692 pages). Drop 2 BUILT: code 898e9186c, docs c582ba54f (CR §13), drop r133
 (`~/fop-renderers/r133-CR-082-898e9186c/`, r7910 `~/cp/r133/`, core sha256 e1884c87...), CI 4441/0, fs9 554 of 556
