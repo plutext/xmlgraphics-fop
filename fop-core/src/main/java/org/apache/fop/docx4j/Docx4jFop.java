@@ -442,6 +442,28 @@ public final class Docx4jFop {
      */
     public static final String PAGE_PAINT_TRANSFORM = "page-paint-transform";
 
+    /**
+     * Where each id was drawn: {@code FOUserAgent.setAnchorListener(Consumer<Map<String, Object>>)} is told, while
+     * pages are rendered to PDF or the intermediate format, each id's first area, on the first page that has it: its
+     * page's index and sequence, its x, and for an inline (a comment's anchor marker, an empty {@code fo:wrapper} with
+     * the id) its line's top and bottom, for a block its own, in points on the page before the page's paint
+     * transform ({@code org.apache.fop.docx4j.AnchorKeys}). A marker that also carries
+     * {@code docx4j:anchor="true"} adds nothing to its line's height. Without this capability nothing is told
+     * (fop/CR-082, docx4j CR-100 D8).
+     */
+    public static final String ANCHOR_POSITIONS = "anchor-positions";
+
+    /**
+     * Per-page overlays: an {@code fo:static-content} named {@code docx4j-overlay-<page index>} (the page's index in
+     * the document, from 0), in the page-sequence that holds that page and mapped to no region, is laid out on that
+     * page as it is finished, at the page's origin and its width, and drawn after the page's regions, inside its
+     * paint transform; its fixed containers are placed on the page in page units. The body's layout is unchanged. In a
+     * tagged PDF it is an artifact unless it states a role. One that names no page of its sequence, and a wrapped
+     * container in one, are warned of. Without this capability such a static content is refused as mapped to no region
+     * (fop/CR-082, docx4j CR-100 D8).
+     */
+    public static final String PAGE_OVERLAYS = "page-overlays";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -491,6 +513,8 @@ public final class Docx4jFop {
         caps.add(KEPT_ROW_OVERFLOW);
         caps.add(FOOTNOTE_LINE_LEADING);
         caps.add(PAGE_PAINT_TRANSFORM);
+        caps.add(ANCHOR_POSITIONS);
+        caps.add(PAGE_OVERLAYS);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

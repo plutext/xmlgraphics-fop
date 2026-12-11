@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook column-widths, the columns' widths and gaps written on the body region and the span
- * (fop/CR-026). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-026); and hook page-overlays, a page's overlay written after its regions (fop/CR-082). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -486,6 +487,20 @@ public class XMLRenderer extends AbstractXMLRenderer {
             endElement("pageSequence");
         }
         startedSequence = false;
+    }
+
+    /** Hook page-overlays (fop/CR-082): the page's overlay, after its regions. */
+    @Override
+    protected void renderPageAreas(org.apache.fop.area.Page page) {
+        super.renderPageAreas(page);
+        org.apache.fop.area.Block overlay = page.getOverlay();
+        if (overlay != null) {
+            startElement("overlay");
+            currentIPPosition = 0;
+            currentBPPosition = 0;
+            renderBlock(overlay);
+            endElement("overlay");
+        }
     }
 
     /**

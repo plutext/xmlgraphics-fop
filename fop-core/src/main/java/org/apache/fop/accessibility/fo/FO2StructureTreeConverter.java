@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook page-overlays, a page's overlay static content an artifact unless it states a role
+ * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.accessibility.fo;
@@ -897,6 +901,11 @@ public class FO2StructureTreeConverter extends DelegatingFOEventHandler {
 
     private boolean isArtifact(CommonAccessibilityHolder fobj) {
         CommonAccessibility accessibility = fobj.getCommonAccessibility();
+        if (accessibility.getRole() == null && fobj instanceof StaticContent
+                && org.apache.fop.fo.pagination.PageSequence.isOverlayFlowName(
+                        ((StaticContent) fobj).getFlowName())) {
+            return true; // hook page-overlays (fop/CR-082): a page's overlay is an artifact unless it states a role
+        }
         return Accessibility.ROLE_ARTIFACT.equalsIgnoreCase(accessibility.getRole());
     }
 

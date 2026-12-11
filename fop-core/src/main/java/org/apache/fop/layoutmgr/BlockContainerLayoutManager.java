@@ -23,8 +23,8 @@
  * laid out (fop/CR-045); and hook region-wrapped-shapes, such a container in a measured header or footer recorded for
  * its band, and no obstacle (fop/CR-048); and hook anchored-drawing-band, a word processor's drawing marked for Word's
  * rule, drawn where its band was settled (fop/CR-050); and the footnotes cited in a container of fixed
- * block-progression-dimension carried by its box to the page (fop/CR-054). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * block-progression-dimension carried by its box to the page (fop/CR-054); and hook page-overlays, a wrapped
+ * container in a page's overlay warned of (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -767,6 +767,11 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         if (fo.getWrap() == EN_NONE || fo.isInStaticContent()) {
             // hook region-wrapped-shapes (fop/CR-048): no body box holds a header's container, which would stay
             // pending, one more on every page; its band moves the body's edge instead
+            if (fo.getWrap() != EN_NONE && getPSLM() != null && getPSLM().isLayingOutOverlay()) {
+                // hook page-overlays (fop/CR-082): in a page's overlay it moves nothing
+                BlockLevelEventProducer.Provider.get(fo.getUserAgent().getEventBroadcaster())
+                        .overlayWrapIgnored(this, fo.getLocator());
+            }
             return;
         }
         int width = getContentAreaIPD() + getIPIndents();

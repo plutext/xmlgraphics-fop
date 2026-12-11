@@ -18,8 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
- * (fop/CR-078); docx4j:paint-transform and docx4j:markup-pane (fop/CR-082). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -129,6 +129,12 @@ public class WordLayoutElementMapping extends ElementMapping {
      * docx4j CR-100 D9).
      */
     public static final String MARKUP_PANE = "markup-pane";
+    /**
+     * on an empty fo:wrapper with an id, "true": a comment's anchor marker (docx4j CR-100), which takes no part in
+     * letter spacing, so that a line holding one is the line without it (fop/CR-082 &#xa7;3.3; capability
+     * {@code anchor-positions}).
+     */
+    public static final String ANCHOR = "anchor";
 
     /** on fo:root: w:hyphenationZone in twips - the largest gap this document's Word
      *  engine tolerates at the end of a line before it hyphenates the next word.

@@ -17,8 +17,9 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook obstacles-in-the-line, whether a block-container of the page-sequence carries fox:wrap
- * (fop/CR-024 §11.4), or an fo:float a fox:float-offset above 0 (fop/CR-039). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * (fop/CR-024 §11.4), or an fo:float a fox:float-offset above 0 (fop/CR-039). And hook page-overlays, a
+ * static content named docx4j-overlay-<page index>, mapped to no region, laid out on that page (fop/CR-082). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -225,10 +226,36 @@ public class PageSequence extends AbstractPageSequence implements WritingModeTra
         }
 
         if (!hasRegion(flowName) && !flowName.equals("xsl-before-float-separator")
-                && !flowName.equals("xsl-footnote-separator")) {
+                && !flowName.equals("xsl-footnote-separator") && !isOverlayFlowName(flowName)) {
             getFOValidationEventProducer().flowNameNotMapped(this, flow.getName(),
                     flowName, flow.getLocator());
         }
+    }
+
+    /** Hook page-overlays (fop/CR-082): the flow-name of a page's overlay, before the page's index. */
+    public static final String OVERLAY_FLOW_PREFIX = "docx4j-overlay-";
+
+    /**
+     * Hook page-overlays (fop/CR-082): whether a flow-name names a page's overlay: {@code docx4j-overlay-} followed
+     * by a page's index in the document, from 0, in decimal digits. Such a static content is mapped to no region, and
+     * is laid out on that page if the page is in its page-sequence.
+     * @param flowName the flow-name
+     * @return true for an overlay
+     */
+    public static boolean isOverlayFlowName(String flowName) {
+        if (flowName == null || !flowName.startsWith(OVERLAY_FLOW_PREFIX)) {
+            return false;
+        }
+        String index = flowName.substring(OVERLAY_FLOW_PREFIX.length());
+        if (index.length() == 0 || index.length() > 9) {
+            return false;
+        }
+        for (int i = 0; i < index.length(); i++) {
+            if (index.charAt(i) < '0' || index.charAt(i) > '9') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean hasRegion(String flowName) {

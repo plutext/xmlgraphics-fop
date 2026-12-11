@@ -20,7 +20,8 @@
  * measured-region-extents, events muted while a header or footer is measured (fop/CR-018); and hook
  * row-first-part-room, a table row's first part at a page's foot needing room for its bottom margin (fop/CR-025); and
  * the option svg-embedded-resources-only (fop/CR-028); and Word mode's settings (fop/CR-031); and hook text-effects,
- * the text-effect painter (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
+ * the text-effect painter (fop/CR-043); and hook anchor-positions, the anchor listener (fop/CR-082). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -622,6 +623,32 @@ public class FOUserAgent {
      */
     public BiFunction<String, Map<String, Object>, Map<String, Object>> getTextEffectPainter() {
         return textEffectPainter;
+    }
+
+    /** Hook anchor-positions (fop/CR-082): see {@link #setAnchorListener(java.util.function.Consumer)}. */
+    private java.util.function.Consumer<Map<String, Object>> anchorListener;
+
+    /**
+     * docx4j-fo-renderer hook {@code anchor-positions}: the listener told, for this render only, where each id FOP
+     * registers was drawn: once for each id, from its first area on the first page that has it, with its page, its x,
+     * and for an inline its line's top and bottom, for a block its own, in points on the page before the page's
+     * {@code docx4j:paint-transform}. The keys are {@link org.apache.fop.docx4j.AnchorKeys}'. It is called while
+     * pages are rendered, to PDF or the intermediate format. JDK types only, so that a consumer sets it by
+     * reflection. A runtime exception it throws is logged once and the listener isn't called again in the render.
+     * Null, the default, reports nothing (fop/CR-082, docx4j CR-100 D8).
+     *
+     * @param listener the listener, or null
+     */
+    public void setAnchorListener(java.util.function.Consumer<Map<String, Object>> listener) {
+        this.anchorListener = listener;
+    }
+
+    /**
+     * docx4j-fo-renderer hook {@code anchor-positions}: see {@link #setAnchorListener(java.util.function.Consumer)}.
+     * @return the anchor listener, or null
+     */
+    public java.util.function.Consumer<Map<String, Object>> getAnchorListener() {
+        return anchorListener;
     }
 
     /** Hook measured-region-extents: whether events are being dropped, not reported. */

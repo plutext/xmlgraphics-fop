@@ -24,7 +24,8 @@
  * page relayed to the page breaker (fop/CR-040); and the free segments of a band with text on both sides of an
  * obstacle, published with the intrusions, and whether the lines are narrowed by an obstacle (fop/CR-024 phase B);
  * and hook region-wrapped-shapes, a measured region's wrapped shapes placed and their bands moving the body's edge
- * (fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-048). And hook page-overlays, a page's docx4j-overlay static content laid out on the page as it is finished
+ * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -331,6 +332,14 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
         if (pageSeq.hasId()) {
             idTracker.signalIDProcessed(pageSeq.getId());
         }
+        // hook page-overlays (fop/CR-082): an overlay that named no page of this sequence
+        for (java.util.Map.Entry<String, org.apache.fop.fo.FONode> e : getPageSequence().getFlowMap().entrySet()) {
+            if (org.apache.fop.fo.pagination.PageSequence.isOverlayFlowName(e.getKey())
+                    && !overlaysPlaced.contains(e.getKey())) {
+                BlockLevelEventProducer.Provider.get(pageSeq.getUserAgent().getEventBroadcaster())
+                        .overlayNotPlaced(this, e.getKey(), e.getValue().getLocator());
+            }
+        }
         // hook page-number-restart: a following sequence continues from the number the last page prints
         pageSeq.getRoot().notifyPageSequenceFinished(pageProvider.getPrintedPageNumber(currentPageNum),
                 (currentPageNum - startPageNum) + 1);
@@ -414,8 +423,48 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
         layoutSideRegion(FO_REGION_AFTER);
         layoutSideRegion(FO_REGION_START);
         layoutSideRegion(FO_REGION_END);
+        layoutOverlay();
 
         super.finishPage();
+    }
+
+    /** Hook page-overlays (fop/CR-082): the overlays laid out in this page-sequence, by flow-name. */
+    private final java.util.Set<String> overlaysPlaced = new java.util.HashSet<String>();
+    /** Whether a page's overlay is being laid out. */
+    private boolean layingOutOverlay;
+
+    /**
+     * Hook page-overlays (fop/CR-082): whether a page's overlay is being laid out, where a wrapped container is drawn
+     * but moves no line.
+     * @return true while an overlay is laid out
+     */
+    boolean isLayingOutOverlay() {
+        return layingOutOverlay;
+    }
+
+    /**
+     * Hook page-overlays (fop/CR-082): the page's {@code docx4j-overlay-<page index>} static content, laid out into a
+     * block of the page's width at its origin, as a header is laid out to be measured (fop/CR-018), and set on the
+     * page, whose renderer draws it after the regions. The page's index is the one the area tree model will give it.
+     */
+    private void layoutOverlay() {
+        String name = org.apache.fop.fo.pagination.PageSequence.OVERLAY_FLOW_PREFIX
+                + areaTreeHandler.getAreaTreeModel().getNextPageIndex();
+        StaticContent content = getPageSequence().getStaticContent(name);
+        if (content == null) {
+            return;
+        }
+        Block block = new Block();
+        block.setIPD(curPage.getPageViewport().getViewArea().width);
+        StaticContentLayoutManager lm = getLayoutManagerMaker().makeStaticContentLayoutManager(this, content, block);
+        layingOutOverlay = true;
+        try {
+            lm.doLayout();
+        } finally {
+            layingOutOverlay = false;
+        }
+        curPage.getPageViewport().getPage().setOverlay(block);
+        overlaysPlaced.add(name);
     }
 
     /**

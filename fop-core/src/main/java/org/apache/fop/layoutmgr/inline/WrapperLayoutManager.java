@@ -15,12 +15,19 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook anchor-positions, an empty fo:wrapper with an id and docx4j:anchor="true" is a comment's
+ * anchor marker, whose box has no height (fop/CR-082). See README.md, "Changes from Apache FOP
+ * 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.layoutmgr.inline;
 
 import java.util.Collections;
 import java.util.List;
+
+import org.apache.xmlgraphics.util.QName;
 
 import org.apache.fop.area.Block;
 import org.apache.fop.area.inline.InlineArea;
@@ -33,6 +40,7 @@ import org.apache.fop.layoutmgr.LayoutContext;
 import org.apache.fop.layoutmgr.LeafPosition;
 import org.apache.fop.layoutmgr.PositionIterator;
 import org.apache.fop.layoutmgr.TraitSetter;
+import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
 
 /**
  * This is the layout manager for the fo:wrapper formatting object.
@@ -45,6 +53,24 @@ public class WrapperLayoutManager extends LeafNodeLayoutManager {
      */
     public WrapperLayoutManager(Wrapper node) {
         super(node);
+        anchorMarker = node.hasId() && !node.hasChildren()
+                && "true".equals(node.getForeignAttributes().get(ANCHOR));
+    }
+
+    /** docx4j:anchor, on an empty wrapper with an id: a comment's anchor marker (fop/CR-082). */
+    private static final QName ANCHOR = new QName(WordLayoutElementMapping.URI, "docx4j",
+            WordLayoutElementMapping.ANCHOR);
+
+    private final boolean anchorMarker;
+
+    /**
+     * Hook anchor-positions (fop/CR-082): whether this wrapper is a comment's anchor marker, an empty
+     * {@code fo:wrapper} with an id and {@code docx4j:anchor="true"}. Its zero-width box has no alignment context, so
+     * that it adds nothing to its line's height: inside a run, the wrapper's own font would otherwise count.
+     * @return true for a marker
+     */
+    public boolean isAnchorMarker() {
+        return anchorMarker;
     }
 
     /** {@inheritDoc} */
@@ -103,6 +129,13 @@ public class WrapperLayoutManager extends LeafNodeLayoutManager {
 
     protected KnuthBox makeBox() {
         if (parentLayoutManager instanceof InlineLayoutManager || fobj.getUserAgent().isLegacyFoWrapper()) {
+            if (anchorMarker) {
+                // fop/CR-082: a comment's anchor marker inside a run has no height: a box with no alignment context
+                // is left out of the line's height, in FOP's layout and in Word mode, where the wrapper's own font
+                // (the run's parent's) raised the line. Directly in a block its box is the plain one below, which
+                // has none either.
+                return new KnuthInlineBox(0, null, notifyPos(new LeafPosition(this, 0)), false);
+            }
             return super.makeBox();
         }
         return new KnuthBox(areaInfo.ipdArea.getOpt(), notifyPos(new LeafPosition(this, 0)), false);

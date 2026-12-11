@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: the warnings of hook page-master-by-content (fop/CR-017), page-number-restart (fop/CR-017.2)
  * and measured-region-extents (fop/CR-018); and Word mode's contentLoss, content lost as Word loses it or kept where
- * Word would lose it (fop/CR-075). See README.md, "Changes from Apache FOP 2.11". */
+ * Word would lose it (fop/CR-075); and hook page-overlays, an overlay that names no page of its sequence, and a
+ * wrapped container in an overlay (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -317,6 +318,24 @@ public interface BlockLevelEventProducer extends EventProducer {
      * @event.severity WARN
      */
     void wordContentLost(Object source, String rule, String detail, Locator loc);
+
+    /**
+     * Hook page-overlays (fop/CR-082): a page's overlay, the static content {@code docx4j-overlay-<page index>},
+     * names no page of its page-sequence, and is not drawn.
+     * @param source the event source
+     * @param flowName the static content's flow-name
+     * @param loc the location of the error or null
+     * @event.severity WARN
+     */
+    void overlayNotPlaced(Object source, String flowName, Locator loc);
+
+    /**
+     * Hook page-overlays (fop/CR-082): a container with fox:wrap in a page's overlay is drawn, but moves no line.
+     * @param source the event source
+     * @param loc the location of the error or null
+     * @event.severity WARN
+     */
+    void overlayWrapIgnored(Object source, Locator loc);
 
     /**
      * Word mode's contentLoss is {@code keep} (fop/CR-075): content Word would lose is kept, and the PDF differs from

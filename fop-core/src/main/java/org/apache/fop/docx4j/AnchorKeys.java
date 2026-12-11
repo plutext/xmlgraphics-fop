@@ -1,0 +1,75 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the keys of the anchor listener's maps (fop/CR-082). See README.md, "Changes from Apache FOP
+ * 2.11". */
+
+/* $Id$ */
+
+package org.apache.fop.docx4j;
+
+/**
+ * The keys of the maps the anchor listener is given (capability {@code anchor-positions}, fop/CR-082, docx4j CR-100
+ * D8). The listener is a {@code Consumer<Map<String, Object>>} set per render with
+ * {@code FOUserAgent.setAnchorListener}: JDK types only, so that a consumer sets it by reflection and still loads
+ * against Apache FOP. A consumer copies these strings rather than referencing this class.
+ *
+ * <p>It is called while a page is rendered, to PDF or the intermediate format (not on a replay of the intermediate
+ * format, which has no areas), once for each id FOP registers: the first area carrying it, on the first page that has
+ * it. An inline area ({@link #KIND_INLINE}, a comment's marker, an empty {@code fo:wrapper} with the id) gives its x
+ * and its line; a block ({@link #KIND_BLOCK}) its top and bottom. Lengths are in points, on the page: from its top
+ * left, y down, before the page's {@code docx4j:paint-transform}.</p>
+ */
+public final class AnchorKeys {
+
+    /** String: the area's id. */
+    public static final String ID = "id";
+    /** String: {@link #KIND_INLINE} or {@link #KIND_BLOCK}. */
+    public static final String KIND = "kind";
+    /** An inline area: x and the line's extents are given. */
+    public static final String KIND_INLINE = "inline";
+    /** A block area: x, top and bottom are given. */
+    public static final String KIND_BLOCK = "block";
+    /** Integer: the page's index in the document, from 0, as the intermediate format's page-index. */
+    public static final String PAGE_INDEX = "page-index";
+    /** Integer: the page's sequence, from 0 in the document. */
+    public static final String PAGE_SEQUENCE = "page-sequence";
+    /** Double: the area's start (an inline) or its left edge (a block). */
+    public static final String X = "x";
+    /** Double, inline: the top of the area's line, its space-before included. */
+    public static final String LINE_TOP = "line-top";
+    /** Double, inline: the bottom of the area's line, its space-after included. */
+    public static final String LINE_BOTTOM = "line-bottom";
+    /** Double, inline: the top of the line area itself, without its space-before (the half-leading). */
+    public static final String LINE_CONTENT_TOP = "line-content-top";
+    /** Double, inline: the bottom of the line area itself, without its space-after. */
+    public static final String LINE_CONTENT_BOTTOM = "line-content-bottom";
+    /** Boolean, inline: the area is the first on its line. */
+    public static final String LINE_START = "line-start";
+    /**
+     * Boolean: false where the transform at the area rotates, skews or mirrors it; x, the tops and the bottoms are then
+     * the transformed points, not a line box or a block box.
+     */
+    public static final String UPRIGHT = "upright";
+    /** Double, block: the top of the block's border box. */
+    public static final String TOP = "top";
+    /** Double, block: the bottom of the block's border box. */
+    public static final String BOTTOM = "bottom";
+
+    private AnchorKeys() {
+    }
+}

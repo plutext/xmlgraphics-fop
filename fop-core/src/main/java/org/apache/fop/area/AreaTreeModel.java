@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook page-overlays, the index the next page added will take (fop/CR-082). See README.md,
+ * "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.area;
@@ -65,6 +69,15 @@ public class AreaTreeModel {
         }
         this.currentPageSequence = pageSequence;
         pageSequenceList.add(currentPageSequence);
+    }
+
+    /**
+     * Hook page-overlays (fop/CR-082): the index in the document the next page added to this model will take, as
+     * {@link #addPage(PageViewport)} gives it, so that a page being finished can be known by it before it is added.
+     * @return the index, from 0
+     */
+    public int getNextPageIndex() {
+        return currentPageIndex + (currentPageSequence == null ? 0 : currentPageSequence.getPageCount());
     }
 
     /**

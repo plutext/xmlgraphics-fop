@@ -82,7 +82,9 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.KEPT_ROW_OVERFLOW));
         assertTrue(Docx4jFop.has(Docx4jFop.FOOTNOTE_LINE_LEADING));
         assertTrue(Docx4jFop.has(Docx4jFop.PAGE_PAINT_TRANSFORM));
-        assertEquals(45, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.ANCHOR_POSITIONS));
+        assertTrue(Docx4jFop.has(Docx4jFop.PAGE_OVERLAYS));
+        assertEquals(47, Docx4jFop.capabilities().size());
     }
 
     @Test

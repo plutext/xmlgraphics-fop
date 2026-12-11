@@ -46,5 +46,7 @@
   <message key="pageNumberRestartParityInvalid">fox:page-number-restart-parity="{value}" is ignored: its value is "keep".{{locator}}</message>
   <message key="measuredExtentUnsupported">fox:extent="measured" on master "{masterName}" is ignored: it applies to the lr-tb and rl-tb writing modes at reference-orientation 0.{{locator}}</message>
   <message key="wordContentLost">Content is lost as Word loses it ({rule}: {detail}); set docx4j.convert.out.fo.wordLayout.contentLoss=keep to keep it.{{locator}}</message>
+  <message key="overlayNotPlaced">The page overlay "{flowName}" names no page of its page-sequence and is not drawn.{{locator}}</message>
+  <message key="overlayWrapIgnored">A container with fox:wrap in a page overlay is drawn but moves no line.{{locator}}</message>
   <message key="wordContentKept">Content Word would lose is kept ({rule}: {detail}); the PDF differs from Word's from here.{{locator}}</message>
 </catalogue>

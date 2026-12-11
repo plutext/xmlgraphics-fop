@@ -19,7 +19,8 @@
  * Apache FOP 2.11: hook measured-region-extents, a page made with its header and footer extents measured (fop/CR-018);
  * and hook column-widths, a page's body given its column widths (fop/CR-026); and hook margin-y, how far the measured
  * extents moved the body's top and bottom (fop/CR-045), by the regions' text alone (hook region-wrapped-shapes,
- * fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
+ * fop/CR-048). And hook page-overlays, the page's overlay laid out from its docx4j-overlay static content
+ * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -69,6 +70,9 @@ public class Page extends AreaTreeObject implements Serializable {
     private RegionViewport regionBody;
     private RegionViewport regionEnd;
     private RegionViewport regionAfter;
+
+    /** Hook page-overlays (fop/CR-082): the page's overlay, drawn after its regions, or null. */
+    private Block overlay;
 
     // temporary map of unresolved objects used when serializing the page
     private Map<String, List<Resolvable>> unresolved;
@@ -342,6 +346,23 @@ public class Page extends AreaTreeObject implements Serializable {
     }
 
     /** {@inheritDoc} */
+    /**
+     * Hook page-overlays (fop/CR-082): the block laid out from the page's {@code docx4j-overlay-<page index>} static
+     * content, at the page's origin, drawn after the page's regions, its fixed containers placed on the page.
+     * @return the overlay, or null
+     */
+    public Block getOverlay() {
+        return overlay;
+    }
+
+    /**
+     * Hook page-overlays (fop/CR-082): see {@link #getOverlay()}.
+     * @param overlay the overlay, or null
+     */
+    public void setOverlay(Block overlay) {
+        this.overlay = overlay;
+    }
+
     public Object clone() throws CloneNotSupportedException {
         Page p = (Page) super.clone();
         if (regionBefore != null) {

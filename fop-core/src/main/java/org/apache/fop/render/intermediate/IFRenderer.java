@@ -19,7 +19,9 @@
  * Apache FOP 2.12: hook text-effects, the text-effect painter called under and over a run's text area, its drawing an
  * artifact, and the text drawn invisibly where it drew the glyphs (fop/CR-043); hook page-paint-transform, a page's
  * content painted in one group under its master's docx4j:paint-transform, and its docx4j:markup-pane filled first
- * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-082); hook anchor-positions, each id's position told to the user agent's anchor listener; hook
+ * page-overlays, a page's overlay drawn after its regions (fop/CR-082). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -145,6 +147,15 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
     /** The markup page attributes already reported as not understood, one event for each (fop/CR-082). */
     private final java.util.Set<String> markupAttributesReported = new java.util.HashSet<String>();
+
+    /** Hook anchor-positions (fop/CR-082): the ids already told to the anchor listener. */
+    private final java.util.Set<String> anchorsReported = new java.util.HashSet<String>();
+    /** Whether the anchor listener failed in this render, and is no longer called. */
+    private boolean anchorListenerFailed;
+    /** The page sequence being rendered, from 0. */
+    private int pageSequenceIndex = -1;
+    /** The inverse of the page's paint transform while one is in force, so that positions are given before it. */
+    private AffineTransform pagePaintInverse;
     //private Stack groupStack = new Stack();
 
     private Metadata documentMetadata;
@@ -522,6 +533,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
     /** {@inheritDoc} */
     public void startPageSequence(PageSequence pageSequence) {
+        pageSequenceIndex++;
         try {
             if (this.inPageSequence) {
                 documentHandler.endPageSequence();
@@ -611,6 +623,11 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         // a fresh base context, since dropping the groups doesn't undo its transform
         graphicContext = new IFGraphicContext();
         if (transform != null) {
+            try {
+                pagePaintInverse = transform.createInverse();
+            } catch (java.awt.geom.NoninvertibleTransformException e) {
+                pagePaintInverse = null; // not with k above 0
+            }
             IFGraphicContext.Group group = new IFGraphicContext.Group(transform);
             graphicContext.pushGroup(group);
             group.start(painter);
@@ -622,8 +639,26 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         return true;
     }
 
+    /**
+     * Hook page-overlays (fop/CR-082): the page's overlay, after its regions and inside the page's group, from the
+     * page's origin, with no region type, so that a tagged PDF marks what has no structure a plain artifact.
+     */
+    @Override
+    protected void renderPageAreas(org.apache.fop.area.Page page) {
+        super.renderPageAreas(page);
+        Block overlay = page.getOverlay();
+        if (overlay == null) {
+            return;
+        }
+        documentHandler.getContext().setRegionType((String) null);
+        currentIPPosition = 0;
+        currentBPPosition = 0;
+        renderBlock(overlay);
+    }
+
     /** Ends the page group {@link #startMarkupPage(PageViewport, Dimension)} opened (fop/CR-082). */
     private void endMarkupPage() throws IFException {
+        pagePaintInverse = null;
         IFGraphicContext.Group[] groups = graphicContext.dropGroups();
         for (int i = groups.length - 1; i >= 0; i--) {
             groups[i].end(painter);
@@ -1003,6 +1038,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
     /** {@inheritDoc} */
     protected void renderInlineArea(InlineArea inlineArea) {
+        reportInlineAnchor(inlineArea);
         saveInlinePosIfTargetable(inlineArea);
         pushID(inlineArea);
         super.renderInlineArea(inlineArea);
@@ -1078,6 +1114,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         if (log.isTraceEnabled()) {
             log.trace("renderBlock() " + block);
         }
+        reportBlockAnchor(block);
         saveBlockPosIfTargetable(block);
         pushID(block);
         IFContext context = documentHandler.getContext();
@@ -1214,9 +1251,134 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
     @Override
     protected void renderLineArea(LineArea line) {
         LineArea outer = currentLine;
+        int outerTop = currentLineTop;
+        InlineArea outerFirst = currentLineFirst;
         currentLine = line;
+        currentLineTop = currentBPPosition;
+        currentLineFirst = firstLeaf(line.getInlineAreas());
         super.renderLineArea(line);
         currentLine = outer;
+        currentLineTop = outerTop;
+        currentLineFirst = outerFirst;
+    }
+
+    /** The current line's top, its space-before included, in the current context (fop/CR-082). */
+    private int currentLineTop;
+    /** The first leaf area of the current line (fop/CR-082). */
+    private InlineArea currentLineFirst;
+
+    private static InlineArea firstLeaf(List<InlineArea> areas) {
+        InlineArea first = (areas == null || areas.isEmpty()) ? null : areas.get(0);
+        while (first instanceof InlineParent) {
+            List<InlineArea> children = ((InlineParent) first).getChildAreas();
+            if (children == null || children.isEmpty()) {
+                break;
+            }
+            first = children.get(0);
+        }
+        return first;
+    }
+
+    /**
+     * Hook anchor-positions (fop/CR-082): the id an area carries, where the anchor listener is set and the id is told
+     * for the first time, on the first page that has it; else null.
+     */
+    private String anchorID(Area area) {
+        if (anchorListenerFailed || getUserAgent().getAnchorListener() == null) {
+            return null;
+        }
+        String id = (String) area.getTrait(Trait.PROD_ID);
+        if (id == null || id.length() == 0 || !currentPageViewport.isFirstWithID(id) || anchorsReported.contains(id)) {
+            return null;
+        }
+        return id;
+    }
+
+    /** The renderer's transform at this point, before the page's paint transform (fop/CR-082). */
+    private AffineTransform anchorTransform() {
+        AffineTransform t = graphicContext.getTransform();
+        if (pagePaintInverse == null) {
+            return t;
+        }
+        AffineTransform pre = new AffineTransform(pagePaintInverse);
+        pre.concatenate(t);
+        return pre;
+    }
+
+    private static boolean upright(AffineTransform t) {
+        return t.getShearX() == 0 && t.getShearY() == 0 && t.getScaleX() > 0 && t.getScaleY() > 0;
+    }
+
+    /** Tells the anchor listener where an inline area with an id was drawn, and its line (fop/CR-082). */
+    private void reportInlineAnchor(InlineArea area) {
+        String id = anchorID(area);
+        if (id == null || currentLine == null) {
+            return;
+        }
+        AffineTransform t = anchorTransform();
+        int x = currentIPPosition;
+        int contentTop = currentLineTop + currentLine.getSpaceBefore();
+        int contentBottom = contentTop + currentLine.getBPD();
+        double[] p = {x, currentLineTop, x, currentLineTop + currentLine.getAllocBPD(), x, contentTop, x,
+                contentBottom};
+        t.transform(p, 0, p, 0, 4);
+        Map<String, Object> m = anchorMap(id, org.apache.fop.docx4j.AnchorKeys.KIND_INLINE, p[0], t);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_TOP, p[1] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_BOTTOM, p[3] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_CONTENT_TOP, p[5] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_CONTENT_BOTTOM, p[7] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_START, area == currentLineFirst);
+        tellAnchor(id, m);
+    }
+
+    /** Tells the anchor listener where a block with an id was drawn (fop/CR-082). */
+    private void reportBlockAnchor(Block block) {
+        String id = anchorID(block);
+        if (id == null) {
+            return;
+        }
+        int x = block.getXOffset();
+        int top = block.getYOffset() + block.getSpaceBefore();
+        int positioning = block.getPositioning();
+        AffineTransform t;
+        if (positioning == Block.FIXED) {
+            t = new AffineTransform(); // the page's own coordinates
+        } else {
+            t = anchorTransform();
+            if (positioning != Block.ABSOLUTE) {
+                x += currentIPPosition;
+                top += currentBPPosition;
+            }
+        }
+        int bottom = top + block.getBorderAndPaddingWidthBefore() + block.getBPD()
+                + block.getBorderAndPaddingWidthAfter();
+        double[] p = {x, top, x, bottom};
+        t.transform(p, 0, p, 0, 2);
+        Map<String, Object> m = anchorMap(id, org.apache.fop.docx4j.AnchorKeys.KIND_BLOCK, p[0], t);
+        m.put(org.apache.fop.docx4j.AnchorKeys.TOP, p[1] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.BOTTOM, p[3] / 1000d);
+        tellAnchor(id, m);
+    }
+
+    private Map<String, Object> anchorMap(String id, String kind, double x, AffineTransform t) {
+        Map<String, Object> m = new HashMap<String, Object>();
+        m.put(org.apache.fop.docx4j.AnchorKeys.ID, id);
+        m.put(org.apache.fop.docx4j.AnchorKeys.KIND, kind);
+        m.put(org.apache.fop.docx4j.AnchorKeys.PAGE_INDEX, currentPageViewport.getPageIndex());
+        m.put(org.apache.fop.docx4j.AnchorKeys.PAGE_SEQUENCE, Math.max(pageSequenceIndex, 0));
+        m.put(org.apache.fop.docx4j.AnchorKeys.X, x / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.UPRIGHT, upright(t));
+        return m;
+    }
+
+    private void tellAnchor(String id, Map<String, Object> m) {
+        anchorsReported.add(id);
+        try {
+            getUserAgent().getAnchorListener().accept(m);
+        } catch (RuntimeException e) {
+            anchorListenerFailed = true;
+            log.warn("The anchor listener failed on " + id + "; it is not called again in this render", e);
+        }
     }
 
     /**

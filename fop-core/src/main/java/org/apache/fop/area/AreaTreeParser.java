@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook column-widths, the columns' widths and gaps read back on the body region and the span
- * (fop/CR-026). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-026); and hook page-overlays, a page's overlay read back (fop/CR-082). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -187,6 +188,7 @@ public class AreaTreeParser {
             makers.put("regionStart", new RegionStartMaker());
             makers.put("regionEnd", new RegionEndMaker());
             makers.put("regionBody", new RegionBodyMaker());
+            makers.put("overlay", new OverlayMaker());
             makers.put("flow", new FlowMaker());
             makers.put("mainReference", new MainReferenceMaker());
             makers.put("span", new SpanMaker());
@@ -467,6 +469,27 @@ public class AreaTreeParser {
                 pageViewportsByKey.put(key, currentPageViewport);
             }
 
+        }
+
+        /** Hook page-overlays (fop/CR-082): a page's overlay, the block within it set on the page. */
+        private class OverlayMaker extends AbstractMaker {
+
+            private Block holder;
+
+            public void startElement(Attributes attributes) {
+                holder = new Block();
+                areaStack.push(holder);
+            }
+
+            public void endElement() {
+                assertObjectOfClass(areaStack.pop(), Block.class);
+                List children = holder.getChildAreas();
+                if (children != null && !children.isEmpty() && currentPageViewport != null
+                        && currentPageViewport.getPage() != null) {
+                    currentPageViewport.getPage().setOverlay((Block) children.get(0));
+                }
+                holder = null;
+            }
         }
 
         private class PageMaker extends AbstractMaker {
