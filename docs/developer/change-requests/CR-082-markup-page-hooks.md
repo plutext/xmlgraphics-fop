@@ -2,7 +2,7 @@
 
 - **Status:** BUILT in two drops on branch `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Drop 1
   (§3.1, §3.2), r132, GATED PASS (x682 and x683, docx4j-76). Drop 2 (§3.3, §3.4): r133 failed gate x685 on an Apache
-  white-space defect, fixed in r134 (§14), at docx4j-76's gate. Not merged.
+  white-space defect, fixed in r134 (§14), GATED PASS (x687 and x688, docx4j-76). Not merged.
   - Ordered: by Jason here on 2026-12-11 ("CR-082 decisions as recommended"), after Fable's review (§11), so in two
     drops, with §9's ten decisions as recommended.
 - **Serves:** docx4j CR-100 (comment balloons in PDF output, as Word prints them with markup), its decisions D5 (a),
@@ -752,3 +752,14 @@ own layout too.
   - **Word** keeps that space's width: about 2.6pt from the end of "»" to the first dot, at 499.1 in Word's PDF.
   - r133 dropped it. r134 keeps it, and the dot leader starts at the next dot position (2 dots fewer). Toward Word.
   - docx4j-76's control should expect that one mover.
+
+**Gate on r134 (docx4j-76, r7910, 19:15 to 19:25 AEDT; docx4j 8e4714055 as fs53): PASS.**
+- **x687, the control with markers off, against x684:** identical everywhere, events equal. 7235's leader change
+  doesn't move its row.
+- **x688, balloons on with markers:**
+  - the 118 identical to the marker-free run with balloons on, about 1440 markers in their FOs;
+  - the 54 CR-100 probes identical;
+  - the corpora and the ndb set unchanged against x687.
+- **The only differences** are the two already explained: text under the pane, and the numbering stories' median dy
+  0.02 to 0.03 from the matrix. The new events are docx4j's own `render.comments.top_approximate`.
+- **The markers are neutral on r134.** **r134 is the branch's baseline.**
