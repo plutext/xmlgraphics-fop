@@ -1,14 +1,15 @@
 # CR-082: Word's markup page: a page paint transform, the markup pane, anchor positions and per-page overlays
 
-- **Status:** PROPOSED on 2026-12-11, not ordered, nothing built. Jason (in docx4j-76's session): "the fork build
-  needs a CR, written by you or it, then reviewed by fable before implementation". A Fable review comes before any
-  build (§9), then Jason's word here.
+- **Status:** drop 1 (§3.1, §3.2) BUILT on branch `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Not
+  gated, not merged. Drop 2 (§3.3, §3.4) not built.
+  - Ordered: by Jason here on 2026-12-11 ("CR-082 decisions as recommended"), after Fable's review (§11), so in two
+    drops, with §9's ten decisions as recommended.
 - **Serves:** docx4j CR-100 (comment balloons in PDF output, as Word prints them with markup), its decisions D5 (a),
   D8 (a) and D9 (a), which Jason took as recommended on 2026-12-11. No Enterprise CR-001 §6.6 item covers it: §6.6 was
   read at 3030ad0, and the file mentions balloons only in a corpus note (line 4891).
 - **Capabilities:** `page-paint-transform`, `anchor-positions` and `page-overlays`, the 45th to 47th (§3.5).
 - **Upstream:** none. These are `docx4j:` extensions for a Word rendering, not XSL.
-- **Registry:** `fop/CR-082`, proposed.
+- **Registry:** `fop/CR-082`, in_progress.
 
 ## 1. Why
 
@@ -557,3 +558,55 @@ revision, on FOP's CLI and on docx4j's Word mode through RenderFo, on x660's two
 - non-PDF IF painters, which are out of scope (§3.6).
 
 The two Word-mode paths it raised, S3 and S4, are now measured.
+
+## 12. Drop 1 as built
+
+On Jason's word here ("CR-082 decisions as recommended"), branch `CR-082-markup-page` from `2.12-docx4j.4` at
+6fce6e977.
+
+**Code:**
+- `render.intermediate.MarkupPage` (new): the two attributes' names, Word's grey, and their parsing. A value that
+  isn't three (or four) finite numbers, with k (or the width and height) above 0, is not understood.
+- `IFRenderer.renderPage`: `startMarkupPage` and `endMarkupPage` around `super.renderPage`, as §3.1 and §3.2.
+  - A fresh base graphic context; the group pushed on it.
+  - The pane filled first, with the region type cleared.
+  - At the end, the groups ended innermost first, and a fresh context.
+  - A value not understood gets `RendererEventProducer.markupPageAttributeIgnored`, once for each attribute and
+    value in a render.
+- `PDFPainter.addStructTreeBBox`: where the current transform scales without shearing, by a factor other than 0 and
+  ±1, the figure's box is taken through the whole transform. Otherwise it is Apache's translation, unchanged.
+  Apache's `PDFPainterTestCase` pins that translation under a degenerate all-zero matrix, which a first form of this
+  rule took for a scale (CI's first run, 2 failures).
+- `Docx4jFop.PAGE_PAINT_TRANSFORM`, the 45th; `WordLayoutElementMapping.PAINT_TRANSFORM` and `MARKUP_PANE`.
+
+**Tests:**
+- `MarkupPageTestCase`, eight tests:
+  - the parsing;
+  - every glyph, the link's rectangle, the bookmark's target and a fixed container's text under the transform, against
+    the same document without it;
+  - the pane first inside the group, on both pages, and nothing without the attributes;
+  - the intermediate format's group drawn once on an IF replay (within 0.001pt), and the area tree's replay equal;
+  - a value not understood: one event over two pages, painted as without it;
+  - PDF/UA: the figure's bounding box through the transform, the pane a plain `/Artifact BMC` on both pages, never
+    `/Pagination`;
+  - `fox:scale` composing with it.
+- `simple-page-master_docx4j-paint-transform.xml`:
+  - IF: the group's matrix, the pane as its first child, the body and a fixed container inside it, nothing on a page
+    whose master's value isn't understood;
+  - AT: the attributes on the page's viewport.
+
+**Measured on the CLI** (`~/fop-session-tools/2026-12-11-cr082-build/`, an overlay on r131). The paint-scale probe of
+CR-100's sizing, the pane now the attribute's, gives the probe overlay's 13 lines exactly:
+- the `/Rect`s, the bookmark's `/XYZ` and the gradient's `/Matrix` the same;
+- `-ifin` within 0.00033pt, and `-atin` the same;
+- the pane drawn `0.949 g` inside the group.
+
+A document without the attributes is byte-for-byte r131's but for its dates and ids.
+
+**The drop:** r132, `~/fop-renderers/r132-CR-082-61add624e/` (code 61add624e). The three jars are CI's; core sha256
+636b0ab12e42e43729289f3f5d57bd56eae0a1cbc6badb3836abaae6a676f78f. CI's command: 4424 tests, 0 failures; checkstyle 0;
+spotbugs 0.
+
+**Found, not this change's.** FOP's area tree parser can't read back a document's XMP metadata from
+`fo:declarations` (`EmptyStackException` in `handleExternallyGeneratedObject`). It fails the same way on r131 without
+these attributes, so the area-tree round-trip test uses a document without a title.
