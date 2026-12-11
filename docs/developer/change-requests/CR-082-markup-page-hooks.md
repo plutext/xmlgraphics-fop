@@ -1,8 +1,8 @@
 # CR-082: Word's markup page: a page paint transform, the markup pane, anchor positions and per-page overlays
 
 - **Status:** BUILT in two drops on branch `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Drop 1
-  (§3.1, §3.2), r132, GATED PASS (x682 and x683, docx4j-76). Drop 2 (§3.3, §3.4), r133, at docx4j-76's gate. Not
-  merged.
+  (§3.1, §3.2), r132, GATED PASS (x682 and x683, docx4j-76). Drop 2 (§3.3, §3.4): r133 failed gate x685 on an Apache
+  white-space defect, fixed in r134 (§14), at docx4j-76's gate. Not merged.
   - Ordered: by Jason here on 2026-12-11 ("CR-082 decisions as recommended"), after Fable's review (§11), so in two
     drops, with §9's ten decisions as recommended.
 - **Serves:** docx4j CR-100 (comment balloons in PDF output, as Word prints them with markup), its decisions D5 (a),
@@ -715,3 +715,40 @@ to put a keep-with-next at a page break beside one; that is the gate's to see.
 
 **The drop:** r133, `~/fop-renderers/r133-CR-082-898e9186c/` (code 898e9186c). The three jars are CI's; core sha256
 e1884c8720174ef01ce8432f89656e7162c71c2d8f5cee0b768ff498ce8deca7; events and util the same as r132's.
+
+## 14. Gate x685 on r133, and r134
+
+**x685** (docx4j-76, r7910; docx4j 1507c7fca writing the markers):
+- **The control, markers off (x684 against x682):** byte-identical everywhere, events equal.
+- **Markers on:** lines moved in six documents.
+  - **One cause was docx4j's.** A range end between paragraphs left a marker among blocks before a keep-with-next
+    heading, which moved 9.6pt. docx4j 8e4714055 writes no end or reference marker among blocks, and moves a start
+    marker to the next block's first line.
+  - **The rest were a space before a marker losing its width:** "Ouch         ." became "Ouch." (8061e5912f,
+    cbb3bab843); "a healthy" became "ahealthy" (10848, after docx4j's S4 move of the end marker before the closing
+    space); "relationships. Facilitating" (5253); "required , no" (0edc50c464); "within which" (df68cbafb7).
+
+**The cause is Apache's, in `XMLWhiteSpaceHandler`.** It does the same on r131 with plain id-only wrappers, in FOP's
+own layout too.
+- An inline whose run ends in white space is held pending, in case the space ends the line, and is cleared only when
+  later text is seen.
+- The clearing tested the count of the last call alone. A run's text handled in a call before a wrapper child,
+  followed by its closing spaces after the wrapper (".`<wrapper/>`         "), left the earlier inline pending to the
+  block's end, where its white space was removed as if before a linefeed.
+- **The fix:** any call that sees text other than white space clears the pending inlines.
+- **Upstream:** this is Apache's defect, not sent. A report is Jason's to order.
+
+**r134** (code 18b5de515; `~/fop-renderers/r134-CR-082-18b5de515/`, core sha256
+93735d89e95c305b6e28ae350d00ef05cb7431869afa4d8547403d584b792e80):
+- **The six documents** (Word mode through RenderFo on r133 with the fix): each with markers now equals its marker-free
+  twin exactly (dy 0, dx 0). The twins themselves are unchanged by the fix.
+- **`AnchorListenerTestCase.aSpaceBeforeAMarkerKeepsItsWidth`:** the three shapes, both modes. It fails without the
+  fix.
+- **CI's command:** 4442 tests, 0 failures; checkstyle 0; spotbugs 0.
+- **The corpus** (fs9 on r7910, 08:00 to 08:12 UTC), r134 against r133: 553 of 556 the same, and 5361 and 11875 time
+  digits only.
+  - **7235** (real2, page 13), unmarked, is Apache's defect met without markers: a table-of-contents entry
+    "acoustique » " before its dot leader.
+  - **Word** keeps that space's width: about 2.6pt from the end of "»" to the first dot, at 499.1 in Word's PDF.
+  - r133 dropped it. r134 keeps it, and the dot leader starts at the next dot position (2 dots fewer). Toward Word.
+  - docx4j-76's control should expect that one mover.
