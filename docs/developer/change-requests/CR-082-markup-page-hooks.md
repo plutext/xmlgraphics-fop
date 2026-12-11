@@ -1,7 +1,8 @@
 # CR-082: Word's markup page: a page paint transform, the markup pane, anchor positions and per-page overlays
 
-- **Status:** drop 1 (§3.1, §3.2) BUILT on branch `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Not
-  gated, not merged. Drop 2 (§3.3, §3.4) not built.
+- **Status:** BUILT in two drops on branch `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Drop 1
+  (§3.1, §3.2), r132, GATED PASS (x682 and x683, docx4j-76). Drop 2 (§3.3, §3.4), r133, at docx4j-76's gate. Not
+  merged.
   - Ordered: by Jason here on 2026-12-11 ("CR-082 decisions as recommended"), after Fable's review (§11), so in two
     drops, with §9's ten decisions as recommended.
 - **Serves:** docx4j CR-100 (comment balloons in PDF output, as Word prints them with markup), its decisions D5 (a),
@@ -132,7 +133,7 @@ use (most of it lies past the paper), and docx4j never writes it alone.
 
 **FO.** An anchor is an empty `<fo:wrapper id="..."/>`. docx4j writes three for each comment: the range's start, the
 range's end, and the reference (CR-100 §4). Under §9's decision 9 (b), each marker also carries
-`docx4j:anchor="true"`, which only §3.3's letter-space fix reads. The id machinery needs nothing new:
+`docx4j:anchor="true"`, which only §3.3's height rule reads. The id machinery needs nothing new:
 - `WrapperLayoutManager` already makes an id'd wrapper a zero-width inline area with the id as its producer id;
 - between blocks, it makes a zero-height block.
 
@@ -151,20 +152,26 @@ range's end, and the reference (CR-100 §4). Under §9's decision 9 (b), each ma
 - **Letter-spacing** (the review's S3). In Word mode, with 1pt letter-spacing on every inline and a marker straight
   after every fourth word, no line or y moved. But the rest of a marked line shifted left by up to 2.71pt in
   30aaf19677, and 0.049pt in 7dfa52fb98. That shift could change a line's fit. In FOP's own layout, 2pt letter-spacing
-  showed no change after a word, and 0.61pt with the marker after a space. So the marker must take no part in letter
-  spacing (below).
+  showed no change after a word, and 0.61pt with the marker after a space.
+  - **Corrected at the build (§12):** the letter space a join adds after a word is the one the word takes before the
+    space that follows it when unmarked, so it is right in FOP's layout. Withholding it made a line 2pt short. Word
+    mode's shift arises only for a marker that cuts a run's text. At run boundaries, docx4j's contract, with the same
+    run split on both sides, every glyph is identical, letter-spaced or not.
 - **An end marker after trailing white space** (the review's S4):
   - In FOP's own layout, on an exactly full line, the marker lands at the next line's start at zero height and moves
     nothing. It is then on the wrong line for a range's end. Written before the space, it stays on its line.
-  - In Word mode, with a space and an end marker at every paragraph's end, the space is now drawn. In 7dfa52fb98 the
-    lines below a marked list item move down 0.40pt, and in 30aaf19677 a space is carried to the next line's start.
+  - In Word mode, with a space and an end marker at every paragraph's end, the space is now drawn: glyphs move by up
+    to 1.54pt in 7dfa52fb98, and in 30aaf19677 a space is carried to the next line's start. The 0.40pt the lines
+    below a marked list item moved was the marker's height (below), not the space.
   - So docx4j writes an end marker before any trailing white space (below).
 
-**The marker takes no part in letter spacing.** An id-only empty `fo:wrapper` is otherwise a non-auxiliary box, and
-`LineLayoutManager.collectInlineKnuthElements` adds a letter space where a box follows a word's box. For a marker the
-fork makes the box auxiliary and gives it no letter space. It must still lay a line when it is alone, so the
-empty-paragraph and exact-fit cases stay reported. Drop 2's Word-mode test repeats the letter-spaced comparison and
-expects every glyph identical. Which wrappers this covers is §9's decision 9.
+**The marker has no height** (as built, §12; first written as "takes no part in letter spacing", which measurement
+corrected). Inside a run, an id-only empty `fo:wrapper` is a `KnuthInlineBox` with the wrapper's own alignment
+context, its parent's font. A line counts that font's ascent and descent, as it would a character's. In 7dfa52fb98 that
+raised a line 0.40pt where the run's parent had a larger font than the run. For a marker the box has no alignment
+context, which both line managers leave out of a line's height. Directly in a block, its box is the plain one Apache
+gives, which has no height either. Making that one an inline box too would give a marker-only block a full line. Which
+wrappers this covers is §9's decision 9.
 
 **docx4j's side of the contract** (the review's M7 and S4):
 - Markers go only at run boundaries, where Word's `commentRangeStart`, `commentRangeEnd` and `commentReference`
@@ -409,10 +416,11 @@ documents against r131: all layout-identical, since no FO there carries the attr
 - **A marker inside a word.** It cuts the word's text area. Line breaks didn't move in the two documents, but
   hyphenation and ligatures across the cut are unmeasured. docx4j's contract (§3.3) puts markers only at run
   boundaries, where the text is already cut, which leaves little of this risk.
-- **A marker in letter-spaced text** shifted the rest of its line by up to 2.71pt in Word mode, which could change a
-  line's fit. §3.3's auxiliary box is the fix, and drop 2's test must show every glyph identical.
-- **An end marker after trailing white space** draws the space and moved lines by 0.40pt in Word mode. docx4j's
-  contract puts the marker before the space. `line-start` and the exact-fit test catch a miss.
+- **A marker that cuts a run's text** in letter-spaced text shifted the rest of its line by up to 2.71pt in Word
+  mode. At run boundaries, docx4j's contract, nothing moves (§3.3, as built).
+- **A marker inside a run** raised its line by its parent's font (0.40pt). The marker's box now has no height (§3.3).
+- **An end marker after trailing white space** draws the space and moves glyphs by up to 1.54pt in Word mode.
+  docx4j's contract puts the marker before the space. `line-start` and the exact-fit test catch a miss.
 - **A marker in an otherwise empty paragraph** is reported in both modes (measured, §3.3). This is not a risk, but
   the test stays.
 - **The 0.066pt sideways drift** on lines holding a marker. It's within any reading's tolerance, but a byte comparison
@@ -487,7 +495,7 @@ missing:
    Recommended: (a). The AT XML gives each line's words and height directly, and it is a small separate layout.
 8. **Listener exceptions.** Recommended: the text-effect painter's policy, as §3.3 has it: caught, warned once per
    render, listener stopped for that render. The alternative is to let them fail the render.
-9. **Which wrappers take no part in letter spacing** (§3.3's fix). The choices:
+9. **Which wrappers have no height** (§3.3's rule; first written as a letter-space rule, §12). The choices:
    - (a) every empty `fo:wrapper` that carries only an id. Apache has the same effect, so this is an upstream
      question too.
    - (b) only those docx4j marks with `docx4j:anchor="true"`.
@@ -540,7 +548,7 @@ revision, on FOP's CLI and on docx4j's Word mode through RenderFo, on x660's two
 |---|---|
 | S1 `baseline` has no source; first-once needs its own state; capture the line top | `baseline` dropped. Two line boxes from `LineArea`, plus `line-start`. The listener keeps its own reported-id set (§3.3) |
 | S2 a marker-only block may report nothing | Measured: reported in both modes, in a truly empty block and in docx4j's empty paragraph (24 of 24). The finding doesn't hold; the test stays (§3.3, §5) |
-| S3 a marker after a word adds a letter space | Measured in Word mode: the rest of the line shifts by up to 2.71pt under 1pt letter-spacing. The marker's box is made auxiliary, with no letter space; scope is decision 9 (§3.3) |
+| S3 a marker after a word adds a letter space | Measured in Word mode: the rest of the line shifts by up to 2.71pt under 1pt letter-spacing. This revision called for an auxiliary box. **Corrected at the build (§12):** the join's letter space is right, and the shift arose only for a marker cutting a run's text; at run boundaries nothing moves. What did move lines was the marker's height inside a run, now none (§3.3) |
 | S4 an end marker after trailing white space | Measured: on the next line at zero height (FOP's layout); the space drawn and lines moved 0.40pt (Word mode). docx4j's contract puts the marker before the space; `line-start` and an exact-fit test catch a miss (§3.3) |
 | S5 no line-level report for balloon text | The measuring layout's AT XML gives each line's words and height; decision 7. Cut balloons are written line by line (§3.4) |
 | S6 tagged PDF: stale region type, the pane's marking, the overlay's role, figure bounding boxes | Region type cleared around the pane and the overlay. Overlays are artifacts by default (decision 6). Figure bounding boxes take the whole transform (§3.1, §3.2, §3.4) |
@@ -614,3 +622,96 @@ FO in the corpus carries the attributes.
 **Found, not this change's.** FOP's area tree parser can't read back a document's XMP metadata from
 `fo:declarations` (`EmptyStackException` in `handleExternallyGeneratedObject`). It fails the same way on r131 without
 these attributes, so the area-tree round-trip test uses a document without a title.
+
+**Gate, drop 1 (docx4j-76, r7910; docx4j 84d7df988 as fs51): PASS.**
+- **x682's control, balloons off, against x681:**
+  - byte-identical on the four corpora, the probes, n682 and the 118 commented documents;
+  - events identical;
+  - no FO carries the attributes.
+- **Balloons on, the 118:**
+  - every FO carries the transform;
+  - k and the top read from the pane match Word's on all 692 comparable pages, and the law and table hold on all 694;
+  - pane rectangles within 0.15pt;
+  - no `markupPageAttributeIgnored`.
+- **The de-scaled body, balloons on against off:** 116 of 118 identical. The other 2 differ only where text runs under
+  the pane, which the reader now drops on both sides.
+- **The 54 CR-100 probes:** 1399 of 1399, as before.
+- **x683, the switch on over the corpora:** no row changes.
+
+## 13. Drop 2 as built
+
+On the same word, on the same branch, after drop 1's hand-off.
+
+**Code:**
+- **The anchor listener** (§3.3). `FOUserAgent.setAnchorListener`, its keys in `docx4j.AnchorKeys`.
+  - `IFRenderer` tells each id once, keeping its own reported-id set:
+    - from `renderInlineArea`: the line top captured at `renderLineArea`'s entry, the line's first leaf for
+      `line-start`;
+    - from `renderBlock`: a fixed block in the page's own coordinates.
+  - Positions are taken through the inverse of the page's paint transform.
+  - A listener that throws is warned of once and dropped for the render.
+- **The marker** (§3.3). `WrapperLayoutManager.isAnchorMarker()`: an empty `fo:wrapper` with an id and
+  `docx4j:anchor="true"`. Inside a run its box is a `KnuthInlineBox` with no alignment context, so it has no height.
+- **The overlays** (§3.4).
+  - `PageSequence.isOverlayFlowName` and the exemption in `addFlow`.
+  - `PageSequenceLayoutManager.layoutOverlay` in `finishPage`, the page's index from the new
+    `AreaTreeModel.getNextPageIndex()`; `Page.getOverlay`.
+  - Drawing: `IFRenderer.renderPageAreas` draws the overlay after the regions, inside the page group, with the region
+    type cleared.
+  - Area tree: `XMLRenderer.renderPageAreas` writes `<overlay>`, and `AreaTreeParser.OverlayMaker` reads it back.
+  - Tagged PDF: `FO2StructureTreeConverter` makes an overlay an artifact unless it states a role.
+  - Events: `BlockLevelEventProducer.overlayNotPlaced` from `finishPageSequence`; `overlayWrapIgnored` from
+    `BlockContainerLayoutManager.registerObstacle`. A wrapped container in static content already registers no band.
+- **Capabilities:** `Docx4jFop.ANCHOR_POSITIONS` and `PAGE_OVERLAYS`, the 46th and 47th.
+
+**What the build corrected in §3.3** (measured first, notes `~/fop-session-tools/2026-12-11-anchors-overlay/`):
+- **Letter spacing.** A first fix withheld the letter space a word-to-marker join adds. That made a line 2pt short in
+  FOP's own layout, since the join gives back the letter space the word has before a following space when unmarked.
+  It was reverted. Word mode's shift (the review's S3) arose only for a marker cutting a run's text. At run
+  boundaries, with the same split on both sides, every glyph is identical, letter-spaced or not, in two ndb documents.
+- **Height.** The 0.40pt line rise in 7dfa52fb98 was the marker's height inside a run (its parent's font). With no
+  alignment context it is gone.
+- **Where the plain box stays.** A marker directly in a block keeps Apache's plain box: an inline box there gave a
+  marker-only block a 14pt line.
+- **The trailing space stands** (S4): docx4j writes an end marker before trailing white space.
+- **A known limit:** in FOP's own layout (not Word mode), a marker between two letter-spaced runs takes a join's letter
+  space. docx4j renders through Word mode.
+
+**Tests:**
+- `AnchorListenerTestCase`, eight tests:
+  - the reports: mid-line, the next line, a marker-only block, a block's box, a split row's continuation on page 2, x
+    against the next glyph;
+  - the same reports under a paint transform;
+  - IF told, its replay not, the area tree's replay told;
+  - a listener that throws;
+  - a listener changes nothing drawn;
+  - markers move nothing in both modes, letter-spaced in Word mode;
+  - an unmarked wrapper still Apache's.
+- `MarkupPageOverlayTestCase`, nine tests:
+  - overlay names;
+  - overlays on pages 0, 1 and 2 across two sequences, in both modes: the body's glyphs as without them, each balloon
+    on its page under the transform, wrapped by FOP;
+  - area-tree and IF replays;
+  - a link in an overlay;
+  - an overlay naming no page of its sequence, and a wrapped container, both warned, the body unmoved;
+  - another unmapped name still refused;
+  - tagged PDF: no structure content added, only artifacts, no `/Pagination`;
+  - a blank page `force-page-count` adds, and a `page-position="last"` page.
+- CI's command: 4441 tests, 0 failures; checkstyle 0; spotbugs 0.
+
+**Measured on the CLI** (an overlay on r131, `~/fop-session-tools/2026-12-11-cr082-build/harness/`):
+- the listener's reports equal `fox:destination`'s positions on the sizing probe;
+- the overlay probe's body is identical, and its replays (`-atin`, `-ifin`) are identical.
+
+**Unread:** a wrapped container nested inside another container of an overlay wasn't drawn in a first form of the
+test. docx4j nests none.
+
+**Measured in Word mode on r133** (RenderFo, x660's two documents): 56 markers between paragraphs, the shape docx4j
+writes for a range that ends between them, moved nothing, and every one is reported. Neither document is long enough
+to put a keep-with-next at a page break beside one; that is the gate's to see.
+
+**The corpus** (fs9 on r7910, 07:21 to 07:34 UTC), r133 against r132. Of the 556 documents, 554 are the same; 5361 and
+11875 differ in time-of-day digits only, as always. No FO in the corpus carries markers or overlays.
+
+**The drop:** r133, `~/fop-renderers/r133-CR-082-898e9186c/` (code 898e9186c). The three jars are CI's; core sha256
+e1884c8720174ef01ce8432f89656e7162c71c2d8f5cee0b768ff498ce8deca7; events and util the same as r132's.
