@@ -213,6 +213,15 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-11, 19:35. **`fop/CR-082` is GATED PASS in both drops: drop 1 r132 (x682, x683), drop 2 r134
+(x687 control identical; x688 about 1440 markers neutral). r134 is the branch's baseline. Not merged: the merge (a
+fast-forward of `2.12-docx4j.4` to `CR-082-markup-page`, head d3e5c9be0 or later), whether it joins `.4`, and an
+upstream report of the XMLWhiteSpaceHandler defect are Jason's. At the merge, in its record commit: the head block
+(merged, Registry done), the `.4` release note's capability count (47) and gate lines; then the registry's done with a
+re-baseline. docx4j's phase 2b (listener, measuring layout, placement, overlays) is docx4j-76's, put to Jason.**
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-11, 19:20. **`fop/CR-082` drop 2: r133 FAILED docx4j-76's gate x685 (markers on): an Apache
 `XMLWhiteSpaceHandler` defect dropped a run's trailing space before an id-only wrapper (six documents; r131 the same with
 plain wrappers). Fixed at 18b5de515 (any call seeing text clears the pending inlines); drop r134
