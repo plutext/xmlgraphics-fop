@@ -44,7 +44,7 @@ moves, which a check in docx4j confirms (CR-100 §4).
 |---|---|---|---|
 | Page paint transform | D5 | `docx4j:paint-transform="k tx ty"` on `fo:simple-page-master` | one IF group per page, in `IFRenderer` |
 | Markup pane | D9 | `docx4j:markup-pane="x y width height"` on `fo:simple-page-master` | one grey rectangle, first, in the group |
-| Anchor positions | D8 hook 1 | empty `<fo:wrapper id="..."/>` markers | `FOUserAgent.setAnchorListener`, called while rendering |
+| Anchor positions | D8 hook 1 | empty `<fo:wrapper id="..." docx4j:anchor="true"/>` markers | `FOUserAgent.setAnchorListener`, called while rendering |
 | Per-page overlays | D8 hook 2 | `<fo:static-content flow-name="docx4j-overlay-<page index>">` | laid out as the page finishes, drawn last in the group |
 
 ## 3. Design
@@ -89,6 +89,15 @@ The content stream starts `1 0 0 -1 0 792 cm` then `0.74666667 0 0 0.74666667 0.
 **Bad values.** A malformed attribute, or k ≤ 0, gets a warning event (a new `Docx4jEventProducer` method or
 equivalent) and the page is painted as if the attribute were absent.
 
+**Implementation notes, from the review (§11):**
+- **A fresh graphic context each page.** Each page starts with a new `IFGraphicContext`, since `dropGroups` doesn't
+  undo the base context's transform (M5).
+- **`fox:scale` on the same master.** Both apply. `fox:scale` stays the document handler's, scaling the paper and
+  everything on it, and the paint transform works inside it. A test pins the composition (M4).
+- **Figure bounding boxes in PDF/UA.** `PDFPainter.addStructTreeBBox` adds only the transform's translation, so under
+  `k` every figure's `/BBox` would be wrong in PDF/UA mode. It transforms the whole rectangle by the current
+  transform and takes the bounds (S6). This is needed only under a paint transform, and it changes nothing at scale 1.
+
 ### 3.2 The markup pane (D9)
 
 **FO.** `docx4j:markup-pane="x y width height"` on `fo:simple-page-master`:
@@ -110,24 +119,58 @@ use (most of it lies past the paper), and docx4j never writes it alone.
 - headers are written into several masters;
 - docx4j's fixups and its header and footer pre-pass read that static content.
 
-**Tagged PDF.** The pane must be an artifact. The tests check that the fill is outside every structure element; if it
-isn't, it is wrapped in an `Artifact` marked-content sequence.
+**Tagged PDF** (the review's S6):
+- `IFContext`'s region type is set in `renderRegionViewport` and never cleared. From page 2 on, the pane would
+  inherit the previous page's last region and be marked a `/Pagination /Footer` artifact. The fork clears the region
+  type around the pane.
+- `PDFPainter.fillRect` marks an artifact only under PDF/UA. In a plain tagged PDF the fill is left unmarked, which is
+  acceptable.
+- Tests cover both modes.
 
 ### 3.3 Anchor positions (D8, hook 1)
 
 **FO.** An anchor is an empty `<fo:wrapper id="..."/>`. docx4j writes three for each comment: the range's start, the
-range's end, and the reference (CR-100 §4). Nothing new is needed in the FO:
+range's end, and the reference (CR-100 §4). Under §9's decision 9 (b), each marker also carries
+`docx4j:anchor="true"`, which only §3.3's letter-space fix reads. The id machinery needs nothing new:
 - `WrapperLayoutManager` already makes an id'd wrapper a zero-width inline area with the id as its producer id;
 - between blocks, it makes a zero-height block.
 
-**Measured** (`~/fop-session-tools/2026-12-11-anchors-overlay/`):
+**Measured** (`~/fop-session-tools/2026-12-11-anchors-overlay/README.txt`, including the review's cases):
 - **FOP's own layout:** markers placed mid-line, across lines, alone in a block, and on a split row's continuation
-  moved nothing. All 21 lines were identical with and without them, and a marker alone in a block lays no line.
+  moved nothing. All 21 lines were identical with and without them. A marker alone in a block is laid on a
+  zero-height line at the block's top, and is reported there.
 - **Word mode** (through docx4j's RenderFo on two ndb documents, 147 and 77 markers at block starts and ends, between
   words and inside words):
   - every line's text, y and page are the same;
   - on a line holding a marker, glyphs move sideways by up to 0.066pt. The marker cuts the text area in two, and the
     second part is placed at the layout's own x, where before the PDF's accumulated advances had placed it.
+- **An empty paragraph in Word mode** (docx4j writes it as a block holding one preserved space). A marker before or
+  after the space was reported in all 24 of 30aaf19677's empty paragraphs, and every glyph was identical. A comment
+  on an empty paragraph gets its anchor.
+- **Letter-spacing** (the review's S3). In Word mode, with 1pt letter-spacing on every inline and a marker straight
+  after every fourth word, no line or y moved. But the rest of a marked line shifted left by up to 2.71pt in
+  30aaf19677, and 0.049pt in 7dfa52fb98. That shift could change a line's fit. In FOP's own layout, 2pt letter-spacing
+  showed no change after a word, and 0.61pt with the marker after a space. So the marker must take no part in letter
+  spacing (below).
+- **An end marker after trailing white space** (the review's S4):
+  - In FOP's own layout, on an exactly full line, the marker lands at the next line's start at zero height and moves
+    nothing. It is then on the wrong line for a range's end. Written before the space, it stays on its line.
+  - In Word mode, with a space and an end marker at every paragraph's end, the space is now drawn. In 7dfa52fb98 the
+    lines below a marked list item move down 0.40pt, and in 30aaf19677 a space is carried to the next line's start.
+  - So docx4j writes an end marker before any trailing white space (below).
+
+**The marker takes no part in letter spacing.** An id-only empty `fo:wrapper` is otherwise a non-auxiliary box, and
+`LineLayoutManager.collectInlineKnuthElements` adds a letter space where a box follows a word's box. For a marker the
+fork makes the box auxiliary and gives it no letter space. It must still lay a line when it is alone, so the
+empty-paragraph and exact-fit cases stay reported. Drop 2's Word-mode test repeats the letter-spaced comparison and
+expects every glyph identical. Which wrappers this covers is §9's decision 9.
+
+**docx4j's side of the contract** (the review's M7 and S4):
+- Markers go only at run boundaries, where Word's `commentRangeStart`, `commentRangeEnd` and `commentReference`
+  sit. A marker then cuts no text that isn't already cut, which removes most of the ligature, kerning and
+  hyphenation risk.
+- An end marker goes before any white space that ends its line or paragraph. `line-start` (below) lets docx4j catch
+  one that still lands on a next line.
 
 **API.** On `FOUserAgent`:
 `setAnchorListener(java.util.function.Consumer<java.util.Map<String, Object>> listener)`, and its getter. It is
@@ -142,16 +185,31 @@ in `org.apache.fop.docx4j.AnchorKeys`:
 | `page-sequence` | `Integer`, the 0-based ordinal of the page's sequence |
 | `x` | `Double`, pt: the inline's start, or the block's left edge |
 | `line-top`, `line-bottom` | `Double`, pt: the inline's line area, from the top of its space-before to the bottom of its space-after |
-| `baseline` | `Double`, pt: the line's baseline |
+| `line-content-top`, `line-content-bottom` | `Double`, pt: the same line area without its space-before and space-after (`LineArea`'s own extent) |
+| `line-start` | `Boolean`: the marker is the first area on its line |
+| `upright` | `Boolean`: false where the transform at the marker rotates or skews it (a rotated container or cell) |
 | `top`, `bottom` | `Double`, pt: a block's top and bottom (kind `block`) |
 
 All coordinates are on the page: origin at the top left, y down, and before the paint transform. The fork keeps the
 page group's transform and applies its inverse to the renderer's current transform. With no transform, it applies
 nothing.
 
+**No `baseline` key** (the review's S1). `LineArea` keeps no baseline, and a zero-height marker sits at its line's
+content top, so a baseline would need defining case by case, a marker in a superscript run among them. CR-100 needs
+the line's top for a balloon and its bottom for the connector. Both line boxes are given exactly from the `LineArea`,
+which records the line top at `renderLineArea`'s entry. If Word's tint probe needs a font extent, a key can be added
+then.
+
+**Rotation** (the review's M2). With `upright` false, `x` and the tops and bottoms are the transformed corner points,
+not a line box. Such anchors are outside CR-100's scope, and docx4j reports them in a ConversionReport entry.
+
 **When it fires.**
 - From `IFRenderer.renderInlineArea` and `renderBlock`, once per id: the first area FOP registers for it, on the first
-  page that has it (`getTargetableID`'s rule).
+  page that has it. The listener keeps its own set of reported ids, because `getTargetableID`'s suppression goes
+  through `idPositions`, which fills only under document navigation (the review's S1).
+- **Exceptions** (the review's M3). The text-effect painter's policy applies: a `RuntimeException` from the listener
+  is caught and logged as a warning, and the render goes on. Here the warning is given once per render, and the
+  listener is not called again in that render.
 - For every id, not only markers. docx4j filters by its own prefix. Ids on blocks let docx4j's measuring layout of the
   balloons report each balloon's height, with no AT XML to parse (CR-100 §4).
 - Independently of `hasDocumentNavigation()`, and without the 5pt `extraMarginBefore` that link targets get.
@@ -205,8 +263,10 @@ Apache's rule.
 
 **Area tree.**
 - The block is set on the `Page` as its overlay (a new field), once per page.
-- `AbstractRenderer.renderPageAreas` draws it after the five regions, from the page's origin. Under CR-082's group,
-  that is inside the transform.
+- `IFRenderer.renderPage` draws it after `super.renderPage(page)` and before the page group is dropped, so it lies
+  inside the transform. It draws from the page's origin, with `currentIPPosition` and `currentBPPosition` reset to 0
+  and the region type cleared (the review's M1 and S6).
+- `AbstractRenderer` doesn't draw it, so the AWT viewer and print renderer draw no overlay, as they draw no transform.
 - Its fixed containers break out to the page, as anywhere else.
 - `XMLRenderer` writes it as `<overlay>` after the region viewports inside `<page>`, and `AreaTreeParser` reads it
   back.
@@ -220,8 +280,20 @@ sequence's end it gets a warning event (`overlayNotPlaced`, naming the flow and 
 **Text.** Overlay text is laid out by FOP like any static content, in Word mode too. A balloon's lines and height
 therefore match docx4j's measuring layout of the same block at the same width. No line needs to come pre-broken.
 
-**Tagged PDF.** FOP honours `role="artifact"` (`Accessibility.ROLE_ARTIFACT`). docx4j puts it on the overlay's
-containers; otherwise they are tagged as content.
+**Balloon lines for CR-100's cuts** (the review's S5). CR-100 cuts a balloon to as many words as fit on one line, and
+cuts a stack to the band. For that, docx4j reads its measuring layout line by line. That layout is a small document
+of its own, so docx4j renders it to the AT XML. Each `lineArea` there carries its words and its height. These are
+relative facts, so no position arithmetic is needed, unlike §8's D8 (b). The fork needs no change for it (§9,
+decision 7).
+
+The cut balloon is laid out again in the final run, and a total-fit breaker can re-break earlier lines when a
+paragraph's tail changes. So docx4j writes a cut balloon's kept lines as they were measured: one block, or one
+explicit line break, per line. A drop 2 test confirms that an uncut balloon breaks the same in both layouts.
+
+**Tagged PDF** (the review's S6). `FO2StructureTreeConverter.startStatic` makes a whole static content an artifact
+when the `fo:static-content` has `role="artifact"`. The role has to be on the `fo:static-content`, not on its
+containers. Without it, every overlay is tagged in FO order, ahead of the body. The fork treats `docx4j-overlay-*`
+static content as an artifact by default (§9, decision 6).
 
 ### 3.5 Capabilities
 
@@ -237,7 +309,7 @@ reading them as usual. With two drops, docx4j can test each stage on its own (do
 ### 3.6 Out of scope
 
 - Outputs other than PDF:
-  - the AWT viewer and print renderer, which aren't IF-based and ignore the attributes;
+  - the AWT viewer and print renderer, which aren't IF-based: they ignore the attributes and draw no overlay;
   - PostScript, AFP, PCL and bitmaps, which take the IF group but are neither measured nor wanted (CR-100 D1).
 - Anchors in text boxes, footnotes, headers and footers (CR-100 §4's phase 2 scope).
 - Any placement logic: the fork reports positions and draws what it is given, and the rules stay docx4j's.
@@ -249,20 +321,33 @@ reading them as usual. With two drops, docx4j can test each stage on its own (do
 
 | Drop | Holds | Size |
 |---|---|---|
-| 1 | §3.1 transform and §3.2 pane, capability `page-paint-transform` | 2.5 to 3 days |
-| 2 | §3.3 anchors and §3.4 overlays, capabilities `anchor-positions` and `page-overlays` | 3 to 4 days |
+| 1 | §3.1 transform and §3.2 pane, capability `page-paint-transform` | 3 to 3.5 days |
+| 2 | §3.3 anchors and §3.4 overlays, capabilities `anchor-positions` and `page-overlays` | 3.75 to 4.75 days |
 
-That is 5.5 to 7 days in all, against 5.5 to 6.5 days for one drop: the second hand-off costs about half a day. The
-size of each piece:
+That is about 7 to 8 days in all. As first written (bd5e5bc66), it was 2.5 to 3 days plus 3 to 4 days, 5.5 to 7 days.
+
+The review (§11) added work to each drop:
+- **Drop 1, half a day:**
+  - PDF/UA's figure bounding boxes;
+  - the region type cleared around the pane;
+  - accessibility and PDF/UA runs;
+  - the `fox:scale` test.
+- **Drop 2, 0.75 day:**
+  - the marker's letter-space fix and its Word-mode test;
+  - the listener's own reported-id set and exception policy;
+  - overlays as artifacts and the region type cleared around them;
+  - the further tests in §5.
+
+The size of each piece:
 
 | Piece | Size |
 |---|---|
-| Transform | 2 to 2.5 days |
+| Transform, with the PDF/UA bounding-box fix | 2.5 to 3 days |
 | Pane | 0.5 day |
-| Anchors | 1 to 1.5 days |
-| Overlays | 2.5 to 3 days |
+| Anchors | 1.25 to 1.75 days |
+| Overlays | 2.75 to 3.25 days |
 
-Drop 2 saves about half a day on drop 1's tests and round-trip checks.
+Drop 2 saves about a quarter of a day on drop 1's tests and round-trip checks.
 
 ## 5. Tests
 
@@ -290,6 +375,18 @@ Drop 2 saves about half a day on drop 1's tests and round-trip checks.
   - AT XML and IF round trips.
 - **Word mode:** a test through the Word layout settings, with a marker inside a word and an overlay paragraph
   wrapping in Segoe UI or a stand-in.
+- **From the review (§11):**
+  - **Marker shapes, both modes.** A marker in an empty paragraph, as docx4j writes one, and in a truly empty block:
+    reported at the block's top. An end marker on an exactly full line, before and after the space: `line-start`
+    tells the two apart. Letter-spaced lines with markers after words: every glyph identical to the unmarked line.
+  - **The listener:** on `-atin`, and under a last-page redo (`page-position="last"`).
+  - **Overlays:**
+    - on a forced blank page, on a `page-position="last"` page, and in a second sequence (index continuity);
+    - an overlay holding a link, and a fixed container holding a link, both under the transform;
+    - an uncut balloon that breaks the same in its measuring layout and in the overlay.
+  - **Tagged PDF:** accessibility and PDF/UA runs for both drops. The pane and the overlays are artifacts, not
+    `/Pagination` ones. Figure bounding boxes are scaled under `k`.
+  - **`fox:scale` with the paint transform:** both apply, on one master.
 
 **Both drops:** CI's command (`mvn -B package checkstyle:check spotbugs:check`). On r7910, fs9 over the 556 corpus
 documents against r131: all layout-identical, since no FO there carries the attributes, markers or overlays.
@@ -301,19 +398,27 @@ documents against r131: all layout-identical, since no FO there carries the attr
   - then CR-100 phase 2a, docx4j writing the transform and the pane on its commented set, scored against Word.
 - **Drop 2:**
   - a control with no markers: 0 movers;
+  - the same control with a no-op listener set, over the whole corpus: 0 movers and no exception. Ids are everywhere,
+    so this exercises reporting in footnotes, regions and rotated containers (the review's addition);
   - then markers on: 0 line movers, with glyphs drifting sideways by at most 0.07pt;
   - then the balloons, CR-100's own exit criteria.
 
 ## 7. Risks
 
 - **A marker inside a word.** It cuts the word's text area. Line breaks didn't move in the two documents, but
-  hyphenation and ligatures across the cut are unmeasured. Word also splits a run at `commentRangeStart`, so this
-  would be Word's too, but that is unmeasured.
-- **A marker in an otherwise empty paragraph.** FOP's layout lays no line for it. In Word mode it is unmeasured.
+  hyphenation and ligatures across the cut are unmeasured. docx4j's contract (§3.3) puts markers only at run
+  boundaries, where the text is already cut, which leaves little of this risk.
+- **A marker in letter-spaced text** shifted the rest of its line by up to 2.71pt in Word mode, which could change a
+  line's fit. §3.3's auxiliary box is the fix, and drop 2's test must show every glyph identical.
+- **An end marker after trailing white space** draws the space and moved lines by 0.40pt in Word mode. docx4j's
+  contract puts the marker before the space. `line-start` and the exact-fit test catch a miss.
+- **A marker in an otherwise empty paragraph** is reported in both modes (measured, §3.3). This is not a risk, but
+  the test stays.
 - **The 0.066pt sideways drift** on lines holding a marker. It's within any reading's tolerance, but a byte comparison
   of PDFs will see it.
 - **Overlay restrictions.** No `fox:wrap` (it is refused, §3.4). No id that something references, and no `fo:marker`.
-  The FO tree keeps each sequence's overlays until the sequence ends: small, a few hundred static contents at most.
+- **Memory.** The FO tree keeps each sequence's overlays until the sequence ends. That grows with the comments' text,
+  which a large commented document can make substantial; it is held for one sequence at a time.
 - **Cost in docx4j.** The anchor run is one more layout and render for each commented document, and a NUMPAGES
   document takes three (CR-100 §4).
 - **Fixed containers** inside the group rely on `breakOutOfStateStack` popping the state stack only, as measured. A
@@ -367,6 +472,33 @@ documents against r131: all layout-identical, since no FO there carries the attr
 5. **The pane's colour: fixed grey 0.949, or a fifth token.** Recommended: fixed. Both targets measure 0.949, and a
    token can be added later without breaking the form.
 
+The review agreed with decisions 1 to 5, adding the own reported-id set to decision 3. It named the following as
+missing:
+
+6. **Overlays as artifacts by default.** Recommended: yes. The fork treats `docx4j-overlay-*` static content as
+   `role="artifact"` unless the FO gives another role. Word's balloons aren't body text, and nothing else keeps them
+   from being tagged ahead of the body.
+7. **Balloon lines for CR-100's cuts.** The choices:
+   - (a) docx4j reads its measuring layout's AT XML line by line, with no fork change;
+   - (b) a `lines` key in the listener's block reports, about a quarter of a day;
+   - (c) a marker per word in the measuring FO.
+
+   Recommended: (a). The AT XML gives each line's words and height directly, and it is a small separate layout.
+8. **Listener exceptions.** Recommended: the text-effect painter's policy, as §3.3 has it: caught, warned once per
+   render, listener stopped for that render. The alternative is to let them fail the render.
+9. **Which wrappers take no part in letter spacing** (§3.3's fix). The choices:
+   - (a) every empty `fo:wrapper` that carries only an id. Apache has the same effect, so this is an upstream
+     question too.
+   - (b) only those docx4j marks with `docx4j:anchor="true"`.
+
+   Recommended: (b). It keeps the change off every document docx4j doesn't mark, and the controls stay at 0 movers.
+   (a) can follow as an upstream report on Jason's word.
+10. **`fox:scale` with the paint transform.** Recommended: both apply, composed and tested (§3.1). The alternative is
+    to refuse the pair. docx4j writes no `fox:scale`.
+
+The empty-paragraph report the review asked about needs no decision: it was measured as reported in both modes
+(§3.3).
+
 ## 10. References
 
 - docx4j CR-100 (`../docx4j/docs/developer/change-requests/CR-100-comment-balloons-in-pdf-output.md`):
@@ -381,3 +513,47 @@ documents against r131: all layout-identical, since no FO there carries the attr
   - CR-018, measured extents: the static-content layout path;
   - CR-043, text effects: the JDK-typed callback, `currentLine`, and the SVG artifact path;
   - CR-024 and CR-048, obstacles in regions.
+
+## 11. Review (Fable, 2026-12-11)
+
+Jason, in docx4j-76's session: "the fork build needs a CR, written by you or it, then reviewed by fable before
+implementation". docx4j-76 had a Fable session review bd5e5bc66 independently. It was read-only, with the CR, the
+fop-core code and CR-100, and neither session's conclusions. The full text is docx4j-76's, at
+`~/claude-scratch-archive/docx4j/cr100/reviews/fop-CR-082-fable-review.md`.
+
+**Verdict:** ready with changes, nothing blocking. These claims were checked against the code and hold:
+- the base group survives `breakOutOfStateStack`;
+- link rectangles and id positions take the page group;
+- the matrix's `H − kH − ty`;
+- no double application on an IF or AT replay;
+- the page index from `AreaTreeModel.addPage`, through an accessor;
+- `addFlow` as the only `flowNameNotMapped` site;
+- `measureRegion`'s layout path;
+- capabilities 45 to 47.
+
+**Its findings, and what this revision did with them.** Where a finding was inferred, it was measured before the
+revision, on FOP's CLI and on docx4j's Word mode through RenderFo, on x660's two ndb documents
+(`~/fop-session-tools/2026-12-11-anchors-overlay/README.txt`).
+
+| Finding | Here |
+|---|---|
+| S1 `baseline` has no source; first-once needs its own state; capture the line top | `baseline` dropped. Two line boxes from `LineArea`, plus `line-start`. The listener keeps its own reported-id set (§3.3) |
+| S2 a marker-only block may report nothing | Measured: reported in both modes, in a truly empty block and in docx4j's empty paragraph (24 of 24). The finding doesn't hold; the test stays (§3.3, §5) |
+| S3 a marker after a word adds a letter space | Measured in Word mode: the rest of the line shifts by up to 2.71pt under 1pt letter-spacing. The marker's box is made auxiliary, with no letter space; scope is decision 9 (§3.3) |
+| S4 an end marker after trailing white space | Measured: on the next line at zero height (FOP's layout); the space drawn and lines moved 0.40pt (Word mode). docx4j's contract puts the marker before the space; `line-start` and an exact-fit test catch a miss (§3.3) |
+| S5 no line-level report for balloon text | The measuring layout's AT XML gives each line's words and height; decision 7. Cut balloons are written line by line (§3.4) |
+| S6 tagged PDF: stale region type, the pane's marking, the overlay's role, figure bounding boxes | Region type cleared around the pane and the overlay. Overlays are artifacts by default (decision 6). Figure bounding boxes take the whole transform (§3.1, §3.2, §3.4) |
+| M1 positions before the overlay; AWT and print | Reset. The overlay is drawn by `IFRenderer` only, so AWT and print draw none (§3.4, §3.6) |
+| M2 rotation | `upright` key (§3.3) |
+| M3 listener exceptions | The text-effect painter's policy; decision 8 (§3.3) |
+| M4 `fox:scale` with the transform | Both apply, tested; decision 10 (§3.1) |
+| M5 a fresh graphic context each page | Stated (§3.1) |
+| M6 memory | Restated (§7) |
+| M7 markers only at run boundaries | docx4j's contract (§3.3) |
+| Tests to add | All in §5 and §6 |
+
+**Not verified by the review, and still to test in the build:**
+- whether `PageBreaker`'s last-page redo calls `finishPage` once for each final page;
+- non-PDF IF painters, which are out of scope (§3.6).
+
+The two Word-mode paths it raised, S3 and S4, are now measured.
