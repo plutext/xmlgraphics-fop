@@ -213,6 +213,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-11, 17:58. **On Jason's word here ("CR-082 decisions as recommended"): `fop/CR-082` (docx4j
+CR-100's comment balloons: Word's markup page) is being BUILT in two drops on branch `CR-082-markup-page`, cut from
+`2.12-docx4j.4` at 6fce6e977. The working tree is on it (tasks.py reads the doc from it; tell docx4j-portfolio-9e
+before switching back).**
+- **Drop 1** (§3.1 transform, §3.2 pane; capability `page-paint-transform`, the 45th): code 61add624e, docs to
+  ef008abb5. Drop r132 (`~/fop-renderers/r132-CR-082-61add624e/`, r7910 `~/cp/r132/`, core sha256 636b0ab1...). CI's
+  command 4424/0; fs9 on r7910 against r131 540 of 556 the same, 16 date fields. **Handed to docx4j-76's gate x682**
+  (control, then CR-100 phase 2a). Not merged; the merge and whether it joins `.4` are Jason's.
+- **Drop 2** (§3.3 anchors `FOUserAgent.setAnchorListener`, markers `fo:wrapper id` with `docx4j:anchor="true"`; §3.4
+  overlays `docx4j-overlay-<page index>`; capabilities `anchor-positions`, `page-overlays`): next, not built. The CR's
+  §9 decisions 6 to 10 and §11 (Fable's review, its findings measured) say how.
+- Registry `fop/CR-082` in_progress (portfolio dcf5a56). Tools `~/fop-session-tools/2026-12-11-cr082-build/` (`fop.sh
+  ov`, `mvnwatch.sh` for Maven under the memory watcher; a slot from docx4j-portfolio-9e for each local build).
+- `.4` (CR-070 to CR-081) is unchanged, local at ad6aa8315 plus CR-082's docs commits bd5e5bc66 and 6fce6e977; its push
+  and release are Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-10, 20:34. **On Jason's word ("merge"): `fop/CR-081` (item 113) is MERGED to `2.12-docx4j.4` by
 fast-forward at f3b9c1f3a, record 96ff14667, and joins `.4`.** The merged head's unsigned release build has jars equal
 to r131's, entry for entry. **x661 on r131 is the fork's baseline.** **The working tree is on `2.12-docx4j.4`.**
