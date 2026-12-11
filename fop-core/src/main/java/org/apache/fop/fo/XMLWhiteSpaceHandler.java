@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: an inline's trailing white space followed by other text in a later call is no longer removed at the
+ * block's end as if before a linefeed (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.fo;
@@ -207,6 +211,14 @@ public class XMLWhiteSpaceHandler {
         }
 
         handleWhiteSpace();
+
+        if (nonWhiteSpaceCount > 0 && pendingInlines != null) {
+            /* fop/CR-082: text other than white space follows the pending inlines' trailing white space, so it doesn't
+             * end the line, whatever child comes next: the count is this text's alone, and a later call for the white
+             * space after a child (a wrapper with an id) would otherwise leave them pending to the block's end, where
+             * their white space was removed as if before a linefeed */
+            pendingInlines.clear();
+        }
 
         if (fo == currentBlock
                 && (endOfBlock || nextChildIsBlockLevel)) {

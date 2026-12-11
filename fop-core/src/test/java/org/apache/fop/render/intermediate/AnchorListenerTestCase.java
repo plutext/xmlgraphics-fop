@@ -246,6 +246,50 @@ public class AnchorListenerTestCase {
                 glyphs(render(word, runs(true, true), MimeConstants.MIME_PDF, null)));
     }
 
+    /**
+     * A run's trailing space before a marker keeps its width (docx4j-76's gate x685): the shapes docx4j writes, a
+     * marker after a run ending in a space, markers after the next run's text before its closing space, and preserved
+     * spaces. FOP's white-space handling had left the first run's trailing space pending to the block's end, where it
+     * was removed as if before a linefeed, whether or not the wrappers were markers (fop/CR-082 §13).
+     */
+    @Test
+    public void aSpaceBeforeAMarkerKeepsItsWidth() throws Exception {
+        String m = "<fo:wrapper id=\"%s\" docx4j:anchor=\"true\"/>";
+        String[][] shapes = {
+            // 5253: a marker closing an outer inline whose run ends with a space
+            {"<fo:inline><fo:inline>relationships. </fo:inline>" + String.format(m, "a") + "</fo:inline>"
+                + "<fo:inline><fo:inline>Facilitating learning.</fo:inline></fo:inline>", ""},
+            // 10848: an end marker before the paragraph's closing space, after the next run's text
+            {"<fo:inline>bright and a </fo:inline><fo:inline>healthy life." + String.format(m, "b") + " </fo:inline>",
+                ""},
+            // 8061e5912f: preserved spaces, then markers after the next run's text
+            {"<fo:inline>Ouch         </fo:inline><fo:inline>." + String.format(m, "c") + String.format(m, "d")
+                + "         </fo:inline>", " white-space-collapse=\"false\""},
+        };
+        for (boolean word : new boolean[] {false, true}) {
+            FopFactory factory = factory(word);
+            for (String[] shape : shapes) {
+                String marked = block(shape[0], shape[1]);
+                String unmarked = block(shape[0].replaceAll("<fo:wrapper [^>]*/>", ""), shape[1]);
+                assertEquals("word mode " + word + ": " + shape[0],
+                        glyphs(render(factory, unmarked, MimeConstants.MIME_PDF, null)),
+                        glyphs(render(factory, marked, MimeConstants.MIME_PDF, null)));
+            }
+        }
+    }
+
+    private static String block(String content, String blockAttrs) {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\""
+                + " xmlns:docx4j=\"" + WordLayoutElementMapping.URI + "\">"
+                + "<fo:layout-master-set><fo:simple-page-master master-name=\"p\" page-width=\"300pt\""
+                + " page-height=\"400pt\"><fo:region-body margin=\"20pt\"/>"
+                + "</fo:simple-page-master></fo:layout-master-set>"
+                + "<fo:page-sequence master-reference=\"p\" font-family=\"Test Serif\" font-size=\"10pt\">"
+                + "<fo:flow flow-name=\"xsl-region-body\"><fo:block" + blockAttrs + ">" + content
+                + "</fo:block></fo:flow></fo:page-sequence></fo:root>";
+    }
+
     /** Without docx4j:anchor the wrapper's box takes its parent's font, as Apache's: the line grows. */
     @Test
     public void anUnmarkedWrapperIsApaches() throws Exception {
