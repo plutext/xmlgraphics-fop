@@ -213,6 +213,16 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-11, 18:45. **`fop/CR-082`: drop 1 (r132) GATED PASS by docx4j-76 (x682 control byte-identical,
+x683; k and the top as Word's on 692 pages). Drop 2 BUILT: code 898e9186c, docs c582ba54f (CR §13), drop r133
+(`~/fop-renderers/r133-CR-082-898e9186c/`, r7910 `~/cp/r133/`, core sha256 e1884c87...), CI 4441/0, fs9 554 of 556
+the same; handed to docx4j-76's gate (docx4j 1507c7fca writes the markers). Not merged: the merge, a fast-forward of
+`2.12-docx4j.4` to the branch, and whether CR-082 joins `.4`, are Jason's. At the merge: the head block (merged,
+Registry done), the `.4` release note's gate line and capability count (47), the registry's done with a re-baseline.**
+Drop 2's build corrected the CR's §3.3: the marker has no height inside a run (not a letter-space rule; CR §13).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-11, 17:58. **On Jason's word here ("CR-082 decisions as recommended"): `fop/CR-082` (docx4j
 CR-100's comment balloons: Word's markup page) is being BUILT in two drops on branch `CR-082-markup-page`, cut from
 `2.12-docx4j.4` at 6fce6e977. The working tree is on it (tasks.py reads the doc from it; tell docx4j-portfolio-9e
