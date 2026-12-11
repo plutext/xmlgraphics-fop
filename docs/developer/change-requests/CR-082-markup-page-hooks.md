@@ -607,6 +607,10 @@ A document without the attributes is byte-for-byte r131's but for its dates and 
 636b0ab12e42e43729289f3f5d57bd56eae0a1cbc6badb3836abaae6a676f78f. CI's command: 4424 tests, 0 failures; checkstyle 0;
 spotbugs 0.
 
+**The corpus** (fs9 on r7910, 06:41 to 06:53 UTC, mutool 1.23.10), r132 against r131. Of the 556 documents, 540 are
+the same and 16 differ only in date and time digits (`datecheck.py`): the 16 that differed between r130 and r131. No
+FO in the corpus carries the attributes.
+
 **Found, not this change's.** FOP's area tree parser can't read back a document's XMP metadata from
 `fo:declarations` (`EmptyStackException` in `handleExternallyGeneratedObject`). It fails the same way on r131 without
 these attributes, so the area-tree round-trip test uses a document without a title.
