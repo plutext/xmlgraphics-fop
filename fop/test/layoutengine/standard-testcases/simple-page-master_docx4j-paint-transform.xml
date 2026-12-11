@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- $Id$ -->
+<!-- Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
+     from Apache FOP 2.12: hook page-paint-transform, Word's markup page (fop/CR-082). -->
+<testcase>
+  <info>
+    <p>
+      docx4j:paint-transform="k tx ty" on fo:simple-page-master (Word's matrix, pt, PDF's lower-left origin) has each
+      of its pages' content painted in one group under it, in the intermediate format's space: 0.75 0 99 on a 792pt
+      page is matrix(0.75,0,0,0.75,0,99000). docx4j:markup-pane="x y width height" is filled grey 0.949 first, inside
+      the group. A fixed container is drawn inside the group. The area tree carries the attribute on the page's
+      viewport. A value not understood is ignored (fop/CR-082;
+      its warning event is MarkupPageTestCase's).
+    </p>
+  </info>
+  <fo>
+    <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:docx4j="http://docx4j.org/fop/word-layout">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="markup" page-width="612pt" page-height="792pt"
+            docx4j:paint-transform="0.75 0 99" docx4j:markup-pane="549 0 258 792">
+          <fo:region-body margin="72pt"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="bad" page-width="612pt" page-height="792pt"
+            docx4j:paint-transform="0.75 0">
+          <fo:region-body margin="72pt"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="markup">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Body text</fo:block>
+          <fo:block-container absolute-position="fixed" left="560pt" top="100pt" width="200pt">
+            <fo:block>Balloon</fo:block>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="bad">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Not understood</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
+  </fo>
+  <checks xmlns:docx4j="http://docx4j.org/fop/word-layout">
+    <eval expected="0.75 0 99" xpath="/areaTree/pageSequence[1]/pageViewport[1]/@docx4j:paint-transform"/>
+    <eval expected="549 0 258 792" xpath="/areaTree/pageSequence[1]/pageViewport[1]/@docx4j:markup-pane"/>
+  </checks>
+  <if-checks xmlns:if="http://xmlgraphics.apache.org/fop/intermediate">
+    <eval expected="matrix(0.75,0,0,0.75,0,99000)" xpath="//if:page[@index=0]/if:content/*[1]/@transform"/>
+    <eval expected="1" xpath="count(//if:page[@index=0]/if:content/*)"/>
+    <eval expected="rect" xpath="local-name(//if:page[@index=0]/if:content/if:g[1]/*[1])"/>
+    <eval expected="549000" xpath="//if:page[@index=0]/if:content/if:g[1]/*[1]/@x"/>
+    <eval expected="258000" xpath="//if:page[@index=0]/if:content/if:g[1]/*[1]/@width"/>
+    <eval expected="#f2f2f2" xpath="//if:page[@index=0]/if:content/if:g[1]/*[1]/@fill"/>
+    <eval expected="Body text" xpath="//if:page[@index=0]/if:content/if:g[1]//if:text[1]"/>
+    <eval expected="Balloon" xpath="//if:page[@index=0]/if:content/if:g[1]//if:text[. = 'Balloon']"/>
+    <eval expected="0" xpath="count(//if:page[@index=1]//if:g[@transform = 'matrix(0.75,0,0,0.75,0,99000)'])"/>
+    <eval expected="0" xpath="count(//if:page[@index=1]//if:rect[@fill = '#f2f2f2'])"/>
+  </if-checks>
+</testcase>

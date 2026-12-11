@@ -19,4 +19,5 @@
 <catalogue xml:lang="en">
   <message key="ioError">I/O error while writing to target file.[ Reason: {ioe}]</message>
   <message key="endPage">Rendered page #{number}.</message>
+  <message key="markupPageAttributeIgnored">The page master's {attribute}="{value}" is not understood; its pages are painted without it.</message>
 </catalogue>

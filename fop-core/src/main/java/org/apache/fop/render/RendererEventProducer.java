@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook page-paint-transform, the event for a markup page attribute that is not understood
+ * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.render;
@@ -59,4 +63,14 @@ public interface RendererEventProducer extends EventProducer {
      * @param number the page number
      */
     void endPage(Object source, int number);
+
+    /**
+     * Hook page-paint-transform (fop/CR-082): a page master's {@code docx4j:paint-transform} or
+     * {@code docx4j:markup-pane} is not understood, and its pages are painted without it.
+     * @param source the event source
+     * @param attribute the attribute's name
+     * @param value the attribute's value
+     * @event.severity WARN
+     */
+    void markupPageAttributeIgnored(Object source, String attribute, String value);
 }

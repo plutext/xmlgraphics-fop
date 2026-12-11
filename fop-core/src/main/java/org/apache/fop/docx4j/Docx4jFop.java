@@ -431,6 +431,17 @@ public final class Docx4jFop {
      */
     public static final String FOOTNOTE_LINE_LEADING = "footnote-line-leading";
 
+    /**
+     * Word's markup page, whatever the layout mode: {@code docx4j:paint-transform="k tx ty"} on
+     * {@code fo:simple-page-master} has each of its pages' content painted under Word's matrix
+     * {@code k 0 0 k tx ty cm} (pt, PDF's lower-left origin) on the same paper, as Word prints a document with markup
+     * and a live comment; {@code docx4j:markup-pane="x y width height"} (pt, page units before the transform, from the
+     * page's top left) is filled grey 0.949 first, under everything on the page. The layout is unchanged. Painted by
+     * the intermediate-format renderer, so PDF and the intermediate format carry it; the AWT viewer and print renderer
+     * ignore it. Without this capability both attributes are unread (fop/CR-082, docx4j CR-100 D5 and D9).
+     */
+    public static final String PAGE_PAINT_TRANSFORM = "page-paint-transform";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -479,6 +490,7 @@ public final class Docx4jFop {
         caps.add(WP_JUSTIFICATION);
         caps.add(KEPT_ROW_OVERFLOW);
         caps.add(FOOTNOTE_LINE_LEADING);
+        caps.add(PAGE_PAINT_TRANSFORM);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

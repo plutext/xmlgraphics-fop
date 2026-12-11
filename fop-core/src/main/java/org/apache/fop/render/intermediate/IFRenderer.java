@@ -17,8 +17,9 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: hook text-effects, the text-effect painter called under and over a run's text area, its drawing an
- * artifact, and the text drawn invisibly where it drew the glyphs (fop/CR-043). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * artifact, and the text drawn invisibly where it drew the glyphs (fop/CR-043); hook page-paint-transform, a page's
+ * content painted in one group under its master's docx4j:paint-transform, and its docx4j:markup-pane filled first
+ * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -50,6 +51,7 @@ import org.apache.commons.logging.LogFactory;
 
 import org.apache.batik.parser.AWTTransformProducer;
 
+import org.apache.xmlgraphics.util.QName;
 import org.apache.xmlgraphics.xmp.Metadata;
 import org.apache.xmlgraphics.xmp.schemas.DublinCoreAdapter;
 import org.apache.xmlgraphics.xmp.schemas.DublinCoreSchema;
@@ -99,6 +101,7 @@ import org.apache.fop.fonts.LazyFont;
 import org.apache.fop.fonts.Typeface;
 import org.apache.fop.render.AbstractPathOrientedRenderer;
 import org.apache.fop.render.Renderer;
+import org.apache.fop.render.RendererEventProducer;
 import org.apache.fop.render.intermediate.extensions.AbstractAction;
 import org.apache.fop.render.intermediate.extensions.ActionSet;
 import org.apache.fop.render.intermediate.extensions.Bookmark;
@@ -139,6 +142,9 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
     private Stack graphicContextStack = new Stack();
     private Stack viewportDimensionStack = new Stack();
     private IFGraphicContext graphicContext = new IFGraphicContext();
+
+    /** The markup page attributes already reported as not understood, one event for each (fop/CR-082). */
+    private final java.util.Set<String> markupAttributesReported = new java.util.HashSet<String>();
     //private Stack groupStack = new Stack();
 
     private Metadata documentMetadata;
@@ -570,6 +576,68 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         super.preparePage(page);
     }
 
+    /**
+     * Hook page-paint-transform (fop/CR-082): Word's markup page. Where the page's master carries
+     * {@code docx4j:paint-transform}, the page's content is painted in one group under it, pushed on the base graphic
+     * context so that a fixed container's break out of the state stack keeps it; links, destinations and pattern
+     * matrices take it through the current transform. Where it carries {@code docx4j:markup-pane}, the pane is filled
+     * first, inside the group, with no region type, so that a tagged PDF doesn't mark it as the previous page's footer.
+     * The group is drawn content in the intermediate format, so a replay paints it once.
+     * @return true where a group was opened or a pane drawn, and {@link #endMarkupPage()} must follow the content
+     */
+    private boolean startMarkupPage(PageViewport page, Dimension dim) throws IFException {
+        String transformValue = page.getForeignAttributeValue(MarkupPage.PAINT_TRANSFORM);
+        String paneValue = page.getForeignAttributeValue(MarkupPage.MARKUP_PANE);
+        if (transformValue == null && paneValue == null) {
+            return false;
+        }
+        AffineTransform transform = null;
+        if (transformValue != null) {
+            transform = MarkupPage.paintTransform(transformValue, dim.height);
+            if (transform == null) {
+                markupAttributeIgnored(MarkupPage.PAINT_TRANSFORM, transformValue);
+            }
+        }
+        Rectangle pane = null;
+        if (paneValue != null) {
+            pane = MarkupPage.pane(paneValue);
+            if (pane == null) {
+                markupAttributeIgnored(MarkupPage.MARKUP_PANE, paneValue);
+            }
+        }
+        if (transform == null && pane == null) {
+            return false;
+        }
+        // a fresh base context, since dropping the groups doesn't undo its transform
+        graphicContext = new IFGraphicContext();
+        if (transform != null) {
+            IFGraphicContext.Group group = new IFGraphicContext.Group(transform);
+            graphicContext.pushGroup(group);
+            group.start(painter);
+        }
+        if (pane != null) {
+            documentHandler.getContext().setRegionType((String) null);
+            painter.fillRect(pane, MarkupPage.PANE_COLOR);
+        }
+        return true;
+    }
+
+    /** Ends the page group {@link #startMarkupPage(PageViewport, Dimension)} opened (fop/CR-082). */
+    private void endMarkupPage() throws IFException {
+        IFGraphicContext.Group[] groups = graphicContext.dropGroups();
+        for (int i = groups.length - 1; i >= 0; i--) {
+            groups[i].end(painter);
+        }
+        graphicContext = new IFGraphicContext();
+    }
+
+    private void markupAttributeIgnored(QName attribute, String value) {
+        if (markupAttributesReported.add(attribute.getQName() + "=" + value)) {
+            RendererEventProducer.Provider.get(getUserAgent().getEventBroadcaster())
+                    .markupPageAttributeIgnored(this, attribute.getQName(), value);
+        }
+    }
+
     /** {@inheritDoc} */
     public void renderPage(PageViewport page) throws IOException, FOPException {
         if (log.isTraceEnabled()) {
@@ -593,7 +661,11 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
             documentHandler.endPageHeader();
             this.painter = documentHandler.startPageContent();
+            boolean markupPage = startMarkupPage(page, dim);
             super.renderPage(page);
+            if (markupPage) {
+                endMarkupPage();
+            }
             this.painter = null;
             documentHandler.endPageContent();
 

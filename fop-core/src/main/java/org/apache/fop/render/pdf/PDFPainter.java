@@ -19,7 +19,9 @@
  * from Apache FOP 2.11: text drawn with glyph position adjustments keeps its letter spacing (fop/CR-005); and a
  * simulated style is drawn as Word draws it, per face: an italic face not sheared, a bold face not stroked, the
  * stroke 1/35 em (fop/CR-021); and hook text-effects, a text drawn invisibly (mode 3) where a text-effect painter
- * drew its glyphs, its simulated bold not stroked (fop/CR-043). See README.md, "Changes from Apache FOP 2.11". */
+ * drew its glyphs, its simulated bold not stroked (fop/CR-043); and a figure's PDF/UA bounding box taken through the
+ * whole transform where the page is scaled, as under a markup page's paint transform (fop/CR-082). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -273,12 +275,24 @@ public class PDFPainter extends AbstractIFPainter<PDFDocumentHandler> {
                 double w = rect.width / 1000d;
                 double h = rect.height / 1000d;
 
-                if (generator.getState().getTransform() != null) {
-                    x += generator.getState().getTransform().getTranslateX();
-                    y += generator.getState().getTransform().getTranslateY();
+                AffineTransform at = generator.getState().getTransform();
+                if (at != null && at.getShearX() == 0 && at.getShearY() == 0
+                        && at.getScaleX() != 0 && at.getScaleY() != 0
+                        && (Math.abs(at.getScaleX()) != 1 || Math.abs(at.getScaleY()) != 1)) {
+                    // fop/CR-082: a scaled page (a markup page's paint transform): the box through the whole
+                    // transform, where the translation alone would leave it at scale 1
+                    double[] corners = {rect.x / 1000d, rect.y / 1000d,
+                            (rect.x + rect.width) / 1000d, (rect.y + rect.height) / 1000d};
+                    at.transform(corners, 0, corners, 0, 2);
+                    d.put("BBox", new PDFArray(Math.min(corners[0], corners[2]), Math.min(corners[1], corners[3]),
+                            Math.max(corners[0], corners[2]), Math.max(corners[1], corners[3])));
+                } else {
+                    if (at != null) {
+                        x += at.getTranslateX();
+                        y += at.getTranslateY();
+                    }
+                    d.put("BBox", new PDFArray(x, y - h, x + w, y));
                 }
-
-                d.put("BBox", new PDFArray(x, y - h, x + w, y));
                 d.put("O", new PDFName("Layout"));
                 structElem.put("A", d);
             }
