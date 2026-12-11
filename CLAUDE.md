@@ -213,6 +213,20 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-11, 22:30. **On Jason's word ("merge"): `fop/CR-082` (docx4j CR-100's comment balloons, Word's
+markup page; capabilities `page-paint-transform`, `anchor-positions`, `page-overlays`, the 45th to 47th) is MERGED to
+`2.12-docx4j.4` by fast-forward at 4fb2219bc, record 65bf59b97, and joins `.4`.** The merged head's unsigned release
+build has jars equal to r134's, entry for entry. **x687 and x688 on r134 are the fork's baselines.** **The working tree
+is on `2.12-docx4j.4`.**
+- **Registry:** `fop/CR-082` done with a re-baseline at the record, `.4` to "CR-070 to CR-082" (sent to
+  docx4j-portfolio-9e).
+- **`.4` holds CR-070 to CR-082**, all gated and merged, 47 capabilities; local, past origin's 661fbfeae. The push, the
+  version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`). Nothing is ordered.
+- **Jason's, open:** an upstream report of the `XMLWhiteSpaceHandler` defect (CR-082 §14; Apache's, not sent).
+  docx4j's phase 2b (listener, measuring layout, placement, overlays) is docx4j-76's, put to Jason.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-11, 19:35. **`fop/CR-082` is GATED PASS in both drops: drop 1 r132 (x682, x683), drop 2 r134
 (x687 control identical; x688 about 1440 markers neutral). r134 is the branch's baseline. Not merged: the merge (a
 fast-forward of `2.12-docx4j.4` to `CR-082-markup-page`, head d3e5c9be0 or later), whether it joins `.4`, and an
