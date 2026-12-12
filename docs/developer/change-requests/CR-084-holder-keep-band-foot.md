@@ -1,7 +1,8 @@
 # CR-084: A page-anchored picture's holder goes with its line at a band's foot, and its band with it
 
-- **Status:** BUILT on branch `CR-084-holder-keep-band-foot`, stacked on `CR-083-line-multiple` at 97a902222. Not
-  gated, not merged.
+- **Status:** GATED PASS on drop r138 with fop/CR-083 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§8).
+  Built on branch `CR-084-holder-keep-band-foot`, stacked on `CR-083-line-multiple` (code 7b35a2cba and cd9a51a06, as
+  rebased). Not merged: the merge, a fast-forward of `2.12-docx4j.4` to this branch, which carries both, is Jason's.
   - Ordered: by Jason here on 2026-12-13 ("Build both", with fop/CR-083), after docx4j-76's brief from the CR-100 bench
     and the trace of §2.
 - **Serves:** a new Enterprise CR-001 §6.6 item (116, proposed, agreed with docx4j-76): a page-anchored picture's
@@ -162,5 +163,10 @@ from it.
 - CI's command 4452 tests, 0 failures; checkstyle 0; spotbugs 0.
 - The corpus (fs9 on r7910, 21:04 to 21:43 UTC, mutool 1.23.10) against r137: 554 of 556 the same; 5361 and 11875 time
   digits only.
-- docx4j-76's re-gate: to follow.
+- docx4j-76's re-gate: below.
 
+**Gate x726 and x727 on r138** (fs71 on r138 against x720 and x721): PASS.
+- Events, exceptions and probes as before.
+- 30aaf19677 at 1.0000 and Word's 3 pages; af540c50e4 at 3 pages, as explained above.
+- e1047ee31c as on r134.
+- **x726 and x727 on r138 are the branch's baselines.**

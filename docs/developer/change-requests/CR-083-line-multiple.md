@@ -1,6 +1,9 @@
 # CR-083: Word mode takes a paragraph's auto multiple from docx4j:line-multiple
 
-- **Status:** BUILT on branch `CR-083-line-multiple`, cut from `2.12-docx4j.4` at 47a9cb032. Not gated, not merged.
+- **Status:** GATED PASS on drop r138 with fop/CR-084 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§6)
+  and r137 x724 (§7). Built on branch `CR-083-line-multiple`, cut from `2.12-docx4j.4` at 47a9cb032 (code afec102e0,
+  fb866bd3c, 890a9fadc); this record and §8 are on `CR-084-holder-keep-band-foot`, which carries both. Not merged: the
+  merge, a fast-forward of `2.12-docx4j.4` to that branch, is Jason's.
   - Ordered: by Jason here on 2026-12-13 ("Build both", with fop/CR-084), after docx4j-76's brief from the CR-100 bench
     and the reading of §2.
 - **Serves:** a new Enterprise CR-001 §6.6 item (115, proposed, agreed with docx4j-76): Word mode recovers the auto
@@ -141,3 +144,11 @@ identical results): nearly clean.
   no glyph there.
 - `LineMultipleTestCase.aBlankLineOfASuperscriptSizedBlock` fails on r137.
 
+## 8. Gate x726 on r138: PASS
+
+**x726 and x727** (docx4j-76, r7910; fs71 on r138 against x720 and x721, fs70 on r134; comment balloons off and on,
+identical results): PASS.
+- Events equal; exception counts equal (32/78/13); the 368 probes and the 56 CR-100 probes unchanged.
+- The ndb movers are the nine documents with mostly sub- or superscript text, at 1.0000, plus fop/CR-084's two (its §8).
+- real2 4571 back at x720's 0.9996. The corpora's other movers (real 4, real2 2, real-c2 2) keep their scores; real3 0.
+- **x726 and x727 on r138 are the branch's baselines.**
