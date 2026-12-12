@@ -213,6 +213,27 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 09:00. **`fop/CR-083` and `fop/CR-084` are GATED PASS together on drop r138
+(`~/fop-renderers/r138-CR-084-cd9a51a06/`, core sha256 457fd318...; docx4j-76's x726/x727, fs71 against x720/x721 on
+r134). x726/x727 on r138 are the branch's baselines. Not merged: the merge, a fast-forward of `2.12-docx4j.4` to
+`CR-084-holder-keep-band-foot` (which carries both; head 10ceb6eca or later), and whether they join `.4`, are Jason's.
+The working tree is on that branch.**
+- The road: r136 failed x722. CR-083 took a multiple below 1 as stated, and docx4j's rounding moved ordinary lines;
+  CR-084 re-armed clearing bands page after page (e1047ee31c, 6 pages to 16). r137 failed x724 on a raised blank line
+  (4571). r138 passed.
+- CR-083's code is on `CR-083-line-multiple` (head 3aae96e54); its gate records (§8, head block) are only on the CR-084
+  branch. A worktree `../fop-cr083-wt` holds the CR-083 branch; remove it after the merge.
+- **At the merge**, in its record commit:
+  - both head blocks (merged, Registry done);
+  - the `.4` release note's gate lines and capability count (still 47: no capability);
+  - Enterprise §6.6 items 115 and 116: their texts went to docx4j-76 on 2026-12-13, and their Fork lines want "MERGED".
+  
+  Then the registry's done with re-baselines, through docx4j-portfolio-9e. docx4j-76 commits docx4j's LINE_MULTIPLE side
+  on Jason's word.
+- Also Jason's: an upstream report of the XMLWhiteSpaceHandler defect; `.4`'s push and release.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 06:25. **On Jason's word here ("Build both", 2026-12-13 05:43, after docx4j-76's CR-100 bench
 briefs): `fop/CR-083` and `fop/CR-084` are BUILT, stacked, and handed to docx4j-76's gate; not gated, not merged. The
 working tree is on `CR-084-holder-keep-band-foot` (tasks.py reads both docs from it).**
