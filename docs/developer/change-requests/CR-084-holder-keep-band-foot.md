@@ -138,7 +138,8 @@ Results:
 
 **r137** (CR-083 and CR-084 corrected, head f029364b7; `~/fop-renderers/r137-CR-084-f029364b7/`, r7910 `~/cp/r137/`, core
 sha256 a75f66caf15b11d5414bdebfbf535687ee85cb08ebabd4bdffae144ca88efc19): CI's command 4451 tests, 0 failures;
-checkstyle 0; spotbugs 0. The corpus against r136, and docx4j-76's re-gate: to follow.
+checkstyle 0; spotbugs 0. The corpus (fs9 on r7910, 19:55 to 20:45 UTC, mutool 1.23.10) against r136: 554 of 556 the
+same; 5361 and 11875 differ only in their time digits. docx4j-76's re-gate: to follow.
 
 The branch was rebased onto CR-083's correction, so the code commit 547217eab is now 7b35a2cba, and r136 was built
 from it.
