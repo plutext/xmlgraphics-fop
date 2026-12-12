@@ -213,6 +213,27 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 10:40. **NEXT: build `fop/CR-085` (Word for Mac's 1/300-inch paint grid), ORDERED by Jason here
+on 2026-12-13 ("build CR-085"), after its measurement and draft (ae5b8230a; read
+`docs/developer/change-requests/CR-085-mac-paint-grid.md` first: §2 the measurements, §3 the design, §5 open).**
+- **Steps:**
+  1. Tell docx4j-portfolio-9e before switching branches; ask it for CI slots, since the standing ones ended with
+     CR-083/084.
+  2. Cut `CR-085-mac-paint-grid` from `2.12-docx4j.4`.
+  3. Build text first (§3 items 1 to 3: sizes snapped half up, glyph origins kept, baselines snapped in content space
+     before the paint transform), then rules, borders and fills (items 4 and 5).
+  4. Add `docx4j:paint-grid` (on `fo:simple-page-master`, read as fop/CR-082's `paint-transform` is) and the
+     capability `paint-grid`, the 48th.
+  5. Run CI's command, make a drop (next r139), run fs9 on r7910 (it should be the same: no FO carries the attribute),
+     and hand over to docx4j-76's gate: f0070fef24 to about 97, then a 1000-document Mac render against 71.52.
+- **Rules learnt on CR-083/084:** prove a new attribute neutral on ordinary content before the hand-off. fs9 can't, so
+  render docx4j-76's FOs with the attribute too. Bisect gate losers on the gate's own FOs (score/<run>/fop/).
+- Tools `~/fop-session-tools/2026-12-13-macgrid/` (the measurers) and `~/fop-session-tools/2026-12-13-bench/` (runfo.sh,
+  runat.sh, mvnwatch.sh with the lowest MemAvailable, lines.py, imgs.sh). The oracle and bench files are private: keep
+  them out of repositories.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 09:30. **On Jason's word ("merge"): `fop/CR-083` (docx4j:line-multiple) and `fop/CR-084` (a
 page-anchored picture's holder kept with its line at a band's foot, its band armed on the page it lands on) are
 MERGED to `2.12-docx4j.4` by fast-forward at 10feb6891, record cc3334b58, and join `.4`.** The merged head's unsigned
