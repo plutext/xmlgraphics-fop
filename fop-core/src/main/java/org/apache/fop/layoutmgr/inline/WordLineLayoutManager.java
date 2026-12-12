@@ -1381,7 +1381,17 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     hasRoom = true;
                 }
             }
-            if (ascent + descent == 0) {
+            double stated = wordLineRule == RULE_AUTO ? statedMultiple(lineHeight) : 0;
+            if (ascent + descent == 0 && stated > 0) {
+                /* fop/CR-083: nothing measurable on a line of a block docx4j sized from a sub- or superscript run (a
+                 * paragraph of a raised space alone): the declared size's box, the block's line-height over the
+                 * multiple, split as the block's.  The block's own box is the drawn size's, and the line came out
+                 * two thirds of Word's (gate x724: corpus real2 4571's blank superscript paragraphs, page 68's
+                 * heading 7.2pt high). */
+                int box = (int) Math.round(lineHeight / stated);
+                ascent = (int) Math.round(box * (double) blockAscent / wordLineBox);
+                descent = box - ascent;
+            } else if (ascent + descent == 0) {
                 // nothing measurable on the line (or exact spacing): the block's font
                 ascent = blockAscent;
                 descent = blockDescent;
@@ -1457,8 +1467,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                      * over its line-box, it was the dominant run's: where that run is a sub- or superscript, docx4j
                      * writes its line-height at the declared size and its line-box at the drawn size (65%), and a
                      * 1.15 paragraph's lines took 1.769 (bench 9082a99ee8, docx4j-76). */
-                    double multiple = statedMultiple(lineHeight);
-                    double factor = multiple > 0 ? multiple
+                    double factor = stated > 0 ? stated
                             : lineHeight > wordLineBox ? (double) lineHeight / wordLineBox : 1;
                     if (factor > 1) {
                         leading = (int) Math.round(box * factor) - box;
