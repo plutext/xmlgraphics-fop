@@ -1,9 +1,10 @@
 # CR-083: Word mode takes a paragraph's auto multiple from docx4j:line-multiple
 
-- **Status:** GATED PASS on drop r138 with fop/CR-084 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§6)
-  and r137 x724 (§7). Built on branch `CR-083-line-multiple`, cut from `2.12-docx4j.4` at 47a9cb032 (code afec102e0,
-  fb866bd3c, 890a9fadc); this record and §8 are on `CR-084-holder-keep-band-foot`, which carries both. Not merged: the
-  merge, a fast-forward of `2.12-docx4j.4` to that branch, is Jason's.
+- **Status:** MERGED to `2.12-docx4j.4` with fop/CR-084 by fast-forward at 10feb6891 on 2026-12-13, on Jason's word
+  here ("merge"), and joins `.4`; the merged head's unsigned release build has jars equal to r138's, entry for entry.
+  GATED PASS on drop r138 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§6) and r137 x724 (§7). Built on
+  branch `CR-083-line-multiple`, cut from `2.12-docx4j.4` at 47a9cb032 (code afec102e0, fb866bd3c, 890a9fadc), with
+  fop/CR-084 stacked on it.
   - Ordered: by Jason here on 2026-12-13 ("Build both", with fop/CR-084), after docx4j-76's brief from the CR-100 bench
     and the reading of §2.
 - **Serves:** a new Enterprise CR-001 §6.6 item (115, proposed, agreed with docx4j-76): Word mode recovers the auto
@@ -13,7 +14,7 @@
 - **Capability:** none (agreed with docx4j-76). docx4j writes the attribute whatever the renderer, and a renderer
   without this change ignores it, so the FO is the same either way.
 - **Upstream:** none. Word mode is the fork's own.
-- **Registry:** `fop/CR-083`, in_progress.
+- **Registry:** `fop/CR-083`, done.
 
 ## 1. The failure
 

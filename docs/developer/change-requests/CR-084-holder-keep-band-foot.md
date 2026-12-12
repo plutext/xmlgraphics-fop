@@ -1,8 +1,10 @@
 # CR-084: A page-anchored picture's holder goes with its line at a band's foot, and its band with it
 
-- **Status:** GATED PASS on drop r138 with fop/CR-083 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§8).
-  Built on branch `CR-084-holder-keep-band-foot`, stacked on `CR-083-line-multiple` (code 1630fda30 and cd9a51a06, as the
-  branch stands after its rebases; §8). Not merged: the merge, a fast-forward of `2.12-docx4j.4` to this branch, which carries both, is Jason's.
+- **Status:** MERGED to `2.12-docx4j.4` with fop/CR-083 by fast-forward at 10feb6891 on 2026-12-13, on Jason's word
+  here ("merge"), and joins `.4`; the merged head's unsigned release build has jars equal to r138's, entry for entry.
+  GATED PASS on drop r138 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§8). Built on branch
+  `CR-084-holder-keep-band-foot`, stacked on `CR-083-line-multiple` (code 1630fda30 and cd9a51a06, as the branch stands
+  after its rebases; §8).
   - Ordered: by Jason here on 2026-12-13 ("Build both", with fop/CR-083), after docx4j-76's brief from the CR-100 bench
     and the trace of §2.
 - **Serves:** a new Enterprise CR-001 §6.6 item (116, proposed, agreed with docx4j-76): a page-anchored picture's
@@ -13,7 +15,7 @@
   pictures too (`WordLayoutFixups.anchorImage`, 17.3.9-SNAPSHOT).
 - **Capability:** none. docx4j writes nothing new for this.
 - **Upstream:** none. The fork's own (fop/CR-024, fop/CR-036, fop/CR-081).
-- **Registry:** `fop/CR-084`, in_progress.
+- **Registry:** `fop/CR-084`, done.
 
 ## 1. The failure
 
