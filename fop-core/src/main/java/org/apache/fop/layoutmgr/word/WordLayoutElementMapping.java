@@ -18,8 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
- * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082); docx4j:line-multiple
+ * (fop/CR-083). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -44,7 +44,9 @@ import org.apache.fop.fo.ElementMapping;
  * <li>{@code docx4j:baseline}: where Word puts the baseline within that box (ascent plus external leading for "auto"
  * spacing);</li>
  * <li>{@code docx4j:line-rule}: auto, exact or atLeast ({@code w:lineRule}), which decides where any difference
- * between the block's line-height and the box goes: below as droppable leading, above, or nowhere (clipped).</li>
+ * between the block's line-height and the box goes: below as droppable leading, above, or nowhere (clipped);</li>
+ * <li>{@code docx4j:line-multiple}: for auto spacing, the paragraph's multiple, which each line's natural height is
+ * multiplied by (see {@link #LINE_MULTIPLE}).</li>
  * </ul>
  * <p>and on {@code fo:root}:</p>
  * <ul>
@@ -73,6 +75,11 @@ public class WordLayoutElementMapping extends ElementMapping {
     public static final String BASELINE = "baseline";
     /** auto | exact | atLeast: how the block's line-height relates to the box. */
     public static final String LINE_RULE = "line-rule";
+    /** on a block whose line rule is auto: the paragraph's multiple ({@code w:spacing/@w:line} / 240), which each
+     *  line's natural height is multiplied by. Without it the multiple is read as the block's line-height over its
+     *  line-box, which is wrong where docx4j sized the block from a sub- or superscript run: its line-height is
+     *  the declared size's, its line-box the drawn size's (fop/CR-083). */
+    public static final String LINE_MULTIPLE = "line-multiple";
     /** on a list item's first block: the label's natural ascent, part of its first line */
     public static final String LABEL_ASCENT = "label-ascent";
     /** on a list item's <b>label</b> block: the {@code w:suff} separator the level puts

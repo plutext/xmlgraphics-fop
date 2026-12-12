@@ -31,8 +31,9 @@
  * its paragraph is broken again, where it had been set whole (fop/CR-069); and hook wp-justification: a justified
  * line keeps its next word within WordPerfect justification's allowance and is squeezed, its spaces first and its
  * letters the rest (fop/CR-071); and Word mode's emergency break breaks an over-long word at its run boundaries too,
- * and every word where the measure is zero or less, one glyph a line (fop/CR-073). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * and every word where the measure is zero or less, one glyph a line (fop/CR-073); and auto spacing's multiple read
+ * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
+ * (fop/CR-083). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1452,8 +1453,13 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 default:
                     box = ascent + descent;
                     baseline = ascent;
-                    if (lineHeight > wordLineBox) {
-                        double factor = (double) lineHeight / wordLineBox;
+                    /* fop/CR-083: the paragraph's multiple, where docx4j writes it.  Read as the block's line-height
+                     * over its line-box, it was the dominant run's: where that run is a sub- or superscript, docx4j
+                     * writes its line-height at the declared size and its line-box at the drawn size (65%), and a
+                     * 1.15 paragraph's lines took 1.769 (bench 9082a99ee8, docx4j-76). */
+                    double factor = wordLineMultiple > 0 ? wordLineMultiple
+                            : lineHeight > wordLineBox ? (double) lineHeight / wordLineBox : 1;
+                    if (factor > 1) {
                         leading = (int) Math.round(box * factor) - box;
                     }
                     box += labelExtra;
@@ -1483,6 +1489,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
         wordBaseline = foreignLength(block, WordLayoutElementMapping.BASELINE);
         String rule = foreignAttribute(block, WordLayoutElementMapping.LINE_RULE);
         wordLineRule = "exact".equals(rule) ? RULE_EXACT : "atLeast".equals(rule) ? RULE_AT_LEAST : RULE_AUTO;
+        wordLineMultiple = lineMultiple(foreignAttribute(block, WordLayoutElementMapping.LINE_MULTIPLE));
         labelAscent = foreignLength(block, WordLayoutElementMapping.LABEL_ASCENT);
         maxSpaceShrink = documentSpaceShrink(block);
         maxHyphenSpaceShrink = documentHyphenSpaceShrink(maxSpaceShrink);
@@ -2528,6 +2535,28 @@ public class WordLineLayoutManager extends LineLayoutManager {
      */
     private final int wordLineBox;
     private final int wordBaseline;
+    /**
+     * The paragraph's auto multiple, the block's docx4j:line-multiple; 0 where absent, when it is read as the block's
+     * line-height over its docx4j:line-box (fop/CR-083).
+     */
+    private final double wordLineMultiple;
+
+    /**
+     * A block's docx4j:line-multiple: a positive finite number, else 0 (fop/CR-083).
+     * @param value the attribute's value, or null
+     * @return the multiple, or 0 where absent or not understood
+     */
+    static double lineMultiple(String value) {
+        if (value == null) {
+            return 0;
+        }
+        try {
+            double m = Double.parseDouble(value.trim());
+            return m > 0 && m < 100 ? m : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 
     public static String foreignAttribute(org.apache.fop.fo.FObj block, String localName) {
         if (block == null) {
@@ -2634,7 +2663,15 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * all bold pitch 13.80 in Word as regular ones do (15.84 at 1.15), where
          * docx4j's were 13.55 (15.59).  Auto spacing only: atLeast keeps FOP's.
          * @since 17.3.1 */
-        if (pitch == lh && wordLineRule == RULE_AUTO && wordLineBox > 0
+        /* fop/CR-083: with the paragraph's multiple written, a run's natural pitch is its span's line-height over
+         * it.  docx4j sets a span's line-height at the run's declared size times the multiple, so this is the
+         * full-size pitch of a sub- or superscript run too, which Word sizes the line by (CR-001 §6.2, line-mixed).
+         * Read through the block's line-height over its line-box, a block docx4j sized from such a run scaled every
+         * run by the drawn size's share: a Verdana run beside a subscript Calibri run took 8.69pt for 13.37
+         * (bench 9082a99ee8, a line 3.9pt high and every pitch 22.2 for Word's 26.1). */
+        if (wordLineMultiple > 0 && wordLineRule == RULE_AUTO && pitch > 0 && (pitch != lh || docFont != null)) {
+            pitch = (int) Math.round(pitch / wordLineMultiple);
+        } else if (pitch == lh && wordLineRule == RULE_AUTO && wordLineBox > 0
                 && docFont != null) {
             pitch = wordLineBox;
         } else if (pitch <= 0 || pitch == lh) {
