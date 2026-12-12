@@ -120,3 +120,24 @@ sizes. A multiple below 1 counts as 1. Elsewhere the lines are read as before. R
 - 9082a99ee8 and c5b63f5273 lay out as at r135;
 - `LineMultipleTestCase` adds an ordinary block read as before, and a multiple below 1 counting as 1. Both fail on r135.
 
+**Drop r137** (with fop/CR-084 corrected; its §8) went to docx4j-76's re-gate.
+
+## 7. Gate x724 on r137, and a second correction
+
+**x724 and x725** (fs71, which writes the multiple as max(m, 1); r137 against x720 and x721; comment balloons off and on,
+identical results): nearly clean.
+- Events equal; exception counts equal; the 368 probes and the 56 CR-100 probes unchanged.
+- The ndb movers are the expected set: the nine documents with a mostly sub- or superscript text (a3ac900bd7, 2bf4db734d,
+  bb77c5d70e, 316da9cc94, d1b63a3385, ca4ccabff6, c5b63f5273, 9082a99ee8, 88e7b62a09) moved, at 1.0000.
+- x722's losers are back as on r134.
+- Real corpora: 10 movers. All kept their scores but real2 14_tr-TR_sdt_num_tbl_4571, 0.9996 to 0.9992.
+
+**4571 (this change's):** page 68's heading was 7.2pt high (Word 354.0, r134 353.8, r137 346.6).
+- Its two blank paragraphs hold a superscript space alone and are sized from it. Nothing on the line is measured, so
+  the line fell back to the block's own box, the drawn size's, which the stated multiple made two thirds of Word's.
+- **The correction (890a9fadc):** where the stated multiple applies, a line with nothing measured takes the declared
+  size's box, the block's line-height over the multiple, split as the block's.
+- 4571 is back at r134's lines, but for the two raised spaces themselves, 4pt lower in their own lines; Word's PDF draws
+  no glyph there.
+- `LineMultipleTestCase.aBlankLineOfASuperscriptSizedBlock` fails on r137.
+
