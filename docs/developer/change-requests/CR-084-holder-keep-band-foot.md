@@ -1,8 +1,8 @@
 # CR-084: A page-anchored picture's holder goes with its line at a band's foot, and its band with it
 
 - **Status:** GATED PASS on drop r138 with fop/CR-083 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§8).
-  Built on branch `CR-084-holder-keep-band-foot`, stacked on `CR-083-line-multiple` (code 7b35a2cba and cd9a51a06, as
-  rebased). Not merged: the merge, a fast-forward of `2.12-docx4j.4` to this branch, which carries both, is Jason's.
+  Built on branch `CR-084-holder-keep-band-foot`, stacked on `CR-083-line-multiple` (code 1630fda30 and cd9a51a06, as the
+  branch stands after its rebases; §8). Not merged: the merge, a fast-forward of `2.12-docx4j.4` to this branch, which carries both, is Jason's.
   - Ordered: by Jason here on 2026-12-13 ("Build both", with fop/CR-083), after docx4j-76's brief from the CR-100 bench
     and the trace of §2.
 - **Serves:** a new Enterprise CR-001 §6.6 item (116, proposed, agreed with docx4j-76): a page-anchored picture's
@@ -128,7 +128,7 @@ again on the next page when its holder was met there. Its own clearance then pus
 and the next: pages 4 to 10. A band that clears the column pushes its own holder, which fop/CR-024 §11.5's deferral
 deals with.
 
-**The correction (rebased as f029364b7):**
+**The correction (cd9a51a06 as the branch stands; f029364b7 when r137 was built):**
 - an obstacle whose band clears the column records no page to be taken up again from;
 - an obstacle taken up again on a later page isn't taken up again a second time (`Obstacle.setTakenUpOnLaterPage`).
 
@@ -142,8 +142,9 @@ sha256 a75f66caf15b11d5414bdebfbf535687ee85cb08ebabd4bdffae144ca88efc19): CI's c
 checkstyle 0; spotbugs 0. The corpus (fs9 on r7910, 19:55 to 20:45 UTC, mutool 1.23.10) against r136: 554 of 556 the
 same; 5361 and 11875 differ only in their time digits. docx4j-76's re-gate: to follow.
 
-The branch was rebased onto CR-083's correction, so the code commit 547217eab is now 7b35a2cba, and r136 was built
-from it.
+The branch was rebased twice onto CR-083's corrections, so its commits were rewritten. The code first built as
+547217eab (r136) is 1630fda30 as the branch stands, and the correction built as f029364b7 (r137) is cd9a51a06; r138 was
+built from cd9a51a06. The drops keep the names they were built under.
 
 **Gate x724 on r137** (fs71): nearly clean for this change.
 - 30aaf19677 0.7887 to 1.0000, at Word's 3 pages.
