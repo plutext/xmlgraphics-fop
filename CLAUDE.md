@@ -213,6 +213,20 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 09:30. **On Jason's word ("merge"): `fop/CR-083` (docx4j:line-multiple) and `fop/CR-084` (a
+page-anchored picture's holder kept with its line at a band's foot, its band armed on the page it lands on) are
+MERGED to `2.12-docx4j.4` by fast-forward at 10feb6891, record cc3334b58, and join `.4`.** The merged head's unsigned
+release build has jars equal to r138's, entry for entry. **x726 and x727 on r138 are the fork's baselines.** **The
+working tree is on `2.12-docx4j.4`.**
+- **`.4` holds CR-070 to CR-084**, all gated and merged, 47 capabilities (CR-083 and CR-084 add none); local, past
+  origin's 661fbfeae. The push, the version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
+- Enterprise §6.6 items 115 and 116 are committed by docx4j-76 (2a810ab); it adds "MERGED" to their Fork lines from the
+  merge commit sent to it. docx4j commits its LINE_MULTIPLE side on Jason's word in its session.
+- Registry: both done with re-baselines, `.4` "CR-070 to CR-084" (sent to docx4j-portfolio-9e).
+- Also Jason's: an upstream report of the XMLWhiteSpaceHandler defect.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 09:00. **`fop/CR-083` and `fop/CR-084` are GATED PASS together on drop r138
 (`~/fop-renderers/r138-CR-084-cd9a51a06/`, core sha256 457fd318...; docx4j-76's x726/x727, fs71 against x720/x721 on
 r134). x726/x727 on r138 are the branch's baselines. Not merged: the merge, a fast-forward of `2.12-docx4j.4` to
