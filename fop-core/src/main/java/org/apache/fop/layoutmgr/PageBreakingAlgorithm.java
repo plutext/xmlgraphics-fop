@@ -59,7 +59,9 @@
  * after an edge (fop/CR-080); and Word mode's leading below a page's last line counted where the page places
  * footnotes (fop/CR-078); and a page-anchored obstacle's band meeting the page's first line taking the page's start
  * as its edge once the page's other obstacles are armed, and a list read again from its start counting from where it
- * began (fop/CR-081). See README.md, "Changes from Apache FOP 2.11". */
+ * began (fop/CR-081); and an anchored object's zero-height holder read past at the page-foot test of an end edge, so
+ * the holder goes with its line, and a page-anchored obstacle whose holder lands on a later page than it was taken
+ * up for taken up again there (fop/CR-084). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -965,6 +967,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (placeUnreadBand(box, pslm)) {
             return;
         }
+        takeUpOnLaterPage(box, pslm);
         if (!registry.hasPending()) {
             return;
         }
@@ -1012,6 +1015,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         int pageHeight = getLineWidth(pageStart);
+        int armedPage = -1;
         int bandTop;
         int bandBottom;
         int roomStart;
@@ -1028,6 +1032,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             } else {
                 pv = pslm.getCurrentPV();
             }
+            armedPage = pv.getPageNumber();
             int[] geometry = PageSequenceLayoutManager.columnGeometryInPage(pv, column, spanAll);
             bandTop = pageTopInList + obstacle.getBandTop() - geometry[0];
             bandBottom = pageTopInList + obstacle.getBandBottom() - geometry[0];
@@ -1134,6 +1139,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         }
         obstacle.setStarted();
+        obstacle.setArmedPage(armedPage);
         boolean clears = intrusions[0] + intrusions[1] >= columnWidth;
         // the row carries the obstacle's room too, so that a band with text on both sides is laid in the free
         // segments beside it (fop/CR-024 phase B)
@@ -1252,6 +1258,44 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     + intrusions[0] + "/" + intrusions[1] + (rewindTo != null ? ", read again from "
                     + rewindTo.position : ""));
         }
+    }
+
+    /**
+     * A page-anchored obstacle taken up for a page whose holder is met again where every reading of this list puts it
+     * on a later page: its row is taken off the page's set, and it is taken up again where the holder lands
+     * (fop/CR-084). The page's scan (scanObstaclesOfFirstPage) reads a holder where it lies before the page's bands
+     * narrow the lines above it; pushed below the page's foot since, the holder lands on the next page, where its
+     * band was never armed, the picture drawn there with the lines run over it (docx4j-76's CR-100 bench,
+     * 30aaf19677, once the holder went with its line). A holder met on the page it was taken up for is left alone.
+     */
+    private void takeUpOnLaterPage(KnuthBox box, PageSequenceLayoutManager pslm) {
+        Obstacle o = pslm.getObstacleRegistry().startedHolderOf(box.getPosition());
+        if (o == null || !o.isPageRelative() || o.getArmedPage() < 0 || pageProvider == null) {
+            return;
+        }
+        if (earliestActivePage() > o.getArmedPage()) {
+            int[] row = o.getRow();
+            if (row != null) {
+                armedObstacles.remove(row);
+                pslm.removePageObstacle(row);
+            }
+            if (log.isDebugEnabled()) {
+                log.debug("Obstacle taken up again on a later page, its holder met there: " + o);
+            }
+            o.takeUpAgain();
+        }
+    }
+
+    /** The number of the earliest page an active node begins, -1 where none (fop/CR-084). */
+    private int earliestActivePage() {
+        for (int i = startLine; i < endLine; i++) {
+            KnuthNode node = getNode(i);
+            if (node != null) {
+                return pageProvider.getPage(false, pageProvider.pageIndexOfPart(node.line),
+                        PageProvider.RELTO_CURRENT_ELEMENT_LIST).getPageViewport().getPageNumber();
+            }
+        }
+        return -1;
     }
 
     /** The node this list's reading began from (§11.8). */
@@ -2169,17 +2213,29 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      * known here only as the cap on the float's foot, which a box lying wholly below it reaches. A box beginning
      * above that foot and crossing it stayed beside the float, drawn past the body's foot, where a word processor
      * moves it, as it does with no float (Enterprise CR-001 item 55, Word's float-foot-empties). The edge is taken
-     * before it, and the content after the edge goes to the next page.
+     * before it, and the content after the edge goes to the next page. An anchored object's zero-height holder is
+     * read past, with the glue after it, as nextBoxHasContent reads it: it goes with what follows it (fop/CR-038).
+     * Stopped at, the edge fell after the holder, at the keep docx4j writes between it and its paragraph's first
+     * line, and the holder stayed at this page's foot while the line went to the next page, its picture drawn on
+     * this page (fop/CR-084; docx4j-76's CR-100 bench, 30aaf19677).
      */
     private boolean nextBoxCrossesPageFoot(int elementIdx, int edgeWidth) {
         KnuthNode pageStart = currentPageStart();
         if (pageStart == null) {
             return false;
         }
+        int afterHolder = -1;
         for (int i = elementIdx; i < par.size(); i++) {
             KnuthElement e = getElement(i);
             if (e.isBox() && !isSpaceResolverBox(e)) {
-                return e.getWidth() > 0 && edgeWidth + e.getWidth() > getLineWidth(pageStart) - listStartFlowY;
+                if (isEmptyContainerBox(e)) {
+                    afterHolder = Math.max(afterHolder, 0);
+                    continue;
+                }
+                return e.getWidth() > 0 && edgeWidth + Math.max(afterHolder, 0) + e.getWidth()
+                        > getLineWidth(pageStart) - listStartFlowY;
+            } else if (e.isGlue() && afterHolder >= 0) {
+                afterHolder += e.getWidth();
             } else if (e.isForcedBreak() && i != elementIdx) {
                 return false;
             }

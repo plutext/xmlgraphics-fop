@@ -25,7 +25,7 @@
  * obstacle, published with the intrusions, and whether the lines are narrowed by an obstacle (fop/CR-024 phase B);
  * and hook region-wrapped-shapes, a measured region's wrapped shapes placed and their bands moving the body's edge
  * (fop/CR-048). And hook page-overlays, a page's docx4j-overlay static content laid out on the page as it is finished
- * (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-082); and a row taken off the page's set (fop/CR-084). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -707,6 +707,11 @@ public class PageSequenceLayoutManager extends AbstractPageSequenceLayoutManager
     }
 
     /** @param o an obstacle of the page being filled, in its flow coordinates (fop/CR-024 §11.8) */
+    /** @param o a row the page's set no longer holds (fop/CR-084) */
+    void removePageObstacle(int[] o) {
+        pageBreaker.removePageObstacle(o);
+    }
+
     void addPageObstacle(int[] o) {
         pageBreaker.addPageObstacle(o);
     }

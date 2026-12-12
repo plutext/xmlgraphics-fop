@@ -41,8 +41,9 @@
  * band's foot with nothing beside the lines there (fop/CR-077); and the first block after an edge beside obstacles
  * clearing the bands whose side its clear names, and the list after an end edge at an obstacle's top read from the
  * flow's height where the flow lies below the top (fop/CR-080); and a list begun at a flow child that gave the list
- * before nothing but its break-before counted as begun at the child's start (fop/CR-081). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * before nothing but its break-before counted as begun at the child's start (fop/CR-081); and a row taken off the
+ * page's set where its obstacle is taken up again on a later page (fop/CR-084). See README.md, "Changes from Apache
+ * FOP 2.11". */
 
 /* $Id$ */
 
@@ -1586,6 +1587,11 @@ public class PageBreaker extends AbstractBreaker {
     }
 
     /** @param o an obstacle met while a float or another obstacle is on, added to the page's set (§11.8) */
+    /** A row taken off the page's set: its obstacle is taken up again on a later page (fop/CR-084). */
+    void removePageObstacle(int[] o) {
+        pageObstacles.remove(o);
+    }
+
     void addPageObstacle(int[] o) {
         pageObstacles.add(o);
     }

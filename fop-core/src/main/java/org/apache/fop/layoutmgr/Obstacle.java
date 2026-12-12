@@ -19,8 +19,8 @@
  * Apache FOP 2.11: hook obstacles-in-the-line, a rectangle on the page the lines wrap around (fop/CR-024 phase A); and
  * the free segments beside the obstacles of a band with text on both sides, and an anchored obstacle's row kept to
  * be moved with its holder (fop/CR-024 phase B); a word processor's drawing, its band settled once and kept below the
- * flow's top (hook anchored-drawing-band, fop/CR-050).
- * See README.md, "Changes from Apache FOP 2.11". */
+ * flow's top (hook anchored-drawing-band, fop/CR-050); the page a page-relative obstacle was taken up for
+ * (fop/CR-084). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -55,6 +55,8 @@ public final class Obstacle {
     private final int distanceStart;
     private final int distanceEnd;
     private boolean started;
+    /** the number of the page a page-relative obstacle was taken up for (fop/CR-084) */
+    private int armedPage = -1;
     /** the row the page breaker made for the obstacle on its page, in that page's flow heights, or null */
     private int[] row;
     /** hook anchored-drawing-band (fop/CR-050): a word processor's drawing, docx4j:anchored-band="word" */
@@ -271,6 +273,19 @@ public final class Obstacle {
     public void takeUpAgain() {
         started = false;
         row = null;
+        armedPage = -1;
+    }
+
+    /**
+     * @param page the number of the page a page-relative obstacle was taken up for, -1 where none (fop/CR-084)
+     */
+    public void setArmedPage(int page) {
+        armedPage = page;
+    }
+
+    /** @return the number of the page a page-relative obstacle was taken up for, -1 where none (fop/CR-084) */
+    public int getArmedPage() {
+        return armedPage;
     }
 
     /**
