@@ -94,3 +94,29 @@ time's AM/PM as well, the day having changed between the runs. fs9's FOs carry n
 else was expected to move.
 
 **The gate:** docx4j-76's, with its tree writing the attribute. To follow.
+
+## 6. Gate x722 on r136, and the correction
+
+**x722 and x723** (docx4j-76, r7910; fs70, which writes the attribute and the picture holder's keep; r136, which
+carries fop/CR-084 too; against x720 and x721, fs70 on r134; comment balloons off and on, identical results): NOT a
+pass. 9082a99ee8 and c5b63f5273 gained, but there were about 300 movers, where only blocks sized from a sub- or
+superscript run were expected. The losses:
+- real 15_en-US_536, 1 page to 2;
+- real3 16_en-AU_num_tbl_3493, 16 to 17;
+- real2 12_en-US_tbl_1933, 0.9451 to 0.8681;
+- ndb 3c4058034c, 1.0000 to 0.8776, and 2cf5d3545b, 0.4898 to 0.4694.
+
+Rendering their FOs on r134, r135 and r136 put every one of these on this change, r135 against r134. (ndb e1047ee31c's
+16 pages were fop/CR-084's, its §8.) Each holds blocks whose multiple is below 1. There, docx4j writes the block's
+line-height equal to its line-box, and the spans' line-heights are the plain pitch too, so a multiple below 1 is applied
+to nothing. Taken as stated, 536's 0.9 made every line 11% tall. Elsewhere, the block's line-height over its line-box is
+the multiple but for docx4j's rounding of the line-height to 0.001pt, so taken as stated, lines moved 0.1pt here and
+there (e1047ee31c's 1.079 paragraphs).
+
+**The correction (fb866bd3c):** the stated multiple is taken only where the block's line-height over its line-box
+departs from it by more than 1%. That means the block was sized from a run whose line-height and box are at different
+sizes. A multiple below 1 counts as 1. Elsewhere the lines are read as before. Results:
+- the five documents lay out line for line as on r134;
+- 9082a99ee8 and c5b63f5273 lay out as at r135;
+- `LineMultipleTestCase` adds an ordinary block read as before, and a multiple below 1 counting as 1. Both fail on r135.
+
