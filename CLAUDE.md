@@ -213,7 +213,7 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-13, 10:40. **NEXT: build `fop/CR-085` (Word for Mac's 1/300-inch paint grid), ORDERED by Jason here
+Last updated 2026-12-13, 10:22 (commit time). **NEXT: build `fop/CR-085` (Word for Mac's 1/300-inch paint grid), ORDERED by Jason here
 on 2026-12-13 ("build CR-085"), after its measurement and draft (ae5b8230a; read
 `docs/developer/change-requests/CR-085-mac-paint-grid.md` first: §2 the measurements, §3 the design, §5 open).**
 - **Steps:**
