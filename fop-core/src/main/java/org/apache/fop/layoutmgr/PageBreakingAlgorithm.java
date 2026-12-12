@@ -1139,8 +1139,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         }
         obstacle.setStarted();
-        obstacle.setArmedPage(armedPage);
         boolean clears = intrusions[0] + intrusions[1] >= columnWidth;
+        // a band that clears the column is not taken up again on a later page: its own clearance pushes its holder,
+        // which CR-024 §11.5's deferral deals with, and taken up again there it pushed the holder on to the next page,
+        // and the next (gate x722: ndb e1047ee31c's five full-width boxes, 6 pages to 16)
+        obstacle.setArmedPage(clears ? -1 : armedPage);
         // the row carries the obstacle's room too, so that a band with text on both sides is laid in the free
         // segments beside it (fop/CR-024 phase B)
         int[] inFlow = Obstacle.row(bandTop - pageTopInList, bandBottom - pageTopInList, intrusions, clears,
@@ -1270,7 +1273,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      */
     private void takeUpOnLaterPage(KnuthBox box, PageSequenceLayoutManager pslm) {
         Obstacle o = pslm.getObstacleRegistry().startedHolderOf(box.getPosition());
-        if (o == null || !o.isPageRelative() || o.getArmedPage() < 0 || pageProvider == null) {
+        if (o == null || !o.isPageRelative() || o.getArmedPage() < 0 || o.isTakenUpOnLaterPage()
+                || pageProvider == null) {
             return;
         }
         if (earliestActivePage() > o.getArmedPage()) {
@@ -1283,6 +1287,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 log.debug("Obstacle taken up again on a later page, its holder met there: " + o);
             }
             o.takeUpAgain();
+            o.setTakenUpOnLaterPage();
         }
     }
 

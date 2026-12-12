@@ -57,6 +57,8 @@ public final class Obstacle {
     private boolean started;
     /** the number of the page a page-relative obstacle was taken up for (fop/CR-084) */
     private int armedPage = -1;
+    /** whether it was taken up again on a later page (fop/CR-084) */
+    private boolean takenUpOnLaterPage;
     /** the row the page breaker made for the obstacle on its page, in that page's flow heights, or null */
     private int[] row;
     /** hook anchored-drawing-band (fop/CR-050): a word processor's drawing, docx4j:anchored-band="word" */
@@ -286,6 +288,16 @@ public final class Obstacle {
     /** @return the number of the page a page-relative obstacle was taken up for, -1 where none (fop/CR-084) */
     public int getArmedPage() {
         return armedPage;
+    }
+
+    /** The obstacle was taken up again on a later page, its holder met there; it is not again (fop/CR-084). */
+    public void setTakenUpOnLaterPage() {
+        takenUpOnLaterPage = true;
+    }
+
+    /** @return whether the obstacle was taken up again on a later page (fop/CR-084) */
+    public boolean isTakenUpOnLaterPage() {
+        return takenUpOnLaterPage;
     }
 
     /**
