@@ -88,7 +88,9 @@ over-long line in the change notice.
 **The drop:** r135, `~/fop-renderers/r135-CR-083-afec102e0/` (r7910 `~/cp/r135/`). The three jars are CI's; core sha256
 3e58560c154cc4746eab80e32b984a766c4f084c330b51fec8bdb7e9068c0503.
 
-**The corpus** (fs9 on r7910, r135 against r134): to follow. fs9's FOs carry no `docx4j:line-multiple`, so every
-document should be the same.
+**The corpus** (fs9 on r7910, 18:53 to 19:13 UTC on 2026-12-12, mutool 1.23.10), r135 against r134: 540 of 556 the
+same. The 16 others differ only in date and time fields (`datecheck.py`): 15 in their digits, and 5361 in its printed
+time's AM/PM as well, the day having changed between the runs. fs9's FOs carry no `docx4j:line-multiple`, so nothing
+else was expected to move.
 
 **The gate:** docx4j-76's, with its tree writing the attribute. To follow.
