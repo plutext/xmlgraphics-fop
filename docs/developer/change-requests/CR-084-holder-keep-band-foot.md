@@ -112,3 +112,34 @@ same; 5361 and 11875 differ only in their time digits. fs9's FOs (docx4j d63e584
 and no page-anchored picture in them lands on a later page than its page's scan expects.
 
 **The gate:** docx4j-76's, with 30aaf19677 among x660's documents (fop/CR-081's). To follow.
+
+## 8. Gate x722 on r136, and the correction
+
+**x722 and x723** (docx4j-76, r7910; fs70 with the holder's keep and `docx4j:line-multiple`, on r136 against r134;
+comment balloons off and on, identical results): NOT a pass.
+- **Gains:** ndb 30aaf19677 0.7887 to 1.0000, 3 pages as Word's (it had 2); af540c50e4 0.6040 to 0.6238; 2319b00645
+  +0.0024.
+- **Losses:** ndb e1047ee31c went from 6 pages, Word's, to 16. This was this change's part (2) alone: part (1) alone
+  gives 6. The other losses were fop/CR-083's (its §6).
+
+e1047ee31c has five full-width boxes 130.55pt down their pages, each a band that clears the column. Each was taken up
+again on the next page when its holder was met there. Its own clearance then pushed the holder on to the following page,
+and the next: pages 4 to 10. A band that clears the column pushes its own holder, which fop/CR-024 §11.5's deferral
+deals with.
+
+**The correction (rebased as f029364b7):**
+- an obstacle whose band clears the column records no page to be taken up again from;
+- an obstacle taken up again on a later page isn't taken up again a second time (`Obstacle.setTakenUpOnLaterPage`).
+
+Results:
+- e1047ee31c is back at 6 pages, line for line as on r134;
+- the bench variants a1 and c1 are as at r136 (image3 on page 2, the text beside it at 323.9);
+- `HolderKeepBandFootTestCase` passes.
+
+**r137** (CR-083 and CR-084 corrected, head f029364b7; `~/fop-renderers/r137-CR-084-f029364b7/`, r7910 `~/cp/r137/`, core
+sha256 a75f66caf15b11d5414bdebfbf535687ee85cb08ebabd4bdffae144ca88efc19): CI's command 4451 tests, 0 failures;
+checkstyle 0; spotbugs 0. The corpus against r136, and docx4j-76's re-gate: to follow.
+
+The branch was rebased onto CR-083's correction, so the code commit 547217eab is now 7b35a2cba, and r136 was built
+from it.
+
