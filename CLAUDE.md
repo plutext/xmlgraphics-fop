@@ -224,6 +224,11 @@ working tree is on `2.12-docx4j.4`.**
   merge commit sent to it. docx4j commits its LINE_MULTIPLE side on Jason's word in its session.
 - Registry: both done with re-baselines, `.4` "CR-070 to CR-084" (sent to docx4j-portfolio-9e).
 - Also Jason's: an upstream report of the XMLWhiteSpaceHandler defect.
+- **`fop/CR-085` (Word for Mac's 1/300-inch paint grid) is DRAFTED from measurements, not ordered** (ae5b8230a;
+  registry proposed, portfolio 9f5931c). On docx4j-76's brief; Jason: "Measure first". Word for Mac paints text sizes
+  (rounded to the nearest 0.24pt), baselines, rules, borders and shading on the grid, in content space before CR-082's
+  scale; not line starts, not images. Design: `docx4j:paint-grid` on the master, capability `paint-grid`; 3 to 5 days.
+  Building is Jason's word; then ask portfolio for CI slots. Tools `~/fop-session-tools/2026-12-13-macgrid/`.
 
 The paragraph that follows is the state before it, kept.
 
