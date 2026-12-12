@@ -226,8 +226,8 @@ public class LineMultipleTestCase {
      */
     @Test
     public void aBlankLineOfASuperscriptSizedBlock() throws Exception {
-        String block = "font-size=\"7.8pt\" line-height=\"16.1pt\" docx4j:line-box=\"9.1pt\" docx4j:baseline=\"7.15pt\" "
-                + "white-space-treatment=\"preserve\" white-space-collapse=\"false\" ";
+        String block = "font-size=\"7.8pt\" line-height=\"16.1pt\" docx4j:line-box=\"9.1pt\" "
+                + "docx4j:baseline=\"7.15pt\" white-space-treatment=\"preserve\" white-space-collapse=\"false\" ";
         String space = "<fo:inline baseline-shift=\"4pt\" font-size=\"7.8pt\"><fo:inline line-height=\"16.1pt\" "
                 + "docx4j:font=\"Courier\"> </fo:inline></fo:inline>";
         Element line = (Element) areaTree(fo(block + "docx4j:line-multiple=\"1.15\"", space))
