@@ -144,3 +144,23 @@ same; 5361 and 11875 differ only in their time digits. docx4j-76's re-gate: to f
 The branch was rebased onto CR-083's correction, so the code commit 547217eab is now 7b35a2cba, and r136 was built
 from it.
 
+**Gate x724 on r137** (fs71): nearly clean for this change.
+- 30aaf19677 0.7887 to 1.0000, at Word's 3 pages.
+- e1047ee31c back as on r134.
+- One mover to explain: ndb af540c50e4, 2 pages to 3, its score 0.6040 to 0.6238.
+  - Its page-anchored floating table, square at 312.8 on page 2, had its band armed for page 1 by the page's scan. On
+    r134, page 2's lines ran under the table ("Cases reported" at 369, "Statistics" at 448, the table drawn from 312.8
+    to about 650).
+  - With this change the band is armed on page 2, and those lines go below it.
+  - The page runs over because of older drift: our page 2 opens with about 8 lines Word has on page 1. And Word sets the
+    footnote lines beside the table in its 52.8pt room, words broken, where Word mode sends them below.
+  - Explained, not this change's fault.
+
+**r138** (CR-083's blank-line correction, its §7; this change as in r137; head cd9a51a06;
+`~/fop-renderers/r138-CR-084-cd9a51a06/`, r7910 `~/cp/r138/`, core sha256
+457fd3182f336ee312057b84f4fa51f5fe88f81d6c535f0aee3aeed4dfbe9980):
+- CI's command 4452 tests, 0 failures; checkstyle 0; spotbugs 0.
+- The corpus (fs9 on r7910, 21:04 to 21:43 UTC, mutool 1.23.10) against r137: 554 of 556 the same; 5361 and 11875 time
+  digits only.
+- docx4j-76's re-gate: to follow.
+
