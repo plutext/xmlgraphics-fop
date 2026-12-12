@@ -107,6 +107,8 @@ The bench's FO variants through RenderFo, on r135 with the change as an overlay:
 **The drop:** r136, `~/fop-renderers/r136-CR-084-547217eab/` (r7910 `~/cp/r136/`). It carries CR-083 too; the three jars
 are CI's. Core sha256 6948a82d70c994b7274602f1686e023feb345ff07c160003f35f6b3f88e0cc03.
 
-**The corpus** (fs9 on r7910, r136 against r135): to follow.
+**The corpus** (fs9 on r7910, 19:01 to 19:17 UTC on 2026-12-12, mutool 1.23.10), r136 against r135: 554 of 556 the
+same; 5361 and 11875 differ only in their time digits. fs9's FOs (docx4j d63e58438) put no keep on a picture's holder,
+and no page-anchored picture in them lands on a later page than its page's scan expects.
 
 **The gate:** docx4j-76's, with 30aaf19677 among x660's documents (fop/CR-081's). To follow.
