@@ -73,14 +73,34 @@ public class LineMultipleTestCase {
             + " mmmm nnnn oooo pppp</fo:inline>";
 
     private static String fo(String blockAttributes) {
+        return fo("font-size=\"7.8pt\" line-height=\"16.1pt\" docx4j:line-box=\"9.1pt\" docx4j:baseline=\"7.15pt\" "
+                + blockAttributes, RUNS);
+    }
+
+    private static String fo(String blockAttributes, String content) {
         return "<fo:root xmlns:fo=\"http://www.w3.org/1999/XSL/Format\" " + NS + ">"
                 + "<fo:layout-master-set><fo:simple-page-master master-name=\"m\" page-width=\"200pt\" "
                 + "page-height=\"400pt\" margin=\"0pt\"><fo:region-body/></fo:simple-page-master>"
                 + "</fo:layout-master-set><fo:page-sequence master-reference=\"m\">"
-                + "<fo:flow flow-name=\"xsl-region-body\"><fo:block font-family=\"Courier\" font-size=\"7.8pt\" "
-                + "line-height=\"16.1pt\" docx4j:line-box=\"9.1pt\" docx4j:baseline=\"7.15pt\" "
-                + "docx4j:line-rule=\"auto\" " + blockAttributes + ">" + RUNS + "</fo:block>"
+                + "<fo:flow flow-name=\"xsl-region-body\"><fo:block font-family=\"Courier\" "
+                + "docx4j:line-rule=\"auto\" " + blockAttributes + ">" + content + "</fo:block>"
                 + "</fo:flow></fo:page-sequence></fo:root>";
+    }
+
+    /** Each line's box, leading below and the offsets of its areas: what the layout gives the lines. */
+    private static String lineAreas(Document doc) {
+        StringBuilder sb = new StringBuilder();
+        NodeList lines = doc.getElementsByTagName("lineArea");
+        for (int i = 0; i < lines.getLength(); i++) {
+            Element line = (Element) lines.item(i);
+            sb.append(line.getAttribute("bpd")).append('+').append(line.getAttribute("space-after"));
+            NodeList inner = line.getElementsByTagName("*");
+            for (int j = 0; j < inner.getLength(); j++) {
+                sb.append(' ').append(((Element) inner.item(j)).getAttribute("offset"));
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
     }
 
     private static Document areaTree(String fo) throws Exception {
@@ -161,6 +181,42 @@ public class LineMultipleTestCase {
         assertEquals(3, lines.length);
         assertEquals("box", 9100, lines[0][0]);
         assertEquals("baseline", 7150, lines[0][1]);
+    }
+
+    /**
+     * A block docx4j sized from a full-size run: its line-height over its line-box is the multiple but for docx4j's
+     * rounding of the line-height, and its lines are read as before, the stated multiple aside (gate x722: taken as
+     * stated, lines moved 0.1pt here and there in ordinary paragraphs).
+     */
+    @Test
+    public void anOrdinaryBlockIsReadAsBefore() throws Exception {
+        String block = "font-size=\"12pt\" line-height=\"16.103pt\" docx4j:line-box=\"14pt\" docx4j:baseline=\"11pt\" ";
+        String runs = "<fo:inline line-height=\"16.103pt\" docx4j:font=\"Courier\">aaaa bbbb cccc dddd eeee ffff gggg"
+                + "</fo:inline><fo:inline line-height=\"16.051pt\" docx4j:font=\"Courier\"> hhhh iiii jjjj</fo:inline>";
+        assertEquals(lineAreas(areaTree(fo(block, runs))),
+                lineAreas(areaTree(fo(block + "docx4j:line-multiple=\"1.15\"", runs))));
+    }
+
+    /**
+     * A multiple below 1 counts as 1: docx4j applies it to nothing, the block's and the spans' line-heights the plain
+     * pitch (gate x722: corpus 536's 0.9, every line 11% tall where taken as stated). An ordinary block is read as
+     * before; one sized from a subscript has the full-size box and no leading.
+     */
+    @Test
+    public void aMultipleBelowOneCountsAsOne() throws Exception {
+        String block = "font-size=\"12pt\" line-height=\"14pt\" docx4j:line-box=\"14pt\" docx4j:baseline=\"11pt\" ";
+        String runs = "<fo:inline line-height=\"14pt\" docx4j:font=\"Courier\">aaaa bbbb cccc dddd eeee ffff gggg"
+                + "</fo:inline>";
+        assertEquals(lineAreas(areaTree(fo(block, runs))),
+                lineAreas(areaTree(fo(block + "docx4j:line-multiple=\"0.9\"", runs))));
+        String sub = "font-size=\"7.8pt\" line-height=\"14pt\" docx4j:line-box=\"9.1pt\" docx4j:baseline=\"7.15pt\" "
+                + "docx4j:line-multiple=\"0.9\"";
+        String subRuns = "<fo:inline font-size=\"12pt\" line-height=\"14pt\" docx4j:font=\"Courier\">aaaa </fo:inline>"
+                + "<fo:inline baseline-shift=\"-1.76pt\" font-size=\"7.8pt\"><fo:inline line-height=\"14pt\" "
+                + "docx4j:font=\"Courier\">eeee ffff</fo:inline></fo:inline>";
+        Element line = (Element) areaTree(fo(sub, subRuns)).getElementsByTagName("lineArea").item(0);
+        assertEquals("14000", line.getAttribute("bpd"));
+        assertEquals("0", line.getAttribute("space-after"));
     }
 
     @Test

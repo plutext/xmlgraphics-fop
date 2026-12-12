@@ -1457,7 +1457,8 @@ public class WordLineLayoutManager extends LineLayoutManager {
                      * over its line-box, it was the dominant run's: where that run is a sub- or superscript, docx4j
                      * writes its line-height at the declared size and its line-box at the drawn size (65%), and a
                      * 1.15 paragraph's lines took 1.769 (bench 9082a99ee8, docx4j-76). */
-                    double factor = wordLineMultiple > 0 ? wordLineMultiple
+                    double multiple = statedMultiple(lineHeight);
+                    double factor = multiple > 0 ? multiple
                             : lineHeight > wordLineBox ? (double) lineHeight / wordLineBox : 1;
                     if (factor > 1) {
                         leading = (int) Math.round(box * factor) - box;
@@ -2542,6 +2543,24 @@ public class WordLineLayoutManager extends LineLayoutManager {
     private final double wordLineMultiple;
 
     /**
+     * The block's stated auto multiple where its line-height over its line-box is not it, else 0 (fop/CR-083): docx4j
+     * sized the block from a sub- or superscript run, its line-height at the declared size and its line-box at the
+     * drawn size. Elsewhere the ratio is the multiple but for docx4j's rounding of the line-height, and read as before
+     * no line moves (gate x722: 0.1pt here and there where the stated multiple was taken for every block). A multiple
+     * below 1 docx4j applies to nothing, the block's and its spans' line-heights the plain pitch, so it counts as 1
+     * (gate x722: corpus 536's 0.9, every line 11% tall where taken as stated).
+     * @param blockLineHeight the block's line-height, millipoints
+     * @return the multiple, or 0 where the block's ratio stands
+     */
+    private double statedMultiple(int blockLineHeight) {
+        if (wordLineMultiple <= 0 || wordLineBox <= 0) {
+            return 0;
+        }
+        double m = Math.max(wordLineMultiple, 1);
+        return Math.abs((double) blockLineHeight / wordLineBox - m) > 0.01 * m ? m : 0;
+    }
+
+    /**
      * A block's docx4j:line-multiple: a positive finite number, else 0 (fop/CR-083).
      * @param value the attribute's value, or null
      * @return the multiple, or 0 where absent or not understood
@@ -2669,8 +2688,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * Read through the block's line-height over its line-box, a block docx4j sized from such a run scaled every
          * run by the drawn size's share: a Verdana run beside a subscript Calibri run took 8.69pt for 13.37
          * (bench 9082a99ee8, a line 3.9pt high and every pitch 22.2 for Word's 26.1). */
-        if (wordLineMultiple > 0 && wordLineRule == RULE_AUTO && pitch > 0 && (pitch != lh || docFont != null)) {
-            pitch = (int) Math.round(pitch / wordLineMultiple);
+        double multiple = statedMultiple(lh);
+        if (multiple > 0 && wordLineRule == RULE_AUTO && pitch > 0 && (pitch != lh || docFont != null)) {
+            pitch = (int) Math.round(pitch / multiple);
         } else if (pitch == lh && wordLineRule == RULE_AUTO && wordLineBox > 0
                 && docFont != null) {
             pitch = wordLineBox;
