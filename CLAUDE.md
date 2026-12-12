@@ -213,6 +213,28 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 06:25. **On Jason's word here ("Build both", 2026-12-13 05:43, after docx4j-76's CR-100 bench
+briefs): `fop/CR-083` and `fop/CR-084` are BUILT, stacked, and handed to docx4j-76's gate; not gated, not merged. The
+working tree is on `CR-084-holder-keep-band-foot` (tasks.py reads both docs from it).**
+- **`fop/CR-083`** (branch `CR-083-line-multiple` from 47a9cb032; code afec102e0; drop r135): Word mode takes the auto
+  multiple from `docx4j:line-multiple` (`WordLayoutElementMapping.LINE_MULTIPLE`), not line-height over line-box, which
+  is wrong where docx4j sizes a block from a sub- or superscript run (bench 9082a99ee8, c5b63f5273, baselines 3.9pt
+  high). No capability. CI 4446/0; fs9 on r7910 against r134 540 of 556 the same, 16 date fields. docx4j holds its
+  constant's commit for the fork's.
+- **`fop/CR-084`** (stacked; code 547217eab; drop r136 carries both): a page-anchored picture's holder goes with its
+  line at a band's foot (the page-foot test reads past the holder, CR-038's rule at CR-036's test), and a page-relative
+  obstacle armed for a page its holder doesn't land on is taken up again there (bench 30aaf19677). Known limit:
+  the wrongly armed band still narrows the first page's lines (0.6pt there). CI 4449/0; fs9 against r135 554 of 556.
+- Registry: both in_progress (portfolio 6c8cd40, cdc91e7, e12de95). Enterprise §6.6 items 115 and 116 proposed to
+  docx4j-76; their text goes with the gates' results. CR-083's §5 corpus record is committed on the CR-084 branch
+  (961ae3cfa): if CR-083 merges alone, cherry-pick it.
+- Tools `~/fop-session-tools/2026-12-13-bench/`; standing CI slots from portfolio for both CRs (start and end lines with
+  `date`'s times, counts, lowest MemAvailable).
+- `.4` (CR-070 to CR-082) unchanged, local at 47a9cb032; its push and release are Jason's; the XMLWhiteSpaceHandler
+  upstream report too.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-11, 22:30. **On Jason's word ("merge"): `fop/CR-082` (docx4j CR-100's comment balloons, Word's
 markup page; capabilities `page-paint-transform`, `anchor-positions`, `page-overlays`, the 45th to 47th) is MERGED to
 `2.12-docx4j.4` by fast-forward at 4fb2219bc, record 65bf59b97, and joins `.4`.** The merged head's unsigned release
