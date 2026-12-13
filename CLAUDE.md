@@ -213,6 +213,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 05:55. **On Jason's word ("merge"): `fop/CR-087` (fs06: in static content, a block's lines wrap
+around a positioned container marked fox:wrap; capability `static-content-wrap`, the 49th; Enterprise §6.6 item 119)
+is MERGED to `2.12-docx4j.4` by fast-forward at 68aae0674, record 5e1b0bfc5, and joins `.4`.**
+- The merged head's unsigned release build has jars equal to r142's, entry for entry. **x758 and x759 on r142 are the
+  fork's baselines.** The working tree is on `2.12-docx4j.4`; the branch `CR-087-static-content-wrap` is kept, local.
+- **`.4` holds CR-070 to CR-087**, all gated and merged, 49 capabilities; local, past origin's 661fbfeae. The push, the
+  version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
+- **Recorded:** Enterprise item 119 closed in the fork (8930acb); the registry's done, the re-baseline at 5e1b0bfc5 and
+  `.4` "CR-070 to CR-087" sent to docx4j-portfolio-9e.
+- **When `.4` is released, tell docx4j-76:** it then commits its LINE_MULTIPLE side (fop/CR-083's attribute, no
+  capability) and CR-086's t2p fixtures, both held because docx4j's tests run against the released `.3`.
+- The release build started at 6.83 GB, under the portfolio's 7 GB line (harmless, told; memory
+  `memory-slot-before-corpus-run`). Wait for 7 GB before any Maven start.
+- r7910 keeps my last two fs9 outputs (r141, r142); delete the older when the next drop's run starts.
+- Also Jason's, as before: an upstream report of the XMLWhiteSpaceHandler defect.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 23:00. **`fop/CR-087` (fs06: in static content, a block's lines wrap around a positioned
 container marked fox:wrap; capability `static-content-wrap`, the 49th) is BUILT on Jason's standing order (about 22:05,
 below) from docx4j-76's spec (docx4j CR-099 phase 6 step 2), and HANDED to docx4j-76's gate as drop r142; not gated,
