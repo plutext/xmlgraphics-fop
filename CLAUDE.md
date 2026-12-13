@@ -228,6 +228,9 @@ record 9fbe95603, and joins `.4`.**
     docx4j-portfolio-9e).
 - docx4j needs no change for CR-086 (its workaround 1bb5708f2 stays unshipped, on Jason's word); its CR-085 paint-grid
   side is still uncommitted in docx4j-76's tree, held for Jason's word there.
+- **When `.4` is released, tell docx4j-76:** it holds the t2p fixtures (test and docx from 1bb5708f2, without the
+  workaround code) for its move to a released `.4`, since docx4j builds against the released `.3` and they would fail
+  there.
 - Also Jason's, as before: an upstream report of the XMLWhiteSpaceHandler defect; r7910's disk cleanup (97% full; my
   fs9 outputs r127 to r137 hold about 4.9 GB).
 
