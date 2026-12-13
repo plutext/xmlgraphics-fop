@@ -241,8 +241,10 @@ not merged.** The working tree is on branch `CR-087-static-content-wrap`, cut fr
 - **At the merge (Jason's):** the head block (merged, Serves item 119, Registry done), the `.4` release note's gate
   line (the entry and the 49-capability line are in), item 119's merged line, the registry's done with a re-baseline and
   `.4` "CR-070 to CR-087".
-- **r7910's disk:** 99%, 1.9 GB free at 22:59, maybe short of a gate's ~2 GB. My fs9 outputs r127 to r137 (~4.9 GB)
-  are reproducible; the cleanup is Jason's.
+- **r7910's disk:** on Jason's word ("remove your old output from the r7910", 2026-12-14 04:48) my superseded output
+  is deleted: fs9 r119 to r139, g139, g140, the one-off renders, and the old harness's `out118` and `root`. Kept:
+  `~/fork/fs9/r141` and `r142` (the current baselines), the scripts and classpath files; `~/cp/` (drops, shared with
+  docx4j-76's class sets) untouched. 13 GB free (87%), from 1.9 GB. Keep only the last two fs9 outputs from here.
 - **Tools:** `~/fop-session-tools/2026-12-13-cr087-build/` (`ov.sh`, `t.sh`, `runfo.sh`, `probecmp.py` for the probes
   against Word, `extents.py` for line extents).
 
