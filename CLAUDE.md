@@ -221,7 +221,7 @@ is MERGED to `2.12-docx4j.4` by fast-forward at 68aae0674, record 5e1b0bfc5, and
 - **`.4` holds CR-070 to CR-087**, all gated and merged, 49 capabilities; local, past origin's 661fbfeae. The push, the
   version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
 - **Recorded:** Enterprise item 119 closed in the fork (8930acb); the registry's done, the re-baseline at 5e1b0bfc5 and
-  `.4` "CR-070 to CR-087" sent to docx4j-portfolio-9e.
+  `.4` "CR-070 to CR-087" with CR-087 in its depends_on (portfolio 3eab3db).
 - **When `.4` is released, tell docx4j-76:** it then commits its LINE_MULTIPLE side (fop/CR-083's attribute, no
   capability) and CR-086's t2p fixtures, both held because docx4j's tests run against the released `.3`.
 - The release build started at 6.83 GB, under the portfolio's 7 GB line (harmless, told; memory
