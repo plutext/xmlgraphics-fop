@@ -220,6 +220,15 @@ sizes-only mode").
   - on f0070fef24 and 28033140a2, sizes 11.04, baselines and paths as r139 paints them without the attribute, and
     glyph x within 0.0005pt;
   - the full form's content stream byte-identical to r139's.
+- **Corpus, drop r140 on r7910** (`~/fork/fs9/g140/`): the 556 fs9 FOs of §6.
+  - Without the attribute and with `"0.24pt"`, r140 is the same as r139 on all 556 documents, compared with
+    `cmpfs9.py`.
+  - With `"0.24pt sizes"`, against the render without the attribute:
+    - every page count and glyph sequence is the same, and no baseline moved;
+    - glyph x is within 0.002pt, or 0.0041pt in §6's four documents;
+    - 12,773,467 of 12,778,014 sizes are on the grid, as with the full form, the rest sub- and superscripts;
+    - paths are as without the attribute.
 - **Tests:** `PaintGridTestCase.sizesAloneLeaveTheRestAsItWas` (both layout modes), and the values in
-  `valuesAndRounding`.
+  `valuesAndRounding`. CI's command 4459/0, checkstyle 0, spotbugs 0; code 18e15d777, drop r140
+  (`~/fop-renderers/r140-CR-085-18e15d777/`, core sha256 0183cd6e...).
 
