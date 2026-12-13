@@ -234,10 +234,13 @@ not merged.** The working tree is on branch `CR-087-static-content-wrap`, cut fr
 - **Found:** Word's second line is beside the frame because the frame holds its paragraph's 8pt after. docx4j writes
   none; with it added by hand, every line breaks as Word's. Put to docx4j-76 (CR-087 §3).
 - **Recorded:** registry `fop/CR-087` in_progress (portfolio 8fe72bc), docx4j/CR-099.6 depending on it (313f0e3).
-  Enterprise §6.6 item 119 proposed to docx4j-76, not added (the file is clean; waiting on its yes).
-- **At the merge (Jason's):** the head block (merged, Registry done), the `.4` release note's gate line (the entry and
-  the 49-capability line are in), item 119 if added, the registry's done with a re-baseline and `.4` "CR-070 to
-  CR-087".
+  Enterprise §6.6 item 119 added at cd46ade (on docx4j-76's yes, that file alone); CR-087's head block still says
+  "proposed", for the merge's record commit to change.
+- **The gate waits on docx4j:** docx4j-76 writes the marking (on `static-content-wrap`) and the frame paragraph's
+  space-after on Jason's go-ahead in its session, then gates both against r142 with r141 the baseline.
+- **At the merge (Jason's):** the head block (merged, Serves item 119, Registry done), the `.4` release note's gate
+  line (the entry and the 49-capability line are in), item 119's merged line, the registry's done with a re-baseline and
+  `.4` "CR-070 to CR-087".
 - **r7910's disk:** 99%, 1.9 GB free at 22:59, maybe short of a gate's ~2 GB. My fs9 outputs r127 to r137 (~4.9 GB)
   are reproducible; the cleanup is Jason's.
 - **Tools:** `~/fop-session-tools/2026-12-13-cr087-build/` (`ov.sh`, `t.sh`, `runfo.sh`, `probecmp.py` for the probes
