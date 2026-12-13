@@ -94,7 +94,9 @@ Without the change the first five fail. `Docx4jHooksTestCase`: 49 capabilities.
 - Drop r142: `~/fop-renderers/r142-CR-087-dd8090d45/`, core sha256 b529d2ff...; events and util are r141's (r139's).
   Its core jar differs from r141's only in the four changed classes and their inner classes. r7910 has it at
   `~/cp/r142/`.
-- Pending: the corpus (fs9) on r7910 against r141.
+- The corpus (fs9, 556 documents) on r7910, r142 against r141 (`cmpfs9.py`): 554 the same, the other two 5361 and
+  11875, which always differ, being times. No corpus FO holds the shape (docx4j at fs9 marks no frame in static
+  content this way), so §6's last limit doesn't arise there.
 
 ## 6. Limits and open
 
