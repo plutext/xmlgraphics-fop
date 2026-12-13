@@ -33,7 +33,8 @@
  * letters the rest (fop/CR-071); and Word mode's emergency break breaks an over-long word at its run boundaries too,
  * and every word where the measure is zero or less, one glyph a line (fop/CR-073); and auto spacing's multiple read
  * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
- * (fop/CR-083). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-083); and auto spacing's leading on a line an inline picture raises taken of the line's text, not of the
+ * picture (fop/CR-086). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1324,6 +1325,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
             // descent in Word (its bottom is the picture's), text runs bring theirs
             int ascent = 0;
             int descent = 0;
+            // fop/CR-086: the line's text alone, and the tallest box whose bottom sits on the baseline (a picture)
+            int textAscent = 0;
+            int pictureAscent = 0;
             // the line's reach with its runs' text effects (fop/CR-043), where any has room: a line without is not
             // touched (its descent can be below 0, which a reach of 0 would raise)
             boolean hasRoom = false;
@@ -1356,8 +1360,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     }
                     ascent = Math.max(ascent, run[0]);
                     if (run[2] == 1) {
+                        pictureAscent = Math.max(pictureAscent, run[0]);
                         continue;
                     }
+                    textAscent = Math.max(textAscent, run[0]);
                     descent = Math.max(descent, run[1]);
                     /* fop/CR-043: a run's text effects (a shadow, a glow, a reflection) take room in Word's line beyond
                      * the run's box, as in WordArt (docx4j CR-083 phase 3, D13 and D22): each run's own reach, the
@@ -1470,7 +1476,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     double factor = stated > 0 ? stated
                             : lineHeight > wordLineBox ? (double) lineHeight / wordLineBox : 1;
                     if (factor > 1) {
-                        leading = (int) Math.round(box * factor) - box;
+                        /* fop/CR-086: the text's line, not a picture's rise (docx4j-76's round tier2, t2p02) */
+                        int multiplied = multipliedBox(box, descent,
+                                Math.max(textAscent, hasRoom ? roomAscent : 0), pictureAscent, wordLineBox,
+                                wordBaseline, stated > 0 ? (int) Math.round(lineHeight / stated) : wordLineBox);
+                        leading = (int) Math.round(multiplied * factor) - multiplied;
                     }
                     box += labelExtra;
                     baseline += labelExtra;
@@ -1772,6 +1782,40 @@ public class WordLineLayoutManager extends LineLayoutManager {
             return new int[] { wordBaseline, wordLineBox - wordBaseline };
         }
         return new int[] { ascent, descent };
+    }
+
+    /**
+     * The box a Word-mode line's auto multiple is taken of (fop/CR-086): the text's line, not a picture's rise.
+     *
+     * <p>Word's leading for automatic spacing is (multiple - 1) x the line's text, whatever an inline picture on the
+     * line adds above the text, as with the list label's rise (above). Measured on docx4j-76's round tier2 (Word 365
+     * for Windows and Word for Mac alike, 2026-12-13): a 72pt picture first on a line of a three-line 12pt Aptos
+     * paragraph (single line 14.65). The line after the picture's is one ordinary line of the paragraph below the
+     * picture's baseline: 14.64 at 1.0 (t2p01), 16.80 at 1.15 (t2p02; t2p04, the picture after text on its line),
+     * 29.28 at 2.0 (t2p03). The fork multiplied the line's whole box, the picture in it, and put the surplus below:
+     * 25.96 and 90.03.</p>
+     *
+     * <p>A line holding a picture and no text (t2b06: a 60pt picture, then a line break) has no descent, as before,
+     * and Word still gives it the paragraph's own line's leading (2.45 at 1.16, a 12pt line's 2.32), not the
+     * picture's (9.6). A paragraph docx4j marks as a picture alone (its {@code docx4j:line-box} equal to its
+     * {@code docx4j:baseline}, {@code WordLayoutFixups.imageOnlyLineBox}) states the picture's line and its leading
+     * itself, and is left as it was.</p>
+     *
+     * @param box the line's ascent and descent, the picture's rise included and the label's not, millipoints
+     * @param descent the line's descent, millipoints
+     * @param textTop the line's ascent without its pictures: its text runs' and their effects' room, millipoints
+     * @param pictureAscent the tallest box on the line whose bottom sits on the baseline, millipoints; 0 where none
+     * @param wordLineBox the block's {@code docx4j:line-box}, millipoints
+     * @param wordBaseline the block's {@code docx4j:baseline}, millipoints
+     * @param paragraphLine the paragraph's own line, which a line with no text is multiplied as, millipoints
+     * @return the box to take the multiple of, millipoints
+     */
+    static int multipliedBox(int box, int descent, int textTop, int pictureAscent, int wordLineBox,
+            int wordBaseline, int paragraphLine) {
+        if (pictureAscent <= textTop || wordLineBox > 0 && wordBaseline == wordLineBox) {
+            return box;
+        }
+        return textTop + descent > 0 ? textTop + descent : paragraphLine;
     }
 
     /** whether a line which comes out the box the exporter declared takes the baseline it
