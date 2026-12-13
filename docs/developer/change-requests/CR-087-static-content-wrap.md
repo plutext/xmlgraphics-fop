@@ -98,6 +98,21 @@ Without the change the first five fail. `Docx4jHooksTestCase`: 49 capabilities.
   11875, which always differ, being times. No corpus FO holds the shape (docx4j at fs9 marks no frame in static
   content this way), so §6's last limit doesn't arise there.
 
+### 5.1 The gate
+
+docx4j-76, 2026-12-14, on r7910, with docx4j's steps 1 and 2 (VERSION_17_3_9, f3742190a and 8b3b1c884: frames out of
+the flow at their `w:y`; the marking on `static-content-wrap` and the frame paragraph's spacing):
+- **x758/x759** (class set fs87 on r142) against x756/x757 (fs86 on r141), 49 hooks: events equal; the 368 probes and
+  the ndb, commented and CR-100 probe sets unchanged. Three movers, all footer page-number frames: real 4055 0.9891 to
+  1.0; 8132 (real2 and real-c2) 0.9801 to 0.9772; real3 1214 0.9675 to 0.9477. docx4j-76's reading: docx4j's step 1
+  moved them; on r141 and on `.3` they lay out the same, so none is the renderer's.
+- **x760/x761** (fs88, docx4j's step 3, 02f65bad1, on r142) against x758/x759: no scoreboard changed; 1214's page
+  numbers at Word's.
+- The frshapes and frshapes2 probes (23) with docx4j's marking on r142: every baseline within 0.33pt of Word's; fs06 on
+  Word's words.
+
+No movers from the renderer. The merge is Jason's.
+
 ## 6. Limits and open
 
 - Lines aren't set below a band that leaves no room beside it, as Word would set them.
