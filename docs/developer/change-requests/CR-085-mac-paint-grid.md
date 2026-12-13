@@ -1,13 +1,15 @@
 # CR-085: Word for Mac's 1/300-inch paint grid
 
-- **Status:** DRAFTED from measurements, not ordered; nothing built. Jason, on docx4j-76's brief ("brief the fork on Mac
-  grid painting"): "Measure first" (2026-12-13).
+- **Status:** BUILT on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at 41df0a555; not gated, not merged
+  (§6).
+  - Ordered: by Jason here on 2026-12-13 ("build CR-085"), after the measurement and draft he asked for ("Measure
+    first", on docx4j-76's brief "brief the fork on Mac grid painting").
 - **Serves:** docx4j CR-100's Mac target (the neurotic bench's oracle is Word for Mac 16.115.3). A new Enterprise CR-001
   §6.6 item (117, proposed): Word for Mac paints text, rules and shading on a 0.24pt grid, and the fork paints at
   layout precision. Item 27 (Word's 1/300-inch step for leaders, in layout) is the nearest; this is painting.
-- **Capability:** `paint-grid`, the 48th, proposed.
+- **Capability:** `paint-grid`, the 48th.
 - **Upstream:** none. It's a word processor's rendering, not XSL.
-- **Registry:** `fop/CR-085`, to propose.
+- **Registry:** `fop/CR-085`, in_progress.
 
 ## 1. Why
 
@@ -97,3 +99,82 @@ edges. Gate: docx4j-76's 1000-document Mac render against 71.52, the Windows gat
 - What Word for Windows does is not measured. Its PDFs come from another painter; the attribute is not to be written
   there until it is.
 - The order: text alone first (1 to 3, docx4j-76's experiment's 97 on f0070fef24), then rules and fills.
+
+## 6. As built
+
+Everything happens in `IFRenderer`, on the page whose master carries the attribute (`PaintGrid`, read as
+`MarkupPage` is). The grid's origin is the page's top left, the intermediate format's. Word for Mac's own pages lie on
+the grid (all 200 of the Word PDFs surveyed, page 1's MediaBox; its A4 is 595.2 by 841.92pt, Letter's 792pt 3300
+units), so its top-left and bottom-left grids coincide. Ours keep the FO's size (docx4j writes A4 as 841.9pt), so ours are on the
+grid measured from the top, as §2 measured them.
+
+Where it applies: the grid is applied only where the transform from the current coordinates to content space (before
+fop/CR-082's paint transform) is a translation. Anything under a scale (`fox:transform`, an SVG), a rotation
+(`reference-orientation`) or a shear is painted as now. Word doesn't snap the text it scales (§2), and its rotated
+text is not measured.
+
+1. **Text sizes:** a text area's size goes to the nearest unit, half up, and at least one unit
+   (`PaintGrid.size`). A text area on a shifted baseline is excepted: `TextLayoutManager` marks the area where its
+   alignment context, or one it lies in, has a non-zero baseline-shift (`AlignmentContext.isBaselineShifted`,
+   `TextArea.isBaselineShifted`). docx4j writes a sub- or superscript as a `baseline-shift` length, so a size marker
+   wouldn't find it. The mark is a field, not in the area tree's XML. An area tree replayed from XML loses it, and
+   there a sub- or superscript's size goes on the grid. The intermediate format carries the sizes as painted.
+2. **Glyph origins:** each glyph after a text area's first is moved by what its predecessors' advances differ by at
+   the two sizes. The difference is rounded from the running total, so no glyph is more than half a millipoint from
+   where it was painted. The advances are the painter's, not the layout's:
+   - On the DX path, which every Latin run takes, they are the embedded font's widths at the size, which a PDF viewer
+     advances by: the real typeface's (`LazyFont.getRealFont`).
+   - Under docx4j the layout's metrics are `org.docx4j.fop.fonts.WordWidthsLazyFont`, Word's advances rounded at the
+     size: Carlito's D is 6768mpt at 11pt there and 6765 in the PDF. The first build used the layout's metrics and
+     moved glyphs up to 3.2mpt (f0070fef24). Measured on the painter's widths, 0.5mpt.
+   - On the DP path (positioned glyphs, `PDFPainter.drawTextWithDP`), the painter places each glyph by the layout's
+     widths, so those are used there.
+   - A fixed-width space the font lacks is painted as a space made its width, as `PDFPainter` does.
+   - Kerning, letter and word spacing are absolute, and stay as they are.
+3. **Baselines:** each text area's baseline goes to the nearest unit in content space. A sub- or superscript's goes
+   too.
+4. **Rules, borders and decorations:**
+   - An area's border rectangle and borders (`drawBackAndBorders`) go on the grid. Each border's top or left edge goes
+     to the nearest unit, and its width is truncated to whole units, at least one. An edge with no border goes to the
+     nearest unit.
+   - Truncated, not rounded as §3 has it. Enterprise CR-001 measured Word truncating a border's width to this grid
+     (batch 49, on Word 365's goldens: a 3pt border, 12.5 units, inks 12, 2.88pt). §2's one case, 0.5pt to 0.48, is
+     the same either way. They differ only at a half unit or more (3pt, 4.5pt), which Word for Mac's PDFs of §2 don't
+     show. A width within a hundredth of a unit below a whole number is taken for it, so a width already on the grid
+     stays.
+   - The top or left edge, not the outer one: the two cells that share a collapsed border each paint half of it, and
+     both then snap the same band (§3's "outer edge" is so for a border's top and left sides).
+   - Where a collapsed border is an odd number of units wide (0.75pt is 0.72), its halves meet half a unit off the
+     grid. Their union is on it.
+   - A rule leader's ends and top go on the grid and its thickness is truncated to it, and so for a text
+     decoration (underline, overline, line-through, drawn by `drawBorderLine`).
+5. **Fills:** an area's background fills the padding rectangle that the grid's border rectangle and widths leave, so
+   its edges are on the grid. One that would round to nothing keeps one unit.
+6. **Untouched:** line starts and other x positions, images, SVG and other foreign objects, the markup pane, the
+   layout.
+
+The intermediate format carries all of it, and its replay paints the same. A value that isn't a length from 0.001pt
+to 72pt is warned of through `RendererEventProducer.markupPageAttributeIgnored` and ignored.
+
+**Measured** (tools `~/fop-session-tools/2026-12-13-cr085-build/`, docx4j's FOs from harness fs9 on r138 with the
+attribute added, through `RenderFo`; `gridmeasure.py`, `sidebyside.py` of §2):
+
+- f0070fef24 page 1: sizes 11.04, 6 of 6 baselines on the grid (r138: 0 of 6), glyph x within 0.0005pt of r138's.
+- 28033140a2 page 1: sizes 11.04, 7 of 7 baselines on the grid and equal to Word's (82.56 to 237.12). Its 48 rule
+  strokes are 0.48pt wide with their bands on the grid, and the cell rule's band is 148.32 to 148.80, Word's. The x
+  of its table's rules is §2's docx4j offset (66.24 to Word's 71.76).
+
+**Tests:** `PaintGridTestCase` reads the PDF painted back through PDFBox, in content space:
+- sizes, baselines, glyph origins, fills and strokes, with the attribute and without it, in FOP's layout and Word
+  mode;
+- a markup page;
+- the subscript's size;
+- a box under `fox:transform` left alone;
+- the intermediate format's replay;
+- a value not understood.
+
+**Limits:**
+- the text-effect painter (fop/CR-043) is called at the layout's size, so where it draws the glyphs they are not on
+  the grid;
+- PostScript's and AFP's painters place glyphs by their own widths, to within their rounding;
+- Word for Windows is unmeasured (§5), so docx4j writes the attribute only under its Mac target.
