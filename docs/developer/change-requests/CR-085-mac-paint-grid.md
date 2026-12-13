@@ -196,3 +196,30 @@ attribute added, through `RenderFo`; `gridmeasure.py`, `sidebyside.py` of §2):
   the grid;
 - PostScript's and AFP's painters place glyphs by their own widths, to within their rounding;
 - Word for Windows is unmeasured (§5), so docx4j writes the attribute only under its Mac target.
+
+## 7. Sizes alone: `docx4j:paint-grid="0.24pt sizes"`
+
+On Jason's word here ("yes", 2026-12-13) to docx4j-76's request, which he had asked it to bring ("ask the fork for the
+sizes-only mode").
+
+- **Why:** an experiment on docx4j's Windows target. Word for Windows' PDFs round font sizes to the grid too (docx4j-76:
+  25 goldens from fidelity-real2, 2859 spans, "9.12 Tf"), but not their baselines (97 of 2859 on 0.24pt). Their rules
+  and fills are unmeasured.
+  - docx4j-76's post-processed test was too blunt to tell: one Tc for every glyph, the baselines untouched, a few
+    streams broken. Ink overlap fell, 0.567 to 0.471, on 80 Windows pages not placed to 0.02pt as the Mac's are.
+  - docx4j writes the value only for the experiment, not as a default. If it helps, Windows gets its own measured
+    rule; if not, nothing ships for Windows.
+- **What it does:** a second word, `sizes`, after the length. Each run's size goes on the grid as in §6 item 1, a sub-
+  or superscript's apart, and each glyph is kept where it was (item 2). Baselines, rules, borders, decorations and
+  fills are painted as without the attribute.
+  - `PaintGrid.isSizesOnly`, and `IFRenderer.onPaintGridGeometry` for the rest.
+  - Any other word after the length is not understood: it's warned of and ignored, as a bad length is.
+  - The capability stays `paint-grid`. Both forms arrive in the same release.
+- **Measured** (the javac overlay without `Docx4jFop`: an overlay of it reports the version as "development" and
+  docx4j turns its hooks off; CLAUDE.md's trap):
+  - on f0070fef24 and 28033140a2, sizes 11.04, baselines and paths as r139 paints them without the attribute, and
+    glyph x within 0.0005pt;
+  - the full form's content stream byte-identical to r139's.
+- **Tests:** `PaintGridTestCase.sizesAloneLeaveTheRestAsItWas` (both layout modes), and the values in
+  `valuesAndRounding`.
+
