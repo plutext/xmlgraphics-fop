@@ -197,7 +197,12 @@ attribute added, through `RenderFo`; `gridmeasure.py`, `sidebyside.py` of §2):
 - PostScript's and AFP's painters place glyphs by their own widths, to within their rounding;
 - Word for Windows is unmeasured (§5), so docx4j writes the attribute only under its Mac target.
 
-## 7. Sizes alone: `docx4j:paint-grid="0.24pt sizes"`
+## 7. Sizes alone: `docx4j:paint-grid="0.24pt sizes"` (withdrawn)
+
+**Withdrawn before the merge**, on Jason's word here ("Remove the sizes-only form then merge", 2026-12-13). He judged the
+Windows experiment of little value (+0.004 pixel overlap on 340 pages, §8), and docx4j writes only `"0.24pt"`, under
+target=mac. 18e15d777's code is reverted, so the code merged is r139's (c251ba195) to the byte. `"0.24pt sizes"` is now
+a value not understood: warned of and ignored. What follows is the record of the experiment as built.
 
 On Jason's word here ("yes", 2026-12-13) to docx4j-76's request, which he had asked it to bring ("ask the fork for the
 sizes-only mode").
@@ -278,5 +283,5 @@ docx4j-76's, on drop r139, read here on 2026-12-13. Not merged: the merge is Jas
     These are the layout's errors, which the grid makes visible. Whether Word for Mac rounds a line's pitch to the
     grid is unmeasured; ddfaf8c480's alternating 153 and 154 units say it rounds positions there, as built. That is a
     question for docx4j's line metrics, not this CR.
-- **Reading:** a pass. To be removed before the merge, if Jason agrees: the sizes form (§7, code 18e15d777), which has
-  no caller.
+- **Reading:** a pass. The sizes form (§7, code 18e15d777), which has no caller, is removed before the merge on Jason's
+  word.

@@ -472,9 +472,7 @@ public final class Docx4jFop {
      * to the nearest unit, and rules, borders and fills with their edges and thicknesses on it (a thickness at least
      * one unit). Line starts, other x positions, images and the layout are unchanged, and so is anything under a
      * scale or rotation. Painted by the intermediate-format renderer, so PDF, PostScript and the intermediate format
-     * carry it. {@code docx4j:paint-grid="0.24pt sizes"} puts the sizes alone on the grid, the glyphs kept, for Word
-     * for Windows, which rounds its sizes but not its baselines (fop/CR-085 &#xa7;7). Without this capability the
-     * attribute is unread (fop/CR-085, docx4j CR-100's Mac target).
+     * carry it. Without this capability the attribute is unread (fop/CR-085, docx4j CR-100's Mac target).
      */
     public static final String PAINT_GRID = "paint-grid";
 

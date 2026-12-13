@@ -114,15 +114,6 @@ public class PaintGridTestCase {
         assertNull(PaintGrid.valueOf("-0.24pt"));
         assertNull(PaintGrid.valueOf("73pt"));
         assertNull(PaintGrid.valueOf("NaN"));
-        assertFalse(PaintGrid.valueOf("0.24pt").isSizesOnly());
-        // sizes alone (CR-085 §7)
-        assertTrue(PaintGrid.valueOf("0.24pt sizes").isSizesOnly());
-        assertEquals(240, PaintGrid.valueOf(" 0.24 pt  sizes ").getUnit());
-        assertTrue(PaintGrid.valueOf("0.24 sizes").isSizesOnly());
-        assertNull(PaintGrid.valueOf("sizes"));
-        assertNull(PaintGrid.valueOf("0.24ptsizes"));
-        assertNull(PaintGrid.valueOf("0.24pt baselines"));
-        assertNull(PaintGrid.valueOf("0.24pt sizes sizes"));
         PaintGrid g = PaintGrid.valueOf("0.24pt");
         // Word for Mac's sizes (CR-085 §2): to the nearest unit, half up
         int[][] sizes = {{9000, 9120}, {10000, 10080}, {11000, 11040}, {14000, 13920}, {16000, 16080},
@@ -155,46 +146,6 @@ public class PaintGridTestCase {
             Painted with = painted(render(factory, fo(" docx4j:paint-grid=\"0.24pt\""), MimeConstants.MIME_PDF, null),
                     null);
             assertGrid(without, with, 1, word);
-        }
-    }
-
-    /**
-     * Sizes alone (CR-085 §7): each size on the grid, a subscript's apart, and each glyph where it was; baselines,
-     * rules, borders and fills as without the attribute, in FOP's layout and Word mode.
-     */
-    @Test
-    public void sizesAloneLeaveTheRestAsItWas() throws Exception {
-        for (boolean word : new boolean[] {false, true}) {
-            String mode = word ? "Word mode: " : "FOP's layout: ";
-            FopFactory factory = factory(word);
-            Painted without = painted(render(factory, fo(""), MimeConstants.MIME_PDF, null), null);
-            Painted sizes = painted(render(factory, fo(" docx4j:paint-grid=\"0.24pt sizes\""),
-                    MimeConstants.MIME_PDF, null), null);
-            assertEquals(mode, without.glyphs.size(), sizes.glyphs.size());
-            int moved = 0;
-            for (int i = 0; i < sizes.glyphs.size(); i++) {
-                double[] a = without.glyphs.get(i);
-                double[] b = sizes.glyphs.get(i);
-                String at = mode + "glyph " + i + " '" + (char) b[4] + "' at " + b[0] + ", " + b[1];
-                assertEquals(at, a[4], b[4], 0);
-                assertEquals(at, a[0], b[0], 0.002);
-                assertEquals(at, a[1], b[1], 0.0005);
-                if (b[1] > SCALED_TOP || b[4] == 'Q') {
-                    assertEquals(at, a[2], b[2], 0.0005);
-                } else {
-                    assertTrue(at + ": size " + b[2], onGrid(b[2]));
-                    if (Math.abs(a[2] - b[2]) > 0.001) {
-                        moved++;
-                    }
-                }
-            }
-            assertTrue(mode, moved > 100);
-            assertEquals(mode, without.shapes.size(), sizes.shapes.size());
-            for (int i = 0; i < sizes.shapes.size(); i++) {
-                for (int k = 0; k < 5; k++) {
-                    assertEquals(mode + "shape " + i, without.shapes.get(i)[k], sizes.shapes.get(i)[k], 0.0005);
-                }
-            }
         }
     }
 

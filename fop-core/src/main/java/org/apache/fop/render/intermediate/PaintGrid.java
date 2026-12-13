@@ -36,10 +36,6 @@ import org.apache.fop.layoutmgr.word.WordLayoutElementMapping;
  * starts, glyph origins within a line and images are not. A page master carries the unit as
  * {@code docx4j:paint-grid="0.24pt"}; {@link IFRenderer} paints the master's pages on it. The layout is unchanged.
  *
- * <p>{@code docx4j:paint-grid="0.24pt sizes"} puts the sizes alone on the grid, each glyph kept where it was painted,
- * and leaves baselines, rules, borders and fills as they are: Word for Windows rounds its sizes to the grid too, but
- * not its baselines (docx4j-76's reading of 25 Word 365 PDFs; CR-085 &#xa7;7).</p>
- *
  * <p>The grid's origin is the page's top left, the intermediate format's. Word for Mac's own page sizes lie on the
  * grid (an A4 page is 595.2 by 841.92pt), so its top-left and bottom-left grids coincide.</p>
  */
@@ -58,33 +54,22 @@ public final class PaintGrid {
     /** How far below a whole number of units a thickness may lie and still be taken for it, in units. */
     private static final double THICKNESS_TOLERANCE = 0.01;
 
-    /** The value's second word for sizes alone. */
-    public static final String SIZES = "sizes";
-
     private final int unit;
-    private final boolean sizesOnly;
 
-    private PaintGrid(int unit, boolean sizesOnly) {
+    private PaintGrid(int unit) {
         this.unit = unit;
-        this.sizesOnly = sizesOnly;
     }
 
     /**
      * The grid an attribute's value names.
-     * @param value a length in points, "0.24pt" or "0.24", and for sizes alone the word "sizes" after it
-     * @return the grid, or null where the value is not a length from 0.001pt to 72pt, with "sizes" or nothing after it
+     * @param value a length in points, "0.24pt" or "0.24"
+     * @return the grid, or null where the value is not a length from 0.001pt to 72pt
      */
     public static PaintGrid valueOf(String value) {
         if (value == null) {
             return null;
         }
         String v = value.trim();
-        boolean sizesOnly = false;
-        if (v.endsWith(SIZES) && v.length() > SIZES.length()
-                && Character.isWhitespace(v.charAt(v.length() - SIZES.length() - 1))) {
-            sizesOnly = true;
-            v = v.substring(0, v.length() - SIZES.length()).trim();
-        }
         if (v.endsWith("pt")) {
             v = v.substring(0, v.length() - 2).trim();
         }
@@ -101,17 +86,12 @@ public final class PaintGrid {
         if (mpt < 1 || mpt > MAX_UNIT) {
             return null;
         }
-        return new PaintGrid((int) mpt, sizesOnly);
+        return new PaintGrid((int) mpt);
     }
 
     /** @return the unit in millipoints */
     public int getUnit() {
         return unit;
-    }
-
-    /** @return true where the sizes alone go on the grid: not baselines, rules, borders or fills */
-    public boolean isSizesOnly() {
-        return sizesOnly;
     }
 
     /**
