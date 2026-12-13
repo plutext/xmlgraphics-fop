@@ -213,6 +213,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 15:08. **On Jason's word ("Remove the sizes-only form then merge"): `fop/CR-085` (Word for
+Mac's paint grid, capability `paint-grid`, the 48th) is MERGED to `2.12-docx4j.4` by fast-forward at 1cadcb9ae, record
+193186a4a, and joins `.4`.**
+- **The sizes form** (§7, r140's `"0.24pt sizes"`) was removed first (1cadcb9ae reverts 18e15d777's code). The merged
+  code is r139's byte for byte, and the merged head's unsigned release build has jars equal to r139's, entry for entry.
+- **x728 and x729 on r139 are the fork's baselines.** The working tree is on `2.12-docx4j.4`; the branch
+  `CR-085-mac-paint-grid` is kept, local, at 1cadcb9ae.
+- **`.4` holds CR-070 to CR-085**, all gated and merged, 48 capabilities; local, past origin's 661fbfeae. The push, the
+  version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
+- **Sent:**
+  - Enterprise §6.6 item 117's text to docx4j-76, which holds the file;
+  - the registry's done, with a re-baseline at 193186a4a and `.4` retitled "CR-070 to CR-085", to docx4j-portfolio-9e.
+- **Open, the layout's, not ordered:** whether Word for Mac rounds a line's pitch to the grid (3ad98f3623, CR-085 §8).
+- Also Jason's, as before: an upstream report of the XMLWhiteSpaceHandler defect.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 14:25. **`fop/CR-085` is GATED by docx4j-76 on r139 and read here as a PASS (CR-085 §8,
 05d45883d); not merged.** The merge is Jason's, and so is a decision put to him: remove the sizes form (§7, 18e15d777)
 before the merge, since Jason judged the Windows experiment of little value and docx4j writes only `"0.24pt"`, under
