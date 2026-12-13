@@ -232,3 +232,51 @@ sizes-only mode").
   `valuesAndRounding`. CI's command 4459/0, checkstyle 0, spotbugs 0; code 18e15d777, drop r140
   (`~/fop-renderers/r140-CR-085-18e15d777/`, core sha256 0183cd6e...).
 
+
+## 8. The gate
+
+docx4j-76's, on drop r139, read here on 2026-12-13. Not merged: the merge is Jason's.
+
+- **Control:** docx4j-76's x728 against x729, r139 with no FO carrying the attribute, identical to r138 but for two
+  load timeouts. Nothing moves without the attribute.
+- **f0070fef24:** 86.9 to 99.20.
+- **The Mac A/B, 999 documents** (docx4j-76's run):
+  - Setup: the same docx4j tree, Word for Mac's fonts, target=mac, balloons, the bench's scorer on r7910; af2ea13761 set
+    aside for routine runs, on Jason's word.
+  - Overall: r138 (no grid) 71.84, r139 72.17, **+0.33**. By state: clean (442) +0.70, tracking_without_comments (435)
+    +0.06, with_comments_clean (26) +0.01, with_comments_tracking (96) −0.03.
+  - Documents: 584 up, 408 down, 7 identical, 2 now perfect.
+  - Gains include 5a2663625f +18.7, 9a1c0cc482 +14.9, f0070fef24 +12.3.
+- **Sizes alone on Windows (§7, r140):** 340 well-matched pages, pixel overlap with Word's 0.5982 to 0.6021. Jason
+  judged it of little value. docx4j's switch is removed, and docx4j writes the attribute only under target=mac, always
+  `"0.24pt"`, so the sizes form has no caller.
+- **The ten largest drops, read here** against Word's PDFs, from the gate's own PDFs. Tools: mutool trace, and the
+  bench's scorer (`score_document`, 144 dpi) run locally, rasters deleted; it gives the gate's numbers exactly.
+  - In all ten, r139 against r138:
+    - the same text, glyph x within 0.0007pt, every baseline moved 0.12pt or less;
+    - 99.5 to 100% of the glyphs at a size Word also uses on the page (r138 0 to 99.9%).
+  
+  So no drop comes from the sizes, the glyph correction, rules or fills.
+  - **The scorer's single-issue drift bonus, 5:** strict scores within ±0.3 of r138's.
+    - 28edf41599 −18.21: a page far from Word in both renders.
+    - e1c745d784 −6.45: its drift-corrected score rose.
+    - 476ab12079 −4.35 and 1ba087fe62 −4.27.
+    - 16a20f25a8 −4.80: strict 81.7 to 92.5, better on every term; no bonus applies once the strict score is that good.
+    - Over the 758 documents both score files hold, flips cancel (5 pages lost the bonus, 12 gained it). The strict
+      score alone is +0.40, against +0.445 for the score; clean +0.64.
+  - **The scorer's alignment, 2:** unshifted, r139 is as good or better.
+    - 2af2b80ea6 −3.51: unshifted 79.8 to 82.6.
+    - 82928b2e05 −3.25: the phase-correlation shift jumped from 3.9px to its 5px limit on a change of 0.09pt or less.
+  - **A baseline snapped to the unit next to Word's, 3.** The layout's own baseline was more than half a unit from
+    Word's, and at 144 dpi the snapped line falls a pixel row off where r138's error happened not to. The other lines
+    of each page snap onto Word's.
+    - ddfaf8c480 −8.31: one line of four. The layout's 144.771 rounds down; Word's exact 144.84, 603.5 units, rounds
+      up.
+    - 838af02d11 −9.46: one of five, 0.134pt off in content space.
+    - 3ad98f3623 −3.14: a pitch of 15.87pt against Word's 15.84.
+    
+    These are the layout's errors, which the grid makes visible. Whether Word for Mac rounds a line's pitch to the
+    grid is unmeasured; ddfaf8c480's alternating 153 and 154 units say it rounds positions there, as built. That is a
+    question for docx4j's line metrics, not this CR.
+- **Reading:** a pass. To be removed before the merge, if Jason agrees: the sizes form (§7, code 18e15d777), which has
+  no caller.
