@@ -130,6 +130,33 @@ docx4j-76's, against its latest baseline on r139, with docx4j unchanged. A pass:
   Word, or explained;
 - events equal.
 
+### 5.1 The gate's result
+
+docx4j-76, 2026-12-13, on r7910: x754/x755 (docx4j fs85 with r141) against x752/x753 (fs85 with r139), the same 48
+hooks, events equal.
+- **Up:** real2 5743 0.9614 to 0.9909; 9454 0.9813 to 0.9907 (real2 and real-c2); real3 5625 0.9907 to 1.0000; real3
+  11257 0.9737 to 0.9891; 7320 0.9112 to 0.9119 (real3), 0.9682 to 0.9705 (real-c2); ndb fa99066c51 0.96 to 1.0, and
+  7f37d78481's 0.9231 to 0.9615.
+- **Down:** real3 13383 0.9643 to 0.9597; real3 12630 0.9444 to 0.9438.
+- **Changed with no score move:** real 2, probes 1, commented 5.
+- **Totals:** real2 0.9584 to 0.9586; real3 0.9791 to 0.9792; real-c2 and ndb +0.0001.
+
+By the gate's rule (nothing down) it is not a clean pass, and docx4j-76 puts the merge to Jason with the reading below.
+
+**The two downs, read here independently of pages** (`gapcheck.py`). The measure: for each pair of consecutive lines,
+unique in text and on one page in Word's PDF and in both renders, the baseline gap.
+- real3 13383: 360 pairs, 2 changed by r141, both nearer Word's gap (the mean error 1.03 to 0.12pt);
+- real3 12630: 1092 pairs, 2 changed, both nearer (1.92 to 0.35);
+- their real-c2 versions the same way (1.08 to 0.10; 1.94 to 0.37);
+- the ups likewise: 5743 82.81 to 0.02, 5625 59.41 to 0.23, 9454 23.43 to 13.26, real-c2 7320 4.09 to 0.13, 3765
+  0.70 to 0.14;
+- in all, 13 gaps changed in the 11 documents read, and all 13 are nearer Word's.
+
+Both downs were already off Word's pages on r139: the mean offsets were 78 and 156pt, and they have 50 and 64 pages
+where Word has 51 and 65. The rule puts their picture lines at Word's gaps; taking the surplus out shifts the pages
+that follow against page breaks that were already Word's in neither render. So the losses are pagination, not the
+rule.
+
 ## 6. Limits and open
 
 - A text-less picture line is multiplied as the paragraph mark's line in Word (docx4j-76, t2b06: 13.72 below the
