@@ -1,0 +1,106 @@
+# CR-086: Word mode's auto leading on a picture's line is the text's, not the picture's
+
+- **Status:** BUILT on branch `CR-086-picture-line-leading`, cut from `2.12-docx4j.4` at 72351b3a7 (code cdf4dfc16),
+  drop r141; not gated, not merged.
+  - Ordered: by Jason through docx4j-76 on 2026-12-13, about 20:47 AEDT ("don't ship the docx4j workaround; instead
+    send the fix to the FOP fork session and leave docx4j as it is until a fork jar with it arrives"), after docx4j-76's
+    round tier2 (§1).
+- **Serves:** a new Enterprise CR-001 §6.6 item (118, proposed to docx4j-76): Word mode multiplies the whole of a line's
+  box, an inline picture's rise in it, by the paragraph's auto multiple, where Word multiplies the line's text.
+- **Capability:** none. docx4j writes nothing new: its workaround (docx4j 1bb5708f2, `pictureLineLeading`) is not
+  shipped, on Jason's word, and docx4j's FO is the same with or without this change.
+- **Upstream:** none. Word mode is the fork's own.
+- **Registry:** `fop/CR-086`, in_progress.
+
+## 1. The failure
+
+docx4j-76's round tier2 (2026-12-13; `word_tier2_probes.py` in docx4j's `docx4j-layout-fidelity/tools`, Word 365 for
+Windows, Word for Mac the same within 0.25pt): a 72pt inline picture in a three-line 12pt Aptos paragraph (single line
+14.65pt), then a paragraph. The picture is at 96.97 to 168.97 in every probe. Baselines, in points from the page's
+top, of the picture's line, the paragraph's next two lines and the next paragraph:
+
+| probe | shape | Word | docx4j and r139 |
+|---|---|---|---|
+| t2p01 | the picture first on the line, 1.0 lines | 169.01 / 183.65 / 198.29; 212.95 | 168.97 / 183.62 / 198.26; 212.91 |
+| t2p02 | the same at 1.15 (`w:line="276"`) | 169.01 / 185.81 / 202.63; 219.67 | 168.97 / 194.93 / 211.77; 228.62 |
+| t2p03 | the same at 2.0 | 169.01 / 198.29 / 227.59; 256.87 | 168.97 / 259.00 / 288.30; 317.60 |
+| t2p04 | 1.15, text before the picture on its line | as t2p02 | as t2p02 |
+| t2p05 | a 1.15 paragraph holding only the picture | below it 199.51 | 199.40 |
+| t2b06 | a 60pt picture, a line break in a 24pt run, text, 1.16 lines | the text 170.69, next 187.49 | 177.74 / 194.71 |
+
+In Word the line after the picture's is one ordinary line of the paragraph below the picture's baseline: 14.64 at 1.0,
+16.80 at 1.15 (14.65 x 1.147, as between any two of its lines), 29.28 at 2.0. The picture adds its height above the
+baseline and nothing to the leading. A list label's rise above the text is treated the same way; the fork already
+leaves it out of the multiple (`wordLine`, since docx4j 17.2.0).
+
+t2b06's picture line holds no text: the line break after the picture is in a run of its own, and docx4j writes it as a
+block of no height. Word gives that line no descent and the leading of the paragraph's own line: 13.72 from the
+picture's foot to the next baseline is the 12pt ascent (11.27) and 2.45, which is about the 2.32 extra of a 12pt line at
+1.16.
+
+t2p05 was already right. docx4j writes a paragraph that holds only a picture with its `docx4j:line-box` and
+`docx4j:baseline` both the picture's height, and its `line-height` the picture's height plus the multiple's leading of
+the paragraph font's line (`WordLayoutFixups.imageOnlyLineBox`, docx4j 17.1.0, measured on the picture-header-cell
+golden).
+
+**The fork** (fop/CR-031's `WordLineLayoutManager.wordLine`, in every 2.12 release): under auto spacing the line's box
+is the most ascent and descent of its runs, where a box whose bottom sits on the baseline (a picture; `runBox` returns
+its altitude and no descent) raises the ascent. The leading was `round(box x factor) - box`, the picture inside the
+box: at 1.15, 0.15 x (72 + 3.38) = 11.3pt below the picture's line where Word has 2.2; at 2.0, 75.4pt where Word has
+14.65.
+
+docx4j-76 wrote a workaround (docx4j 1bb5708f2, unmerged): it hands such a paragraph over under the at-least rule with
+the leading inside each run's box. Its limits are the reason the fix belongs here. A picture-only line in a text
+paragraph (t2b06) gets no leading; the leading is no longer the leading the line manager may drop at a page's foot; and
+runs in another face are split in the paragraph's proportions. Jason: not to be shipped.
+
+## 2. The fix
+
+`WordLineLayoutManager.wordLine` keeps two more measures while it reads the line's runs: the ascent of its text runs
+alone, and the tallest box whose bottom sits on the baseline. Under auto spacing with a factor above 1 the leading is
+taken of `multipliedBox(...)`:
+- where a picture raises the line above its text, the text's line: the text runs' ascent (or their effects' room,
+  fop/CR-043, if higher) plus the line's descent;
+- where the line holds a picture and no text, the paragraph's own line: the block's line-height over the stated
+  multiple (fop/CR-083) where that is taken, else its `docx4j:line-box`. The line's descent stays 0, as before;
+- otherwise, and in a paragraph docx4j marks as a picture alone (line-box equal to baseline), the line's box, as
+  before.
+
+The line's box, its baseline and the label's rise are unchanged; only the leading below a raised line changes. Exact
+and at-least spacing are not touched.
+
+## 3. Tests
+
+`PictureLineLeadingTestCase` (Word mode, Courier at 12pt, a 14pt line at 1.15 as docx4j writes it; the pictures are
+SVG `fo:instream-foreign-object`s):
+- t2p02's shape: the 72pt picture's line is 75pt with 2.1pt of leading, its following lines 14pt with 2.1pt;
+- t2p04's shape, text before the picture: the same;
+- t2b06's shape, a 60pt picture alone before a line break: a 60pt line, 2.1pt of leading;
+- guards that pass both ways: a picture smaller than the text; single spacing; docx4j's picture-only paragraph (its
+  2.1pt as stated);
+- `multipliedBox` itself.
+
+Without the change the first three fail: 11.25pt, 11.25pt and 9.0pt of leading.
+
+## 4. Measured
+
+- CI's command: 4465 tests, 0 failures (5 skipped), checkstyle 0, spotbugs 0 (20:55 to 20:57, the portfolio's slot).
+- Drop r141: `~/fop-renderers/r141-CR-086-cdf4dfc16/`, core sha256 1089aed5...; events and util are r139's. Its core
+  jar differs from r139's only in `WordLineLayoutManager`'s classes. r7910 has it at `~/cp/r141/`.
+- Pending: the corpus (fs9) on r7910 against r139; docx4j-76's FOs of t2p01 to t2p05 and t2b06 through RenderFo.
+
+## 5. The gate
+
+docx4j-76's, against its latest baseline on r139, with docx4j unchanged. A pass:
+- t2p01 to t2p05 and t2b06 within 0.3pt of Word's baselines (t2p05 and t2p01 unchanged);
+- the corpora: any mover a paragraph above single spacing with an inline picture taller than its text, closer to
+  Word, or explained;
+- events equal.
+
+## 6. Limits and open
+
+- A text-less picture line is multiplied as the paragraph mark's line in Word (docx4j-76, t2b06: 13.72 below the
+  picture's foot is a 12pt line's ascent and 0.16 x 14.65, the 24pt break's run not counted). The fork takes the
+  block's own line, which is the mark's where docx4j sizes the block from it, as in t2b06.
+- A picture positioned off the baseline (a `baseline-shift`, an alignment other than the baseline) is measured as a run
+  is, by its span's pitch, and is not counted as a picture's rise. Unmeasured in Word.
