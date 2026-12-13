@@ -213,7 +213,7 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-13, 21:15. **`fop/CR-086` (Word mode's auto leading on a picture's line taken of the line's text,
+Last updated 2026-12-13, 21:15 (the gate's result added later). **`fop/CR-086` (Word mode's auto leading on a picture's line taken of the line's text,
 not the picture; Enterprise §6.6 item 118) is BUILT on Jason's word through docx4j-76 (about 20:47: "don't ship the
 docx4j workaround; instead send the fix to the FOP fork session and leave docx4j as it is until a fork jar with it
 arrives") and HANDED to docx4j-76's gate as drop r141; not gated, not merged.** The working tree is on branch
@@ -229,8 +229,13 @@ arrives") and HANDED to docx4j-76's gate as drop r141; not gated, not merged.** 
   - CI's command 4465/0 (portfolio's standing slots);
   - docx4j-76's six probe FOs within 0.16pt of Word's (`~/claude-scratch-archive/docx4j/t2p-fo-for-fork/`);
   - fs9 on r7910 against r139: 528 of 556 the same, the movers' lines on Word's page 13160 to 13284 (CR-086 §4).
-- **Recorded:** Enterprise item 118 (0a1a266, committed here at docx4j-76's request, that file alone); registry
-  `fop/CR-086` in_progress (portfolio 5956d70), not linked to `.4`.
+- **Gated by docx4j-76** (x754/x755 on r141 against x752/x753 on r139, events equal; CR-086 §5.1): up 5743, 9454,
+  5625 to 1.0000, 11257, 7320, two ndb; DOWN real3 13383 (-0.0046) and 12630 (-0.0006), so not a clean pass by the
+  no-down rule. Read here page-independently (`gapcheck.py`): every line gap r141 changed in them is nearer Word's, 13
+  of 13 over 11 documents; both were already off Word's pages on r139 (mean offsets 78 and 156pt, a page short), so
+  the losses are pagination. **docx4j-76 puts the merge call to Jason**; it is his.
+- **Recorded:** Enterprise item 118 (0a1a266, the gate at 86183da; committed here at docx4j-76's request, that file
+  alone); registry `fop/CR-086` in_progress (portfolio 5956d70), not linked to `.4`.
 - **At the merge (Jason's):** the head block (merged, Registry done), the `.4` release note's gate line (its entry is
   in), item 118's Gated and merged lines (`git status` first), the registry's done with a re-baseline, and `.4`'s
   title to "CR-070 to CR-086" if it joins `.4`.
@@ -238,7 +243,8 @@ arrives") and HANDED to docx4j-76's gate as drop r141; not gated, not merged.** 
   - `ov.sh`, `t.sh` (an overlay on r139, without `Docx4jFop`);
   - `runfo.sh` (RenderFo on a drop);
   - `pagecheck.py` (on r7910 too: each line on Word's page, and its offset; the measure for a vertical change, where
-    `wordcheck.py` sees only line texts).
+    `wordcheck.py` sees only line texts);
+  - `gapcheck.py` (on r7910 too: consecutive lines' baseline gaps against Word's, whatever page they are on).
 - r7910's disk is 97% full (3.3 GB free at 20:58). My old fs9 outputs r127 to r137 hold about 4.9 GB; the machine's
   cleanup policy is Jason's.
 
