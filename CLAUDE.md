@@ -228,6 +228,10 @@ record 9fbe95603, and joins `.4`.**
     depends_on (portfolio 330cda0).
 - docx4j needs no change for CR-086 (its workaround 1bb5708f2 stays unshipped, on Jason's word); its CR-085 paint-grid
   side is still uncommitted in docx4j-76's tree, held for Jason's word there.
+- **Standing order (Jason, here, 2026-12-13 about 22:05):** "if the docx4j agent send you a spec for \"fs06: a long
+  footer paragraph next to a wrap-around frame should have its first line narrowed, as Word draws it.\" please proceed
+  to implement without waiting for any further word from me." So on docx4j-76's fs06 spec: read §6.6, then build it
+  as a fork CR on its own branch through to docx4j-76's gate. The merge, a push and anything outward stay Jason's.
 - **When `.4` is released, tell docx4j-76:** it holds the t2p fixtures (test and docx from 1bb5708f2, without the
   workaround code) for its move to a released `.4`, since docx4j builds against the released `.3` and they would fail
   there.
