@@ -213,6 +213,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 22:00. **On Jason's word ("merge"): `fop/CR-086` (Word mode's auto leading on a picture's
+line taken of the line's text; Enterprise §6.6 item 118) is MERGED to `2.12-docx4j.4` by fast-forward at e692a3274,
+record 9fbe95603, and joins `.4`.**
+- The merged head's unsigned release build has jars equal to r141's, entry for entry. **x754 and x755 on r141 are the
+  fork's baselines.** The gate's two real3 downs (13383, 12630) were put to Jason and read as pagination (CR-086
+  §5.1).
+- The working tree is on `2.12-docx4j.4`; the branch `CR-086-picture-line-leading` is kept, local, at e692a3274.
+- **`.4` holds CR-070 to CR-086**, all gated and merged, 48 capabilities; local, past origin's 661fbfeae. The push, the
+  version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
+- **Recorded:**
+  - Enterprise item 118 closed in the fork (5a71d5e, committed here at docx4j-76's request, that file alone);
+  - the registry: done with a re-baseline at 9fbe95603 and `.4` retitled "CR-070 to CR-086" (sent to
+    docx4j-portfolio-9e).
+- docx4j needs no change for CR-086 (its workaround 1bb5708f2 stays unshipped, on Jason's word); its CR-085 paint-grid
+  side is still uncommitted in docx4j-76's tree, held for Jason's word there.
+- Also Jason's, as before: an upstream report of the XMLWhiteSpaceHandler defect; r7910's disk cleanup (97% full; my
+  fs9 outputs r127 to r137 hold about 4.9 GB).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 21:15 (the gate's result added later). **`fop/CR-086` (Word mode's auto leading on a picture's line taken of the line's text,
 not the picture; Enterprise §6.6 item 118) is BUILT on Jason's word through docx4j-76 (about 20:47: "don't ship the
 docx4j workaround; instead send the fix to the FOP fork session and leave docx4j as it is until a fork jar with it
