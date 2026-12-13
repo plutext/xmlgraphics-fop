@@ -1,15 +1,16 @@
 # CR-085: Word for Mac's 1/300-inch paint grid
 
-- **Status:** BUILT on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at 41df0a555; not gated, not merged
-  (§6).
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 1cadcb9ae on 2026-12-13, on Jason's word ("Remove the
+  sizes-only form then merge"); unreleased. Built on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at
+  41df0a555 (§6). Gated PASS on r139 by docx4j-76 (§8). The sizes form (§7) was withdrawn before the merge.
   - Ordered: by Jason here on 2026-12-13 ("build CR-085"), after the measurement and draft he asked for ("Measure
     first", on docx4j-76's brief "brief the fork on Mac grid painting").
-- **Serves:** docx4j CR-100's Mac target (the neurotic bench's oracle is Word for Mac 16.115.3). A new Enterprise CR-001
-  §6.6 item (117, proposed): Word for Mac paints text, rules and shading on a 0.24pt grid, and the fork paints at
+- **Serves:** docx4j CR-100's Mac target (the neurotic bench's oracle is Word for Mac 16.115.3). Enterprise CR-001 §6.6
+  item 117: Word for Mac paints text, rules and shading on a 0.24pt grid, and the fork paints at
   layout precision. Item 27 (Word's 1/300-inch step for leaders, in layout) is the nearest; this is painting.
 - **Capability:** `paint-grid`, the 48th.
 - **Upstream:** none. It's a word processor's rendering, not XSL.
-- **Registry:** `fop/CR-085`, in_progress.
+- **Registry:** `fop/CR-085`, done.
 
 ## 1. Why
 
