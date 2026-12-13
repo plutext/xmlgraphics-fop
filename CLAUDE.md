@@ -213,6 +213,38 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 23:00. **`fop/CR-087` (fs06: in static content, a block's lines wrap around a positioned
+container marked fox:wrap; capability `static-content-wrap`, the 49th) is BUILT on Jason's standing order (about 22:05,
+below) from docx4j-76's spec (docx4j CR-099 phase 6 step 2), and HANDED to docx4j-76's gate as drop r142; not gated,
+not merged.** The working tree is on branch `CR-087-static-content-wrap`, cut from `2.12-docx4j.4` at 232b3e7f6
+(tasks.py reads the doc from it).
+- **The change:**
+  - `BlockContainerLayoutManager.registerLinesObstacle` keeps an absolute container marked `fox:wrap="square"` in
+    static content, held by a block-container child of an `fo:block`, on the block
+    (`BlockLayoutManager.addLinesObstacle`); with no stated width it is as wide as its laid-out lines (`contentExtent`).
+  - Word mode's greedy breaker narrows each line after the holder whose text crosses the band (`bandIntrusions`, each
+    line's top from the committed lines' `wordLine`); its position carries the width and start.
+- **Commits:** code dd8090d45, docs f79eeb6cb and e115b9db2. Drop r142: `~/fop-renderers/r142-CR-087-dd8090d45/`, core
+  sha256 b529d2ff...; r7910 `~/cp/r142/`.
+- **Measured:**
+  - CI 4472/0;
+  - docx4j-76's 23 frshapes FOs (`~/claude-scratch-archive/docx4j/frshapes-fo-for-fork/`): fs06 marked at Word's first
+    line, three lines within 0.33pt; the other 22 as on r141;
+  - fs9 on r7910 against r141: 554 of 556 the same (the two times).
+- **Found:** Word's second line is beside the frame because the frame holds its paragraph's 8pt after. docx4j writes
+  none; with it added by hand, every line breaks as Word's. Put to docx4j-76 (CR-087 §3).
+- **Recorded:** registry `fop/CR-087` in_progress (portfolio 8fe72bc), docx4j/CR-099.6 depending on it (313f0e3).
+  Enterprise §6.6 item 119 proposed to docx4j-76, not added (the file is clean; waiting on its yes).
+- **At the merge (Jason's):** the head block (merged, Registry done), the `.4` release note's gate line (the entry and
+  the 49-capability line are in), item 119 if added, the registry's done with a re-baseline and `.4` "CR-070 to
+  CR-087".
+- **r7910's disk:** 99%, 1.9 GB free at 22:59, maybe short of a gate's ~2 GB. My fs9 outputs r127 to r137 (~4.9 GB)
+  are reproducible; the cleanup is Jason's.
+- **Tools:** `~/fop-session-tools/2026-12-13-cr087-build/` (`ov.sh`, `t.sh`, `runfo.sh`, `probecmp.py` for the probes
+  against Word, `extents.py` for line extents).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 22:00. **On Jason's word ("merge"): `fop/CR-086` (Word mode's auto leading on a picture's
 line taken of the line's text; Enterprise §6.6 item 118) is MERGED to `2.12-docx4j.4` by fast-forward at e692a3274,
 record 9fbe95603, and joins `.4`.**
