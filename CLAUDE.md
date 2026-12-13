@@ -213,7 +213,7 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-13, 11:52. **`fop/CR-085` (Word for Mac's paint grid) is BUILT on Jason's word ("build CR-085") and
+Last updated 2026-12-13, 12:42. **`fop/CR-085` (Word for Mac's paint grid) is BUILT on Jason's word ("build CR-085") and
 HANDED to docx4j-76's gate; not gated, not merged.** It is on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at
 41df0a555, and **the working tree is on it** (tasks.py reads the doc from it).
 - **Commits:** code c251ba195, docs c8bcc4cad, corpus record 3f3ffa3a7.
@@ -239,12 +239,20 @@ HANDED to docx4j-76's gate; not gated, not merged.** It is on branch `CR-085-mac
   - the `.4` release note's gate line (its entry and the 48-capability line are in);
   - Enterprise §6.6 item 117's text to docx4j-76, which holds the file.
   Then the registry's done with a re-baseline (docx4j-portfolio-9e re-baselined at c8bcc4cad, e6dadb2).
-- **Put to Jason, not built:** docx4j-76's request, on Jason's word there, for a sizes-only mode for a Windows experiment:
-  `docx4j:paint-grid="0.24pt sizes"`, sizes and glyph origins only, about two hours. Word for Windows rounds sizes to
-  the grid, but its baselines are not on it.
-- **Learnt:** under docx4j the layout's font metrics are `WordWidthsLazyFont` (Word's widths, rounded at the size). The
-  PDF advances by the embedded font's widths, so the glyph correction uses `IFRenderer.getTypeface`'s widths. Run
-  `mvn -B checkstyle:check` alone before CI's command.
+- **§7, the sizes-only form, BUILT on Jason's word ("yes", 12:00):** docx4j-76's request for a Windows experiment.
+  - `docx4j:paint-grid="0.24pt sizes"`: sizes and glyph origins only; no new capability. Word for Windows rounds
+    sizes to the grid, but its baselines are not on it.
+  - Code 18e15d777, records ee326973d and ac8bf846c. Drop r140 (`~/fop-renderers/r140-CR-085-18e15d777/`, core
+    sha256 0183cd6e...; r7910 `~/cp/r140/`), CI 4459/0.
+  - r140 equals r139 on the 556 FOs without the attribute and with the full form. The sizes form moves no baseline or
+    path. Handed to docx4j-76 for its experiment; the Mac gate on r139 holds for r140.
+  - The merge takes both.
+- **Learnt:**
+  - Under docx4j the layout's font metrics are `WordWidthsLazyFont` (Word's widths, rounded at the size). The PDF
+    advances by the embedded font's widths, so the glyph correction uses `IFRenderer.getTypeface`'s widths.
+  - Run `mvn -B checkstyle:check` alone before CI's command.
+  - Measure with the jar, or with an overlay without `Docx4jFop`. An overlay of it reports "development" and docx4j
+    turns its hooks off; a baseline 3mpt off was that, not the change.
 - **Tools:** `~/fop-session-tools/2026-12-13-cr085-build/` (README in its scripts' headers).
 
 The paragraph that follows is the state before it, kept.
