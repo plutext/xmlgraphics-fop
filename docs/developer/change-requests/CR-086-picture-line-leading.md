@@ -87,7 +87,40 @@ Without the change the first three fail: 11.25pt, 11.25pt and 9.0pt of leading.
 - CI's command: 4465 tests, 0 failures (5 skipped), checkstyle 0, spotbugs 0 (20:55 to 20:57, the portfolio's slot).
 - Drop r141: `~/fop-renderers/r141-CR-086-cdf4dfc16/`, core sha256 1089aed5...; events and util are r139's. Its core
   jar differs from r139's only in `WordLineLayoutManager`'s classes. r7910 has it at `~/cp/r141/`.
-- Pending: the corpus (fs9) on r7910 against r139; docx4j-76's FOs of t2p01 to t2p05 and t2b06 through RenderFo.
+- docx4j-76's FOs of the six probes (docx4j 1f9732b07, without 1bb5708f2; Aptos as its metric clone Akasia, from
+  `~/fidelity-fonts/vm-common`), laid out through docx4j's FOP path (RenderFo) on r139 and r141. Baselines on page 1,
+  from the picture's line:
+
+  | probe | Word | r139 | r141 |
+  |---|---|---|---|
+  | t2p01 | 169.01 183.65 198.29 212.95 | 168.97 183.62 198.26 212.91 | the same |
+  | t2p02 | 169.01 185.81 202.63 219.67 | 168.97 194.93 211.77 228.62 | 168.97 185.81 202.66 219.51 |
+  | t2p03 | 169.01 198.29 227.59 256.87 | 168.97 259.00 288.30 317.60 | 168.97 198.27 227.56 256.86 |
+  | t2p04 | as t2p02 | as t2p02 | as t2p02 |
+  | t2p05 | 108.26 199.51 | 108.24 199.40 | the same |
+  | t2b06 | 170.69 187.49 | 177.74 194.71 | 170.56 187.52 |
+
+  Every line of r141 within 0.16pt of Word's.
+- The corpus (fs9, 556 documents) on r7910, r141 against r139 (`cmpfs9.py`): 528 the same, 15 with lines moved, 13
+  with line texts changed (5361 and 11875 always, being times; the rest page boundaries moved). No line breaks within
+  a paragraph change. Read against Word's PDFs line by line (`pagecheck.py`, in this CR's tools: the lines whose text
+  is unique in Word's PDF and both renders, whether each is on Word's page and how far its baseline is from Word's):
+  - of 17109 such lines in the 28 movers, 13160 on Word's page on r139, 13284 on r141;
+  - closer, 11: real-c2 7320 2099 to 2369 lines on Word's page, the mean offset 74.1 to 4.1pt, 85 pages to Word's 84;
+    real2 5743 349 to 368 of 368, 32.5 to 0.2pt; real3 11257 1039 to 1219, 21.5 to 7.0pt; real3 5625 67 to 68 of 68,
+    18.7 to 0.3pt; real 7951 158 to 161, 33.9 to 19.7pt; 12630 (real-c2), 13459 (both), 3057, 3630, 3765 (real3) by
+    0.1 to 0.5pt;
+  - the same, 11;
+  - further, 6, each read:
+    - 9454 (real-c2 and real2, two versions): one heading r141 fits at page 6's foot (755.6) where Word opens page 7
+      with it, the paragraphs above it now nearer Word's (the mean offset 9.9 to 4.8pt): a page foot's knife edge;
+    - 3765 (real-c2): 11 lines, 1.1 to 1.6pt; its real3 version 0.8 to 0.7;
+    - real3's 7320, 12630 and 13383: on r139 already far from Word's pages (mean offsets 233, 156 and 78pt; real3
+      7320 parts from Word on its contents page, CR-078 §8), so a page's pairing says little. Their real-c2 versions
+      are closer or the same (7320 above; 12630 15.5 to 15.2; 13383 84.47 to 84.51 on the same pages).
+  By the code, a line's leading changes only where a box whose bottom sits on the baseline (an inline picture, or
+  another such box) is taller than the line's text under auto spacing above single; the movers were not each traced
+  to such a line.
 
 ## 5. The gate
 
