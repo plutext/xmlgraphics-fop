@@ -1,16 +1,18 @@
 # CR-087: In static content, a block's lines wrap around a positioned container its child holds
 
-- **Status:** BUILT on branch `CR-087-static-content-wrap`, cut from `2.12-docx4j.4` at 232b3e7f6 (code dd8090d45),
-  drop r142; not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 68aae0674 on 2026-12-14, on Jason's word here ("merge"),
+  after docx4j-76's gate on r142 (§5.1: no movers from the renderer); unreleased. The merged head's unsigned release
+  build has jars equal to r142's, entry for entry. Built on branch `CR-087-static-content-wrap`, cut from
+  `2.12-docx4j.4` at 232b3e7f6 (code dd8090d45), drop r142.
   - Ordered: by Jason here on 2026-12-13, about 22:05 AEDT, as a standing order: "if the docx4j agent send you a spec
     for \"fs06: a long footer paragraph next to a wrap-around frame should have its first line narrowed, as Word draws
     it.\" please proceed to implement without waiting for any further word from me". docx4j-76 sent the spec at about
     22:25 (docx4j CR-099 §7, phase 6, step 2, at docx4j 0e7e89049).
-- **Serves:** docx4j CR-099 phase 6 (text frames in headers and footers), probe fs06. No Enterprise CR-001 §6.6 item
-  yet; one is proposed to docx4j-76 with the gate.
+- **Serves:** docx4j CR-099 phase 6 (text frames in headers and footers), probe fs06; Enterprise CR-001 §6.6 item
+  119.
 - **Capability:** `static-content-wrap`, the 49th.
 - **Upstream:** none. A word processor's frame in a header or footer, laid in the fork's Word mode.
-- **Registry:** `fop/CR-087`, in_progress.
+- **Registry:** `fop/CR-087`, done.
 
 ## 1. The case
 
