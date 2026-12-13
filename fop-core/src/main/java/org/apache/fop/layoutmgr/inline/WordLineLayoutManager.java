@@ -34,7 +34,9 @@
  * and every word where the measure is zero or less, one glyph a line (fop/CR-073); and auto spacing's multiple read
  * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
  * (fop/CR-083); and auto spacing's leading on a line an inline picture raises taken of the line's text, not of the
- * picture (fop/CR-086). See README.md, "Changes from Apache FOP 2.11". */
+ * picture (fop/CR-086); and hook static-content-wrap, a line in static content narrowed while it crosses the band
+ * of a positioned container its block's child before it holds (fop/CR-087). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -243,9 +245,14 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 int lastElementIndex, int availableShrink, int availableStretch, int difference, double ratio,
                 int startIndent, int endIndent) {
             int[] line = wordLine(par, firstElementIndex, lastElementIndex);
+            // hook static-content-wrap (fop/CR-087): a line beside a container's band, narrowed while broken, is
+            // that narrow, and starts past the band's start intrusion
+            int[] in = positionNode == null ? null : bandIntrusions(positionNode.previous);
+            int width = in == null ? ipd : ipd - in[0] - in[1];
+            int start = in == null ? startIndent : startIndent + in[0];
             return new LineBreakPosition(thisLLM, knuthParagraphs.indexOf(par), firstElementIndex,
-                    lastElementIndex, availableShrink, availableStretch, difference, ratio, 0, startIndent,
-                    endIndent, line[0], ipd, 0, line[1], line[2]);
+                    lastElementIndex, availableShrink, availableStretch, difference, ratio, 0, start,
+                    endIndent, line[0], width, 0, line[1], line[2]);
         }
 
         // ---- WordPerfect justification (hook wp-justification, fop/CR-071) -------
@@ -338,6 +345,81 @@ public class WordLineLayoutManager extends LineLayoutManager {
             this.segments = segments;
         }
 
+        // ---- a line beside a container in static content (hook static-content-wrap, fop/CR-087) ----
+        /** The bands of the containers these lines wrap around, each {top, foot, start intrusion, end intrusion},
+         *  the top and foot from where the lines begin; or null. */
+        private java.util.List<int[]> linesBands;
+        /** Where this paragraph's first line's top lies, from where the lines begin. */
+        private int linesTop;
+        /** The foot of each committed line, from where the lines begin, by its node, with the node's position. */
+        private final java.util.IdentityHashMap<KnuthNode, int[]> lineFoot
+                = new java.util.IdentityHashMap<KnuthNode, int[]>();
+        /** The node of the line whose position updateData2 is making. */
+        private KnuthNode positionNode;
+
+        /**
+         * @param bands the bands these lines wrap around, or null
+         * @param top where this paragraph's first line's top lies, from where the lines begin
+         */
+        void setLinesBands(java.util.List<int[]> bands, int top) {
+            linesBands = bands;
+            linesTop = top;
+            lineFoot.clear();
+        }
+
+        /** @return whether these lines wrap around a container's band */
+        boolean hasLinesBands() {
+            return linesBands != null;
+        }
+
+        /** @return the foot of the last committed line, from where the lines begin */
+        int linesFoot() {
+            return lineFootOf(active);
+        }
+
+        /**
+         * The foot of the line ending at a node, from where the lines begin: the lines before it each their box and
+         * the leading below it, as {@link #wordLine} makes them.
+         * @param node a committed node, or the paragraph's first
+         * @return millipoints
+         */
+        private int lineFootOf(KnuthNode node) {
+            if (node == null || node.line == 0) {
+                return linesTop;
+            }
+            int[] cached = lineFoot.get(node);
+            if (cached != null && cached[0] == node.position) {
+                return cached[1];
+            }
+            int from = node.line > 1 ? node.previous.position + 1 : 0;
+            int[] line = wordLine(par, from, node.position);
+            int foot = lineFootOf(node.previous) + line[0] + line[1];
+            lineFoot.put(node, new int[] {node.position, foot});
+            return foot;
+        }
+
+        /**
+         * The intrusions of the bands the line after a node is beside: Word's rule, the line's text crossing the
+         * band, not its leading alone (fop/CR-024 §11.3), its text the block's line box until it is broken.
+         * @param previous the node the line starts after
+         * @return {start, end} intrusion, or null where the line is beside no band
+         */
+        int[] bandIntrusions(KnuthNode previous) {
+            if (linesBands == null) {
+                return null;
+            }
+            int top = lineFootOf(previous);
+            int[] in = null;
+            for (int[] band : linesBands) {
+                if (top < band[1] && top + wordLineBox > band[0]) {
+                    in = in == null ? new int[2] : in;
+                    in[0] = Math.max(in[0], band[2]);
+                    in[1] = Math.max(in[1], band[3]);
+                }
+            }
+            return in;
+        }
+
         /** A band laid as an intrusion (one segment, or one side): its start intrusion, the line's start from the
          *  margin past the paragraph's indent, or 0 (fop/CR-024 §13.10). */
         private int intrusionOrigin;
@@ -382,7 +464,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
         @Override
         protected int getLineWidth() {
             if (segments == null) {
-                return super.getLineWidth();
+                // hook static-content-wrap (fop/CR-087): the line being built beside a container's band
+                int[] in = linesBands == null ? null : bandIntrusions(active);
+                return in == null ? super.getLineWidth() : super.getLineWidth() - in[0] - in[1];
             }
             int width = segments[3 * segment + 1];
             if (segments[3 * segment + 2] == 1 && firstLineIndentInEffect() < 0
@@ -563,9 +647,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
         private void greedyBreakPoints(KnuthNode node, KnuthSequence par, int total) {
             KnuthNode n = node;
             for (int i = node.line; i > 0; i--) {
+                positionNode = n;
                 updateData2(n, par, total);
                 n = n.previous;
             }
+            positionNode = null;
         }
 
         @Override
@@ -4348,7 +4434,12 @@ public class WordLineLayoutManager extends LineLayoutManager {
         walg.setObstacleTabs(Math.max(0, intrusion), segments != null || intrusion >= 0);
         int index = knuthParagraphs.indexOf(currPar);
         walg.setStartSegment(segments == null ? 0 : continuedSegment(index, segments.length / 3));
+        // hook static-content-wrap (fop/CR-087): the bands of the containers these lines wrap around
+        walg.setLinesBands(segments == null ? linesBands() : null, linesTopNext);
         alg.findBreakingPoints(currPar, 1, true, allowedBreaks);
+        if (walg.hasLinesBands()) {
+            linesTopNext = walg.linesFoot();
+        }
         if (segments != null) {
             placeInSegments(walg, segments);
             sequenceEndSegment.put(index, walg.lastSegment());
@@ -4394,6 +4485,42 @@ public class WordLineLayoutManager extends LineLayoutManager {
     void beforeLineBreaks() {
         sequenceEndSegment.clear();
         continuesFrom.clear();
+        linesTopNext = 0;
+    }
+
+    /** Hook static-content-wrap (fop/CR-087): where the next paragraph's first line's top lies, from where these
+     *  lines begin. */
+    private int linesTopNext;
+
+    /**
+     * Hook static-content-wrap (fop/CR-087): the bands of the positioned containers in static content that these
+     * lines wrap around, those the block's child directly before them holds ({@code BlockContainerLayoutManager}'s
+     * {@code registerLinesObstacle}), as Word lays a header's or footer's paragraph beside a wrap-around frame (docx4j
+     * CR-099 phase 6, fs06). Each band's top and foot are from where the lines begin, and its intrusions are the
+     * side rule's in these lines' column, {@code both} as {@code largest} ({@code Obstacle.intrusionsIn}). A band
+     * outside the column, or leaving no room on the side its rule names, is left out, and the lines run under it as
+     * before: Word's lines would go below it, which is not done here.
+     * @return the bands, each {top, foot, start intrusion, end intrusion}; or null where there are none
+     */
+    private java.util.List<int[]> linesBands() {
+        if (wordLineBox <= 0 || !(getParent() instanceof org.apache.fop.layoutmgr.BlockLayoutManager)) {
+            return null;
+        }
+        java.util.List<org.apache.fop.layoutmgr.Obstacle> obstacles
+                = ((org.apache.fop.layoutmgr.BlockLayoutManager) getParent()).getLinesObstacles(this);
+        if (obstacles.isEmpty()) {
+            return null;
+        }
+        int start = fobj.getCommonMarginBlock().startIndent.getValue(this);
+        java.util.List<int[]> bands = new java.util.ArrayList<int[]>();
+        for (org.apache.fop.layoutmgr.Obstacle o : obstacles) {
+            int[] in = o.intrusionsIn(o.getRoomStart() - start, o.getRoomEnd() - start, ipd);
+            if (in == null || in[0] + in[1] >= ipd) {
+                continue;
+            }
+            bands.add(new int[] {o.getBandTop(), o.getBandBottom(), in[0], in[1]});
+        }
+        return bands.isEmpty() ? null : bands;
     }
 
     /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */

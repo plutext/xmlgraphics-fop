@@ -476,6 +476,18 @@ public final class Docx4jFop {
      */
     public static final String PAINT_GRID = "paint-grid";
 
+    /**
+     * Word mode: in static content, the lines of an {@code fo:block} that follow a child holding an absolutely
+     * positioned {@code fo:block-container} marked {@code fox:wrap="square"} (with {@code fox:wrap-sides} and
+     * {@code fox:wrap-distances}, as in the body) are narrowed while they cross its band, the text on the side the
+     * rule names ({@code both} as {@code largest}), as Word lays a header's or footer's paragraph beside a wrap-around
+     * frame.
+     * A container that states no width is as wide, for the wrap, as its laid-out lines. The band is measured from the
+     * top of the lines after the holder, the room from the reference area's start edge. Without this capability the
+     * lines run under the container (fop/CR-087, docx4j CR-099 phase 6, fs06).
+     */
+    public static final String STATIC_CONTENT_WRAP = "static-content-wrap";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -528,6 +540,7 @@ public final class Docx4jFop {
         caps.add(ANCHOR_POSITIONS);
         caps.add(PAGE_OVERLAYS);
         caps.add(PAINT_GRID);
+        caps.add(STATIC_CONTENT_WRAP);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

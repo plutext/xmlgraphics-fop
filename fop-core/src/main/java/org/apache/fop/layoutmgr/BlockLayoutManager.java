@@ -19,8 +19,9 @@
  * Apache FOP 2.11: a block read again after a side float's edge keeps its resolved space-before
  * (fop/CR-020), and says how much to the page breaker, which no element of the list read again holds (fop/CR-023
  * §11); and in Word mode its lines are WordLineLayoutManager's (fop/CR-031); and a paragraph in a band's segments
- * has its fill drawn per segment, not over the object (fop/CR-024 phase B). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * has its fill drawn per segment, not over the object (fop/CR-024 phase B); and hook static-content-wrap, the
+ * positioned containers marked fox:wrap that a child holds, kept for the lines after that child (fop/CR-087). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -67,6 +68,9 @@ public class BlockLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
     private int lead = 12000;
     private Length lineHeight;
     private int follow = 2000;
+
+    /** hook static-content-wrap (fop/CR-087): the obstacles the lines after a child wrap around, by that child */
+    private java.util.Map<LayoutManager, List<Obstacle>> linesObstacles;
     //private int middleShift = 0;
 
     /**
@@ -232,6 +236,46 @@ public class BlockLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
             }
         }
         return false;
+    }
+
+    /**
+     * Hook static-content-wrap (fop/CR-087): a positioned container marked {@code fox:wrap} in static content, laid
+     * out in a child of this block, which the lines directly after that child wrap around. One container is kept
+     * once, however often it is laid out.
+     * @param holder the child of this block that holds the container
+     * @param obstacle the container's rectangle: its top from the holder's top, its left from the reference area's
+     *        start edge
+     */
+    public void addLinesObstacle(LayoutManager holder, Obstacle obstacle) {
+        if (linesObstacles == null) {
+            linesObstacles = new java.util.IdentityHashMap<LayoutManager, List<Obstacle>>();
+        }
+        List<Obstacle> list = linesObstacles.get(holder);
+        if (list == null) {
+            list = new java.util.ArrayList<Obstacle>();
+            linesObstacles.put(holder, list);
+        }
+        for (java.util.Iterator<Obstacle> it = list.iterator(); it.hasNext();) {
+            if (it.next().getLayoutManager() == obstacle.getLayoutManager()) {
+                it.remove();
+            }
+        }
+        list.add(obstacle);
+    }
+
+    /**
+     * Hook static-content-wrap (fop/CR-087): the obstacles the lines of a line manager of this block wrap around,
+     * those its child directly before the line manager holds.
+     * @param lineLM a line manager, a child of this block
+     * @return the obstacles; empty where there are none
+     */
+    public List<Obstacle> getLinesObstacles(LayoutManager lineLM) {
+        if (linesObstacles == null || childLMs == null) {
+            return java.util.Collections.emptyList();
+        }
+        int i = childLMs.indexOf(lineLM);
+        List<Obstacle> list = i > 0 ? linesObstacles.get(childLMs.get(i - 1)) : null;
+        return list == null ? java.util.Collections.<Obstacle>emptyList() : list;
     }
 
     /**

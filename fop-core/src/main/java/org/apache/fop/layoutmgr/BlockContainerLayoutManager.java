@@ -24,7 +24,9 @@
  * its band, and no obstacle (fop/CR-048); and hook anchored-drawing-band, a word processor's drawing marked for Word's
  * rule, drawn where its band was settled (fop/CR-050); and the footnotes cited in a container of fixed
  * block-progression-dimension carried by its box to the page (fop/CR-054); and hook page-overlays, a wrapped
- * container in a page's overlay warned of (fop/CR-082). See README.md, "Changes from Apache FOP 2.11". */
+ * container in a page's overlay warned of (fop/CR-082); and hook static-content-wrap, such a container in static
+ * content kept for the lines after its holder, a container of no stated width as wide as its lines (fop/CR-087). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -580,7 +582,7 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         if (!breaker.isEmpty()) {
             Position bcPosition = new BlockContainerPosition(this, breaker);
             returnList.add(new KnuthBox(0, notifyPos(bcPosition), false));
-            registerObstacle(offset);
+            registerObstacle(offset, breaker);
 
             //TODO Maybe check for page overflow when autoHeight=true
             if (!autoHeight & (contentOverflows)) {
@@ -761,8 +763,9 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
      * around; its rectangle is the viewport's allocation, in page coordinates for a fixed container and relative
      * to the box that holds it, and the column's start edge, for an absolute one.
      * @param offset the container's offset, from getAbsOffset
+     * @param breaker the breaker that laid out its content
      */
-    private void registerObstacle(Point offset) {
+    private void registerObstacle(Point offset, BlockContainerBreaker breaker) {
         BlockContainer fo = getBlockContainerFO();
         if (fo.getWrap() == EN_NONE || fo.isInStaticContent()) {
             // hook region-wrapped-shapes (fop/CR-048): no body box holds a header's container, which would stay
@@ -771,6 +774,8 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
                 // hook page-overlays (fop/CR-082): in a page's overlay it moves nothing
                 BlockLevelEventProducer.Provider.get(fo.getUserAgent().getEventBroadcaster())
                         .overlayWrapIgnored(this, fo.getLocator());
+            } else if (fo.getWrap() == EN_SQUARE && fo.isInStaticContent()) {
+                registerLinesObstacle(offset, breaker);
             }
             return;
         }
@@ -783,6 +788,83 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
                 fo.getWrap(), fo.getWrapSides(), parseWrapDistances(fo.getWrapDistances()));
         markWordBand(obstacle);
         getPSLM().getObstacleRegistry().register(obstacle);
+    }
+
+    /**
+     * Hook static-content-wrap (fop/CR-087): a container marked {@code fox:wrap="square"} in static content, held in a
+     * block-container that is a child of an {@code fo:block}: the block's lines directly after that holder wrap around
+     * it, as Word lays a footer's paragraph beside a wrap-around frame (docx4j CR-099 phase 6, fs06; docx4j writes a
+     * frame so, its holder of no height the paragraph's first child). The rectangle's top is the container's, from
+     * the holder's top, which is where those lines begin; its left is from the reference area's start edge, the
+     * holder's start-indent added. A container that states no width is as wide, for the wrap, as its laid-out lines:
+     * Word sizes a frame of no stated width to its text (fs06: 101.2pt of a region's 451.3).
+     * @param offset the container's offset, from getAbsOffset
+     * @param breaker the breaker that laid out its content
+     */
+    private void registerLinesObstacle(Point offset, BlockContainerBreaker breaker) {
+        if (!isAbsoluteOrFixed() || isFixed() || !(getParent() instanceof BlockContainerLayoutManager)) {
+            return;
+        }
+        BlockContainerLayoutManager holder = (BlockContainerLayoutManager) getParent();
+        if (holder.isAbsoluteOrFixed() || !(holder.getParent() instanceof BlockLayoutManager)) {
+            return;
+        }
+        int left = offset.x;
+        int width = getContentAreaIPD() + getIPIndents();
+        if (this.width.getEnum() == EN_AUTO) {
+            int[] extent = contentExtent(breaker);
+            if (extent != null) {
+                CommonBorderPaddingBackground bp = getBlockContainerFO().getCommonBorderPaddingBackground();
+                left = offset.x + extent[0];
+                width = extent[1] - extent[0] + bp.getIPPaddingAndBorder(false, this);
+            }
+        }
+        int height = vpContentBPD + getBPIndents();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        left += holder.getBlockContainerFO().getCommonMarginBlock().startIndent.getValue(holder);
+        BlockContainer fo = getBlockContainerFO();
+        ((BlockLayoutManager) holder.getParent()).addLinesObstacle(holder, new Obstacle(this, false, offset.y, left,
+                width, height, fo.getWrap(), fo.getWrapSides(), parseWrapDistances(fo.getWrapDistances())));
+    }
+
+    /**
+     * Hook static-content-wrap (fop/CR-087): the extent of a container's laid-out lines, from its content
+     * rectangle's start edge: the least start and the greatest end of each line's content, as its alignment placed it
+     * in its block, the block's start-indent added.
+     * @param breaker the breaker that laid out the content
+     * @return {start, end} in millipoints, or null where it holds no lines
+     */
+    private static int[] contentExtent(BlockContainerBreaker breaker) {
+        if (breaker.deferredOriginalList == null) {
+            return null;
+        }
+        int start = Integer.MAX_VALUE;
+        int end = Integer.MIN_VALUE;
+        for (Object o : breaker.deferredOriginalList) {
+            Position pos = ((ListElement) o).getPosition();
+            while (pos != null && !(pos instanceof org.apache.fop.layoutmgr.inline.LineLayoutManager.LineBreakPosition)
+                    && pos.getPosition() != pos) {
+                pos = pos.getPosition();
+            }
+            if (!(pos instanceof org.apache.fop.layoutmgr.inline.LineLayoutManager.LineBreakPosition)) {
+                continue;
+            }
+            org.apache.fop.layoutmgr.inline.LineLayoutManager.LineBreakPosition lbp
+                    = (org.apache.fop.layoutmgr.inline.LineLayoutManager.LineBreakPosition) pos;
+            if (lbp.getLineWidth() - lbp.getStartIndent() - lbp.getEndIndent() <= 0) {
+                continue;
+            }
+            int indent = 0;
+            if (lbp.getLM() != null && lbp.getLM().getFObj() instanceof org.apache.fop.fo.flow.Block) {
+                indent = ((org.apache.fop.fo.flow.Block) lbp.getLM().getFObj()).getCommonMarginBlock().startIndent
+                        .getValue(lbp.getLM());
+            }
+            start = Math.min(start, indent + lbp.getStartIndent());
+            end = Math.max(end, indent + lbp.getLineWidth() - lbp.getEndIndent());
+        }
+        return start < end ? new int[] {start, end} : null;
     }
 
     /**
