@@ -236,8 +236,11 @@ not merged.** The working tree is on branch `CR-087-static-content-wrap`, cut fr
 - **Recorded:** registry `fop/CR-087` in_progress (portfolio 8fe72bc), docx4j/CR-099.6 depending on it (313f0e3).
   Enterprise §6.6 item 119 added at cd46ade (on docx4j-76's yes, that file alone); CR-087's head block still says
   "proposed", for the merge's record commit to change.
-- **The gate waits on docx4j:** docx4j-76 writes the marking (on `static-content-wrap`) and the frame paragraph's
-  space-after on Jason's go-ahead in its session, then gates both against r142 with r141 the baseline.
+- **GATED by docx4j-76 on r142 (2026-12-14; CR-087 §5.1):** x758/x759 (docx4j's steps 1 and 2, f3742190a and
+  8b3b1c884, on r142) against x756/x757 (on r141), and x760/x761 (step 3): events equal, probe sets unchanged, **no
+  movers from the renderer** (three footer page-number frames, docx4j's step 1, the same on r141). The 23 frame probes
+  within 0.33pt of Word's. Enterprise item 119's Gated line at 6b28ebc. **The merge is Jason's:** a fast-forward of
+  `2.12-docx4j.4` to `CR-087-static-content-wrap`. **x758/x759 on r142 are the branch's baselines.**
 - **At the merge (Jason's):** the head block (merged, Serves item 119, Registry done), the `.4` release note's gate
   line (the entry and the 49-capability line are in), item 119's merged line, the registry's done with a re-baseline and
   `.4` "CR-070 to CR-087".
