@@ -222,9 +222,12 @@ Mac's paint grid, capability `paint-grid`, the 48th) is MERGED to `2.12-docx4j.4
   `CR-085-mac-paint-grid` is kept, local, at 1cadcb9ae.
 - **`.4` holds CR-070 to CR-085**, all gated and merged, 48 capabilities; local, past origin's 661fbfeae. The push, the
   version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
-- **Sent:**
-  - Enterprise §6.6 item 117's text to docx4j-76, which holds the file;
-  - the registry's done, with a re-baseline at 193186a4a and `.4` retitled "CR-070 to CR-085", to docx4j-portfolio-9e.
+- **Recorded:**
+  - Enterprise §6.6 item 117, added and closed in the fork (Enterprise 1655930, by docx4j-76 from this session's text);
+  - the registry: done, re-baselined at 193186a4a, `.4` retitled "CR-070 to CR-085" (portfolio 47e4976).
+- **docx4j's side is uncommitted:** `docx4j:paint-grid` under target=mac (`LayoutMasterSetBuilder`,
+  `FopCapabilities.PAINT_GRID`, the target rename) is in docx4j-76's tree, held for Jason's word there. The gates ran
+  from that tree.
 - **Open, the layout's, not ordered:** whether Word for Mac rounds a line's pitch to the grid (3ad98f3623, CR-085 §8).
 - Also Jason's, as before: an upstream report of the XMLWhiteSpaceHandler defect.
 
