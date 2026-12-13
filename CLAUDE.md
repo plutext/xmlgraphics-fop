@@ -224,8 +224,8 @@ record 9fbe95603, and joins `.4`.**
   version commit, the deploy and the tag are Jason's (`docs/developer/releasing.md`).
 - **Recorded:**
   - Enterprise item 118 closed in the fork (5a71d5e, committed here at docx4j-76's request, that file alone);
-  - the registry: done with a re-baseline at 9fbe95603 and `.4` retitled "CR-070 to CR-086" (sent to
-    docx4j-portfolio-9e).
+  - the registry: done with a re-baseline at 9fbe95603 and `.4` retitled "CR-070 to CR-086", CR-086 in its
+    depends_on (portfolio 330cda0).
 - docx4j needs no change for CR-086 (its workaround 1bb5708f2 stays unshipped, on Jason's word); its CR-085 paint-grid
   side is still uncommitted in docx4j-76's tree, held for Jason's word there.
 - **When `.4` is released, tell docx4j-76:** it holds the t2p fixtures (test and docx from 1bb5708f2, without the
