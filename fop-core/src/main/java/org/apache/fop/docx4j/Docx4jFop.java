@@ -488,6 +488,16 @@ public final class Docx4jFop {
      */
     public static final String STATIC_CONTENT_WRAP = "static-content-wrap";
 
+    /**
+     * The anchor listener ({@code anchor-positions}) told of a block's lines: an {@code fo:block} with an id and
+     * {@code docx4j:anchor="lines"} is reported once for each of its own line areas, on every page and in every column
+     * it is drawn in, as {@code AnchorKeys.KIND_LINE}, with the line's column, region, index in the block and the
+     * block's part on that page (its spaces as laid out included). In static content such a block's lines, and the
+     * anchors on them, are reported on every page the region is painted on. Without this capability the attribute's
+     * value is unread and each id reported once (fop/CR-088, docx4j CR-100 phase 7, change bars).
+     */
+    public static final String ANCHOR_LINES = "anchor-lines";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -541,6 +551,7 @@ public final class Docx4jFop {
         caps.add(PAGE_OVERLAYS);
         caps.add(PAINT_GRID);
         caps.add(STATIC_CONTENT_WRAP);
+        caps.add(ANCHOR_LINES);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

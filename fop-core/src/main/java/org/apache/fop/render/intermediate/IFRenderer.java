@@ -22,7 +22,10 @@
  * (fop/CR-082); hook anchor-positions, each id's position told to the user agent's anchor listener; hook
  * page-overlays, a page's overlay drawn after its regions (fop/CR-082); hook paint-grid, a page's text sizes,
  * baselines, rules, borders and fills painted on its master's docx4j:paint-grid, its glyphs kept where the layout
- * put them (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
+ * put them (fop/CR-085); hook anchor-lines, the lines of a block marked docx4j:anchor="lines" told to the anchor
+ * listener, each with its column, region, index and page part, and in static content on every page; and a text
+ * area marked docx4j:text-decoration-style="double" drawn with Word's double underline and line-through
+ * (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -660,7 +663,9 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         documentHandler.getContext().setRegionType((String) null);
         currentIPPosition = 0;
         currentBPPosition = 0;
+        currentRegion = "overlay";
         renderBlock(overlay);
+        currentRegion = null;
     }
 
     /** Ends the page group {@link #startMarkupPage(PageViewport, Dimension)} opened (fop/CR-082). */
@@ -901,8 +906,47 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         Dimension dim = new Dimension(viewport.getIPD(), viewport.getBPD());
         viewportDimensionStack.push(dim);
         documentHandler.getContext().setRegionType(viewport.getRegionReference().getRegionClass());
+        String outerRegion = currentRegion;
+        currentRegion = regionName(viewport.getRegionReference().getRegionClass());
         super.renderRegionViewport(viewport);
+        currentRegion = outerRegion;
         viewportDimensionStack.pop();
+    }
+
+    /** Hook anchor-lines (fop/CR-088): the region being drawn, as {@code AnchorKeys.REGION} names it, or null. */
+    private String currentRegion;
+    /** Hook anchor-lines (fop/CR-088): the column of the body being drawn, from 0, or -1 outside the columns. */
+    private int currentColumn = -1;
+
+    private static String regionName(int regionClass) {
+        switch (regionClass) {
+        case org.apache.fop.fo.Constants.FO_REGION_BODY:
+            return "body";
+        case org.apache.fop.fo.Constants.FO_REGION_BEFORE:
+            return "before";
+        case org.apache.fop.fo.Constants.FO_REGION_AFTER:
+            return "after";
+        case org.apache.fop.fo.Constants.FO_REGION_START:
+            return "start";
+        case org.apache.fop.fo.Constants.FO_REGION_END:
+            return "end";
+        default:
+            return null;
+        }
+    }
+
+    /** @return whether static content is being drawn: a region other than the body (fop/CR-088) */
+    private boolean inStaticRegion() {
+        return currentRegion != null && !"body".equals(currentRegion) && !"overlay".equals(currentRegion);
+    }
+
+    /** Hook anchor-lines (fop/CR-088): the column being drawn. */
+    @Override
+    protected void renderFlow(org.apache.fop.area.NormalFlow flow) {
+        int outer = currentColumn;
+        currentColumn = columnIndex;
+        super.renderFlow(flow);
+        currentColumn = outer;
     }
 
     /** {@inheritDoc} */
@@ -1165,6 +1209,8 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
             log.trace("renderBlock() " + block);
         }
         reportBlockAnchor(block);
+        markLinesBlock(block);
+        blockStack.push(block);
         saveBlockPosIfTargetable(block);
         pushID(block);
         IFContext context = documentHandler.getContext();
@@ -1176,6 +1222,8 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         context.setLocation(oldLocation);
         context.setLanguage(oldLocale);
         popID(block);
+        blockStack.pop();
+        linesBlocks.remove(block);
     }
 
     private void pushID(Area area) {
@@ -1313,6 +1361,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         currentLine = line;
         currentLineTop = currentBPPosition;
         currentLineFirst = firstLeaf(line.getInlineAreas());
+        reportLineAnchor(line);
         super.renderLineArea(line);
         currentLine = outer;
         currentLineTop = outerTop;
@@ -1345,10 +1394,94 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
             return null;
         }
         String id = (String) area.getTrait(Trait.PROD_ID);
-        if (id == null || id.length() == 0 || !currentPageViewport.isFirstWithID(id) || anchorsReported.contains(id)) {
+        if (id == null || id.length() == 0) {
+            return null;
+        }
+        if (area instanceof InlineArea && inStaticRegion() && !blockStack.isEmpty()
+                && linesBlocks.containsKey(blockStack.peek())) {
+            // hook anchor-lines (fop/CR-088): an anchor on a marked block's line in static content, on every page
+            return anchorsReported.contains(perPage(id)) ? null : id;
+        }
+        if (!currentPageViewport.isFirstWithID(id) || anchorsReported.contains(id)) {
             return null;
         }
         return id;
+    }
+
+    /** The key an id told of on each page is kept under: the id and the page (fop/CR-088). */
+    private String perPage(String id) {
+        return id + '\u0000' + currentPageViewport.getPageIndex();
+    }
+
+    /** Hook anchor-lines (fop/CR-088): the blocks being drawn, innermost on top. */
+    private final java.util.Deque<Block> blockStack = new java.util.ArrayDeque<Block>();
+    /** Hook anchor-lines (fop/CR-088): the marked blocks being drawn, each its id and its part's top and bottom (the
+     *  spaces as laid out included), in the coordinates its lines are drawn in. */
+    private final java.util.IdentityHashMap<Block, Object[]> linesBlocks
+            = new java.util.IdentityHashMap<Block, Object[]>();
+    /** Hook anchor-lines (fop/CR-088): the next line index of each marked block, by its id (and page, in static
+     *  content). */
+    private final Map<String, Integer> lineIndexes = new HashMap<String, Integer>();
+
+    /**
+     * Hook anchor-lines (fop/CR-088): where a block marked {@code docx4j:anchor="lines"} with an id is drawn, keeps
+     * its part's top and bottom, its space-before and space-after as laid out included, for its lines' calls.
+     */
+    private void markLinesBlock(Block block) {
+        if (anchorListenerFailed || getUserAgent().getAnchorListener() == null
+                || !org.apache.fop.layoutmgr.BlockLayoutManager.LINES.equals(
+                        block.getForeignAttributeValue(org.apache.fop.layoutmgr.BlockLayoutManager.ANCHOR))) {
+            return;
+        }
+        String id = (String) block.getTrait(Trait.PROD_ID);
+        if (id == null || id.length() == 0 || block.getPositioning() != Block.STACK) {
+            return;
+        }
+        int top = currentBPPosition + block.getYOffset();
+        int bottom = top + block.getAllocBPD();
+        linesBlocks.put(block, new Object[] {id, Integer.valueOf(top), Integer.valueOf(bottom)});
+    }
+
+    /** Tells the anchor listener of a marked block's line (fop/CR-088). */
+    private void reportLineAnchor(LineArea line) {
+        Block block = blockStack.peek();
+        Object[] marked = block == null ? null : linesBlocks.get(block);
+        if (marked == null || anchorListenerFailed) {
+            return;
+        }
+        String id = (String) marked[0];
+        String key = inStaticRegion() ? perPage(id) : id;
+        Integer next = lineIndexes.get(key);
+        int index = next == null ? 0 : next;
+        lineIndexes.put(key, index + 1);
+        AffineTransform t = anchorTransform();
+        int bl = line.getBidiLevel();
+        int x = currentIPPosition + (bl >= 0 && (bl & 1) == 1 ? line.getEndIndent() : line.getStartIndent());
+        int contentTop = currentLineTop + line.getSpaceBefore();
+        int contentBottom = contentTop + line.getBPD();
+        double[] p = {x, currentLineTop, x, currentLineTop + line.getAllocBPD(), x, contentTop, x, contentBottom,
+                x, (Integer) marked[1], x, (Integer) marked[2]};
+        t.transform(p, 0, p, 0, 6);
+        Map<String, Object> m = anchorMap(id, org.apache.fop.docx4j.AnchorKeys.KIND_LINE, p[0], t);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_TOP, p[1] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_BOTTOM, p[3] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_CONTENT_TOP, p[5] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_CONTENT_BOTTOM, p[7] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.BLOCK_TOP, p[9] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.BLOCK_BOTTOM, p[11] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.COLUMN, "body".equals(currentRegion) ? currentColumn : -1);
+        m.put(org.apache.fop.docx4j.AnchorKeys.REGION, currentRegion);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_INDEX, index);
+        tellLine(id, m);
+    }
+
+    private void tellLine(String id, Map<String, Object> m) {
+        try {
+            getUserAgent().getAnchorListener().accept(m);
+        } catch (RuntimeException e) {
+            anchorListenerFailed = true;
+            log.warn("The anchor listener failed on " + id + "; it is not called again in this render", e);
+        }
     }
 
     /** The renderer's transform at this point, before the page's paint transform (fop/CR-082). */
@@ -1430,6 +1563,9 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
     private void tellAnchor(String id, Map<String, Object> m) {
         anchorsReported.add(id);
+        if (inStaticRegion()) {
+            anchorsReported.add(perPage(id)); // fop/CR-088
+        }
         try {
             getUserAgent().getAnchorListener().accept(m);
         } catch (RuntimeException e) {
@@ -2155,6 +2291,52 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
             painter.drawBorderRect(rect, bpsTop, bpsBottom, bpsLeft, bpsRight, innerBackgroundColor);
         } catch (IFException ife) {
             handleIFException(ife);
+        }
+    }
+
+    /**
+     * Hook anchor-lines (fop/CR-088): a text area marked {@code docx4j:text-decoration-style="double"} has its
+     * underline and line-through drawn double, as Word draws moved text (docx4j CR-100 §3.9, rounds gold-n11 and
+     * mac-run1, 12pt Liberation Serif). Word's pair keeps to its single rule: the strike's two rules have the
+     * single's thickness and lie on either side of its band (Windows -2.88 and -1.92 around the single's -2.40 to
+     * -1.92, the Mac -3.60 and -2.64 around -3.12 to -2.64); the underline's two have half its thickness, centred on
+     * it, 2.5 thicknesses apart top to top (the Mac's 0.72 and 1.92 around 1.20 to 1.68; Windows' 0.24 lower, a
+     * pixel at 300 dpi). Here the pair keeps to the single rule FOP draws, its place and thickness ({@code
+     * AbstractPathOrientedRenderer}'s: a sixteenth of the descender either side of half the descender below the
+     * baseline, or 0.45 of the cap height above it), so the doubles follow the singles. The overline is drawn as
+     * before.
+     */
+    @Override
+    protected void renderTextDecoration(org.apache.fop.fonts.FontMetrics fm, int fontsize, InlineArea inline,
+            int baseline, int startx) {
+        if (!org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DOUBLE.equals(inline.getForeignAttributeValue(
+                org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DECORATION_STYLE_QNAME))
+                || !(inline.hasUnderline() || inline.hasLineThrough())) {
+            super.renderTextDecoration(fm, fontsize, inline, baseline, startx);
+            return;
+        }
+        endTextObject();
+        float descender = fm.getDescender(fontsize) / 1000f;
+        float capHeight = fm.getCapHeight(fontsize) / 1000f;
+        float h = (descender / -8f) / 2f; // half the single rule's thickness
+        float x1 = startx / 1000f;
+        float x2 = (startx + inline.getIPD()) / 1000f;
+        if (inline.hasUnderline()) {
+            Color ct = (Color) inline.getTrait(Trait.UNDERLINE_COLOR);
+            float y = baseline - descender / 2f;
+            drawBorderLine(x1, (y - 3 * h) / 1000f, x2, (y - 2 * h) / 1000f, true, true, BorderStyle.SOLID, ct);
+            drawBorderLine(x1, (y + 2 * h) / 1000f, x2, (y + 3 * h) / 1000f, true, true, BorderStyle.SOLID, ct);
+        }
+        if (inline.hasOverline()) {
+            Color ct = (Color) inline.getTrait(Trait.OVERLINE_COLOR);
+            float y = (float) (baseline - (1.1 * capHeight));
+            drawBorderLine(x1, (y - h) / 1000f, x2, (y + h) / 1000f, true, true, BorderStyle.SOLID, ct);
+        }
+        if (inline.hasLineThrough()) {
+            Color ct = (Color) inline.getTrait(Trait.LINETHROUGH_COLOR);
+            float y = (float) (baseline - (0.45 * capHeight));
+            drawBorderLine(x1, (y - 3 * h) / 1000f, x2, (y - h) / 1000f, true, true, BorderStyle.SOLID, ct);
+            drawBorderLine(x1, (y + h) / 1000f, x2, (y + 3 * h) / 1000f, true, true, BorderStyle.SOLID, ct);
         }
     }
 

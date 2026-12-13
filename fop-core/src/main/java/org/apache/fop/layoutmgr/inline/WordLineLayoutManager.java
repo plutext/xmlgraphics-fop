@@ -35,8 +35,9 @@
  * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
  * (fop/CR-083); and auto spacing's leading on a line an inline picture raises taken of the line's text, not of the
  * picture (fop/CR-086); and hook static-content-wrap, a line in static content narrowed while it crosses the band
- * of a positioned container its block's child before it holds (fop/CR-087). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * of a positioned container its block's child before it holds (fop/CR-087); and a text area whose innermost inline
+ * says docx4j:text-decoration-style="double" marked, whatever the mode (fop/CR-088). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2926,6 +2927,25 @@ public class WordLineLayoutManager extends LineLayoutManager {
     private static final org.apache.xmlgraphics.util.QName SPAN_BOX_QNAME
             = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
                     WordLayoutElementMapping.SPAN_BOX);
+
+    /**
+     * Hook anchor-lines (fop/CR-088): marks a text area whose innermost inline asks for double decorations,
+     * {@code docx4j:text-decoration-style="double"}, as Word draws moved text, whatever the layout mode.
+     * @param text the text's layout manager
+     * @param area the text area
+     */
+    public static void markDecorationStyle(LayoutManager text, org.apache.fop.area.inline.TextArea area) {
+        if (DOUBLE.equals(innermostForeignAttribute(text, WordLayoutElementMapping.TEXT_DECORATION_STYLE))) {
+            area.setForeignAttribute(DECORATION_STYLE_QNAME, DOUBLE);
+        }
+    }
+
+    /** docx4j:text-decoration-style on a text area: its underline and line-through drawn double (fop/CR-088). */
+    public static final org.apache.xmlgraphics.util.QName DECORATION_STYLE_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.TEXT_DECORATION_STYLE);
+    /** The value of {@link #DECORATION_STYLE_QNAME} that asks for double rules (fop/CR-088). */
+    public static final String DOUBLE = "double";
 
     /**
      * Marks a run's text area for the text-effect painter (fop/CR-043): the {@code docx4j:text-effect} of the

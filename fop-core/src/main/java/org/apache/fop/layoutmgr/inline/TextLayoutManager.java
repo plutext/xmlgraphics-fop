@@ -20,7 +20,8 @@
  * word is not split between a high surrogate and its low surrogate; and hook text-effects, a run's text areas marked
  * for the text-effect painter (fop/CR-043); and a line squeezed under WordPerfect justification takes the rest of
  * its excess from its letters' spacing (fop/CR-071); and hook paint-grid, a text area on a shifted baseline marked
- * (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-085); and a text area whose inline asks for double decorations marked (fop/CR-088). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -440,6 +441,8 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
                 trailingSpace = mappings.get(lastIndex + 1).areaIPD.getOpt();
             }
             WordLineLayoutManager.markTextEffect(TextLayoutManager.this, alignmentContext, textArea, trailingSpace);
+            // fop/CR-088: a run asking for Word's double underline or line-through
+            WordLineLayoutManager.markDecorationStyle(TextLayoutManager.this, textArea);
             return textArea;
         }
 

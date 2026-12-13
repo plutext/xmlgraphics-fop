@@ -15,8 +15,8 @@
  * limitations under the License.
  */
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: the keys of the anchor listener's maps (fop/CR-082). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * Apache FOP 2.12: the keys of the anchor listener's maps (fop/CR-082); and a marked block's lines, with their page
+ * part, column and region (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -33,6 +33,11 @@ package org.apache.fop.docx4j;
  * it. An inline area ({@link #KIND_INLINE}, a comment's marker, an empty {@code fo:wrapper} with the id) gives its x
  * and its line; a block ({@link #KIND_BLOCK}) its top and bottom. Lengths are in points, on the page: from its top
  * left, y down, before the page's {@code docx4j:paint-transform}.</p>
+ * <p>Capability {@code anchor-lines} (fop/CR-088, docx4j CR-100 phase 7): an {@code fo:block} with an id and
+ * {@code docx4j:anchor="lines"} is also told of line by line ({@link #KIND_LINE}): once for each of its own line areas
+ * (not a nested block's), on every page and in every column it is drawn in, each with its column, its region, its
+ * index in the block and its page part's extent. In static content such a block, and the anchors of the inline areas
+ * on its lines, are told of on every page the region is painted on; other ids there, as before, on the first.</p>
  */
 public final class AnchorKeys {
 
@@ -44,6 +49,24 @@ public final class AnchorKeys {
     public static final String KIND_INLINE = "inline";
     /** A block area: x, top and bottom are given. */
     public static final String KIND_BLOCK = "block";
+    /**
+     * A line area of a block marked {@code docx4j:anchor="lines"} (fop/CR-088): x, the line's extents, {@link #COLUMN},
+     * {@link #REGION}, {@link #LINE_INDEX}, {@link #BLOCK_TOP} and {@link #BLOCK_BOTTOM} are given; the id is the
+     * block's.
+     */
+    public static final String KIND_LINE = "line";
+    /** Integer, line: the line's column in its span, from 0; -1 outside the body's columns (a region, a footnote). */
+    public static final String COLUMN = "column";
+    /** String, line: the region the line is drawn in: "body", "before", "after", "start", "end" or "overlay". */
+    public static final String REGION = "region";
+    /** Integer, line: the line's index in its block, from 0, in the order the lines are drawn across pages and
+     *  columns; in static content counted again on each page. */
+    public static final String LINE_INDEX = "line-index";
+    /** Double, line: the top of the block's part on this page, its space-before as laid out there included (none
+     *  where the part begins after a break that dropped it). */
+    public static final String BLOCK_TOP = "block-top";
+    /** Double, line: the bottom of the block's part on this page, its space-after as laid out there included. */
+    public static final String BLOCK_BOTTOM = "block-bottom";
     /** Integer: the page's index in the document, from 0, as the intermediate format's page-index. */
     public static final String PAGE_INDEX = "page-index";
     /** Integer: the page's sequence, from 0 in the document. */

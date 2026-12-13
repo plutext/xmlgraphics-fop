@@ -19,7 +19,8 @@
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
  * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082); docx4j:line-multiple
- * (fop/CR-083); docx4j:paint-grid (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-083); docx4j:paint-grid (fop/CR-085); docx4j:anchor="lines" and docx4j:text-decoration-style
+ * (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -67,6 +68,8 @@ import org.apache.fop.fo.ElementMapping;
  * <li>{@code docx4j:paint-grid}: Word for Mac's paint grid, on which text sizes, baselines, rules and fills are
  * painted (see {@link #PAINT_GRID}).</li>
  * </ul>
+ * <p>and on an {@code fo:inline}, read by the renderer whatever the layout mode: {@code docx4j:text-decoration-style}
+ * (see {@link #TEXT_DECORATION_STYLE}).</p>
  */
 public class WordLayoutElementMapping extends ElementMapping {
 
@@ -150,6 +153,13 @@ public class WordLayoutElementMapping extends ElementMapping {
      * {@code anchor-positions}).
      */
     public static final String ANCHOR = "anchor";
+    /**
+     * on an fo:inline whose text is underlined or struck through, "double": Word's double rules, as it draws moved text
+     * (a strike as two rules of the single strike's thickness outside its band; an underline as two rules of half its
+     * thickness, centred on it, 2.5 thicknesses apart), from the single rule's place and thickness; the innermost
+     * inline carrying it decides; other values draw the single rule (fop/CR-088; capability {@code anchor-lines}).
+     */
+    public static final String TEXT_DECORATION_STYLE = "text-decoration-style";
 
     /** on fo:root: w:hyphenationZone in twips - the largest gap this document's Word
      *  engine tolerates at the end of a line before it hyphenates the next word.
