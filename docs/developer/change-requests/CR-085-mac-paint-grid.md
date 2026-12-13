@@ -164,6 +164,24 @@ attribute added, through `RenderFo`; `gridmeasure.py`, `sidebyside.py` of §2):
   strokes are 0.48pt wide with their bands on the grid, and the cell rule's band is 148.32 to 148.80, Word's. The x
   of its table's rules is §2's docx4j offset (66.24 to Word's 71.76).
 
+**Corpus, drop r139 on r7910** (mutool 1.23.10 there; `~/fork/fs9/` and `~/fork/fs9/g139/`):
+
+- **fs9 on r139 against r138's run:** 540 of 556 the same. The other 16 differ only in their date fields (12 December
+  against 13 December). No FO carries the attribute, so nothing else moves.
+- **r138's 556 fs9 FOs, rendered on r139 with and without `docx4j:paint-grid="0.24pt"` on every master**
+  (`RenderFoBatch`, `gridcmp.py`, `pathcls.py`):
+  - Every page count and every document's glyph sequence is the same; 556 rendered both ways, none failed.
+  - Glyph x is within 0.002pt of the attribute-free render in 552 documents, and within 0.0041pt in the other four.
+    Those four drift only past x 512pt, which is mutool's 32-bit arithmetic: the grid render adds a TJ adjustment
+    per glyph, whose written values are right to 0.0002mpt a glyph.
+  - All 12,778,014 baselines are on the grid.
+  - 12,773,467 of the sizes are on the grid. The other 4,547 glyphs, in 137 documents, are sub- and superscripts at
+    65% (7.15 for 11pt, 6.83 for 10.5pt), the most (1,594) in 4899, which has many footnote references.
+  - Paths: 622,832 strokes on the grid (band edges and width) and 56,389 fills. 1,091 strokes and 1,071 fills are
+    off it: in 80 documents they are shapes docx4j draws as SVG (text-box frames, 0.75pt outlines), and in the 81st,
+    13118, underlines in rotated cell text. Both are left alone by design. 6,552 paths inside scaled drawings are
+    left alone in both renders. Without the attribute, 4 of the 681,383 paths outside drawings lie on the grid.
+
 **Tests:** `PaintGridTestCase` reads the PDF painted back through PDFBox, in content space:
 - sizes, baselines, glyph origins, fills and strokes, with the attribute and without it, in FOP's layout and Word
   mode;
