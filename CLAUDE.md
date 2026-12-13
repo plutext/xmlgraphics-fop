@@ -213,6 +213,29 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 14:25. **`fop/CR-085` is GATED by docx4j-76 on r139 and read here as a PASS (CR-085 §8,
+05d45883d); not merged.** The merge is Jason's, and so is a decision put to him: remove the sizes form (§7, 18e15d777)
+before the merge, since Jason judged the Windows experiment of little value and docx4j writes only `"0.24pt"`, under
+target=mac.
+- **The gate:**
+  - x728/x729: no attribute, identical.
+  - The Mac A/B on 999 documents: 71.84 to 72.17 (+0.33), clean +0.70; 584 up, 408 down.
+- **The ten largest drops, read here:**
+  - 5 are the bench's single-issue drift bonus flipping, with strict scores within ±0.3; over 758 documents the flips
+    cancel, and the strict score alone is +0.40;
+  - 2 are the scorer's alignment;
+  - 3 are a line the layout put more than half a unit from Word's, which then snaps to the next unit, a pixel row off
+    at 144 dpi.
+  - None is the grid's sizes, glyph correction, rules or fills.
+- **Tools:** `~/fop-session-tools/2026-12-13-cr085-build/drops/`:
+  - `score1.py`, `align.py`, `rows.py`: the bench's scorer, run with `~/ndb_upstream_2612/.venv/bin/python`;
+  - `gx.py`, `lines.py`, `sizes.py`, `pages.py`, `drift.py`, `strict.py`.
+- **At the merge:** as in the paragraph below, with §8's gate line in the `.4` release note.
+- **Also today:** an orphaned `python3 -` of mine on r7910 ran 2.5 hours after its ssh timed out; stopped. On r7910,
+  wrap remote work in `timeout`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 12:42. **`fop/CR-085` (Word for Mac's paint grid) is BUILT on Jason's word ("build CR-085") and
 HANDED to docx4j-76's gate; not gated, not merged.** It is on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at
 41df0a555, and **the working tree is on it** (tasks.py reads the doc from it).
