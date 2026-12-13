@@ -464,6 +464,18 @@ public final class Docx4jFop {
      */
     public static final String PAGE_OVERLAYS = "page-overlays";
 
+    /**
+     * Word for Mac's paint grid, whatever the layout mode: {@code docx4j:paint-grid="0.24pt"} on
+     * {@code fo:simple-page-master} has each of its pages painted on a grid of that unit in content space, before the
+     * page's paint transform, from the page's top left: a run's font size to the nearest unit, half up (a sub- or
+     * superscript's, on a shifted baseline, kept), each glyph kept where the layout put it, each text area's baseline
+     * to the nearest unit, and rules, borders and fills with their edges and thicknesses on it (a thickness at least
+     * one unit). Line starts, other x positions, images and the layout are unchanged, and so is anything under a
+     * scale or rotation. Painted by the intermediate-format renderer, so PDF, PostScript and the intermediate format
+     * carry it. Without this capability the attribute is unread (fop/CR-085, docx4j CR-100's Mac target).
+     */
+    public static final String PAINT_GRID = "paint-grid";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -515,6 +527,7 @@ public final class Docx4jFop {
         caps.add(PAGE_PAINT_TRANSFORM);
         caps.add(ANCHOR_POSITIONS);
         caps.add(PAGE_OVERLAYS);
+        caps.add(PAINT_GRID);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

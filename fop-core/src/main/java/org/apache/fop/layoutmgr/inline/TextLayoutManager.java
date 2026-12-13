@@ -19,7 +19,8 @@
  * from Apache FOP 2.11: hook inline-access, getMappings, getLetterSpaceIPD, getSpaceCharIPD, getFOText; a
  * word is not split between a high surrogate and its low surrogate; and hook text-effects, a run's text areas marked
  * for the text-effect painter (fop/CR-043); and a line squeezed under WordPerfect justification takes the rest of
- * its excess from its letters' spacing (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * its excess from its letters' spacing (fop/CR-071); and hook paint-grid, a text area on a shifted baseline marked
+ * (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -479,6 +480,8 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
                 } else {
                     textArea.setBlockProgressionOffset(alignmentContext.getOffset());
                 }
+                // fop/CR-085: a sub- or superscript keeps its size on Word for Mac's paint grid
+                textArea.setBaselineShifted(alignmentContext.isBaselineShifted());
             }
         }
 

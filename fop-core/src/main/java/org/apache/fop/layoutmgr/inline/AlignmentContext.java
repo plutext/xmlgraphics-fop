@@ -16,8 +16,8 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
- * from Apache FOP 2.11: hook inline-access, the (Font, int, WritingMode) constructor public, getLineHeight. See
- * README.md, "Changes from Apache FOP 2.11". */
+ * from Apache FOP 2.11: hook inline-access, the (Font, int, WritingMode) constructor public, getLineHeight; hook
+ * paint-grid, isBaselineShifted (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -216,6 +216,20 @@ public class AlignmentContext implements Constants {
      */
     public int getBaselineShiftValue() {
         return baselineShiftValue;
+    }
+
+    /**
+     * Whether this context, or one it lies in, shifts its baseline (a sub- or superscript, raised or lowered text).
+     * docx4j-fo-renderer hook {@code paint-grid} (fop/CR-085): such text keeps its size on Word for Mac's paint grid.
+     * @return true where a baseline-shift is in effect here or in an enclosing context
+     */
+    public boolean isBaselineShifted() {
+        for (AlignmentContext c = this; c != null; c = c.parentAlignmentContext) {
+            if (c.baselineShiftValue != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

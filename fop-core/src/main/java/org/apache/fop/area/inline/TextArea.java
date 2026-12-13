@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: hook paint-grid, a text area marked where its baseline is shifted (fop/CR-085). See README.md,
+ * "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.area.inline;
@@ -31,6 +35,9 @@ public class TextArea extends AbstractTextArea {
     private static final long serialVersionUID = 7315900267242540809L;
 
     private boolean isHyphenated;
+
+    /** fop/CR-085: the text lies on a shifted baseline (a sub- or superscript); not in the area tree's XML */
+    private boolean baselineShifted;
 
     /**
      * Create a text inline area
@@ -136,6 +143,23 @@ public class TextArea extends AbstractTextArea {
      */
     public boolean isHyphenated() {
         return isHyphenated;
+    }
+
+    /**
+     * Marks the text as lying on a shifted baseline (hook {@code paint-grid}, fop/CR-085): the renderer keeps its size
+     * where it puts other text's on Word for Mac's paint grid.
+     * @param shifted true where a baseline-shift is in effect for the text
+     */
+    public void setBaselineShifted(boolean shifted) {
+        this.baselineShifted = shifted;
+    }
+
+    /**
+     * Hook {@code paint-grid} (fop/CR-085).
+     * @return true where the text lies on a shifted baseline (a sub- or superscript, raised or lowered text)
+     */
+    public boolean isBaselineShifted() {
+        return baselineShifted;
     }
 
     /**

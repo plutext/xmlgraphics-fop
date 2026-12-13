@@ -84,7 +84,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.PAGE_PAINT_TRANSFORM));
         assertTrue(Docx4jFop.has(Docx4jFop.ANCHOR_POSITIONS));
         assertTrue(Docx4jFop.has(Docx4jFop.PAGE_OVERLAYS));
-        assertEquals(47, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.PAINT_GRID));
+        assertEquals(48, Docx4jFop.capabilities().size());
     }
 
     @Test

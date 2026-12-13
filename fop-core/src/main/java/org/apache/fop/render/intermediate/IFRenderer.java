@@ -20,8 +20,9 @@
  * artifact, and the text drawn invisibly where it drew the glyphs (fop/CR-043); hook page-paint-transform, a page's
  * content painted in one group under its master's docx4j:paint-transform, and its docx4j:markup-pane filled first
  * (fop/CR-082); hook anchor-positions, each id's position told to the user agent's anchor listener; hook
- * page-overlays, a page's overlay drawn after its regions (fop/CR-082). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * page-overlays, a page's overlay drawn after its regions (fop/CR-082); hook paint-grid, a page's text sizes,
+ * baselines, rules, borders and fills painted on its master's docx4j:paint-grid, its glyphs kept where the layout
+ * put them (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -114,6 +115,7 @@ import org.apache.fop.render.intermediate.extensions.NamedDestination;
 import org.apache.fop.render.intermediate.extensions.URIAction;
 import org.apache.fop.traits.BorderProps;
 import org.apache.fop.traits.BorderStyle;
+import org.apache.fop.util.CharUtilities;
 import org.apache.fop.util.StringUtils;
 
 /**
@@ -156,6 +158,11 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
     private int pageSequenceIndex = -1;
     /** The inverse of the page's paint transform while one is in force, so that positions are given before it. */
     private AffineTransform pagePaintInverse;
+    /** fop/CR-085: the page's paint grid, or null */
+    private PaintGrid paintGrid;
+    /** fop/CR-085: content space's offset from the current coordinates, where {@link #onPaintGrid()} found one */
+    private double gridTX;
+    private double gridTY;
     //private Stack groupStack = new Stack();
 
     private Metadata documentMetadata;
@@ -666,6 +673,47 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         graphicContext = new IFGraphicContext();
     }
 
+    /** Hook paint-grid (fop/CR-085): the grid the page's master names, or null. */
+    private PaintGrid readPaintGrid(PageViewport page) {
+        String value = page.getForeignAttributeValue(PaintGrid.ATTRIBUTE);
+        if (value == null) {
+            return null;
+        }
+        PaintGrid grid = PaintGrid.valueOf(value);
+        if (grid == null) {
+            markupAttributeIgnored(PaintGrid.ATTRIBUTE, value);
+        }
+        return grid;
+    }
+
+    /**
+     * Hook paint-grid (fop/CR-085): whether what is painted next goes on the page's paint grid, which it does where
+     * the page has one and the current coordinates are content space moved, neither scaled nor turned; it notes the
+     * move for {@link #gridX(double)} and {@link #gridY(double)}.
+     */
+    private boolean onPaintGrid() {
+        if (paintGrid == null) {
+            return false;
+        }
+        AffineTransform t = anchorTransform();
+        if (!PaintGrid.isTranslation(t)) {
+            return false;
+        }
+        gridTX = t.getTranslateX();
+        gridTY = t.getTranslateY();
+        return true;
+    }
+
+    /** An x in the current coordinates, millipoints, on the paint grid (fop/CR-085). */
+    private double gridX(double x) {
+        return paintGrid.snap(x + gridTX) - gridTX;
+    }
+
+    /** A y in the current coordinates, millipoints, on the paint grid (fop/CR-085). */
+    private double gridY(double y) {
+        return paintGrid.snap(y + gridTY) - gridTY;
+    }
+
     private void markupAttributeIgnored(QName attribute, String value) {
         if (markupAttributesReported.add(attribute.getQName() + "=" + value)) {
             RendererEventProducer.Provider.get(getUserAgent().getEventBroadcaster())
@@ -697,7 +745,9 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
             documentHandler.endPageHeader();
             this.painter = documentHandler.startPageContent();
             boolean markupPage = startMarkupPage(page, dim);
+            paintGrid = readPaintGrid(page);
             super.renderPage(page);
+            paintGrid = null;
             if (markupPage) {
                 endMarkupPage();
             }
@@ -1164,6 +1214,9 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
         String fontName = getInternalFontNameForArea(text);
         int size = (Integer) text.getTrait(Trait.FONT_SIZE);
+        // fop/CR-085: on the page's paint grid, the size painted (a sub- or superscript's apart) and the baseline
+        boolean onGrid = onPaintGrid();
+        int paintedSize = onGrid && !text.isBaselineShifted() ? paintGrid.size(size) : size;
         StructureTreeElement structElem
                 = (StructureTreeElement) text.getTrait(Trait.STRUCTURE_TREE_ELEMENT);
         establishStructureTreeElement(structElem);
@@ -1174,16 +1227,20 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         FontTriplet triplet = (FontTriplet)text.getTrait(Trait.FONT);
         try {
             painter.setFont(triplet.getName(), triplet.getStyle(), triplet.getWeight(),
-                    "normal", size, ct);
+                    "normal", paintedSize, ct);
         } catch (IFException e) {
             handleIFException(e);
         }
 
         int rx = currentIPPosition + text.getBorderAndPaddingWidthStart();
         int bl = currentBPPosition + text.getBlockProgressionOffset() + text.getBaselineOffset();
+        if (onGrid) {
+            bl = (int) Math.round(gridY(bl));
+        }
         textUtil.flush();
         textUtil.setStartPosition(rx, bl);
         textUtil.setSpacing(text.getTextLetterSpaceAdjust(), text.getTextWordSpaceAdjust());
+        textUtil.setPaintedSize(paintedSize == size ? null : getFontFromArea(text), triplet, paintedSize);
         documentHandler.getContext().setHyphenated(text.isHyphenated());
         super.renderText(text);
 
@@ -1684,6 +1741,10 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         private int tls;
         private int tws;
         private boolean nextIsSpace;
+        /** fop/CR-085: the font at the layout's size, where the text is painted at another, else null */
+        private Font layoutFont;
+        private FontTriplet paintedTriplet;
+        private int paintedSize;
 
         void addChar(char ch) {
             text.append(ch);
@@ -1737,6 +1798,18 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
             this.tws = tws;
         }
 
+        /**
+         * fop/CR-085: the text that follows is painted at a size other than the layout's.
+         * @param layoutFont the font at the layout's size, or null where the text is painted at it
+         * @param triplet the font's triplet
+         * @param size the size painted, millipoints
+         */
+        void setPaintedSize(Font layoutFont, FontTriplet triplet, int size) {
+            this.layoutFont = layoutFont;
+            this.paintedTriplet = triplet;
+            this.paintedSize = size;
+        }
+
         void flush() {
             if (text.length() > 0) {
                 try {
@@ -1744,8 +1817,12 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
                         painter.drawText(startx, starty, 0, 0,
                                          trimAdjustments(dp, text.length()), text.toString());
                     } else { */
-                    painter.drawText(startx, starty, tls, tws, trimAdjustments(dp, text.length()),
-                            StringUtils.processSoftHyphen(text.toString(), painter), nextIsSpace);
+                    String s = StringUtils.processSoftHyphen(text.toString(), painter);
+                    int[][] adjustments = trimAdjustments(dp, text.length());
+                    if (layoutFont != null) {
+                        adjustments = keepAdvances(adjustments, s);
+                    }
+                    painter.drawText(startx, starty, tls, tws, adjustments, s, nextIsSpace);
                     /* } */
                 } catch (IFException e) {
                     handleIFException(e);
@@ -1757,6 +1834,70 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         void drawText(int x, int y, int letterSpacing, int wordSpacing, int[][] dx, String text, boolean nextIsSpace)
                 throws IFException {
             painter.drawText(startx, starty, tls, tws, dx, StringUtils.processSoftHyphen(text, painter), nextIsSpace);
+        }
+
+        /**
+         * fop/CR-085: the adjustments that keep each glyph where the layout put it, though the text is painted at the
+         * paint grid's size: each glyph after the first is moved by what its predecessors' advances differ by at the
+         * two sizes, rounded from their running total, so that no glyph is more than half a millipoint from its place.
+         * The advances are the painter's: on the DX path the font's widths at the size (a PDF viewer's), on the DP
+         * path FOP's (as {@code PDFPainter} places each glyph).
+         * @param adjustments the text's adjustments, or null
+         * @param s the text painted
+         * @return the adjustments with the size's corrections added
+         */
+        private int[][] keepAdvances(int[][] adjustments, String s) {
+            boolean dxOnly = adjustments == null || IFUtil.isDPOnlyDX(adjustments);
+            Font painted = fontInfo.getFontInstance(paintedTriplet, paintedSize);
+            int n = s.length();
+            int[][] out = new int[n][];
+            if (adjustments != null) {
+                for (int i = 0, m = Math.min(n, adjustments.length); i < m; i++) {
+                    if (adjustments[i] != null) {
+                        out[i] = adjustments[i].clone();
+                    }
+                }
+            }
+            long exact = 0;
+            long applied = 0;
+            for (int i = 0; i < n;) {
+                int cp = s.codePointAt(i);
+                int next = i + Character.charCount(cp);
+                exact += advance(layoutFont, cp, dxOnly) - advance(painted, cp, dxOnly);
+                if (next < n) {
+                    long wanted = Math.round(exact / 1000.0);
+                    int d = (int) (wanted - applied);
+                    if (d != 0) {
+                        if (out[next] == null) {
+                            out[next] = new int[4];
+                        }
+                        out[next][0] += d;
+                        out[next][2] += d;
+                    }
+                    applied = wanted;
+                }
+                i = next;
+            }
+            return trimAdjustments(out, n);
+        }
+
+        /**
+         * fop/CR-085: a character's advance as the painter paints it, in thousandths of a millipoint. On the DX path
+         * it is its glyph's width in the embedded font at the size, which a PDF viewer advances by: the typeface's
+         * own, not the layout's metrics, which a consumer may give other widths (docx4j gives Word's); a fixed-width
+         * space the font lacks is painted as a space made its width. On the DP path it is the layout's width, which
+         * {@code PDFPainter} places each glyph by.
+         */
+        private long advance(Font font, int cp, boolean dxOnly) {
+            if (!dxOnly) {
+                return font.getCharWidth(cp) * 1000L;
+            }
+            Typeface typeface = getTypeface(font.getFontName());
+            if (!font.hasCodePoint(cp) && CharUtilities.isFixedWidthSpace(cp)) {
+                return typeface.getWidth(font.mapChar(CharUtilities.SPACE), font.getFontSize())
+                        - (font.getCharWidth(CharUtilities.SPACE) - font.getCharWidth(cp)) * 1000L;
+            }
+            return typeface.getWidth(font.mapCodePoint(cp), font.getFontSize());
         }
 
         /**
@@ -1842,6 +1983,15 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         int endx = currentIPPosition
                         + area.getBorderAndPaddingWidthStart()
                         + area.getIPD();
+        if (onPaintGrid()) {
+            // fop/CR-085: a rule's ends and its top edge on the grid, its thickness truncated to it
+            int top = currentBPPosition + area.getBlockProgressionOffset();
+            int thickness = paintGrid.thickness(ruleThickness);
+            starty = (int) Math.round(gridY(top) + thickness / 2.0);
+            startx = (int) Math.round(gridX(startx));
+            endx = (int) Math.round(gridX(endx));
+            ruleThickness = thickness;
+        }
         Color col = (Color)area.getTrait(Trait.COLOR);
 
         Point start = new Point(startx, starty);
@@ -1888,6 +2038,89 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         throw new IllegalStateException("Not used");
     }
 
+    /**
+     * Hook paint-grid (fop/CR-085): on the page's paint grid, an area's background and borders are painted on it.
+     * Each border's top or left edge goes to the nearest unit, so that the halves two cells paint of a collapsed border
+     * still meet, and its width is truncated to whole units, at least one, as Word truncates a border's width; an edge
+     * with no border goes to the nearest unit. The background fills what the borders leave.
+     */
+    @Override
+    protected void drawBackAndBorders(Area backgroundArea, Area borderArea,
+                    float startx, float starty, float width, float height) {
+        if (!onPaintGrid()) {
+            super.drawBackAndBorders(backgroundArea, borderArea, startx, starty, width, height);
+            return;
+        }
+        BorderProps before = (BorderProps) borderArea.getTrait(Trait.BORDER_BEFORE);
+        BorderProps after = (BorderProps) borderArea.getTrait(Trait.BORDER_AFTER);
+        BorderProps start = (BorderProps) borderArea.getTrait(Trait.BORDER_START);
+        BorderProps end = (BorderProps) borderArea.getTrait(Trait.BORDER_END);
+        int level = backgroundArea.getBidiLevel();
+        boolean leftToRight = (level == -1) || ((level & 1) == 0);
+        double x0 = startx * 1000.0;
+        double y0 = starty * 1000.0;
+        double[] h = gridSpan(x0, x0 + width * 1000.0, leftToRight ? start : end, leftToRight ? end : start, gridTX);
+        double[] v = gridSpan(y0, y0 + height * 1000.0, before, after, gridTY);
+        float sx = (float) (h[0] / 1000);
+        float sy = (float) (v[0] / 1000);
+        float w = (float) ((h[1] - h[0]) / 1000);
+        float ht = (float) ((v[1] - v[0]) / 1000);
+        before = gridBorder(before);
+        after = gridBorder(after);
+        start = gridBorder(start);
+        end = gridBorder(end);
+        Trait.Background back = (Trait.Background) backgroundArea.getTrait(Trait.BACKGROUND);
+        drawBackground(sx, sy, w, ht, back, before, after, start, end, level);
+        Color bg = Color.white;
+        if (back != null && back.getColor() != null) {
+            bg = back.getColor();
+        }
+        drawBorders(sx, sy, w, ht, before, after, start, end, level, bg);
+    }
+
+    /**
+     * One axis of a border rectangle on the paint grid (fop/CR-085), millipoints in the current coordinates.
+     * @param lo the rectangle's left or top
+     * @param hi its right or bottom
+     * @param near the border at lo, or null
+     * @param far the border at hi, or null
+     * @param offset content space's offset from the current coordinates on the axis
+     * @return lo and hi on the grid
+     */
+    private double[] gridSpan(double lo, double hi, BorderProps near, BorderProps far, double offset) {
+        double lo2 = paintGrid.snap(lo + offset) - offset;
+        int farWidth = far == null ? 0 : far.width;
+        double hi2;
+        if (farWidth > 0) {
+            hi2 = paintGrid.snap(hi - farWidth + offset) - offset + paintGrid.thickness(farWidth);
+        } else {
+            hi2 = paintGrid.snap(hi + offset) - offset;
+        }
+        if (hi > lo) {
+            int nearWidth = near == null ? 0 : near.width;
+            double least = Math.max(paintGrid.getUnit(),
+                    paintGrid.thickness(nearWidth) + paintGrid.thickness(farWidth));
+            if (hi2 - lo2 < least) {
+                hi2 = lo2 + least;
+            }
+        } else {
+            hi2 = lo2;
+        }
+        return new double[] {lo2, hi2};
+    }
+
+    /** A border's width on the paint grid (fop/CR-085). */
+    private BorderProps gridBorder(BorderProps bp) {
+        if (bp == null || bp.width <= 0) {
+            return bp;
+        }
+        int width = paintGrid.thickness(bp.width);
+        if (width == bp.width) {
+            return bp;
+        }
+        return new BorderProps(bp.style, width, bp.getRadiusStart(), bp.getRadiusEnd(), bp.color, bp.getMode());
+    }
+
     /** {@inheritDoc} */
     protected void drawBackground(float startx, float starty,
             float width, float height,
@@ -1931,6 +2164,22 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         //Simplified implementation that is only used by renderTextDecoration()
         //drawBorders() is overridden and uses the Painter's high-level method drawBorderRect()
         updateColor(col, true);
+        if (onPaintGrid()) {
+            // fop/CR-085: a decoration is a rule, its ends and its top or left edge on the grid, its thickness
+            // truncated to it
+            double ax = gridX(x1 * 1000.0);
+            double ay = gridY(y1 * 1000.0);
+            if (horz) {
+                double bx = gridX(x2 * 1000.0);
+                double t = paintGrid.thickness((y2 - y1) * 1000.0);
+                fillRect((float) (ax / 1000), (float) (ay / 1000), (float) ((bx - ax) / 1000), (float) (t / 1000));
+            } else {
+                double by = gridY(y2 * 1000.0);
+                double t = paintGrid.thickness((x2 - x1) * 1000.0);
+                fillRect((float) (ax / 1000), (float) (ay / 1000), (float) (t / 1000), (float) ((by - ay) / 1000));
+            }
+            return;
+        }
         fillRect(x1, y1, x2 - x1, y2 - y1);
     }
 

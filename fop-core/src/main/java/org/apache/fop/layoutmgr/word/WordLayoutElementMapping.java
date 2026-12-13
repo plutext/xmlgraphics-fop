@@ -19,7 +19,7 @@
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
  * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082); docx4j:line-multiple
- * (fop/CR-083). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-083); docx4j:paint-grid (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -63,7 +63,9 @@ import org.apache.fop.fo.ElementMapping;
  * <p>and on {@code fo:simple-page-master}, read by the renderer whatever the layout mode:</p>
  * <ul>
  * <li>{@code docx4j:paint-transform} and {@code docx4j:markup-pane}: Word's markup page, the page's content scaled
- * and a grey pane drawn beside it (see {@link #PAINT_TRANSFORM}).</li>
+ * and a grey pane drawn beside it (see {@link #PAINT_TRANSFORM});</li>
+ * <li>{@code docx4j:paint-grid}: Word for Mac's paint grid, on which text sizes, baselines, rules and fills are
+ * painted (see {@link #PAINT_GRID}).</li>
  * </ul>
  */
 public class WordLayoutElementMapping extends ElementMapping {
@@ -136,6 +138,12 @@ public class WordLayoutElementMapping extends ElementMapping {
      * docx4j CR-100 D9).
      */
     public static final String MARKUP_PANE = "markup-pane";
+    /**
+     * on fo:simple-page-master, a length such as "0.24pt": Word for Mac's paint grid (1/300 inch), on which it paints
+     * text sizes, baselines, rules, borders and fills, in content space before any paint transform. The renderer paints
+     * its pages on it; the layout is unchanged (fop/CR-085; capability {@code paint-grid}).
+     */
+    public static final String PAINT_GRID = "paint-grid";
     /**
      * on an empty fo:wrapper with an id, "true": a comment's anchor marker (docx4j CR-100), which takes no part in
      * letter spacing, so that a line holding one is the line without it (fop/CR-082 &#xa7;3.3; capability
