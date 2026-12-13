@@ -213,6 +213,42 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 11:52. **`fop/CR-085` (Word for Mac's paint grid) is BUILT on Jason's word ("build CR-085") and
+HANDED to docx4j-76's gate; not gated, not merged.** It is on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at
+41df0a555, and **the working tree is on it** (tasks.py reads the doc from it).
+- **Commits:** code c251ba195, docs c8bcc4cad, corpus record 3f3ffa3a7.
+- **The hook:** `docx4j:paint-grid="0.24pt"` on the master, capability `paint-grid`, the 48th.
+- **The painting**, in `IFRenderer`, in content space before CR-082's transform:
+  - sizes rounded half up, each glyph kept where it was painted;
+  - baselines on the grid;
+  - borders: the top or left edge to the nearest unit and the width TRUNCATED (Enterprise CR-001 batch 49);
+  - fills, leaders and decorations on the grid;
+  - a sub- or superscript keeps its size; anything scaled or rotated is left alone.
+- **Drop r139:** `~/fop-renderers/r139-CR-085-c251ba195/`, core sha256 f518c4d4...; events and util are r138's. r7910
+  has it at `~/cp/r139/`.
+- **Measured:**
+  - CI's command 4458/0, checkstyle 0, spotbugs 0 (portfolio's slot).
+  - fs9 on r7910 against r138: 540 of 556 the same, 16 dates.
+  - r138's 556 FOs with and without the attribute: text and pages the same; glyph x within 0.002pt, or 0.0041pt from
+    mutool's floats; every baseline on the grid; off-grid paths only in docx4j's SVG shapes and rotated cells (CR-085
+    §6).
+- **The gate:** docx4j-76 has r139 and writes the attribute under its Mac target (its side being built).
+  f0070fef24 is at 99.20 (from 86.9). The 1000-document Mac render against 71.52 is being scored on r7910.
+- **At the merge (Jason's):** in the record commit:
+  - the head block (merged, Registry done);
+  - the `.4` release note's gate line (its entry and the 48-capability line are in);
+  - Enterprise §6.6 item 117's text to docx4j-76, which holds the file.
+  Then the registry's done with a re-baseline (docx4j-portfolio-9e re-baselined at c8bcc4cad, e6dadb2).
+- **Put to Jason, not built:** docx4j-76's request, on Jason's word there, for a sizes-only mode for a Windows experiment:
+  `docx4j:paint-grid="0.24pt sizes"`, sizes and glyph origins only, about two hours. Word for Windows rounds sizes to
+  the grid, but its baselines are not on it.
+- **Learnt:** under docx4j the layout's font metrics are `WordWidthsLazyFont` (Word's widths, rounded at the size). The
+  PDF advances by the embedded font's widths, so the glyph correction uses `IFRenderer.getTypeface`'s widths. Run
+  `mvn -B checkstyle:check` alone before CI's command.
+- **Tools:** `~/fop-session-tools/2026-12-13-cr085-build/` (README in its scripts' headers).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 10:22 (commit time). **NEXT: build `fop/CR-085` (Word for Mac's 1/300-inch paint grid), ORDERED by Jason here
 on 2026-12-13 ("build CR-085"), after its measurement and draft (ae5b8230a; read
 `docs/developer/change-requests/CR-085-mac-paint-grid.md` first: §2 the measurements, §3 the design, §5 open).**
