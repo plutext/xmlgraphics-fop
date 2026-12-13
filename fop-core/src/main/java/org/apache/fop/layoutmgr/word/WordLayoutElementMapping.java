@@ -141,7 +141,8 @@ public class WordLayoutElementMapping extends ElementMapping {
     /**
      * on fo:simple-page-master, a length such as "0.24pt": Word for Mac's paint grid (1/300 inch), on which it paints
      * text sizes, baselines, rules, borders and fills, in content space before any paint transform. The renderer paints
-     * its pages on it; the layout is unchanged (fop/CR-085; capability {@code paint-grid}).
+     * its pages on it; the layout is unchanged (fop/CR-085; capability {@code paint-grid}). With the word "sizes" after
+     * the length ("0.24pt sizes") the sizes alone go on it, the glyphs kept where they were (fop/CR-085 &#xa7;7).
      */
     public static final String PAINT_GRID = "paint-grid";
     /**

@@ -704,6 +704,14 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         return true;
     }
 
+    /**
+     * Hook paint-grid (fop/CR-085 &#xa7;7): whether what is painted next has its geometry on the page's paint grid
+     * (baselines, rules, borders, fills), which it hasn't where the grid is for sizes alone.
+     */
+    private boolean onPaintGridGeometry() {
+        return onPaintGrid() && !paintGrid.isSizesOnly();
+    }
+
     /** An x in the current coordinates, millipoints, on the paint grid (fop/CR-085). */
     private double gridX(double x) {
         return paintGrid.snap(x + gridTX) - gridTX;
@@ -1234,7 +1242,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
 
         int rx = currentIPPosition + text.getBorderAndPaddingWidthStart();
         int bl = currentBPPosition + text.getBlockProgressionOffset() + text.getBaselineOffset();
-        if (onGrid) {
+        if (onGrid && !paintGrid.isSizesOnly()) {
             bl = (int) Math.round(gridY(bl));
         }
         textUtil.flush();
@@ -1983,7 +1991,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         int endx = currentIPPosition
                         + area.getBorderAndPaddingWidthStart()
                         + area.getIPD();
-        if (onPaintGrid()) {
+        if (onPaintGridGeometry()) {
             // fop/CR-085: a rule's ends and its top edge on the grid, its thickness truncated to it
             int top = currentBPPosition + area.getBlockProgressionOffset();
             int thickness = paintGrid.thickness(ruleThickness);
@@ -2047,7 +2055,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
     @Override
     protected void drawBackAndBorders(Area backgroundArea, Area borderArea,
                     float startx, float starty, float width, float height) {
-        if (!onPaintGrid()) {
+        if (!onPaintGridGeometry()) {
             super.drawBackAndBorders(backgroundArea, borderArea, startx, starty, width, height);
             return;
         }
@@ -2164,7 +2172,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         //Simplified implementation that is only used by renderTextDecoration()
         //drawBorders() is overridden and uses the Painter's high-level method drawBorderRect()
         updateColor(col, true);
-        if (onPaintGrid()) {
+        if (onPaintGridGeometry()) {
             // fop/CR-085: a decoration is a rule, its ends and its top or left edge on the grid, its thickness
             // truncated to it
             double ax = gridX(x1 * 1000.0);
