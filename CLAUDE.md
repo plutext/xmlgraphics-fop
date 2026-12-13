@@ -213,6 +213,37 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-13, 21:15. **`fop/CR-086` (Word mode's auto leading on a picture's line taken of the line's text,
+not the picture; Enterprise §6.6 item 118) is BUILT on Jason's word through docx4j-76 (about 20:47: "don't ship the
+docx4j workaround; instead send the fix to the FOP fork session and leave docx4j as it is until a fork jar with it
+arrives") and HANDED to docx4j-76's gate as drop r141; not gated, not merged.** The working tree is on branch
+`CR-086-picture-line-leading`, cut from `2.12-docx4j.4` at 72351b3a7 (tasks.py reads the doc from it).
+- **The fix** (`WordLineLayoutManager.wordLine`, `multipliedBox`):
+  - where a box whose bottom sits on the baseline raises a line above its text, the multiple is taken of the text's
+    line;
+  - where the line holds no text, of the block's own line;
+  - docx4j's picture-only paragraphs (line-box == baseline) are left as they were. No capability.
+- **Commits:** code cdf4dfc16, docs 3f26dc6e3 and 188d36c2e. Drop r141: `~/fop-renderers/r141-CR-086-cdf4dfc16/`, core
+  sha256 1089aed5...; r7910 `~/cp/r141/`.
+- **Measured:**
+  - CI's command 4465/0 (portfolio's standing slots);
+  - docx4j-76's six probe FOs within 0.16pt of Word's (`~/claude-scratch-archive/docx4j/t2p-fo-for-fork/`);
+  - fs9 on r7910 against r139: 528 of 556 the same, the movers' lines on Word's page 13160 to 13284 (CR-086 §4).
+- **Recorded:** Enterprise item 118 (0a1a266, committed here at docx4j-76's request, that file alone); registry
+  `fop/CR-086` in_progress (portfolio 5956d70), not linked to `.4`.
+- **At the merge (Jason's):** the head block (merged, Registry done), the `.4` release note's gate line (its entry is
+  in), item 118's Gated and merged lines (`git status` first), the registry's done with a re-baseline, and `.4`'s
+  title to "CR-070 to CR-086" if it joins `.4`.
+- **Tools:** `~/fop-session-tools/2026-12-13-cr086-build/`:
+  - `ov.sh`, `t.sh` (an overlay on r139, without `Docx4jFop`);
+  - `runfo.sh` (RenderFo on a drop);
+  - `pagecheck.py` (on r7910 too: each line on Word's page, and its offset; the measure for a vertical change, where
+    `wordcheck.py` sees only line texts).
+- r7910's disk is 97% full (3.3 GB free at 20:58). My old fs9 outputs r127 to r137 hold about 4.9 GB; the machine's
+  cleanup policy is Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-13, 15:08. **On Jason's word ("Remove the sizes-only form then merge"): `fop/CR-085` (Word for
 Mac's paint grid, capability `paint-grid`, the 48th) is MERGED to `2.12-docx4j.4` by fast-forward at 1cadcb9ae, record
 193186a4a, and joins `.4`.**
