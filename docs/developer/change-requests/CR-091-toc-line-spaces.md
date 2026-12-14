@@ -1,13 +1,16 @@
 # CR-091: A table-of-contents entry's leader takes all of its line's stretch
 
-- **Status:** BUILT on branch `CR-091-toc-line-spaces`, cut from `2.12-docx4j.4` at d52408130; not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` at d6e401267 on 2026-12-14 (a merge commit), on Jason's word here ("merge
+  CR-090 and CR-091"), after docx4j-76's gate x780/x781 on r148 (§4.1). Unreleased. Built on branch
+  `CR-091-toc-line-spaces`, cut from `2.12-docx4j.4` at d52408130 (code f47a5fdef), `.4` merged in at 136ec61f8, drop
+  r148.
   - Ordered: by Jason here on 2026-12-14, "let's fix the table-of-contents style line issue", after the finding
     below (CR-089 §6).
 - **Serves:** Word's tab with a leader in a table of contents and wherever docx4j writes a right tab at the margin
-  with a leader as a stretching leader; found on docx4j-76's round dpiaudit (da02).
+  with a leader as a stretching leader; found on docx4j-76's round dpiaudit (da02). Enterprise CR-001 §6.6 item 120.
 - **Capability:** none. Word mode's justification, the fork's own.
 - **Upstream:** none. XSL shares a justified line's stretch among its glue, as FOP does.
-- **Registry:** `fop/CR-091`, in_progress.
+- **Registry:** `fop/CR-091`, done.
 
 ## 1. The case
 

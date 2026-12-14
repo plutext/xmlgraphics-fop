@@ -1,8 +1,9 @@
 # CR-090: Word's compression cap, on the font's exact advances
 
-- **Status:** BUILT on branch `CR-090-cap-rounding`, cut from `2.12-docx4j.4` at d52408130, `.4` (with `fop/CR-088`
-  and `fop/CR-089`) merged in at e63e2a44e; not gated, not merged. The first build (§6) failed its corpus check and
-  was replaced.
+- **Status:** MERGED to `2.12-docx4j.4` at f77785682 on 2026-12-14 (a merge commit, after `fop/CR-091`'s), on Jason's
+  word here ("merge CR-090 and CR-091"), after docx4j-76's gate x784/x785 on r149 (§5.1). Unreleased. Built on branch
+  `CR-090-cap-rounding`, cut from `2.12-docx4j.4` at d52408130, `.4` (with `fop/CR-088` and `fop/CR-089`) merged in at
+  e63e2a44e (code b8260cbd7 and 10ce53baa), drop r149. The first build (§6) failed its corpus check and was replaced.
   - Ordered: by Jason here on 2026-12-14, "Build after CR-089 (Recommended)", on docx4j-76's request from his drift
     work; then, the first build failing, "Ask for a Word probe first"; then, on the probe's answer, "Rebuild it to
     Word's rule (Recommended)".
@@ -10,7 +11,7 @@
   justcap.
 - **Capability:** `exact-advances`, the 53rd.
 - **Upstream:** none. Word mode's line breaking, the fork's own.
-- **Registry:** `fop/CR-090`, in_progress.
+- **Registry:** `fop/CR-090`, done.
 
 ## 1. The case
 

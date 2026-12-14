@@ -213,6 +213,29 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 17:24. **On Jason's word ("merge CR-090 and CR-091"): `fop/CR-091` and `fop/CR-090` are
+MERGED to `2.12-docx4j.4`, each by a merge commit: CR-091 at d6e401267, then CR-090 at f77785682; record commit after
+them. `.4` holds CR-070 to CR-091 (53 capabilities). The working tree is on `2.12-docx4j.4`.**
+- **The merged head**, checked on r7910: CI 4507/0; drop r150 (`~/fop-renderers/r150-merge-090-091-f77785682/`, core
+  sha256 e7a76410...; events and util r142's; r7910 `~/cp/r150/`), equal entry for entry to its unsigned release
+  build; fs9 r150 against r142 as r148 (509 the same, 15 dates, the same 32 TOC documents, `tocx.py` 740/27). Gated as
+  one by docx4j-76: **x788/x789 on r150, the fork's baselines** (x780's effect plus x784's, nothing else).
+- **Recorded:** both head blocks (merged, Registry done), the `.4` release note's gate lines; Enterprise item 120
+  closed in the fork (1340a5f). The registry's done with re-baselines goes to docx4j-portfolio-9e. The worktrees
+  `../fop-cr090-wt` and `../fop-cr091-wt` are removed; the branches are kept, local.
+- **docx4j's side of CR-090** (`WordWidthsLazyFont` implementing `ExactAdvances`) is held as a patch until a released
+  renderer carries the interface: **when `.4` is released, tell docx4j-76** (also its LINE_MULTIPLE side and the t2p
+  fixtures). The push, the version commit, the deploy and the tag are Jason's.
+- **`fop/CR-093`** (region shapes as body obstacles, design B): not built, on Jason's word for now. Fable's review is
+  §9 (build with changes; a simpler route by page-start edges). Word for Windows on both printers is as the Mac in
+  regionobst. docx4j-76's r147 checks and round regionobst2 are in (to record in the CR): the edge restarts cost
+  pages squared (300 pages with an obstacle a page 14.6 to 29.5s against 3.2s), and a body obstacle crossing the
+  body's foot runs lines past it, losing text with widow control off (a defect in released renderers, for §6.6).
+- **`fop/CR-092`** deferred; Windows (both printers) as the Mac, §5.
+- r7910 keeps fs9 r142 and r150.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 16:52. **`.4` holds CR-070 to CR-089 (52 capabilities), merged and gated as one (x778/x779 on
 r147, the fork's baselines). Two more are gated or at the gate, each in its own worktree; their merges are Jason's.**
 - **`fop/CR-091`** (a table-of-contents entry's leader takes all its line's stretch; §6.6 item 120): **GATED PASS**,
