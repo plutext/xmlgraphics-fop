@@ -51,7 +51,21 @@ without the change. `GreedyLineBreakingTestCase` unchanged.
   `HyphenationTestCase`'s error, §2).
 - Drop r145 (`~/fop-renderers/r145-CR-090-85ab194ad/`, the core jar from that build, sha256 f03c0d6e...; events and
   util r142's; r7910 `~/cp/r145/`). Against r142's jar only `WordLineLayoutManager`'s classes differ.
-- Pending: the corpus (fs9) on r7910 against r142.
+- **The corpus (fs9) on r7910, r145 against r142: FAILED.** 538 the same, 16 date fields, and two movers, both away
+  from Word (`wordcheck.py`):
+  - real 177, §9's first line "Die Nichtigkeit einer einzelnen Bestimmung": over the cap by 8 millipoints by the
+    rounded widths (3064 against an allowance of 3056, four spaces of 3056); the bound, 19.5, took it. Word refuses
+    it and sets "Die Nichtigkeit einer einzelnen" stretched wide; r142 had Word's line. Old 11 of 11 lines in Word,
+    new 2 of 15.
+  - real2 3640: over by 7 (9136 against 9129, twelve spaces of 3043); the bound, 61.5, took it; Word refuses. Old 1
+    of 3, new 0 of 3.
+  - So Word's decision is not the exact widths plus a millipoint's rounding: dc5d0f4350 over by 0.5 is taken, these
+    over by 7 and 8 are refused, where this bound took all three. docx4j-76's reading of dc5d0f4350 ("9 dots of a
+    12-dot space") suggests Word decides in device units. Read with a debug print in a scratch overlay
+    (`~/fop-session-tools/2026-12-14-cr090-build/dbgsrc/`).
+- **Held, on Jason's word** ("Ask for a Word probe first", 2026-12-14): a Word round of justified lines either side of
+  the cap, in several faces, sizes and numbers of spaces, on the 300 and 600 dpi devices and the Mac, to find Word's
+  arithmetic before this is rebuilt (asked of docx4j-76). Not handed to the gate.
 
 ## 5. Open
 
