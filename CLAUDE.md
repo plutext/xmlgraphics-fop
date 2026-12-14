@@ -213,6 +213,45 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 07:38. **On Jason's word ("Build it"): `fop/CR-095` (a font whose only Unicode cmap is the
+Unicode platform's, Enterprise §6.6 item 125) is BUILT and HANDED to docx4j-76's gate; not gated, not merged. Two CRs
+are filed as proposed: `fop/CR-096` (Word-like floats) and `fop/CR-097` (colour bitmap glyphs). The main tree is on
+`2.12-docx4j.4`.**
+- **`fop/CR-095`:** from docx4j-76's report and patch (docx4j 6ca1141b4).
+  - The fault: `OpenFont.readCMAP` refused a font with only (0,x) subtables, which covers 159 macOS faces (Helvetica,
+    Geneva, Courier and others).
+  - Branch `CR-095-unicode-platform-cmap` in worktree `../fop-cr095-wt`, cut from `.4` at 6fe9f9467. Code e8fe9704a
+    and 8123d15cc, docs a39f3b46a.
+  - No capability: docx4j asks the reader itself.
+  - CI 4514/0 on r7910. Drop r152 (`~/fop-renderers/r152-CR-095-8123d15cc/`, core sha256 d0f25196...; r7910
+    `~/cp/r152/`). fs9 r152 against r151 is the same but the times.
+  - **The gate:** docx4j-76's, against x808/x809 on r151 (its baseline now: fs108, docx4j 39c946e1b), plus a Mac
+    bench render.
+  - sbix is left to the caller.
+  - Upstream: Apache's too, with a JIRA drafted by docx4j-76. Filing is Jason's.
+  - **The merge is Jason's.**
+- **Enterprise §6.6 item 125** was added at c0537bc (that file alone).
+- **Registry:** CR-095 in_progress, CR-096 and CR-097 proposed, and CR-093 now depends on CR-096 (portfolio 00bbc6a,
+  2acf83d).
+- **`fop/CR-096`** (053b3008b): a positioned float as Word lays it. It is docx4j-76's Fable-written design with an
+  independent review, filed on Jason's word in docx4j-76's session ("file it, do the phase 0 Word probes and a review
+  by an agent that didn't write it").
+  - It is in phases; §9 holds twelve decisions for Jason.
+  - The Word rounds floats0 and floats1 ran (both Words); their readings come from docx4j-76 as an amendment.
+- **`fop/CR-097`** (715cfe229): sbix (Apple Color Emoji) and CBDT (Noto Color Emoji) glyphs drawn as pictures by
+  glyph id, with invisible text under them in an empty-outline subset. Jason: "write a CR for drawing sbix bitmaps and
+  Linux's Noto Color Emoji bitmap format".
+  - Measured here: r152 refuses Noto Color Emoji ("'loca' table not found"); pdftotext and mutool drop an ActualText
+    span that holds a picture and no glyphs.
+  - Size: 6 to 9 days. Phase 0 (a Word for Mac probe, Apple Color Emoji's tables, the reach) is docx4j-76's, on
+    Jason's word.
+  - COLR/CPAL (Segoe UI Emoji) would be a CR of its own; whether to write it is Jason's.
+- **r7910** keeps fs9 r151 and r152 (r150 removed). Its disk is 97% full (3.4 GB free), from others' data. docx4j-76
+  has been told.
+- Still Jason's, as before: `.4`'s release, issue 1 (item 124's fault 2), CR-092 deferred, CR-093 not built.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 18:52. **On Jason's word ("merge"): `fop/CR-094` (a band crossing the body's foot ends at
 it; Enterprise §6.6 item 124, fault 1) is MERGED to `2.12-docx4j.4` at 457d8e730 (a merge commit); record commit
 after it. `.4` holds CR-070 to CR-091 and CR-094 (53 capabilities). The working tree is on `2.12-docx4j.4`.**
