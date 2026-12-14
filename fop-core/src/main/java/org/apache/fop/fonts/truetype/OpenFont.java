@@ -19,7 +19,8 @@
  * from Apache FOP 2.11: FOP-3330: glyph bounding boxes packed as ints; and an OS/2 typo descender above the
  * baseline is not taken as the descender, nor are an ascender and descender guessed from 'd' and 'p' glyphs the
  * font lacks (fop/CR-015, FOP-1896); and the ascent and descent Word declares in a PDF's font descriptor
- * (fop/CR-049). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-049); and a Unicode-platform cmap subtable read where the font has no Microsoft-platform one
+ * (fop/CR-095). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -416,6 +417,8 @@ public abstract class OpenFont {
         long cmapUniOffset = 0;
         long symbolMapOffset = 0;
         long surrogateMapOffset = 0;
+        long unicodePlatformBmpOffset = 0;
+        long unicodePlatformFullOffset = 0;
 
         if (log.isDebugEnabled()) {
             log.debug(numCMap + " cmap tables");
@@ -440,6 +443,16 @@ public abstract class OpenFont {
             if (cmapPID == 3 && cmapEID == 10) {
                 surrogateMapOffset = cmapOffset;
             }
+            // The Unicode platform's subtables, which are all that many of macOS's own faces
+            // have (Helvetica, Times, Courier, Geneva, Helvetica Neue, Menlo ...). Encodings
+            // 0-3 are the BMP, 4 the full repertoire. Used only where the font has no
+            // Microsoft-platform subtable.
+            if (cmapPID == 0 && cmapEID <= 3 && unicodePlatformBmpOffset == 0) {
+                unicodePlatformBmpOffset = cmapOffset;
+            }
+            if (cmapPID == 0 && cmapEID == 4) {
+                unicodePlatformFullOffset = cmapOffset;
+            }
         }
 
        if (surrogateMapOffset > 0) {
@@ -449,6 +462,10 @@ public abstract class OpenFont {
             return readUnicodeCmap(cmapUniOffset, 1);
         } else if (symbolMapOffset > 0) {
             return readUnicodeCmap(symbolMapOffset, 0);
+        } else if (unicodePlatformFullOffset > 0) {
+            return readUnicodeCmap(unicodePlatformFullOffset, 10);
+        } else if (unicodePlatformBmpOffset > 0) {
+            return readUnicodeCmap(unicodePlatformBmpOffset, 1);
         } else {
             log.fatal("Unsupported TrueType font: No Unicode or Symbol cmap table"
                     + " not present. Aborting");
