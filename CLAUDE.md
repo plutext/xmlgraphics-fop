@@ -213,7 +213,7 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-14, 15:15. **`.4` holds CR-070 to CR-089 (52 capabilities), merged and gated as one (x778/x779 on
+Last updated 2026-12-14, 16:52. **`.4` holds CR-070 to CR-089 (52 capabilities), merged and gated as one (x778/x779 on
 r147, the fork's baselines). Two more are gated or at the gate, each in its own worktree; their merges are Jason's.**
 - **`fop/CR-091`** (a table-of-contents entry's leader takes all its line's stretch; §6.6 item 120): **GATED PASS**,
   x780/x781 on r148 (`.4` merged into its branch at 136ec61f8; drop `~/fop-renderers/r148-CR-091-136ec61f8/`); TOC
@@ -228,7 +228,10 @@ r147, the fork's baselines). Two more are gated or at the gate, each in its own 
   `WordWidthsLazyFont`) running. Worktree `../fop-cr090-wt`, head f93b70869.
 - **`fop/CR-092`** (a page's foot with the lines' exact heights): PROPOSED, DEFERRED on Jason's word in docx4j-76's
   session; filed from its draft (48c0f08e8); §6.6 item 122. Nothing to build until ordered.
-- **Enterprise §6.6:** items 120 (CR-091), 121 (CR-088, closed) and 122 (CR-092) added today.
+- **`fop/CR-093`** (a header's or footer's wrapped shape as an obstacle to the body on every page, CR-048's design B;
+  capability `region-shape-obstacles`): PROPOSED, nothing built, filed from docx4j-76's spec (cc23cb288); §6.6 item
+  123. docx4j's marking is merged behind the capability (c0417df9c). §8's decisions, the build first, are Jason's.
+- **Enterprise §6.6:** items 120 (CR-091), 121 (CR-088, closed), 122 (CR-092) and 123 (CR-093) added today.
 - **r7910:** CI and corpus runs there (`~/fop-session-tools/ci-r7910/rci.sh`, `SRC=<worktree>`); keep fs9 r142 (the
   base, which r147 equals but dates) and one other (now r149x). `tocx.py` (`~/fork/fs9/`) measures leader lines'
   text ends and first dots against Word.
