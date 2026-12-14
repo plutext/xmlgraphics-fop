@@ -1,19 +1,22 @@
 # CR-088: The anchor listener told of a marked block's lines, and Word's decoration rules
 
-- **Status:** BUILT on branch `CR-088-anchor-lines`, cut from `2.12-docx4j.4` at d52408130 (code a7e6be88f and
-  eefb8d629), drop r143; not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 790ba4daf on 2026-12-14, on Jason's word here ("merge
+  CR-088 and CR-089"), after docx4j-76's gate x772/x773 on r143 (§5.1); `fop/CR-089` merged on it at cd4378083.
+  Unreleased. Built on branch `CR-088-anchor-lines`, cut from `2.12-docx4j.4` at d52408130 (code a7e6be88f and
+  eefb8d629), drop r143.
   - Ordered: by Jason here on 2026-12-14 ("Build all three"), on docx4j-76's request from docx4j CR-100 phase 7
     (change bars), the three parts as put to him: a block's lines reported, static content's anchors on every page,
     Word's double strike and double underline. Then ("Fold into CR-088", the same day), Word's single rules from the
     font on the device's dots (§3), which Jason had agreed in docx4j-76's session, the doubles built from them. Then,
     on Jason's "yes" in docx4j-76's session (relayed the same day), the change-lines of §2: a line reported for each
     tracked change on it, so docx4j's bars need no marker elements.
-- **Serves:** docx4j CR-100 phase 7 (change bars and author inks; its §6 item 7, "Not built, and why"). No Enterprise
-  CR-001 §6.6 item yet; one is proposed to docx4j-76 with the gate.
+- **Serves:** docx4j CR-100 phase 7 (change bars and author inks; its §6 item 7, "Not built, and why"); Enterprise
+  CR-001 §6.6 item 121 (FOP's own formula for underline and line-through), added and closed with the merge, agreed
+  with docx4j-76. The anchors are new capabilities for CR-100, no §6.6 item.
 - **Capabilities:** `anchor-lines`, the 50th (§2's lines and static content); `decoration-rules`, the 51st (the font's
   rules and the doubles).
 - **Upstream:** none. The anchor listener is the fork's (`fop/CR-082`); a double rule isn't XSL.
-- **Registry:** `fop/CR-088`, in_progress.
+- **Registry:** `fop/CR-088`, done.
 
 ## 1. Why
 

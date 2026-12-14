@@ -1,12 +1,15 @@
 # CR-089: A leader's characters on the device's dots, or on none
 
-- **Status:** BUILT on branch `CR-089-leader-grid`, cut from `2.12-docx4j.4` at d52408130; not gated, not merged.
+- **Status:** MERGED to `2.12-docx4j.4` at cd4378083 on 2026-12-14 (a merge commit, on `fop/CR-088`'s fast-forward),
+  on Jason's word here ("merge CR-088 and CR-089"), after docx4j-76's gate x774/x775 on r144 (§5.1). Unreleased. Built
+  on branch `CR-089-leader-grid`, cut from `2.12-docx4j.4` at d52408130 (code 0c4b4d9df), drop r144.
   - Ordered: by Jason here on 2026-12-14, "Build it after CR-088 (Recommended)", then "Start CR-089 now
     (Recommended)".
 - **Serves:** docx4j CR-100 (the 1000-document Mac and Windows benches); docx4j-76's round dpiaudit (da01, da02).
-- **Capability:** `leader-grid`, the 50th on this branch (`.4` holds 49; CR-088, unmerged, adds two more).
+- **Capability:** `leader-grid`, the 52nd (after `fop/CR-088`'s two). No Enterprise CR-001 §6.6 item: a new
+  capability for docx4j CR-100's benches.
 - **Upstream:** none. A word processor's device grid, in the fork's Word mode.
-- **Registry:** `fop/CR-089`, in_progress.
+- **Registry:** `fop/CR-089`, done.
 
 ## 1. The case
 

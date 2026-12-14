@@ -213,6 +213,30 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 13:06. **On Jason's word ("merge CR-088 and CR-089"): `fop/CR-088` and `fop/CR-089` are
+MERGED to `2.12-docx4j.4`: a fast-forward to CR-088 (790ba4daf), then CR-089 merged on it (cd4378083); record commit
+after it. The working tree is on `2.12-docx4j.4`.**
+- **The merged head** has not been gated as one; each CR's gate ran on r142's base (CR-088 x772/x773 on r143, CR-089
+  x774/x775 on r144). Checked here on r7910:
+  - CI 4501/0;
+  - drop r147 (`~/fop-renderers/r147-merge-088-089-cd4378083/`, core sha256 81ee41f4...; events and util r142's; r7910
+    `~/cp/r147/`), equal entry for entry to the merged head's unsigned release build (run on r7910);
+  - fs9 r147 against r142: 540 the same, the 16 others dates.
+- **`.4` holds CR-070 to CR-089**, 52 capabilities; local, past origin's 661fbfeae. The push, the version commit, the
+  deploy and the tag are Jason's.
+- **Enterprise §6.6:** item 120 (the TOC line's spaces, CR-091) at 3542bf0; item 121 (FOP's own underline and
+  line-through formula, closed by CR-088) at 4134a01. Both agreed with docx4j-76.
+- **`fop/CR-090` HELD** on Jason's word ("Ask for a Word probe first"). Its corpus check failed: 177 and 3640 went away
+  from Word, lines 7 and 8 mpt over the cap taken, where Word takes dc5d0f4350's 0.5. Word seems to decide in device
+  units. docx4j-76 is asked for a Word round either side of the cap (300 and 600 dpi devices, the Mac). Worktree
+  `../fop-cr090-wt`.
+- **`fop/CR-091`** (the TOC line's spaces): CI 4475/0, drop r146 (`~/fop-renderers/r146-CR-091-f47a5fdef/`); its fs9 run
+  is next, then the hand-off (a renderer swap for docx4j-76). Worktree `../fop-cr091-wt`. It and CR-090 are cut from
+  d52408130, so each needs a merge on today's `.4` when its turn comes.
+- r7910 keeps fs9 r142 and r147.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 12:16. **Four fork CRs are open, each on its own branch from `2.12-docx4j.4` at d52408130,
 none merged. Three are in worktrees, so the main tree stays on CR-089.**
 - **`fop/CR-088`** (docx4j CR-100 phase 7: change-lines, static repeats, Word's decoration rules; capabilities
