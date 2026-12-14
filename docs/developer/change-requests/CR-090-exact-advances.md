@@ -89,6 +89,20 @@ an overlay of r147.
   substitution case above). Without docx4j's side nothing reaches the new test: `exactCorrection` finds no font with
   the interface (docx4j-76's control x782/x783 on r149 equals x778/x779, scores and events).
 
+### 5.1 The gate
+
+docx4j-76 on r7910, 2026-12-14: control **x782/x783** (fs96 on r149, no interface) equals x778/x779 on r147, scores and
+events. Candidate **x784/x785** (fs97: docx4j 7acd34e4f with `WordWidthsLazyFont` implementing `ExactAdvances` as
+`ex[idx] * size / 1000.0` through its `exactIndex`, else NaN; compiled against r149) against the control: PASS.
+- Up: ndb dc5d0f4350 0.9722 to 0.9986 (in the n, o and balloons sets); ndb 0d67ac6183 0.9452 to 0.9534; the probe
+  justified-compression-floor 0.9941 to 1.0.
+- Down: only real2 3640, 0.9211 to 0.9199, the Corbel substitution case (§5).
+- real, real3, c2, cn, cn balloons and the CR-100 probes unchanged; real 177 1.0 in both. Events equal per document.
+- docx4j's side is held as a patch (`~/claude-scratch-archive/docx4j/cr090-exact/held-cr090.patch`): docx4j builds
+  against the released `.3`, so it lands when a released renderer carries the interface.
+
+**The merge is Jason's.**
+
 ## 6. The first build, replaced
 
 The first build allowed a rounding bound: a line over the cap by no more than half a millipoint for each character and
