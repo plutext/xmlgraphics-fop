@@ -16,7 +16,8 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
- * from Apache FOP 2.11: hook inline-access, getFont. See README.md, "Changes from Apache FOP 2.11". */
+ * from Apache FOP 2.11: hook inline-access, getFont; and hook anchor-lines, an inline's docx4j:change carried to each
+ * of its areas (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -219,6 +220,12 @@ public class InlineLayoutManager extends InlineStackingLayoutManager {
         if (fobj instanceof Inline || fobj instanceof BasicLink) {
             TraitSetter.setProducerID(area, fobj.getId());
             TraitSetter.setLayer(area, fobj.getLayer());
+        }
+        // hook anchor-lines (fop/CR-088): a tracked change's number, on the area of each line the inline is on
+        String change = fobj == null ? null
+                : (String) fobj.getForeignAttributes().get(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE);
+        if (change != null && change.length() > 0) {
+            area.setForeignAttribute(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE, change);
         }
         return area;
     }

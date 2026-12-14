@@ -35,9 +35,10 @@
  * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
  * (fop/CR-083); and auto spacing's leading on a line an inline picture raises taken of the line's text, not of the
  * picture (fop/CR-086); and hook static-content-wrap, a line in static content narrowed while it crosses the band
- * of a positioned container its block's child before it holds (fop/CR-087); and a table-of-contents entry's leader
- * takes all of its line's stretch, the entry's text keeping its width (fop/CR-091). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * of a positioned container its block's child before it holds (fop/CR-087); and a text area whose innermost inline
+ * says docx4j:text-decoration-style="double" marked, whatever the mode (fop/CR-088); and hook leader-grid, its leaders
+ * on the grid fo:root's docx4j:leader-grid names (fop/CR-089); and a table-of-contents entry's leader takes all of its
+ * line's stretch, the entry's text keeping its width (fop/CR-091). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -106,7 +107,8 @@ public class WordLineLayoutManager extends LineLayoutManager {
     private final WordLayoutSettings settings = settingsOf(fobj);
 
     /** The leader shaping, with the settings' leader grid. */
-    private final WordLeaders leaders = new WordLeaders(settings.leaderGrid());
+    /** Word's leaders, on the grid fo:root's docx4j:leader-grid names (fop/CR-089). */
+    private final WordLeaders leaders;
 
     private static WordLayoutSettings settingsOf(Block block) {
         WordLayoutSettings s = block.getUserAgent().getWordLayout();
@@ -1589,6 +1591,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
      */
     public WordLineLayoutManager(Block block, Length lh, int l, int f) {
         super(block, lh, l, f);
+        leaders = WordLeaders.forRoot(settings.leaderGrid(), block);
         inCell = inTableCell(block);
         inStaticContent = inStaticContent(block);
         widthFromFlow = widthFromFlow(block);
@@ -2036,7 +2039,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
             return 0;
         }
         int phase = settings.leaderGrid()
-                ? WordLeaders.gridPhase(from + pageOffsetMpt(), period)
+                ? leaders.phase(from + pageOffsetMpt(), period)
                 : (period - (from % period)) % period;
         return phase < width ? phase : 0;
     }
@@ -2927,6 +2930,47 @@ public class WordLineLayoutManager extends LineLayoutManager {
     private static final org.apache.xmlgraphics.util.QName SPAN_BOX_QNAME
             = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
                     WordLayoutElementMapping.SPAN_BOX);
+
+    /**
+     * Hook decoration-rules (fop/CR-088): marks an underlined or struck text area for the renderer, whatever the
+     * layout mode: double where its innermost inline says {@code docx4j:text-decoration-style="double"}, as Word draws
+     * moved text; and with Word's rules from the font where fo:root says {@code docx4j:decoration-rules="font"}.
+     * @param text the text's layout manager
+     * @param fo the text's node, from which fo:root is found
+     * @param area the text area
+     */
+    public static void markDecorationStyle(LayoutManager text, org.apache.fop.fo.FONode fo,
+            org.apache.fop.area.inline.TextArea area) {
+        if (!area.hasUnderline() && !area.hasLineThrough()) {
+            return;
+        }
+        if (DOUBLE.equals(innermostForeignAttribute(text, WordLayoutElementMapping.TEXT_DECORATION_STYLE))) {
+            area.setForeignAttribute(DECORATION_STYLE_QNAME, DOUBLE);
+        }
+        org.apache.fop.fo.FONode root = fo;
+        while (root != null && root.getParent() != null) {
+            root = root.getParent();
+        }
+        if (root instanceof org.apache.fop.fo.FObj && FONT.equals(
+                foreignAttribute((org.apache.fop.fo.FObj) root, WordLayoutElementMapping.DECORATION_RULES))) {
+            area.setForeignAttribute(DECORATION_RULES_QNAME, FONT);
+        }
+    }
+
+    /** docx4j:decoration-rules on a text area: its underline and line-through drawn by Word's rules from the font
+     *  (fop/CR-088). */
+    public static final org.apache.xmlgraphics.util.QName DECORATION_RULES_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.DECORATION_RULES);
+    /** The value of {@link #DECORATION_RULES_QNAME} that asks for the font's rules (fop/CR-088). */
+    public static final String FONT = "font";
+
+    /** docx4j:text-decoration-style on a text area: its underline and line-through drawn double (fop/CR-088). */
+    public static final org.apache.xmlgraphics.util.QName DECORATION_STYLE_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.TEXT_DECORATION_STYLE);
+    /** The value of {@link #DECORATION_STYLE_QNAME} that asks for double rules (fop/CR-088). */
+    public static final String DOUBLE = "double";
 
     /**
      * Marks a run's text area for the text-effect painter (fop/CR-043): the {@code docx4j:text-effect} of the
