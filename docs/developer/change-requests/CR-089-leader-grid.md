@@ -94,6 +94,16 @@ Code on `CR-089-leader-grid`. Tests:
   The run's start is on the grid measured from the line's unstretched width, and lands late by the stretch of the
   entry's spaces (§6): Times New Roman 12 at 600 dpi opens at 219.00 plus 4.88, where Word opens at 219.05.
 
+### 5.1 The gate
+
+docx4j-76 on r7910, 2026-12-14: **x774/x775**, docx4j 85d0576ea writing `docx4j:leader-grid`, on r144, against
+x770/x771 on r142: no down in any set, events equal. The only movers are docx4j's own footer-shape fix (8f36ed144a
+0.949 to 0.958, 3936a8fe56 0.946 to 0.954). The leader grid moves no score: it places dots, not lines. Locally,
+docx4j's dot pitches on r144 equal Word's at 300 dpi, at 600 dpi and on the Mac; a run still opens 2.5 to 4.8pt late,
+which is the stretched entry text `fop/CR-091` fixes.
+
+Nothing against r144 from docx4j's side. **The merge is Jason's.**
+
 ## 6. Open
 
 - A leader character's advance is scaled from the stated size to the size on the dots. Where docx4j's widths
