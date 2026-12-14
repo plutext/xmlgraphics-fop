@@ -104,8 +104,27 @@ relabels its (3,1) record (0,3) in memory. That font then has only (0,3) subtabl
   - As predicted: no corpus font lacks a Microsoft-platform cmap.
 - **The merged head** (ae646549d, on r7910): CI's command 4514 tests, 0 failures; its core jar, from CI and from its
   unsigned release build, equal to r152's entry for entry, events and util differing only in the manifest.
-- **The Mac bench render on r152:** not yet run; it needs the Mac. The experiment jar's run (§5) is r151 with the
-  same patch, compiled from the same source but for the change notice.
+- **The Mac bench render on r152, PASS** (docx4j-76, 2026-12-15, 08:32 to 08:38 AEDT, Word for Mac's machine, macOS
+  26.4.1, on Jason's word in its session: "run Mac bench render on r152"). Two lanes over the bench's 1000 documents,
+  each with its own font cache, both writing 1000 of 1000 with 0 failed:
+  - control: the experiment jar's core (44a4e130...) with fonts2's final docx4j jars;
+  - candidate: the same set with r152's core (d0f25196...).
+  - **Control against r152: 2 of 1000 differ,** both clock fields (c1a1763682, c997f74452: the time printed, three
+    minutes apart). Fonts, pages and every line's match and dy against Word are identical. So r152 draws as the
+    experiment jar did.
+  - **The base (r151) against r152:** 25 documents change face, and no page count changes. 24 are the experiment's
+    (Helvetica 18, Helvetica Neue 3, Geneva 2, Lucida Grande 1). The 25th, 67f497f378 (Cambria to Microsoft YaHei),
+    is docx4j's own 微软雅黑 fix (aabdd4eec), not the renderer.
+  - ab517eeffc: lines matching Word 17 to 30 of 37, median |dy| 47.28 to 0.02pt. Its redline 73cbfcf155: 18 to 31 of
+    55, 42.84 to 0.02. 476ab12079 (Helvetica Neue): median |dy| 49.44 to 1.44.
+  - The experiment's table had b72ad4f19a (Courier) too. Under docx4j's 6ca1141b4 as merged, macOS's Courier and Times
+    stay unregistered, so it doesn't change here: docx4j's choice, not the renderer's.
+  - The base's other 11 differences are layout only: docx4j's own changes between the base's jars and the final ones,
+    and the two clocks.
+  - Files: `~/claude-scratch-archive/docx4j/fonts2-20261214/renders/{r152,r152-ctl}/`; `r152-ctl-vs-r152.tsv`,
+    `base-vs-r152.tsv` and `fix-vs-r152.tsv` beside `fulldiff.tsv`.
+  - The head block above still says the Mac render was not yet run. It stays as it was when the registry baselined it
+    at the merge's record commit; this section supersedes it.
 
 ## 6. Not covered
 

@@ -220,8 +220,9 @@ it. `.4` holds CR-070 to CR-091, CR-094 and CR-095 (53 capabilities). The workin
   r152's entry for entry; events and util differ in the manifest only.
 - **The gate:** docx4j-76's Linux gate x812/x813 on r152 against x808/x809 had 0 documents changed in 11 sets and
   events equal. **x812/x813 on r152 are the fork's baselines.**
-- **Not yet run:** docx4j-76's Mac bench render on r152, which needs the Mac. The earlier run of r151 with the same
-  patch had 1000 documents, 0 failed, and 24 PDFs to the right face.
+- **The Mac bench render on r152** (docx4j-76, later the same morning): r152 draws as the experiment jar did, and
+  against r151, 24 documents change to the right face with no page count changes (CR-095 §5.1). Item 125's Fork line
+  has it.
 - **Recorded:**
   - CR-095's head block (merged, Registry done) and the `.4` release note's gate lines;
   - Enterprise item 125 closed in the fork (76642bb);
