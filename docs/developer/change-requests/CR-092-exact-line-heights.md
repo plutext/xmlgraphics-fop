@@ -16,14 +16,16 @@ ndb bench redline a1899173ff, page 6 (reference: the bench's Word for Mac PDF). 
 margin 70.9); the header and the footer are one line each, well clear of it. The last paragraph is two lines of Arial 11
 at `w:line` 288, 12pt after, widow control, so it goes or stays whole.
 
-- docx4j + fork r147: last baseline 768.667, descent 2.331, so the line's foot is 770.998. It fits by 0.002pt and is set.
+- docx4j + fork r147: last baseline 768.667, descent 2.331, so the line's foot is 770.998. It fits by 0.002pt and is
+  set.
 - Word carries the paragraph to page 7 (baselines 81.12 and 96.48).
 - From the table above it to that line, the millipoint heights sum 0.0048pt less than the exact ones. Most of the loss
   is 14 Normal lines, each 13.650299pt exactly, laid at 13.650. So the exact foot is about 0.003pt past the margin.
 
 ## 2. The measurements (round `footladder`, 14 probes, Word for Mac 16.115.3; Windows staged, not run)
 
-Generator `docx4j-layout-fidelity/tools/word_page_foot_ladder_probes.py` (docx4j 8e30f7b4b, in a worktree, not yet merged); readings
+Generator `docx4j-layout-fidelity/tools/word_page_foot_ladder_probes.py` (docx4j 8e30f7b4b, in a worktree, not yet
+merged); readings
 `~/claude-scratch-archive/docx4j/footknife-20261214/mac-footladder.txt`. Each probe steps the last line's foot (d = foot
 minus the body's foot, computed from the exact heights) across the bottom margin.
 
@@ -43,7 +45,8 @@ set at all 27 steps from d +0.0001 to +0.0079, where Word carries. fk08 and fk12
 
 ## 3. Why docx4j can't settle it
 
-docx4j states each line's height in the FO to the millipoint, and the renderer adds whole millipoints. Each line is up to
+docx4j states each line's height in the FO to the millipoint, and the renderer adds whole millipoints. Each line is up
+to
 0.0005pt out, and a page of them can be several thousandths. No rule on docx4j's side can carry the remainder from one
 line to the next.
 
@@ -72,5 +75,6 @@ line to the next.
 
 - `fop/CR-090` (`exact-advances`) is the same kind of fix across a line: a justified line's compression cap decided on
   the font's exact advances, where docx4j's millipoint widths erred either way. That one decides at about half a
-  millipoint (docx4j-76's justcap); this one's edge is zero to about 0.0005pt by the Mac readings. If both are built, the
+  millipoint (docx4j-76's justcap); this one's edge is zero to about 0.0005pt by the Mac readings. If both are built,
+  the
   exact quantities come from docx4j on two hooks, a font's advances and a line's height.
