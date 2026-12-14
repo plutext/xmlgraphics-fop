@@ -20,8 +20,9 @@
  * word is not split between a high surrogate and its low surrogate; and hook text-effects, a run's text areas marked
  * for the text-effect painter (fop/CR-043); and a line squeezed under WordPerfect justification takes the rest of
  * its excess from its letters' spacing (fop/CR-071); and hook paint-grid, a text area on a shifted baseline marked
- * (fop/CR-085); and a text area whose inline asks for double decorations marked (fop/CR-088). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * (fop/CR-085); and a text area whose inline asks for double decorations marked (fop/CR-088); and a line's text kept at
+ * its width where a table-of-contents leader takes the line's stretch (fop/CR-091). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -286,7 +287,7 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
         }
 
         /* Calculate adjustments */
-        double ipdAdjust = context.getIPDAdjust();
+        double ipdAdjust = textIPDAdjust(context);
 
         // calculate total difference between real and available width
         int difference;
@@ -351,12 +352,17 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
         textArea.setTextWordSpaceAdjust(wordSpaceDim - spaceCharIPD
                 - 2 * textArea.getTextLetterSpaceAdjust());
         textArea.setFromFootnote(isFromFootnote());
-        if (context.getIPDAdjust() != 0) {
+        if (ipdAdjust != 0) {
             // add information about space width
             textArea.setSpaceDifference(wordSpaceIPD.getOpt() - spaceCharIPD
                     - 2 * textArea.getTextLetterSpaceAdjust());
         }
         parentLayoutManager.addChildArea(textArea);
+    }
+
+    /** The line's adjustment as this text takes it: none where the line's text keeps its width (fop/CR-091). */
+    private static double textIPDAdjust(LayoutContext context) {
+        return context.isTextUnadjusted() ? 0.0 : context.getIPDAdjust();
     }
 
     /** The width of the letters of the mappings first to last, inclusive, their spaces left out (fop/CR-071). */
@@ -451,7 +457,7 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
          * additional information.
          */
         private void createTextArea() {
-            if (context.getIPDAdjust() == 0.0) {
+            if (textIPDAdjust(context) == 0.0) {
                 textArea = new TextArea();
             } else {
                 textArea = new TextArea(width.getStretch(), width.getShrink(),

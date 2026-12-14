@@ -18,8 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: the FLOAT_RESTART flag, a block read again after a side float's edge keeping its resolved
  * space-before (fop/CR-020).; and hook column-widths, the span of a list read again restored
- * (fop/CR-026); and the letter squeeze of a line justified as WordPerfect justifies (fop/CR-071). See README.md,
- * "Changes from Apache FOP 2.11". */
+ * (fop/CR-026); and the letter squeeze of a line justified as WordPerfect justifies (fop/CR-071); and a line's
+ * text that takes none of its stretch (fop/CR-091). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -118,6 +118,9 @@ public final class LayoutContext {
     /** Word mode (fop/CR-071): what a squeezed line's letters give up, per millipoint of their width. */
     private double letterSqueeze;
 
+    /** Word mode (fop/CR-091): whether the line's text takes none of its stretch. */
+    private boolean textUnadjusted;
+
     /** Stretch or shrink value when adding spaces. */
     private double dSpaceAdjust;
 
@@ -173,6 +176,7 @@ public final class LayoutContext {
         this.dSpaceAdjust = parentLC.dSpaceAdjust;
         this.ipdAdjust = parentLC.ipdAdjust;
         this.letterSqueeze = parentLC.letterSqueeze;
+        this.textUnadjusted = parentLC.textUnadjusted;
         this.alignmentContext = parentLC.alignmentContext;
         this.lineStartBorderAndPaddingWidth = parentLC.lineStartBorderAndPaddingWidth;
         this.lineEndBorderAndPaddingWidth = parentLC.lineEndBorderAndPaddingWidth;
@@ -498,6 +502,21 @@ public final class LayoutContext {
     /** @return the line's letter squeeze (fop/CR-071), per millipoint of letters' width; 0 for none */
     public double getLetterSqueeze() {
         return letterSqueeze;
+    }
+
+    /**
+     * Word mode (fop/CR-091): sets whether the text of the line being made takes none of its stretch, where a
+     * table-of-contents entry's leader takes it all, as Word's tab does: a text manager then sets its spaces at their
+     * width, whatever the line's adjustment.
+     * @param unadjusted whether the line's text keeps its width
+     */
+    public void setTextUnadjusted(boolean unadjusted) {
+        textUnadjusted = unadjusted;
+    }
+
+    /** @return whether the line's text takes none of its stretch (fop/CR-091) */
+    public boolean isTextUnadjusted() {
+        return textUnadjusted;
     }
 
     /** @param alignmentContext alignment context */

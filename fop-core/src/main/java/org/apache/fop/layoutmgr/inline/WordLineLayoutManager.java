@@ -37,7 +37,8 @@
  * picture (fop/CR-086); and hook static-content-wrap, a line in static content narrowed while it crosses the band
  * of a positioned container its block's child before it holds (fop/CR-087); and a text area whose innermost inline
  * says docx4j:text-decoration-style="double" marked, whatever the mode (fop/CR-088); and hook leader-grid, its leaders
- * on the grid fo:root's docx4j:leader-grid names (fop/CR-089). See README.md, "Changes from Apache FOP 2.11". */
+ * on the grid fo:root's docx4j:leader-grid names (fop/CR-089); and a table-of-contents entry's leader takes all of its
+ * line's stretch, the entry's text keeping its width (fop/CR-091). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -3082,6 +3083,43 @@ public class WordLineLayoutManager extends LineLayoutManager {
     @Override
     boolean isTab(KnuthGlue glue) {
         return tabLeader(glue) != null;
+    }
+
+    /**
+     * A table-of-contents entry's leader takes all of its line's stretch, the entry's text keeping its width
+     * (fop/CR-091). docx4j writes Word's right tab with a leader in such an entry as a stretching leader on a line
+     * justified by {@code text-align-last}, and FOP shares the stretch among every glue on the line, the text's spaces
+     * too; Word's tab takes it all. Measured on docx4j-76's round dpiaudit, da02: "Entry 1 Times New Roman 12" ended
+     * 4.88pt past Word's, its five spaces 0.98pt wide each, and the leader's run, measured from the areas before it
+     * (gridTocLeaders), opened that much late. Only where every stretch on the line is the leader's or its text's
+     * spaces'.
+     */
+    @Override
+    double leaderTakesStretch(KnuthSequence seq, int from, int to, double ratio) {
+        if (ratio <= 0) {
+            return 0;
+        }
+        long toc = 0;
+        long text = 0;
+        for (int i = Math.max(0, from); i <= to && i < seq.size(); i++) {
+            Object o = seq.get(i);
+            if (!(o instanceof KnuthElement) || !((KnuthElement) o).isGlue()) {
+                continue;
+            }
+            KnuthElement e = (KnuthElement) o;
+            int stretch = e.getStretch();
+            if (stretch <= 0) {
+                continue;
+            }
+            if (tocLeader(e) != null) {
+                toc += stretch;
+            } else if (elementLM(e) instanceof TextLayoutManager) {
+                text += stretch;
+            } else {
+                return 0;
+            }
+        }
+        return toc > 0 && text > 0 ? ratio * (toc + text) / toc : 0;
     }
 
     @Override

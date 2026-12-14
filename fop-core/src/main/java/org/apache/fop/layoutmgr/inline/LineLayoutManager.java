@@ -36,7 +36,8 @@
  * the soft-return merge's indexes of the pass before are cleared (fop/CR-066). And Word mode's seams for a line
  * WordPerfect justification squeezes: its ratio from its spaces' share, its letters' share carried to its areas, and
  * no overflow reported within the squeeze (fop/CR-071). And hook anchor-lines, a block's docx4j:change-mark on its last
- * line (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
+ * line (fop/CR-088). And Word mode's seam for a line whose stretch a table-of-contents leader takes alone, its text
+ * kept at its width (fop/CR-091). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2488,6 +2489,11 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         lc.setIPDAdjust(lbp.ipdAdjust);
         lc.setLetterSqueeze(lbp.letterSqueeze > 0
                 ? letterSqueezeRatio(seq, startElementIndex, endElementIndex, lbp.letterSqueeze) : 0);
+        double leaderRatio = leaderTakesStretch(seq, startElementIndex, endElementIndex, lbp.ipdAdjust);
+        if (leaderRatio > 0) {
+            lc.setIPDAdjust(leaderRatio);
+            lc.setTextUnadjusted(true);
+        }
         lc.setLeadingSpace(new SpaceSpecifier(true));
         lc.setTrailingSpace(new SpaceSpecifier(false));
         lc.setFlags(LayoutContext.RESOLVE_LEADING_SPACE, true);
@@ -2525,6 +2531,17 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      *  millipoint of their width, for its squeeze in millipoints.
      *  @return 0, here */
     double letterSqueezeRatio(KnuthSequence seq, int from, int to, int squeeze) {
+        return 0;
+    }
+
+    /** Word mode's seam (fop/CR-091): where a stretched line's stretch is to be taken by its table-of-contents
+     *  leader alone, the adjustment ratio that gives the leader all of it, the line's text then kept at its width.
+     *  @param seq the line's paragraph
+     *  @param from the line's first element
+     *  @param to its last element, inclusive
+     *  @param ratio the line's adjustment ratio
+     *  @return 0, here: the line's stretch is shared as XSL shares it */
+    double leaderTakesStretch(KnuthSequence seq, int from, int to, double ratio) {
         return 0;
     }
 
