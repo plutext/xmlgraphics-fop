@@ -213,6 +213,35 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 12:16. **Four fork CRs are open, each on its own branch from `2.12-docx4j.4` at d52408130,
+none merged. Three are in worktrees, so the main tree stays on CR-089.**
+- **`fop/CR-088`** (docx4j CR-100 phase 7: change-lines, static repeats, Word's decoration rules; capabilities
+  `anchor-lines`, `decoration-rules`): drop r143, **GATED clean** by docx4j-76 (x772/x773, CR-088 §5.1, 790ba4daf; one
+  real2 down, 9838, read as docx4j's own, being checked). Worktree `../fop-cr088-wt`. **The merge is Jason's.**
+- **`fop/CR-089`** (`docx4j:leader-grid`, a leader on the device's dots or none; a double border's parts on the paint
+  grid; capability `leader-grid`): the main tree's branch, code 0c4b4d9df, docs to d54e0d18b. Drop r144 (CI 4483/0; fs9
+  540 + 16 dates), **handed to docx4j-76's gate**. Registry ee6d29e.
+- **`fop/CR-090`** (a justified line at Word's 25% cap within its widths' rounding; ndb dc5d0f4350; Jason: "Build after
+  CR-089"): worktree `../fop-cr090-wt`, code 0882301b5 and 85ab194ad. Drop r145 (CI 4475/0). **fs9 running on r7910**;
+  then the hand-off and its registry entry.
+- **`fop/CR-091`** (a table-of-contents entry's leader takes all of its line's stretch; Enterprise §6.6 item 120, added
+  at 3542bf0; Jason: "let's fix the table-of-contents style line issue"): worktree `../fop-cr091-wt`, code f47a5fdef.
+  **CI running on r7910**; then its drop, fs9 and hand-off (a renderer swap for docx4j-76: nothing to write).
+- **The merges:** the first to merge can fast-forward. The rest then need a merge or a rebase, with conflicts in
+  `Docx4jFop`'s capability list and count, the README, the `.4` release note and the change notices. All Jason's word.
+- **CI and corpus runs now go to r7910** (Jason's suggestion, via docx4j-76):
+  - the runner is `~/fop-session-tools/ci-r7910/rci.sh <tag>`, with `SRC=<worktree>` for a worktree; it uses Maven
+    3.9.16 in `~/fork/tools`, its own repository `~/fork/m2` and source `~/fork/ci/src`;
+  - up to two heavy runs at once there, alongside docx4j-76's gates; tell it when a run starts;
+  - a drop is the CI build's core jar, which matches this machine's byte for byte on unchanged sources;
+  - keep only two fs9 outputs (now r142 and r145); watch the disk (about 20 GB free);
+  - a local release build at a merge still asks docx4j-portfolio-9e for a slot.
+- **Open, not built:** Word opens a leader's run up to a dot before the text's end where its grid allows; the fork opens
+  it at the text's end (CR-089 §6).
+- **When `.4` is released, tell docx4j-76:** it then commits its LINE_MULTIPLE side and CR-086's t2p fixtures.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 05:55. **On Jason's word ("merge"): `fop/CR-087` (fs06: in static content, a block's lines wrap
 around a positioned container marked fox:wrap; capability `static-content-wrap`, the 49th; Enterprise §6.6 item 119)
 is MERGED to `2.12-docx4j.4` by fast-forward at 68aae0674, record 5e1b0bfc5, and joins `.4`.**
