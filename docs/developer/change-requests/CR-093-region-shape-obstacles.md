@@ -240,7 +240,11 @@ control gate is "docx4j writing no new marker: 0 movers".
 ### 8.1 Decided so far
 
 - **Decision 4:** Jason, in docx4j-76's session, 2026-12-14: "have fable review the design". The review is §9.
-- Decisions 1, 2, 3 and 5 are open. §9 revises decision 1's size and adds checks before a build.
+- **Decision 1, for now:** Jason, in docx4j-76's session, 2026-12-14, after §9: "CR-093 we won't build immediately but
+  you can do the fork's two quick checks, and your four Mac probes." docx4j-76 runs both r147 checks (the timing at 100,
+  200 and 300 pages with and without a body obstacle a page; ro18's shape anchored in the body, page 2) and the Mac
+  probes 1, 2, 3 and 6 as round regionobst2. Their readings go in here.
+- Decisions 2, 3 and 5 are open.
 
 ## 9. Fable's review, 2026-12-14
 
