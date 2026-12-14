@@ -22,7 +22,7 @@ at `w:line` 288, 12pt after, widow control, so it goes or stays whole.
 - From the table above it to that line, the millipoint heights sum 0.0048pt less than the exact ones. Most of the loss
   is 14 Normal lines, each 13.650299pt exactly, laid at 13.650. So the exact foot is about 0.003pt past the margin.
 
-## 2. The measurements (round `footladder`, 14 probes, Word for Mac 16.115.3; Windows staged, not run)
+## 2. The measurements (round `footladder`, 14 probes, Word for Mac 16.115.3 and Word 365 for Windows)
 
 Generator `docx4j-layout-fidelity/tools/word_page_foot_ladder_probes.py` (docx4j 8e30f7b4b, in a worktree, not yet
 merged); readings
@@ -64,9 +64,12 @@ line to the next.
 
 ## 5. Open before building
 
-- Word for Windows readings (C2255 and Print to PDF): staged at
-  `~/claude-scratch-archive/docx4j/footknife-20261214/staging/footladder/` (14 jobs), not ordered. The open question is
-  whether the printer's line-pitch stretch moves the edge; the coarse ladders span ±0.30pt.
+- Word for Windows (2026-12-14, docx4j-76): on the FX DocuPrint C2255 (300 dpi) Word decides every one of the 343 steps
+  in all 14 probes as Word for Mac does, at the same edges (coarse -0.0011 set and +0.0489 carried; exact and at-least
+  heights set at +0.0000; fk14 set at -0.0005 and carried at -0.0002). So the printer's line-pitch stretch doesn't move
+  the edge: Word sums unrounded heights before any device grid. Readings
+  `~/claude-scratch-archive/docx4j/footknife-20261214/c2255-footladder.txt`. Microsoft Print to PDF (600 dpi) is still
+  to run.
 - Frequency: a page's foot falls within a few thousandths of its margin about once in a thousand pages or two. The value
   is low, hence deferred.
 - docx4j side (when ordered): write the exact height; FopCapabilities entry; test on the fk probes.
