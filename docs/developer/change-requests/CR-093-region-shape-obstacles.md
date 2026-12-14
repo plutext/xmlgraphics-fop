@@ -61,7 +61,8 @@ three-line paragraphs, and the shape runs from 400 to 450.
   with it. It hasn't been checked against the same shape anchored in the body.
 - **Word for Windows** (Word 365 on Microsoft Print to PDF, 600 dpi, docx4j-76, 2026-12-14): all 20 probes as Word
   for Mac, with the same page counts and the same lines on each page, every baseline and line start within 0.22pt.
-  Readings `ptopdf-regionobst.txt` against `mac-regionobst.txt`, in the spec's folder. The C2255 pass follows.
+  Readings `ptopdf-regionobst.txt` against `mac-regionobst.txt`, in the spec's folder. On the C2255 (300 dpi) the
+  same: all 20 as the Mac's, within 0.22pt (`c2255-regionobst.txt`).
 - `fop/CR-048` §10 (Windows, mode 12) agrees:
   - p4b-08, a header's box at 300 to 354: the lines end 286.89 and resume 354.83;
   - p4b-04 to 07 and 20: the body below a header's box just below the margin;
@@ -212,7 +213,7 @@ control gate is "docx4j writing no new marker: 0 movers".
 
 ## 7. Not measured
 
-- The round regionobst on the C2255 (300 dpi). Print to PDF matches the Mac (§1).
+- Windows for the round regionobst2 (§10; the Mac only).
 - A header's shape across the body's foot, and a footer's across the body's top.
 - Whether "meets" in the body is the ink or the line's spacing (single-spaced Aptos can't tell them apart).
 - ro18's break against the same shape anchored in the body.
@@ -335,3 +336,56 @@ nothing. Its verdict: **build with changes**. The full text is
 the design's open risks; the suggested route answers 1 and 6 by construction and leaves 2 to measure. For decision 1,
 the recommendation becomes: the two r147 checks and the four probes first, then the simpler route, scoped to
 single-column pages. The checks and probes are docx4j-76's to run (Word) or this session's (r147), on Jason's word.
+
+## 10. The checks before a build: docx4j-76, 2026-12-14
+
+Asked by §9 and run on Jason's word (§8.1), by docx4j-76: local renders of docx4j c0417df9c on r147 with the
+vm-common fonts, and Word for Mac's round regionobst2 (21 probes; docx4j's generator 13565177f). Scratch:
+`~/claude-scratch-archive/docx4j/regionobst2-20261214/` (`mac-final` Word's, `head-final` docx4j's). Nothing built.
+
+**The cost (§9, finding 2): it grows with the square of the pages.** A body obstacle on every page, docx to PDF, the
+median of three:
+
+| pages | plain | a wide shape a page | a narrow shape a page |
+|---|---|---|---|
+| 100 | 0.99s | 2.49s | 3.92s |
+| 200 | 1.94s | 7.09s | 13.48s |
+| 300 | 3.15s | 14.64s | 29.47s |
+
+The extra is about 0.13 and 0.29 ms times the pages squared: two to five minutes at 1,000 pages. A region shape
+would put a band on every page, so a bounded re-read comes before any build.
+
+**ro18 carried (finding 3): not real.** ro18's shape anchored in the body: page 2 opens at full width.
+
+**A defect in released renderers, found on the way** (Enterprise §6.6 item 124). A body obstacle whose band crosses
+the body's foot has the lines beside it run past the foot:
+- rq01 (widow control on): lines at x 181 ending 769.90, 784.56 and 799.21, against the body's foot at 769.9; Word
+  stops at 738.24 and carries the paragraph;
+- rq03 (widow control off): one page, the lines running to 842.28, off the page; P17 to P20 on no page, and nothing
+  logged. Text is lost silently.
+
+Read here from docx4j-76's PDFs (mutool). The mechanism is not traced. §9's finding 6 (clip the band to the body)
+would answer it for body obstacles as well.
+
+**Word's rules (Mac):**
+1. **At the body's foot** (rq01 to rq03, rq20, rq21): the break is decided on the narrowed lines, and a carried line
+   takes its own page's width. A footer's shape acts as the body's in all three pairs.
+2. **The margin** (rq04 to rq11): a shape wholly in the side margin has no effect, top and bottom included. One
+   straddling the column's edge acts from that edge: square, the lines from x 149; top and bottom, the lines below it.
+   docx4j's body-anchored renders match within 0.1pt.
+3. **A table** (rq12 to rq15): the table's part on a page is one block. Where it would meet the band, it starts at the
+   band's foot (four rows a page, the page empty above). A narrow shape acts as a wide one, with no rows beside it. A
+   body-anchored shape does the same. r147's tables ignore body obstacles entirely (nine rows through the band).
+6. **A continuous section change** (rq16 to rq19): the shapes that act on a page are those of the header the page
+   shows, that of the section the page begins in, on every line of the page.
+
+"Acts exactly as the body-anchored shape" held in every pair.
+
+**What it settles in §9:**
+- **Finding 1:** seed from the made page's master. That is the page-start-edge route.
+- **Finding 3:** withdrawn.
+- **Finding 7:** leave tables out of a first build, or add the one-block rule.
+- **Finding 8:** leave out a shape whose rectangle and distances miss the column.
+
+**docx4j's side** (docx4j-76's, to Jason): from mode 15 docx4j reserves a margin-only header shape too, where Word
+does nothing (rq05 and rq07 there: three pages for two).
