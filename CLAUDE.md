@@ -213,6 +213,30 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 08:17. **On Jason's word ("merge"): `fop/CR-095` (a font whose only Unicode cmap is the Unicode
+platform's; Enterprise §6.6 item 125) is MERGED to `2.12-docx4j.4` at ae646549d (a merge commit); record commit after
+it. `.4` holds CR-070 to CR-091, CR-094 and CR-095 (53 capabilities). The working tree is on `2.12-docx4j.4`.**
+- **The merged head**, on r7910: CI 4514/0. Its core jar, from CI and from its unsigned release build, is equal to
+  r152's entry for entry; events and util differ in the manifest only.
+- **The gate:** docx4j-76's Linux gate x812/x813 on r152 against x808/x809 had 0 documents changed in 11 sets and
+  events equal. **x812/x813 on r152 are the fork's baselines.**
+- **Not yet run:** docx4j-76's Mac bench render on r152, which needs the Mac. The earlier run of r151 with the same
+  patch had 1000 documents, 0 failed, and 24 PDFs to the right face.
+- **Recorded:**
+  - CR-095's head block (merged, Registry done) and the `.4` release note's gate lines;
+  - Enterprise item 125 closed in the fork (76642bb);
+  - the registry's done, with the doc field and a re-baseline, goes to docx4j-portfolio-9e.
+  The worktree `../fop-cr095-wt` is removed; the branch is kept, local.
+- **Open, Jason's:**
+  - CR-095's JIRA (docx4j-76's draft) and an upstream branch;
+  - `fop/CR-096` (Word-like floats) and `fop/CR-097` (colour bitmap glyphs), both proposed, with their decisions;
+  - a COLR/CPAL CR, or not;
+  - `.4`'s release, issue 1, CR-092 deferred, CR-093 not built.
+  When `.4` is released, tell docx4j-76 (CR-090's held patch, LINE_MULTIPLE, the t2p fixtures).
+- r7910 keeps fs9 r151 and r152.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 07:38. **On Jason's word ("Build it"): `fop/CR-095` (a font whose only Unicode cmap is the
 Unicode platform's, Enterprise §6.6 item 125) is BUILT and HANDED to docx4j-76's gate; not gated, not merged. Two CRs
 are filed as proposed: `fop/CR-096` (Word-like floats) and `fop/CR-097` (colour bitmap glyphs). The main tree is on

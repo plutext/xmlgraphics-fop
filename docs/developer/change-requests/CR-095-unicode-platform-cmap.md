@@ -1,9 +1,10 @@
 # CR-095: A font whose only Unicode cmap is the Unicode platform's
 
-- **Status:** BUILT; GATED on Linux (PASS, x812/x813 on r152, §5.1), the Mac bench render on r152 not yet run;
-  not merged. Ordered by Jason here on 2026-12-15 ("Build it"). Branch `CR-095-unicode-platform-cmap`, cut from
-  `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc), drop r152. sbix faces are left to the caller (§7, 3).
-  The merge is Jason's.
+- **Status:** MERGED to `2.12-docx4j.4` at ae646549d on 2026-12-15 (a merge commit), on Jason's word here ("merge"),
+  after docx4j-76's Linux gate x812/x813 on r152 (§5.1); the Mac bench render on r152 not yet run. Unreleased. Built
+  on branch `CR-095-unicode-platform-cmap`, cut from `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc),
+  drop r152. sbix faces are left to the caller (§7, 3).
+  - Ordered: by Jason here on 2026-12-15, "Build it".
   - Filed 2026-12-14 from docx4j-76's report and patch (its font work, which Jason ordered in its session).
 - **Serves:** Enterprise CR-001 §6.6 item 125. docx4j's side is committed at 6ca1141b4 (unpushed), and it changes
   nothing with today's renderer.
@@ -12,7 +13,7 @@
 - **Upstream:** Apache's defect, and the same on Apache `main` deadc1c7e. docx4j-76 drafted a JIRA
   (`~/claude-scratch-archive/docx4j/fonts2-20261214/renderer/JIRA-draft.txt`). Filing it and pushing an upstream branch
   are Jason's.
-- **Registry:** `fop/CR-095`, in_progress.
+- **Registry:** `fop/CR-095`, done.
 
 ## 1. The case
 
@@ -101,6 +102,8 @@ relabels its (3,1) record (0,3) in memory. That font then has only (0,3) subtabl
   - Events are equal per kind.
   - The renderer line reads 53 hooks, as r151's.
   - As predicted: no corpus font lacks a Microsoft-platform cmap.
+- **The merged head** (ae646549d, on r7910): CI's command 4514 tests, 0 failures; its core jar, from CI and from its
+  unsigned release build, equal to r152's entry for entry, events and util differing only in the manifest.
 - **The Mac bench render on r152:** not yet run; it needs the Mac. The experiment jar's run (§5) is r151 with the
   same patch, compiled from the same source but for the change notice.
 
