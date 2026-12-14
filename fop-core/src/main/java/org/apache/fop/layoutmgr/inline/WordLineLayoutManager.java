@@ -61,6 +61,7 @@ import org.apache.fop.fo.flow.Block;
 import org.apache.fop.fonts.Font;
 import org.apache.fop.fonts.FontInfo;
 import org.apache.fop.fonts.FontTriplet;
+import org.apache.fop.fonts.GlyphMapping;
 import org.apache.fop.layoutmgr.BreakingAlgorithm;
 import org.apache.fop.layoutmgr.KnuthBox;
 import org.apache.fop.layoutmgr.KnuthElement;
@@ -813,48 +814,111 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (maxShrink <= 0) {
                 return false;
             }
-            double allowance = maxShrink * spacesWidth(elementIdx);
-            if (-difference <= allowance) {
-                return true;
+            int spaces = spacesWidth(elementIdx);
+            double[] exact = exactCorrection(elementIdx);
+            if (exact != null) {
+                // fop/CR-090: Word's test, on the font's exact advances: the line's width and its spaces' as laid
+                // out, each glyph's rounding taken back, an excess over the cap of about half a millipoint none
+                // (EXACT_CAP_TOLERANCE)
+                return -difference + exact[0] - maxShrink * (spaces + exact[1]) <= EXACT_CAP_TOLERANCE;
             }
-            // fop/CR-090: within the widths' rounding of the cap, the line is at it
-            return -difference - allowance <= roundingBound(elementIdx);
+            return -difference <= maxShrink * spaces;
         }
 
         /**
-         * How far the line's measured width may be from its exact one, millipoints: half a millipoint for each
-         * character of its text and each space, between the last break and {@code elementIdx} (fop/CR-090). Each
-         * glyph's advance and each space reaches the breaker rounded to a millipoint (docx4j's widths are Word's
-         * at the size, rounded so), so a line Word fits at exactly its compression cap can measure over it here.
-         * Measured: docx4j-76's ndb dc5d0f4350, Arial 10 in a table cell, a line of 46 glyphs and 7 spaces Word
-         * compresses to 9 dots of a 12-dot space, exactly 0.25; by the font's exact advances it needs 0.24967,
-         * and by the rounded widths 0.250026, refused by half a millipoint, and every later page drifted.
+         * How far the line's exact width is from its width as laid out, and its spaces' after its last tab likewise,
+         * millipoints: each glyph of its text and each space at its font's exact advance less the whole millipoints
+         * it was laid out with (hook exact-advances, fop/CR-090). Word takes a justified line's next word if and only
+         * if its spaces need compressing by no more than the cap, by the font's exact advances: docx4j-76's round
+         * justcap, 120 cases, Windows at 300 and 600 dpi and the Mac alike (a need of 25.000% taken, 25.002% refused).
+         * By the rounded widths a line errs either way, by face: ndb dc5d0f4350 (Arial 10, 24.967% exactly, 25.0026% by
+         * the rounded widths) was refused, and every later page drifted. Kerning, letter spacing and anything not a
+         * font's text are left as laid out.
+         * @return {the line's correction, its spaces'}, or null where any text on the line has a font that does not
+         *  know its exact advances, or a glyph it cannot place
          */
-        private double roundingBound(int elementIdx) {
-            int units = 0;
-            for (int i = Math.max(0, active.position + 1); i < elementIdx && i < par.size(); i++) {
-                KnuthElement e = (KnuthElement) par.get(i);
-                if (e.isGlue()) {
-                    if (e.getWidth() > 0) {
-                        units++;
-                    }
-                } else if (e.isBox() && e.getWidth() > 0) {
-                    Position leaf = e.getPosition();
-                    while (leaf != null && !(leaf instanceof LeafPosition)) {
-                        leaf = leaf.getPosition();
-                    }
-                    if (leaf != null && leaf.getLM() instanceof TextLayoutManager) {
-                        // the mapping by the box's own index: getWordChars adds a hyphenation pass's offset
-                        java.util.List<org.apache.fop.fonts.GlyphMapping> mappings
-                                = ((TextLayoutManager) leaf.getLM()).getMappings();
-                        int index = ((LeafPosition) leaf).getLeafPos();
-                        if (index >= 0 && index < mappings.size()) {
-                            units += mappings.get(index).getWordLength();
-                        }
-                    }
-                }
+        private double[] exactCorrection(int elementIdx) {
+            double line = 0;
+            double spaces = 0;
+            boolean any = false;
+            java.util.Set<GlyphMapping> seen = new java.util.HashSet<GlyphMapping>();
+            // the line begins after the break it starts at; at a paragraph's start, with its first element, a box
+            int from = Math.max(0, active.position);
+            if (from < par.size() && !((KnuthElement) par.get(from)).isBox()) {
+                from++;
             }
-            return units / 2.0;
+            for (int i = from; i < elementIdx && i < par.size(); i++) {
+                KnuthElement e = (KnuthElement) par.get(i);
+                if (e.isPenalty() || e.getWidth() <= 0) {
+                    continue;
+                }
+                if (e.isGlue() && elementLM(e) instanceof org.apache.fop.layoutmgr.inline.LeaderLayoutManager) {
+                    spaces = 0; // a tab: only the spaces after it are compressed (spacesWidth)
+                    continue;
+                }
+                Position leaf = e.getPosition();
+                while (leaf != null && !(leaf instanceof LeafPosition)) {
+                    leaf = leaf.getPosition();
+                }
+                if (leaf == null || !(leaf.getLM() instanceof TextLayoutManager)) {
+                    continue;
+                }
+                TextLayoutManager text = (TextLayoutManager) leaf.getLM();
+                java.util.List<GlyphMapping> mappings = text.getMappings();
+                int index = ((LeafPosition) leaf).getLeafPos();
+                if (index < 0 || index >= mappings.size()) {
+                    return null;
+                }
+                GlyphMapping m = mappings.get(index);
+                if (!seen.add(m)) {
+                    continue;
+                }
+                double d = exactDelta(text, m);
+                if (Double.isNaN(d)) {
+                    return null;
+                }
+                line += d;
+                if (e.isGlue() && m.isSpace) {
+                    spaces += d;
+                }
+                any = true;
+            }
+            return any ? new double[] {line, spaces} : null;
+        }
+
+        /** A mapping's glyphs at their font's exact advances less the whole millipoints they were laid out with, as
+         *  {@code GlyphMapping} measured them (its substituted characters where it has them), or NaN. */
+        private double exactDelta(TextLayoutManager text, GlyphMapping m) {
+            Font font = m.font;
+            if (font == null || !(font.getFontMetrics() instanceof org.apache.fop.fonts.ExactAdvances)) {
+                return Double.NaN;
+            }
+            org.apache.fop.fonts.ExactAdvances exact = (org.apache.fop.fonts.ExactAdvances) font.getFontMetrics();
+            CharSequence chars = m.mapping != null ? m.mapping
+                    : text.getFOText().subSequence(m.startIndex, m.endIndex);
+            double d = 0;
+            for (int i = 0; i < chars.length(); i++) {
+                int c = chars.charAt(i);
+                if (Character.isHighSurrogate((char) c) && i + 1 < chars.length()) {
+                    c = Character.toCodePoint((char) c, chars.charAt(++i));
+                }
+                if (c == '\n' || c == '\r' || c == '\t' || c == '\u00A0') {
+                    c = ' ';
+                }
+                int rounded = font.getCharWidth(c);
+                if (rounded <= 0) {
+                    continue;
+                }
+                if (!font.hasCodePoint(c)) {
+                    return Double.NaN;
+                }
+                double ex = exact.getExactWidth(font.mapCodePoint(c), font.getFontSize());
+                if (Double.isNaN(ex)) {
+                    return Double.NaN;
+                }
+                d += ex - rounded;
+            }
+            return d;
         }
 
         /**
@@ -1843,6 +1907,13 @@ public class WordLineLayoutManager extends LineLayoutManager {
      * @since 17.3.1
      */
     private final double compressionToStretch = settings.compressionToStretch();
+
+    /** How far over the compression cap, in millipoints by the font's exact advances, a line Word still takes
+     *  (fop/CR-090). Word compares at about half a millipoint: docx4j-76's round justcap, 96 cases in four faces, the
+     *  same on Windows at 300 and 600 dpi and on the Mac, has an excess of +0.45 taken and +0.6 refused by its own
+     *  table; computed here from docx4j's exact advances the same two are +0.5615 and +0.5859, and this lies between,
+     *  splitting all 96 as Word does. */
+    static final double EXACT_CAP_TOLERANCE = 0.57;
 
     private double documentHyphenSpaceShrink(double spaceShrink) {
         return Math.min(settings.maxHyphenSpaceShrink(), spaceShrink);
