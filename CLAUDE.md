@@ -213,6 +213,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 18:52. **On Jason's word ("merge"): `fop/CR-094` (a band crossing the body's foot ends at
+it; Enterprise §6.6 item 124, fault 1) is MERGED to `2.12-docx4j.4` at 457d8e730 (a merge commit); record commit
+after it. `.4` holds CR-070 to CR-091 and CR-094 (53 capabilities). The working tree is on `2.12-docx4j.4`.**
+- **The merged head**, on r7910: CI 4511/0; its core jar from CI and from its unsigned release build equal to r151's
+  entry for entry (events and util differ in the manifest only). Gated by docx4j-76 as r151: **x792/x793 on r151 are
+  the fork's baselines** (ndb 4792f8c6c1 0.5732 to 0.9756, nothing else moved).
+- **Recorded:** CR-094's head block (merged, Registry done), the `.4` release note's gate lines; Enterprise item 124's
+  fault 1 closed in the fork (1e76278). The registry's done, with the doc field and baseline, goes to
+  docx4j-portfolio-9e. The worktree `../fop-cr094-wt` is removed; the branch is kept, local.
+- **Open:** item 124's fault 2 is plutext/xmlgraphics-fop issue 1 (a design, not ordered); `fop/CR-093` not built, on
+  Jason's word; `fop/CR-092` deferred. When `.4` is released, tell docx4j-76 (CR-090's held patch, LINE_MULTIPLE, the
+  t2p fixtures). The push, the version commit, the deploy and the tag are Jason's.
+- r7910 keeps fs9 r150 and r151.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 18:23. **On Jason's word ("lodge an issue for fault 2 at github, then fix fault 1", after
 "look into item 124"): Enterprise §6.6 item 124's fault 2 is plutext/xmlgraphics-fop issue 1 (issues enabled on the
 fork's repository for it), and fault 1 is BUILT as `fop/CR-094` and HANDED to docx4j-76's gate; not gated, not
