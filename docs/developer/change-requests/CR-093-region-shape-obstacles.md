@@ -236,3 +236,94 @@ control gate is "docx4j writing no new marker: 0 movers".
    meets CR-024's restart and edge rules, where slips have been silent before (items 110 and 113).
 5. **Wait for Windows' regionobst reading?** Recommended: no. rf06 and rf09 are both Words, and CR-048 §10's Windows
    probes agree with the Mac. The reading joins this CR when it comes.
+
+### 8.1 Decided so far
+
+- **Decision 4:** Jason, in docx4j-76's session, 2026-12-14: "have fable review the design". The review is §9.
+- Decisions 1, 2, 3 and 5 are open. §9 revises decision 1's size and adds checks before a build.
+
+## 9. Fable's review, 2026-12-14
+
+A Fable session started by docx4j-76 read this CR at cc23cb288 and the code through `git show`, read-only, and ran
+nothing. Its verdict: **build with changes**. The full text is
+`~/claude-scratch-archive/docx4j/rf06-20261214/cr093-fable-review.md`. Code paths below are under
+`fop-core/src/main/java/org/apache/fop/`.
+
+**High:**
+1. **A page's start is provisional while the list is walked.** `armObstacleHeldBy` arms an obstacle against
+   `currentPageStart()`. A body obstacle whose page later turns out different is repaired through its holder
+   (`takeUpOnLaterPage`); a region shape has no holder, so it can't be. And under `fop/CR-017` the page's master
+   depends on the decided break. It fails where:
+   - a continuous section changes mid-page;
+   - section 1 alone has a header band;
+   - a keep-with-next moves the break.
+
+   In each, the wrong master's shapes are seeded. The review rates this the riskiest part (CR-081 took three drops).
+2. **The cost can grow with the square of the pages.**
+   - Each band takes two edges, and each edge restarts and reads the rest of the flow again
+     (`PageBreaker.handleFloatLayout`, `getNextBlockList`). A 300-page letterhead document would make about 600
+     re-collections.
+   - `ObstacleRegistry`'s `register`, `hasPending` and `firstHeldBy` are linear in shapes times pages.
+
+   To be measured on r147 before a build.
+3. **ro18's carried lines may stay narrowed on page 2.** No rule reads them again at full width once they cross the
+   page's foot. To be checked on r147.
+
+**Medium:**
+4. **Several columns, or balancing.**
+   - CR-081 §6's limits would meet every page.
+   - `redoLayout` makes a fresh `BalancingColumnBreakingAlgorithm`, and an obstacle's "started" is set once.
+   - A's `hasRoomBeside` measures against the body's width, not a column's.
+
+   So the first build should take single-column pages only.
+5. **§4 misdescribes the split with design A.** `addBands` drops only a square band with room beside it. The rest
+   are recorded, and `MeasuredExtents.reach` absorbs only the chain that reaches the edge. B's list must be what
+   `reach` left, or a band is cleared twice.
+6. **Deferral and termination.** CR-024 §11.5 and §13.9 defer a band that crosses the page's foot, so a region
+   obstacle would be deferred on every page. That would hit rf09's and ro18's bands, which pass the body's foot. Clip
+   the band to the body, and switch off the deferral and `takeUpOnLaterPage` for region shapes.
+7. **Tables.** `TableLayoutManager` has no restart variant. A letterhead's band over a table running across pages is
+   either ignored or the table is read again whole. There is no test and no Word reading.
+
+**Low:**
+8. **Shapes outside the column.** docx4j's `regionObstacle` tests the vertical band alone, so a shape in a side
+   margin is marked. Filter at seeding once Word is read.
+9. **`fop/CR-087`.** An absolute square container in its holder is also `registerLinesObstacle`'s: the region's own
+   lines after the holder wrap round it where they cross its band. One container then feeds three hooks. §4's
+   sentence on the region's lines is too strong; a test is wanted.
+10. **The registry's identity** must be (shape, page), since `register` deduplicates on the layout manager. §4 says
+    so; the review confirms the need.
+
+**A simpler route, suggested.** No registry entry and no holder:
+- On a master with kept shapes, make each page's start an edge (the `takePageTopEdge` path), so each page opens a
+  fresh list. Its page and master are made by then, which settles finding 1 under CR-017.
+- Put the shapes straight into `PageBreaker.pageObstacles` where it is cleared now. Read the pending top through
+  `initialize`'s path.
+- It still pays finding 2, one restart a page, so the re-read needs a bound.
+
+**Changes asked:**
+- Seed from fresh per-page lists, or settle finding 1 another way.
+- Measure the cost, then bound the re-read.
+- B's list is what `reach` left.
+- Clip the band to the body, with no deferral.
+- The first build: single-column pages, and shapes meeting the column.
+- Tests for CR-017's parts, tables and ro18's carry.
+
+**Before building:**
+- **On r147, no Word needed:**
+  - time a 300-page FO with a body-anchored obstacle on each page, against the same without;
+  - lay out ro18's shape as a body obstacle at the page's foot, and read page 2.
+- **Word for Mac probes, priority 1, 2, 3, 6** (of nine in the file):
+  1. ro18 with the shape anchored in the body, and with widow control off;
+  2. a header's shape wholly in the side margin, and one straddling the column's edge, each square and top-and-bottom;
+  3. ro01 and ro03 over a table running across pages;
+  6. a continuous section change mid-page, with different headers.
+
+**Size, revised:**
+- 6 to 9 days for single-column pages, one master and paragraphs;
+- 9 to 14 days with CR-017's parts, columns, tables and the cost bound.
+
+**Read here.** Findings 5, 9 and 10 correct or confirm §4's text from the code, and stand. Findings 1, 2, 3 and 6 are
+the design's open risks; the suggested route answers 1 and 6 by construction and leaves 2 to measure. For decision 1,
+the recommendation becomes: the two r147 checks and the four probes first, then the simpler route, scoped to
+single-column pages. The checks and probes are docx4j-76's to run (Word) or this session's (r147), on Jason's word.
