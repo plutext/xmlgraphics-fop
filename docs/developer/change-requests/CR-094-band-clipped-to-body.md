@@ -86,6 +86,22 @@ All four fail without the change. The fork's obstacle tests (76) pass with it.
   - rq01 to rq03 and the cuts on r151: as with the overlay above.
   - fs9 r151 against r150: 554 the same, the other two the times (datecheck).
 
+### 5.1 The gate
+
+docx4j-76 on r7910, 2026-12-14: **x792/x793** (fs100, docx4j 0e69db7bb with its held changes, on r151) against
+x790/x791 on r150: PASS.
+- One mover, up: ndb 4792f8c6c1, 0.5732 to 0.9756, in the n, o and balloons sets. Its lines go from 120 to 82, Word's
+  count, on 3 pages: a band crossed the body's foot there, and about 38 lines were drawn past it. The ndb set isn't in
+  fs9, which is why §5's corpus run saw nothing.
+- Everything else unchanged, events equal per document.
+- The probes on r151 against Word for Mac:
+  - rq03: two pages, page 1's last line at 752.75 (Word 752.88; r147 one page, to 839.76);
+  - rq01 and rq21: nothing past the foot, the last baseline 767.39 (r147 796.69), still keeping the fourth line where
+    Word carries at 738.24 (§6);
+  - rq02 and rq20 (footer shapes) unchanged, `fop/CR-093`'s.
+
+**The merge is Jason's.**
+
 ## 6. Not addressed
 
 - **Fault 2 of item 124** (plutext/xmlgraphics-fop issue 1): where widows, orphans or keeps leave no legal break
