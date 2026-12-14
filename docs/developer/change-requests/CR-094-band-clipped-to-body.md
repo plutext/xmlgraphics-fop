@@ -78,6 +78,13 @@ All four fail without the change. The fork's obstacle tests (76) pass with it.
     paragraph (§6).
 - **The corpus** (fs9 on r7910, the sketch overlay `s124` against r150, 556 documents): 554 the same; the other two
   are 5361 and 11875, their times. No corpus document has a band crossing the foot in fs9's FOs.
+- **The build:**
+  - CI's command on r7910: 4511 tests, 0 failures, checkstyle 0, spotbugs 0.
+  - Drop r151 (`~/fop-renderers/r151-CR-094-368dc7d74/`, the core jar from that build, sha256 b6f2cb2c...; events
+    and util r150's, which are r142's; r7910 `~/cp/r151/`). Against r150's jar only `PageBreaker` and its inner
+    class differ.
+  - rq01 to rq03 and the cuts on r151: as with the overlay above.
+  - fs9 r151 against r150: 554 the same, the other two the times (datecheck).
 
 ## 6. Not addressed
 
