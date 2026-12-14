@@ -840,7 +840,13 @@ public class WordLineLayoutManager extends LineLayoutManager {
                         leaf = leaf.getPosition();
                     }
                     if (leaf != null && leaf.getLM() instanceof TextLayoutManager) {
-                        units += ((TextLayoutManager) leaf.getLM()).getWordChars(leaf).length();
+                        // the mapping by the box's own index: getWordChars adds a hyphenation pass's offset
+                        java.util.List<org.apache.fop.fonts.GlyphMapping> mappings
+                                = ((TextLayoutManager) leaf.getLM()).getMappings();
+                        int index = ((LeafPosition) leaf).getLeafPos();
+                        if (index >= 0 && index < mappings.size()) {
+                            units += mappings.get(index).getWordLength();
+                        }
                     }
                 }
             }

@@ -27,8 +27,10 @@ With `maxSpaceShrink=0.2505` docx4j-76 had all 23 pages within 0.8pt of Word, li
 ## 2. The change
 
 `fitsByShrinkingSpaces`: a line whose spaces must shrink past the cap by no more than the rounding of its widths fits.
-The bound (`roundingBound`) is half a millipoint for each character of the line's text (each text box's characters,
-through `TextLayoutManager.getWordChars`) and each space (each glue of width), from the last break to the candidate.
+The bound (`roundingBound`) is half a millipoint for each character of the line's text (each text box's glyph
+mapping's length, `TextLayoutManager.getMappings` read by the box's own index) and each space (each glue of width), from
+the last break to the candidate. Not `getWordChars`, which adds a hyphenation pass's offset to the index and read past
+the mappings when the breaker called it during that pass (CI's first run, `HyphenationTestCase`).
 It is the most the widths' rounding can move the line's measure: each glyph's advance and each space is rounded once.
 It is read only where the cap refuses the line. Every path through the cap test takes it: the line's own fit, a
 hyphenation fragment's (`maxHyphenSpaceShrink`), and `fitsAt`, whether a line would still fit ending at an element
