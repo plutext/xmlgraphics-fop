@@ -521,6 +521,13 @@ public final class Docx4jFop {
      */
     public static final String LEADER_GRID = "leader-grid";
 
+    /**
+     * Word mode: where a font's metrics implement {@code org.apache.fop.fonts.ExactAdvances}, a justified line's spaces
+     * are compressed to take another word if and only if they need no more than the cap by the font's exact advances,
+     * as Word decides it; elsewhere on the whole millipoints the line was laid out with, as before (fop/CR-090).
+     */
+    public static final String EXACT_ADVANCES = "exact-advances";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -577,6 +584,7 @@ public final class Docx4jFop {
         caps.add(ANCHOR_LINES);
         caps.add(DECORATION_RULES);
         caps.add(LEADER_GRID);
+        caps.add(EXACT_ADVANCES);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 
