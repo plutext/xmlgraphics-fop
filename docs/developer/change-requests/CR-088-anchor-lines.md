@@ -165,7 +165,9 @@ and 1.44 to 1.68, a unit above Word's 0.48 and 1.68 (open, §6).
   the first build, a7e6be88f, 4481/0).
 - Drop r143: `~/fop-renderers/r143-CR-088-eefb8d629/`, core sha256 55e82a02...; events and util are r142's. r7910 has
   it at `~/cp/r143/`.
-- Pending: the corpus (fs9) on r7910 against r142.
+- The corpus (fs9, 556 documents) on r7910, r143 against r142 (`cmpfs9.py`): 540 the same; the other 16 differ only in
+  digits, every line in its place with its text equal once digit runs are masked (`datecheck.py`): date fields, r143
+  run on the next UTC day. No corpus FO carries the new attributes.
 
 ## 6. Limits and open
 
