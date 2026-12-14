@@ -1,7 +1,10 @@
 # CR-095: A font whose only Unicode cmap is the Unicode platform's
 
-- **Status:** PROPOSED, not built. Filed 2026-12-14 from docx4j-76's report and patch (its font work, which Jason
-  ordered in its session). Building it is Jason's word in this session (§7).
+- **Status:** BUILT, not gated, not merged. Ordered by Jason here on 2026-12-15 ("Build it"). Branch
+  `CR-095-unicode-platform-cmap`, cut from `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc). Drop r152 is
+  handed to docx4j-76's gate against x808/x809 on r151. sbix faces are left to the caller (§7, 3). The merge is
+  Jason's.
+  - Filed 2026-12-14 from docx4j-76's report and patch (its font work, which Jason ordered in its session).
 - **Serves:** Enterprise CR-001 §6.6 item 125. docx4j's side is committed at 6ca1141b4 (unpushed), and it changes
   nothing with today's renderer.
 - **Capability:** none proposed. docx4j's `PhysicalFonts` asks the renderer's own reader whether it reads such a face,
@@ -9,7 +12,7 @@
 - **Upstream:** Apache's defect, and the same on Apache `main` deadc1c7e. docx4j-76 drafted a JIRA
   (`~/claude-scratch-archive/docx4j/fonts2-20261214/renderer/JIRA-draft.txt`). Filing it and pushing an upstream branch
   are Jason's.
-- **Registry:** `fop/CR-095`, proposed.
+- **Registry:** `fop/CR-095`, in_progress.
 
 ## 1. The case
 
@@ -76,6 +79,18 @@ relabels its (3,1) record (0,3) in memory. That font then has only (0,3) subtabl
   - DejaVu and Palatino read on both jars.
   - The probe is in `~/fop-session-tools/2026-12-14-cr095-cmap0/`.
 
+- **The build** (2026-12-15):
+  - CI's command on r7910 at 8123d15cc: 4514 tests, 0 failures; checkstyle 0; spotbugs 0. The first run, at
+    e8fe9704a, failed checkstyle only, on the new test's import order.
+  - `UnicodePlatformCmapTestCase` passes its 3 cases with the change and fails all 3 on r151.
+  - Drop r152 is at `~/fop-renderers/r152-CR-095-8123d15cc/` (r7910 `~/cp/r152/`). Its core jar's sha256 is
+    d0f251965e7cd185137729ab7674714f7da3ca6148b0e87f0ef511c659ea5047. Its events and util jars are r151's. Against
+    r151's core, only `OpenFont` and its inner classes differ.
+  - r152 reads Geneva, Helvetica, Courier, Times Roman and the relabelled DejaVu, with the experiment jar's segment
+    counts.
+  - fs9 r152 against r151 on r7910: 554 of 556 the same; the other two are the time fields of 5361 and 11875. No
+    corpus font lacks a Microsoft-platform cmap on Linux.
+
 ## 6. Not covered
 
 - **CFF outlines in a .ttc:** 99 macOS faces, among them Hiragino, Apple SD Gothic Neo and Kohinoor, are refused for a
@@ -86,9 +101,12 @@ relabels its (3,1) record (0,3) in memory. That font then has only (0,3) subtabl
 
 ## 7. Decisions for Jason
 
-1. **Build it.** It would go on its own branch from `2.12-docx4j.4`, with the test of §4. Then CI on r7910, a drop,
-   fs9 (which should be the same, since no corpus font lacks a platform 3 cmap), and docx4j-76's gate. No capability.
+1. **Build it.** Decided 2026-12-15: "Build it". It would go on its own branch from `2.12-docx4j.4`, with the test of
+   §4. Then CI on r7910, a drop, fs9 (which should be the same, since no corpus font lacks a platform 3 cmap), and
+   docx4j-76's gate. No capability.
 2. **Upstream.** Proposed: an upstream branch against Apache `main` with docx4j-76's JIRA text. The post and the push
    are Jason's.
 3. **sbix faces in FOP's own loader.** Either leave them to the caller, as the patch does (recommended: it is the
    smallest change, and docx4j already refuses them), or refuse a face whose glyphs are sbix bitmaps only.
+   - Jason asked instead what drawing sbix bitmaps would take. That became `fop/CR-097`, proposed (sbix and CBDT
+     drawn as pictures). This build leaves sbix faces to the caller, as docx4j-76 agreed.
