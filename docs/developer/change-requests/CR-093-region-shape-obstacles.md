@@ -32,8 +32,8 @@ whose foot is stepped 0.4pt a page.
 **rf09** (both Words): a footer's square shape 100 wide runs from 760 to the footer's foot. The body's lines whose
 foot lies between 765.9 and 769.9 are set beside it, from x 181.0, down to the margin's foot.
 
-**Round regionobst** (Word for Mac; the Windows run is being ordered). The body is twenty three-line paragraphs, and
-the shape runs from 400 to 450.
+**Round regionobst** (Word for Mac; Word 365 for Windows on Microsoft Print to PDF the same, below). The body is twenty
+three-line paragraphs, and the shape runs from 400 to 450.
 
 | probe | shape | the body's lines about the band |
 |---|---|---|
@@ -59,6 +59,9 @@ the shape runs from 400 to 450.
   paragraph takes four lines. Word sets two and carries the rest, and on page 2 the carried text is one full-width
   line. So Word decided the break on the narrowed lines: the fourth doesn't fit, and widow control takes the third
   with it. It hasn't been checked against the same shape anchored in the body.
+- **Word for Windows** (Word 365 on Microsoft Print to PDF, 600 dpi, docx4j-76, 2026-12-14): all 20 probes as Word
+  for Mac, with the same page counts and the same lines on each page, every baseline and line start within 0.22pt.
+  Readings `ptopdf-regionobst.txt` against `mac-regionobst.txt`, in the spec's folder. The C2255 pass follows.
 - `fop/CR-048` §10 (Windows, mode 12) agrees:
   - p4b-08, a header's box at 300 to 354: the lines end 286.89 and resume 354.83;
   - p4b-04 to 07 and 20: the body below a header's box just below the margin;
@@ -209,7 +212,7 @@ control gate is "docx4j writing no new marker: 0 movers".
 
 ## 7. Not measured
 
-- Windows for the round regionobst (being ordered; rf06 and rf09 are both Words).
+- The round regionobst on the C2255 (300 dpi). Print to PDF matches the Mac (§1).
 - A header's shape across the body's foot, and a footer's across the body's top.
 - Whether "meets" in the body is the ink or the line's spacing (single-spaced Aptos can't tell them apart).
 - ro18's break against the same shape anchored in the body.
@@ -235,7 +238,8 @@ control gate is "docx4j writing no new marker: 0 movers".
 4. **A Fable review of §4's design before the build,** as CR-048 had (§9 there). Recommended: the per-page seeding
    meets CR-024's restart and edge rules, where slips have been silent before (items 110 and 113).
 5. **Wait for Windows' regionobst reading?** Recommended: no. rf06 and rf09 are both Words, and CR-048 §10's Windows
-   probes agree with the Mac. The reading joins this CR when it comes.
+   probes agree with the Mac. The reading joins this CR when it comes. Since answered: on Print to PDF all 20 probes
+   are as the Mac's (§1).
 
 ### 8.1 Decided so far
 
