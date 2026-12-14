@@ -42,8 +42,9 @@
  * clearing the bands whose side its clear names, and the list after an end edge at an obstacle's top read from the
  * flow's height where the flow lies below the top (fop/CR-080); and a list begun at a flow child that gave the list
  * before nothing but its break-before counted as begun at the child's start (fop/CR-081); and a row taken off the
- * page's set where its obstacle is taken up again on a later page (fop/CR-084). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * page's set where its obstacle is taken up again on a later page (fop/CR-084); and a band's foot taken no lower than
+ * the body's, so that nothing is beside the lines at the page's foot (fop/CR-094). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1504,8 +1505,9 @@ public class PageBreaker extends AbstractBreaker {
         boolean bothSides = false;
         int columnWidth = 0;
         List<int[]> active = new ArrayList<int[]>();
+        int bodyFoot = bodyFoot();
         for (int[] o : pageObstacles) {
-            if (o[0] <= top && o[1] > y) {
+            if (o[0] <= top && Math.min(o[1], bodyFoot) > y) {
                 any = true;
                 start = Math.max(start, o[2]);
                 end = Math.max(end, o[3]);
@@ -1562,9 +1564,10 @@ public class PageBreaker extends AbstractBreaker {
      */
     int nextObstacleEventAfter(int top, int y) {
         int next = Integer.MAX_VALUE;
+        int bodyFoot = bodyFoot();
         for (int[] o : pageObstacles) {
-            if (o[0] <= top && o[1] > y) {
-                next = Math.min(next, o[1]);
+            if (o[0] <= top && Math.min(o[1], bodyFoot) > y) {
+                next = Math.min(next, Math.min(o[1], bodyFoot));
             } else if (o[0] > top) {
                 next = Math.min(next, o[0]);
             }
@@ -1573,6 +1576,22 @@ public class PageBreaker extends AbstractBreaker {
             next = pslm.getCurrentPV().getBodyRegion().getBPD();
         }
         return next;
+    }
+
+    /**
+     * The body's foot, below which no band of the page is beside a line (fop/CR-094, Enterprise CR-001 §6.6 item
+     * 124). A band crossing the foot was read as still beside the lines at the end edge the page's foot took
+     * (fop/CR-036), and a float was begun there for the band's remaining height; the breaking algorithm caps a
+     * float's height at the room left on the page, none, and a float height of 0 switches its rules off, so the rest
+     * of the flow was laid narrowed with no foot, past the page and lost where widows and orphans let every line go
+     * (docx4j-76's round regionobst2, rq03: four paragraphs on no page, nothing logged; in every 2.12 release).
+     * Where they kept a line, each later line was taken beside a band of negative height down to its foot, and the
+     * flow went on, on the same page, past its foot (rq01). Clipped, the edge at the foot ends what is beside the
+     * lines there, and the content after it goes to the next page.
+     * @return the height of the page's body region
+     */
+    private int bodyFoot() {
+        return pslm.getCurrentPV().getBodyRegion().getBPD();
     }
 
     /** @return the lowest top of a page obstacle below the height, or -1 (§11.8) */
