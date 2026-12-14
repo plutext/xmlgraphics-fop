@@ -83,7 +83,11 @@ Code on `CR-089-leader-grid`. Tests:
 - **CI's command** on r7910 (its first run there; `~/fop-session-tools/ci-r7910/rci.sh`): 4483 tests, 0 failures,
   checkstyle 0, spotbugs 0. r7910's core jar differs from r142's only in the classes this change touches and the
   manifest: the machine builds the unchanged sources byte for byte as this one does.
-- **Drop r144** (`~/fop-renderers/r144-CR-089-0c4b4d9df/`, the core jar from that build; events and util r142's).
+- **Drop r144** (`~/fop-renderers/r144-CR-089-0c4b4d9df/`, the core jar from that build, sha256 3071242d...; events
+  and util r142's). r7910 has it at `~/cp/r144/`.
+- **The corpus** (fs9, 556 documents) on r7910, r144 against r142 (`cmpfs9.py`): 540 the same; the other 16 differ only
+  in digits (`datecheck.py`): date fields, run on another UTC day. No corpus FO carries the attribute; the double
+  border's rule acts only on the paint grid, which no corpus FO carries either.
 - **da02 through docx4j** (`Fidelity render` on r144, then the FO with `docx4j:leader-grid` added by hand, laid out
   with RenderFo): the five steps with `0.24pt` are the 300 dpi device's (2.88, 3.12, 3.36, 2.88, 3.12), and with
   `0.12pt` the 600 dpi device's (2.88, 3.12, 3.48, 2.76, 3.00); without the attribute Times New Roman 11 steps 2.64.
