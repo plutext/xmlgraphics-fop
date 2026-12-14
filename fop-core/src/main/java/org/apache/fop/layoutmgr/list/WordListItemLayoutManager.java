@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's list-item manager, moved from docx4j-export-fo's org.docx4j.fop.wordlayout
   * (fop/CR-031, docx4j CR-071); and the label drawn on its paragraph's first baseline where the first line is
-  * taller than the label's (fop/CR-044).
+  * taller than the label's (fop/CR-044); and hook leader-grid, a label's leader on the grid fo:root names
+  * (fop/CR-089).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -341,7 +342,8 @@ public class WordListItemLayoutManager extends ListItemLayoutManager {
         /* Word writes the blank between the label and the first leader character as a
          * space of its own, in the leader's face at the label's size (LBP.gridPlacedLeader);
          * the same switch as the paragraph tab's. */
-        InlineArea phased = new WordLeaders(settings().leaderGrid()).gridPlacedLeader(filled, origin + x[0],
+        InlineArea phased = WordLeaders.forRoot(settings().leaderGrid(), getFObj()).gridPlacedLeader(filled,
+                origin + x[0],
                 settings().tabSpaces()
                         ? new java.util.function.IntFunction<InlineArea>() {
                             @Override

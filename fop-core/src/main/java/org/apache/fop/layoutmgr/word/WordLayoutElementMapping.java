@@ -20,7 +20,8 @@
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
  * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082); docx4j:line-multiple
  * (fop/CR-083); docx4j:paint-grid (fop/CR-085); docx4j:anchor="lines", docx4j:change, docx4j:text-decoration-style
- * and docx4j:decoration-rules (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
+ * and docx4j:decoration-rules (fop/CR-088); docx4j:leader-grid (fop/CR-089). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -148,6 +149,13 @@ public class WordLayoutElementMapping extends ElementMapping {
      * its pages on it; the layout is unchanged (fop/CR-085; capability {@code paint-grid}).
      */
     public static final String PAINT_GRID = "paint-grid";
+    /**
+     * on fo:root, a length (the device's dot: 0.24pt at 300 dpi, 0.12pt at 600) or "none": the grid a leader's
+     * characters step on, by their advance at their size on it, both rounded half up; "none" Word for Mac's, the
+     * advance at the stated size. Absent, Word's 1/300 inch from the stated size (fop/CR-089; capability {@code
+     * leader-grid}).
+     */
+    public static final String LEADER_GRID = "leader-grid";
     /**
      * on an empty fo:wrapper with an id, "true": a comment's anchor marker (docx4j CR-100), which takes no part in
      * letter spacing, so that a line holding one is the line without it (fop/CR-082 &#xa7;3.3; capability

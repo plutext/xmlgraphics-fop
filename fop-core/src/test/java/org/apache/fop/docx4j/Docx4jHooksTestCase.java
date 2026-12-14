@@ -88,7 +88,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.STATIC_CONTENT_WRAP));
         assertTrue(Docx4jFop.has(Docx4jFop.ANCHOR_LINES));
         assertTrue(Docx4jFop.has(Docx4jFop.DECORATION_RULES));
-        assertEquals(51, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.LEADER_GRID));
+        assertEquals(52, Docx4jFop.capabilities().size());
     }
 
     @Test
