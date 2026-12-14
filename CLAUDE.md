@@ -231,6 +231,12 @@ them. `.4` holds CR-070 to CR-091 (53 capabilities). The working tree is on `2.1
   regionobst. docx4j-76's r147 checks and round regionobst2 are in (to record in the CR): the edge restarts cost
   pages squared (300 pages with an obstacle a page 14.6 to 29.5s against 3.2s), and a body obstacle crossing the
   body's foot runs lines past it, losing text with widow control off (a defect in released renderers, for §6.6).
+- **Enterprise §6.6 item 124** (that defect), traced on Jason's word ("look into item 124"), in every 2.12 release and
+  in FOP's own layout too: the band isn't clipped to the body, so `continueBesideObstacles` opens a beside-list at
+  the page's foot whose height the algorithm caps to 0, and 0 turns the float rules off. A clip sketch (overlay,
+  `~/fop-session-tools/2026-12-14-item124/README.txt`) fixes the loss, rq03 as Word's, the corpus unchanged. Not
+  built; the build is Jason's word, its gate docx4j-76's against x790/x791 on r150. Fault 2 (a line past the foot
+  where keeps leave no break beside the band) needs a design.
 - **`fop/CR-092`** deferred; Windows (both printers) as the Mac, §5.
 - r7910 keeps fs9 r142 and r150.
 
