@@ -57,7 +57,10 @@ change (39.182). An unmarked leader's line still shares its stretch. Overlay on 
   The runs open on the grid where Word's open, within 0.1pt (Aptos 10 144.000, Word 144.050; Aptos 12 157.920,
   157.990), with Word's dot counts (129, 117, 106 at Aptos 10 to 12); Times New Roman 11 keeps the 1/300 inch model's
   step, which `fop/CR-089` corrects.
-- Pending: CI's command, the drop, and the corpus (fs9) on r7910 against r142.
+- CI's command on r7910: 4475 tests, 0 failures, checkstyle 0, spotbugs 0.
+- Drop r146 (`~/fop-renderers/r146-CR-091-f47a5fdef/`, the core jar from that build, sha256 9b9c3490...; events and
+  util r142's; r7910 `~/cp/r146/`). Against r142's jar only the four classes changed and their inner classes differ.
+- Pending: the corpus (fs9) on r7910 against r142.
 
 ## 5. Open
 
