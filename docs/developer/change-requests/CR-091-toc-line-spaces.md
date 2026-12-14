@@ -60,7 +60,15 @@ change (39.182). An unmarked leader's line still shares its stretch. Overlay on 
 - CI's command on r7910: 4475 tests, 0 failures, checkstyle 0, spotbugs 0.
 - Drop r146 (`~/fop-renderers/r146-CR-091-f47a5fdef/`, the core jar from that build, sha256 9b9c3490...; events and
   util r142's; r7910 `~/cp/r146/`). Against r142's jar only the four classes changed and their inner classes differ.
-- Pending: the corpus (fs9) on r7910 against r142.
+- **The corpus** (fs9) on r7910, r146 against r142 (`cmpfs9.py`, `datecheck.py`): the date documents as ever, and the
+  table-of-contents lines of 40 documents moved. Their whole-line texts against Word's (`wordcheck.py`) are a poor
+  measure here, since a leader line's text holds its dot count, which turns on where the run ends before the page
+  number (82 groups nearer, 28 further, 156 neither). Measured instead where this change acts (`tocx.py`: each
+  leader line matched to Word's by its entry text): **the entry's text end 741 lines nearer Word's, 27 further; the
+  first dot 618 nearer, 139 further.** Typical documents go from 2 to 3pt off Word to about 0.15 (real3 6380: 3.07
+  to 0.14; 11231: 3.29 to 0.19; real2 4571: 2.19 to 0.15). One goes the other way, real3 13743 (0.62 to 1.07): its
+  entries at natural width are about 1 to 2.6pt narrower than Word's in our faces, which the stretched spaces had
+  made up; a metrics matter of that document's, not this change's.
 
 ## 5. Open
 
