@@ -35,8 +35,8 @@
  * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
  * (fop/CR-083); and auto spacing's leading on a line an inline picture raises taken of the line's text, not of the
  * picture (fop/CR-086); and hook static-content-wrap, a line in static content narrowed while it crosses the band
- * of a positioned container its block's child before it holds (fop/CR-087). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * of a positioned container its block's child before it holds (fop/CR-087); and a justified line at Word's
+ * compression cap within its widths' rounding taken (fop/CR-090). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -809,7 +809,42 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (maxShrink <= 0) {
                 return false;
             }
-            return -difference <= maxShrink * spacesWidth(elementIdx);
+            double allowance = maxShrink * spacesWidth(elementIdx);
+            if (-difference <= allowance) {
+                return true;
+            }
+            // fop/CR-090: within the widths' rounding of the cap, the line is at it
+            return -difference - allowance <= roundingBound(elementIdx);
+        }
+
+        /**
+         * How far the line's measured width may be from its exact one, millipoints: half a millipoint for each
+         * character of its text and each space, between the last break and {@code elementIdx} (fop/CR-090). Each
+         * glyph's advance and each space reaches the breaker rounded to a millipoint (docx4j's widths are Word's
+         * at the size, rounded so), so a line Word fits at exactly its compression cap can measure over it here.
+         * Measured: docx4j-76's ndb dc5d0f4350, Arial 10 in a table cell, a line of 46 glyphs and 7 spaces Word
+         * compresses to 9 dots of a 12-dot space, exactly 0.25; by the font's exact advances it needs 0.24967,
+         * and by the rounded widths 0.250026, refused by half a millipoint, and every later page drifted.
+         */
+        private double roundingBound(int elementIdx) {
+            int units = 0;
+            for (int i = Math.max(0, active.position + 1); i < elementIdx && i < par.size(); i++) {
+                KnuthElement e = (KnuthElement) par.get(i);
+                if (e.isGlue()) {
+                    if (e.getWidth() > 0) {
+                        units++;
+                    }
+                } else if (e.isBox() && e.getWidth() > 0) {
+                    Position leaf = e.getPosition();
+                    while (leaf != null && !(leaf instanceof LeafPosition)) {
+                        leaf = leaf.getPosition();
+                    }
+                    if (leaf != null && leaf.getLM() instanceof TextLayoutManager) {
+                        units += ((TextLayoutManager) leaf.getLM()).getWordChars(leaf).length();
+                    }
+                }
+            }
+            return units / 2.0;
         }
 
         /**
