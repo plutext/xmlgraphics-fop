@@ -783,10 +783,11 @@ and floats0's open items) were run on Jason's word and read the same day, on Wor
 Windows 16.0.20326.20440 (the C2255). The readings, probe by probe, are in docx4j's
 `docx4j-layout-fidelity/tools/word_float_probes.py` docstring at db278ef1c (VERSION_17_3_9, unpushed). The PDFs and
 readers are in `~/claude-scratch-archive/docx4j/floats0-20261215/` and `floats1-20261215/`
-(`{mac-pdf,win-pdf}/read.txt`; floats1's `mac-vs-win.txt`). Nothing here is ordered to build.
+(`{mac-pdf,win-pdf}/read.txt`; each round's `mac-vs-win.txt`). Nothing here is ordered to build.
 
 **The two Words agree on every probe.**
-- floats0: each line is on the same page, with baselines within 0.3pt, starts within 0.25pt and shapes within 0.25pt.
+- floats0: 3030 reader lines a side, each on the same page. Baselines are within 0.30pt (fz01), starts within 0.21pt
+  (fz60), shapes within 0.24pt (fz14) and line ends within 0.57pt (fz62).
 - floats1: the page counts, line texts and shape counts are equal, with baselines within 0.30pt, starts within 0.26pt
   and shapes within 0.24pt.
 - So §2.1's "a Mac difference" for 1587a40694 is not borne out. Three things stay unexplained on either Word:
@@ -812,8 +813,9 @@ readers are in `~/claude-scratch-archive/docx4j/floats0-20261215/` and `floats1-
    the body's foot isn't moved (fz14).
 3. **In a cell (rules 15 to 17; probe B).** Shapes and nested tables wrap the cell's text.
    - `layoutInCell` 0 is still placed in the cell in mode 15. In mode 14 it is placed on the page (fz26 to fz29).
-   - A shape across the foot moves the whole row to the next page in mode 15 (fz30, fz32). In mode 14, fz32's row
-     splits instead, with the shape moved up (fz117).
+   - A shape across the foot moves the whole row to the next page in mode 15 (fz30, fz32), and in mode 14 too for
+     fz30's shape and fz31's nested table (fz115, fz116). Only fz32 at mode 14 (fz117: a shape 80pt below its anchor)
+     splits the row, with the shape moved up to end on the foot (689.4 to 769.4).
    - A nested table's page or margin `vertAnchor` counts from the cell's top (fz90 to fz95).
 4. **Pairs of floating tables (rules 21 to 24; probe G).** They may overlap, unless `tblOverlap` is `never` on either,
    which moves the second clear (fz36, fz110, fz111). In a cell they never overlap (fz41).
@@ -842,15 +844,26 @@ readers are in `~/claude-scratch-archive/docx4j/floats0-20261215/` and `floats1-
 - **J. Both sides in a region:** a header picture mid-column splits the lines into two segments (fz140).
 
 **The fork session's reading of what this changes.** These are notes for the phases' designs; nothing is decided.
-- **Phase 1:** probe A is read, which was one of its four preconditions. The fork's deferral (`PageBreakingAlgorithm`
-  1118-1140, from float-foot-crossing) is Word's second branch: the moved box meets its anchor's line, and both go
-  to the next page. What the fork lacks is the first branch, moving the box up to the measured foot. §4.2's conflict
-  is thereby a missing case, not a contradiction.
+- **Phase 1:** probe A is read, which was one of its four preconditions.
+  - Word takes the move up first. Its second branch, the anchor and the box together to the next page, fires only
+    where the anchor's own line falls in the moved box's band (fz69, fz09, fz80, fz81).
+  - Where the anchor's line stays above the moved box, the anchor keeps its page and only the box moves up to the
+    measured foot: fz68 (the anchor at 648.6, its line at 660.0, the box at 669.9), fz07, fz08, fz82 and fz83.
+  - The fork's paragraph-anchored deferral (`PageBreakingAlgorithm` 1115-1140, from float-foot-crossing) fires
+    whenever the band would cross the page's foot, provided the box isn't at the page's top and the band fits a page.
+    It never asks about the anchor's line, so it defers those cases where Word doesn't.
+  - So phase 1 adds the move up (branch 1) and narrows the deferral to branch 2's trigger: a line, the anchor's
+    included, that meets the moved band goes below it as any line does. §4.2's conflict is a missing case and an
+    over-wide trigger, not a contradiction. (Read with docx4j-76, 2026-12-15.)
 - **Phase 2:** J shows Word sets a header's lines in two segments. §4.3 took segments out of phase 2 pending J, so
   their sizing is now wanted before phase 2 is ordered. I answers §4.3's open question: the band doesn't follow its
   holder when the wrap moves it.
-- **Phase 3:** §4.3's "a row broken inside a band" is answered for a shape across the foot. In mode 15 the whole row
-  goes to the next page; in mode 14 the row splits, with the shape moved up (fz117).
-- **Rule 4:** a page-anchored table counts from the page, as rule 4 has it. With `vertAnchor` unstated, a table counts
-  from the stated top margin, not from the body's top as a header moved it. e11fc429b2's other tables (§2.1) stay
-  unexplained.
+- **Phase 3:** §4.3's "a row broken inside a band" is answered for a shape across the foot, in mode 15: the whole
+  row goes to the next page. Mode 14 mostly does the same (fz115, fz116). Only fz117 splits the row, with its shape
+  moved up.
+  - docx4j-76's guess, not measured: mode 14 moves the shape up where it still lies within its row once moved.
+    fz115's 200pt shape would start at 569.9, above its row's top at 634, so that row goes whole.
+  - One probe would settle it: fz117 with the shape taller than the room between the row's top and the foot.
+- **Rule 4:** a page-anchored table counts from the page, as rule 4 has it (fz119: 45.8, over the header's lines;
+  fz120: 120.0). Word reads an absent `vertAnchor` as margin, so it counts from the stated top margin, 72, not from
+  the body's top as a header left it (fz121: 117.8; fz122: 192.0). e11fc429b2's other tables (§2.1) stay unexplained.
