@@ -35,8 +35,8 @@
  * from docx4j:line-multiple where docx4j writes it, each run's natural pitch its span's line-height over it
  * (fop/CR-083); and auto spacing's leading on a line an inline picture raises taken of the line's text, not of the
  * picture (fop/CR-086); and hook static-content-wrap, a line in static content narrowed while it crosses the band
- * of a positioned container its block's child before it holds (fop/CR-087). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * of a positioned container its block's child before it holds (fop/CR-087); and hook leader-grid, its leaders on the
+ * grid fo:root's docx4j:leader-grid names (fop/CR-089). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -105,7 +105,8 @@ public class WordLineLayoutManager extends LineLayoutManager {
     private final WordLayoutSettings settings = settingsOf(fobj);
 
     /** The leader shaping, with the settings' leader grid. */
-    private final WordLeaders leaders = new WordLeaders(settings.leaderGrid());
+    /** Word's leaders, on the grid fo:root's docx4j:leader-grid names (fop/CR-089). */
+    private final WordLeaders leaders;
 
     private static WordLayoutSettings settingsOf(Block block) {
         WordLayoutSettings s = block.getUserAgent().getWordLayout();
@@ -1588,6 +1589,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
      */
     public WordLineLayoutManager(Block block, Length lh, int l, int f) {
         super(block, lh, l, f);
+        leaders = WordLeaders.forRoot(settings.leaderGrid(), block);
         inCell = inTableCell(block);
         inStaticContent = inStaticContent(block);
         widthFromFlow = widthFromFlow(block);
@@ -2035,7 +2037,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
             return 0;
         }
         int phase = settings.leaderGrid()
-                ? WordLeaders.gridPhase(from + pageOffsetMpt(), period)
+                ? leaders.phase(from + pageOffsetMpt(), period)
                 : (period - (from % period)) % period;
         return phase < width ? phase : 0;
     }

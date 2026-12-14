@@ -488,6 +488,16 @@ public final class Docx4jFop {
      */
     public static final String STATIC_CONTENT_WRAP = "static-content-wrap";
 
+    /**
+     * Word mode: {@code docx4j:leader-grid} on {@code fo:root}, a length (the device's dot, 0.24pt at 300 dpi or 0.12pt
+     * at 600) or "none", has a leader's characters step on that grid by their advance at their size on it, both
+     * rounded half up, and its run begin on a whole multiple of its step from the page's left edge; "none" steps by
+     * the advance at the stated size, as Word for Mac does. And under {@code paint-grid} a double border's lines and
+     * gap are each whole units. Without this capability the attribute is unread and leaders step on Word's 1/300 inch
+     * from the stated size (fop/CR-089).
+     */
+    public static final String LEADER_GRID = "leader-grid";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -541,6 +551,7 @@ public final class Docx4jFop {
         caps.add(PAGE_OVERLAYS);
         caps.add(PAINT_GRID);
         caps.add(STATIC_CONTENT_WRAP);
+        caps.add(LEADER_GRID);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

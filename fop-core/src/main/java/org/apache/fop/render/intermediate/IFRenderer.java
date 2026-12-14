@@ -22,7 +22,8 @@
  * (fop/CR-082); hook anchor-positions, each id's position told to the user agent's anchor listener; hook
  * page-overlays, a page's overlay drawn after its regions (fop/CR-082); hook paint-grid, a page's text sizes,
  * baselines, rules, borders and fills painted on its master's docx4j:paint-grid, its glyphs kept where the layout
- * put them (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
+ * put them (fop/CR-085); and a double border's three parts each on whole units of the paint grid (fop/CR-089). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2092,7 +2093,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         int farWidth = far == null ? 0 : far.width;
         double hi2;
         if (farWidth > 0) {
-            hi2 = paintGrid.snap(hi - farWidth + offset) - offset + paintGrid.thickness(farWidth);
+            hi2 = paintGrid.snap(hi - farWidth + offset) - offset + gridWidth(far);
         } else {
             hi2 = paintGrid.snap(hi + offset) - offset;
         }
@@ -2109,16 +2110,25 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         return new double[] {lo2, hi2};
     }
 
-    /** A border's width on the paint grid (fop/CR-085). */
+    /** A border's width on the paint grid (fop/CR-085); a double border's on whole units each of its three parts,
+     *  as Word draws a double border's lines and gap (fop/CR-089: da01's sz 12, 1.44 each at 300 and 600 dpi, where
+     *  the whole 4.5 on the grid made 1.48 at 600). */
     private BorderProps gridBorder(BorderProps bp) {
         if (bp == null || bp.width <= 0) {
             return bp;
         }
-        int width = paintGrid.thickness(bp.width);
+        int width = gridWidth(bp);
         if (width == bp.width) {
             return bp;
         }
         return new BorderProps(bp.style, width, bp.getRadiusStart(), bp.getRadiusEnd(), bp.color, bp.getMode());
+    }
+
+    /** A border's width on the paint grid: whole units, at least one, truncated; a double border's three parts each
+     *  so (fop/CR-089). */
+    private int gridWidth(BorderProps bp) {
+        return bp.style == org.apache.fop.fo.Constants.EN_DOUBLE ? 3 * paintGrid.thickness(bp.width / 3.0)
+                : paintGrid.thickness(bp.width);
     }
 
     /** {@inheritDoc} */
