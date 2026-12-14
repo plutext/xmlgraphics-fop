@@ -1,9 +1,9 @@
 # CR-095: A font whose only Unicode cmap is the Unicode platform's
 
-- **Status:** BUILT, not gated, not merged. Ordered by Jason here on 2026-12-15 ("Build it"). Branch
-  `CR-095-unicode-platform-cmap`, cut from `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc). Drop r152 is
-  handed to docx4j-76's gate against x808/x809 on r151. sbix faces are left to the caller (§7, 3). The merge is
-  Jason's.
+- **Status:** BUILT; GATED on Linux (PASS, x812/x813 on r152, §5.1), the Mac bench render on r152 not yet run;
+  not merged. Ordered by Jason here on 2026-12-15 ("Build it"). Branch `CR-095-unicode-platform-cmap`, cut from
+  `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc), drop r152. sbix faces are left to the caller (§7, 3).
+  The merge is Jason's.
   - Filed 2026-12-14 from docx4j-76's report and patch (its font work, which Jason ordered in its session).
 - **Serves:** Enterprise CR-001 §6.6 item 125. docx4j's side is committed at 6ca1141b4 (unpushed), and it changes
   nothing with today's renderer.
@@ -90,6 +90,19 @@ relabels its (3,1) record (0,3) in memory. That font then has only (0,3) subtabl
     counts.
   - fs9 r152 against r151 on r7910: 554 of 556 the same; the other two are the time fields of 5361 and 11875. No
     corpus font lacks a Microsoft-platform cmap on Linux.
+
+### 5.1 The gate
+
+- **Linux, PASS** (docx4j-76, 2026-12-15, 07:58 to 08:09 AEDT on r7910): x812/x813 is fs108 with r152's core (sha256
+  checked), against x808/x809 (fs108 on r151).
+  - All 11 sets are unchanged, with 0 documents changed in any: real, real2, real3, real-c2, the probes, ndb n and o,
+    cn, ndb n balloons, cn balloons and the cr100 probes.
+  - The four corpora's scoreboards are byte-identical to x808's.
+  - Events are equal per kind.
+  - The renderer line reads 53 hooks, as r151's.
+  - As predicted: no corpus font lacks a Microsoft-platform cmap.
+- **The Mac bench render on r152:** not yet run; it needs the Mac. The experiment jar's run (§5) is r151 with the
+  same patch, compiled from the same source but for the change notice.
 
 ## 6. Not covered
 
