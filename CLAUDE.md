@@ -213,6 +213,29 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 15:15. **`.4` holds CR-070 to CR-089 (52 capabilities), merged and gated as one (x778/x779 on
+r147, the fork's baselines). Two more are gated or at the gate, each in its own worktree; their merges are Jason's.**
+- **`fop/CR-091`** (a table-of-contents entry's leader takes all its line's stretch; §6.6 item 120): **GATED PASS**,
+  x780/x781 on r148 (`.4` merged into its branch at 136ec61f8; drop `~/fop-renderers/r148-CR-091-136ec61f8/`); TOC
+  entries' text ends 745 lines nearer Word, 26 further. Worktree `../fop-cr091-wt`, head 8cbbaa7e2. **The merge is
+  Jason's** (a merge commit onto `.4`).
+- **`fop/CR-090`** (Word's compression cap on the font's exact advances, hook `exact-advances`, the 53rd): rebuilt on
+  Jason's word to docx4j-76's round justcap (Word decides on exact advances, about half a millipoint over the cap none;
+  `EXACT_CAP_TOLERANCE` 0.57, calibrated). The first build (a rounding bound) failed its corpus check and is §6 of its
+  CR, now `CR-090-exact-advances.md`. Drop r149 (`~/fop-renderers/r149-CR-090-10ce53baa/`), CI 4504/0; justcap 96/96
+  as Word with a scratch docx4j font; fs9 preview one mover, 3640 (a substitution case). **At docx4j-76's gate:**
+  control x782/x783 equals x778/x779; candidate x784/x785 (docx4j implementing `ExactAdvances` in
+  `WordWidthsLazyFont`) running. Worktree `../fop-cr090-wt`, head f93b70869.
+- **`fop/CR-092`** (a page's foot with the lines' exact heights): PROPOSED, DEFERRED on Jason's word in docx4j-76's
+  session; filed from its draft (48c0f08e8); §6.6 item 122. Nothing to build until ordered.
+- **Enterprise §6.6:** items 120 (CR-091), 121 (CR-088, closed) and 122 (CR-092) added today.
+- **r7910:** CI and corpus runs there (`~/fop-session-tools/ci-r7910/rci.sh`, `SRC=<worktree>`); keep fs9 r142 (the
+  base, which r147 equals but dates) and one other (now r149x). `tocx.py` (`~/fork/fs9/`) measures leader lines'
+  text ends and first dots against Word.
+- **When `.4` is released, tell docx4j-76** (its LINE_MULTIPLE side, the t2p fixtures).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 13:06. **On Jason's word ("merge CR-088 and CR-089"): `fop/CR-088` and `fop/CR-089` are
 MERGED to `2.12-docx4j.4`: a fast-forward to CR-088 (790ba4daf), then CR-089 merged on it (cd4378083); record commit
 after it. The working tree is on `2.12-docx4j.4`.**
