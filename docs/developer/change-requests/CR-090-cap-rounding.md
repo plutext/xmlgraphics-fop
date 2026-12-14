@@ -47,7 +47,11 @@ without the change. `GreedyLineBreakingTestCase` unchanged.
 - dc5d0f4350 through docx4j (`RenderFo` on r142 with the change as an overlay, docx4j-76's FO): the line breaks after
   "directly", as Word; the document's text, page by page, is identical to docx4j-76's render at
   `maxSpaceShrink=0.2505`. Without the change the overlay's render equals docx4j's own.
-- Pending: CI's command, the drop, and the corpus (fs9) on r7910 against r142.
+- CI's command on r7910: 4475 tests, 0 failures, checkstyle 0, spotbugs 0 (85ab194ad; the first run, f8d79ecfc, had
+  `HyphenationTestCase`'s error, §2).
+- Drop r145 (`~/fop-renderers/r145-CR-090-85ab194ad/`, the core jar from that build, sha256 f03c0d6e...; events and
+  util r142's; r7910 `~/cp/r145/`). Against r142's jar only `WordLineLayoutManager`'s classes differ.
+- Pending: the corpus (fs9) on r7910 against r142.
 
 ## 5. Open
 
