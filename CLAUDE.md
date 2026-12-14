@@ -216,8 +216,9 @@ hunks alone through a temporary index from HEAD, never the shared index.
 Last updated 2026-12-14, 13:06. **On Jason's word ("merge CR-088 and CR-089"): `fop/CR-088` and `fop/CR-089` are
 MERGED to `2.12-docx4j.4`: a fast-forward to CR-088 (790ba4daf), then CR-089 merged on it (cd4378083); record commit
 after it. The working tree is on `2.12-docx4j.4`.**
-- **The merged head** has not been gated as one; each CR's gate ran on r142's base (CR-088 x772/x773 on r143, CR-089
-  x774/x775 on r144). Checked here on r7910:
+- **The merged head** is gated as one by docx4j-76: x778/x779 on r147 against r144, only CR-088's known effect;
+  **x778/x779 on r147 are the fork's baselines.** (Each CR's own gate: CR-088 x772/x773 on r143, CR-089 x774/x775
+  on r144.) Checked here on r7910:
   - CI 4501/0;
   - drop r147 (`~/fop-renderers/r147-merge-088-089-cd4378083/`, core sha256 81ee41f4...; events and util r142's; r7910
     `~/cp/r147/`), equal entry for entry to the merged head's unsigned release build (run on r7910);
