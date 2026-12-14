@@ -1,0 +1,94 @@
+# CR-095: A font whose only Unicode cmap is the Unicode platform's
+
+- **Status:** PROPOSED, not built. Filed 2026-12-14 from docx4j-76's report and patch (its font work, which Jason
+  ordered in its session). Building it is Jason's word in this session (§7).
+- **Serves:** Enterprise CR-001 §6.6 item 125. docx4j's side is committed at 6ca1141b4 (unpushed), and it changes
+  nothing with today's renderer.
+- **Capability:** none proposed. docx4j's `PhysicalFonts` asks the renderer's own reader whether it reads such a face,
+  by reflection on `org.apache.fop.fonts.truetype`, so it needs no name to go by.
+- **Upstream:** Apache's defect, and the same on Apache `main` deadc1c7e. docx4j-76 drafted a JIRA
+  (`~/claude-scratch-archive/docx4j/fonts2-20261214/renderer/JIRA-draft.txt`). Filing it and pushing an upstream branch
+  are Jason's.
+- **Registry:** `fop/CR-095`, proposed.
+
+## 1. The case
+
+docx4j-76 found that 159 faces macOS ships have no Microsoft-platform (3,x) cmap subtable, only a Unicode-platform
+(0,x) one. These include Helvetica, Helvetica Neue, Times, Courier, Geneva, Lucida Grande, Futura, Didot, Hoefler Text,
+and PT Sans and PT Serif. The fork refuses them:
+
+    Unsupported TrueType font: No Unicode or Symbol cmap table not present. Aborting
+    java.io.IOException: The font does not have a Unicode cmap table: ...
+
+So FOP's auto-detection skips them, and a configured one fails to load. Word for Mac draws these faces. docx4j draws
+substitutes (Helvetica as Arimo, Geneva as Arial).
+
+Read here (2026-12-14) from docx4j-76's copies of four faces (in its scratch folder, never in a repository):
+
+| face | cmap subtables |
+|---|---|
+| Geneva.ttf | (0,3) format 12 only |
+| Helvetica.ttc | (0,3) format 4, then Macintosh (1,x) format 6 |
+| Courier.ttc | (0,3) format 4, then (1,x) format 6 |
+| Palatino.ttc | (0,3) format 4, (1,0) format 6, (3,1) format 4 |
+
+## 2. The cause
+
+`OpenFont.readCMAP` notes only platform 3's subtables: (3,10), (3,1) and the symbol map (3,0). With none of them it
+returns false, and `OFFontLoader.read` throws. But a (0,x) subtable is a Unicode map in the same formats, 4 and 12,
+that `readUnicodeCmap` already reads for platform 3. `readUnicodeCmap` reads by the subtable's format. It uses the
+encoding id only to move a symbol font's U+F020 to U+F0FF codes into Latin-1 (encoding 0). So only the selection
+refuses these faces.
+
+## 3. The change (proposed)
+
+This is docx4j-76's patch (`fop-unicode-platform-cmap.patch` beside the JIRA draft). It changes `readCMAP` only:
+- It remembers the first (0,0) to (0,3) subtable (the BMP) and the (0,4) subtable (the full repertoire).
+- It uses one of them only where the font has no platform 3 subtable, (0,4) before (0,3), as (3,10) comes before
+  (3,1).
+- It reads them as Unicode maps, never with the symbol rule.
+- It leaves (0,5), variation sequences in format 14, and (0,6), last resort in format 13, unread. Neither is a map of
+  this kind.
+
+A font with a platform 3 subtable is read exactly as before.
+
+## 4. Tests (when built)
+
+The test needs no new font file. It takes the test tree's `DejaVuLGCSerif.ttf`, already redistributable, and
+relabels its (3,1) record (0,3) in memory. That font then has only (0,3) subtables. The test checks:
+- the relabelled font loads;
+- its glyph mapping equals the original's;
+- without the change, it fails to load.
+
+## 5. Measured
+
+- **docx4j-76** made an experiment jar: r151's core with the patched `OpenFont`, sha256 44a4e130.... It ran it on the
+  bench Mac over 1000 documents, with 0 failed.
+  - 24 PDFs change face: 18 Helvetica, 3 Helvetica Neue, 2 Geneva and 1 Lucida Grande. No page count changes.
+  - ab517eeffc (Geneva): lines matching Word went from 17 to 30 of 37, and the median |dy| from 47.3 to 0.02pt.
+  - Registering these faces without the renderer's fix failed 5 of 15 conversions. That is why docx4j asks the reader
+    first.
+- **Here** (2026-12-14), each font was loaded as `OFFontLoader` loads it (`TTFFile.readFont`), first on r151 and then
+  on the experiment jar:
+  - Geneva, Helvetica (sub-font Helvetica), Courier and the relabelled DejaVu are refused on r151 and read on the
+    experiment jar.
+  - The relabelled DejaVu has 148 cmap segments, the same as the original's.
+  - DejaVu and Palatino read on both jars.
+  - The probe is in `~/fop-session-tools/2026-12-14-cr095-cmap0/`.
+
+## 6. Not covered
+
+- **CFF outlines in a .ttc:** 99 macOS faces, among them Hiragino, Apple SD Gothic Neo and Kohinoor, are refused for a
+  different reason ("'loca' table not found"). This is docx4j-76's reading, not measured here.
+- **sbix faces:** with the change, Apple Color Emoji's cmap becomes readable. Its glyphs are sbix bitmaps, which FOP
+  can't draw. docx4j refuses an sbix face itself. FOP's own auto-detection on a Mac would register it (§7, 3).
+- **Single-byte encoding mode:** not measured. docx4j uses CID mode, FOP's default for TrueType.
+
+## 7. Decisions for Jason
+
+1. **Build it.** It would go on its own branch from `2.12-docx4j.4`, with the test of §4. Then CI on r7910, a drop,
+   fs9 (which should be the same, since no corpus font lacks a platform 3 cmap), and docx4j-76's gate. No capability.
+2. **Upstream.** Proposed: an upstream branch against Apache `main` with docx4j-76's JIRA text. The post and the push
+   are Jason's.
+3. **sbix faces in FOP's own loader.** Either leave them to the caller, as the patch does (recommended: it is the
+   smallest change, and docx4j already refuses them), or refuse a face whose glyphs are sbix bitmaps only.
