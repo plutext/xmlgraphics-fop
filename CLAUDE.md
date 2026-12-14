@@ -213,6 +213,33 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 09:50. **RELEASING `2.12-docx4j.4`: Jason's word, relayed by docx4j-76 ("ok let's Release
+2.12-docx4j.4 - tell the fork"). The local preparation is done; the push, the version commit's push, the deploy and
+the tag wait on Jason's word in this session (asked).**
+- **The branch:** 235 commits past origin's 661fbfeae, with no code change since the gated merge ae646549d. The
+  release note is complete (53 capabilities, `.3`'s 41 plus 12). The `<scm>` lines and CI's lists already name `.4`.
+- **The unsigned release build** at `-Drevision=2.12-docx4j.4` ran in portfolio's slot, 09:46:20 to 09:46:50, exit 0,
+  lowest MemAvailable 12,257 MB.
+  - Four modules, each with its main, sources and javadoc jars. Every `.flattened-pom.xml` has 0 `revision`.
+  - The core's 2842 entries are r152's byte for byte but the manifest and the two `maven/` poms; events and util
+    differ in their `maven/` poms only.
+  - `Docx4jFop.version()` 2.12-docx4j.4, 53 capabilities, `APACHE_FOP_LINE` 2.12.
+  - Tools: `~/fop-session-tools/2026-12-15-release-4/` (`jarcmp.py`, `relbuild.log`).
+- **Next, on Jason's word:**
+  - push `.4`; CI green;
+  - the version commit (`revision` only) and its push; CI green;
+  - Jason's deploy (`docs/developer/releasing.md`, key C641C2A9AFA87A3B);
+  - verify from Central, the annotated tag `v2.12-docx4j.4` pushed by name;
+  - the sha256s to docx4j-76, which then moves `fo.renderer.version` and commits its held `.4` items, and gates
+    against x814/x815;
+  - the registry's done to docx4j-portfolio-9e;
+  - cut `2.12-docx4j.5`, closing the note there.
+- **docx4j's side (docx4j-76):** `FopCapabilities` lacks only `exact-advances`, which comes with its CR-090 patch.
+  `BUILT_FOR_LINE` is unchanged. CR-085's paint-grid writer is already committed (13550dffc). CR-086's t2p fixtures
+  come in with its held items.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 09:35. **`fop/CR-096` phase 0b's profile is DONE (CR-096 §13): the re-read dominates, so the
 index alone can't meet §6.1's acceptance and the bound is 0c. The index is NOT built and `fop/CR-098` is not opened;
 what follows is Jason's. Nothing is running or owed; the main tree is on `2.12-docx4j.4`.**
