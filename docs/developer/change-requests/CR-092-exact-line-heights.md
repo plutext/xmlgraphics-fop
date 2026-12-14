@@ -68,8 +68,10 @@ line to the next.
   in all 14 probes as Word for Mac does, at the same edges (coarse -0.0011 set and +0.0489 carried; exact and at-least
   heights set at +0.0000; fk14 set at -0.0005 and carried at -0.0002). So the printer's line-pitch stretch doesn't move
   the edge: Word sums unrounded heights before any device grid. Readings
-  `~/claude-scratch-archive/docx4j/footknife-20261214/c2255-footladder.txt`. Microsoft Print to PDF (600 dpi) is still
-  to run.
+  `~/claude-scratch-archive/docx4j/footknife-20261214/c2255-footladder.txt`. On Microsoft Print to PDF (600 dpi, the
+  same day) Word decides all 343 steps as Word for Mac does, at the same edges (readings `ptopdf-footladder.txt`, the
+  same folder). So the edge is at zero on the 300 dpi printer, the 600 dpi one and the Mac alike, with no device grid
+  in it.
 - Frequency: a page's foot falls within a few thousandths of its margin about once in a thousand pages or two. The value
   is low, hence deferred.
 - docx4j side (when ordered): write the exact height; FopCapabilities entry; test on the fk probes.
