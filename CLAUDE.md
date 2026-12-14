@@ -213,6 +213,46 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 09:01. **NEXT: `fop/CR-096` phase 0b, ORDERED by Jason here on 2026-12-15 ("do CR-096 phase
+0b"). Nothing else is running or owed; the main tree is on `2.12-docx4j.4`, clean.**
+- **What phase 0b is** (CR-096 §5's table, §6.1; read both first, and CR-093 §9 finding 2 and §10):
+  - profile the cost of body obstacles, to find which term dominates;
+  - index `ObstacleRegistry` by holder, with a count of pending obstacles.
+  The two terms to tell apart:
+  - **the re-read:** each edge ends the pass (`AbstractBreaker.doLayout`), and `PageBreaker.handleFloatLayout` reads the
+    flow again to its end, breaking every paragraph again;
+  - **the registry's linear scans:** `register`, `hasPending` and `firstHeldBy`. `armObstacleHeldBy` runs for every box
+    (`PageBreakingAlgorithm` 760, 961).
+- **The measure to reproduce:** CR-093 §10, docx4j-76's on r147. With a body obstacle on every page, docx to PDF, the
+  median of three: 100, 200 and 300 pages take 0.99, 1.94 and 3.15s plain; 2.49, 7.09 and 14.64s with a wide shape;
+  3.92, 13.48 and 29.47s with a narrow one. That is about 0.13 to 0.29ms times pages squared.
+  - Its inputs are docx4j-76's, probably `~/claude-scratch-archive/docx4j/regionobst2-20261214/` (the `a1-*`
+    folders). Ask docx4j-76 for the exact files and runner.
+  - Better still, make a plain-XSL reproducer in FOP's own layout (N pages, one `fox:wrap` container per page, wide and
+    narrow), so the profile needs no docx4j. Check that it shows the same square law first.
+  - Profile with JFR (`-XX:+FlightRecorder`, `jfr print`). Run heavy renders on r7910, wrapped in `timeout`.
+- **Acceptance** (CR-096 §6.1): CR-093 §10's 100, 200 and 300 pages grow linearly, within 1.5 times the plain run.
+  - The index alone, (ii), will meet that only if the registry's scans dominate.
+  - If the profile shows the re-read dominates, the index won't get there, and the bound is 0c (the windowed re-read,
+    its own CR, unsizable before 0b). Report that to Jason with the profile rather than stretching 0b into 0c.
+- **How:**
+  - The index is a code change, so it's a fork CR of its own: the next number, `fop/CR-098`. Its doc cites CR-096
+    phase 0b.
+  - Its own branch from `.4`, in a worktree, as CR-095 was. CI on r7910 (`~/fop-session-tools/ci-r7910/rci.sh`,
+    `SRC=<worktree>`). A drop, r153. fs9 against r152 on r7910: keep two outputs, and tell docx4j-76 when runs start
+    and end.
+  - Then docx4j-76's gate against **x812/x813 on r152** (the baselines): 0 movers expected, since an index changes no
+    decision. Add a timing run of the cost case on r152 and on r153.
+  - Registry: send it to docx4j-portfolio-9e. A local Maven build asks it for a slot.
+  - The merge is Jason's.
+- **Today's state behind it** (the paragraph below has it in full):
+  - `fop/CR-095` merged at ae646549d and gated on Linux and the Mac;
+  - CR-096 §12 holds phase 0a's readings (both Words agree);
+  - CR-097 (colour bitmap glyphs) is proposed;
+  - still Jason's: a COLR CR or not, CR-095's JIRA, and `.4`'s release.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 08:17. **On Jason's word ("merge"): `fop/CR-095` (a font whose only Unicode cmap is the Unicode
 platform's; Enterprise §6.6 item 125) is MERGED to `2.12-docx4j.4` at ae646549d (a merge commit); record commit after
 it. `.4` holds CR-070 to CR-091, CR-094 and CR-095 (53 capabilities). The working tree is on `2.12-docx4j.4`.**
