@@ -70,6 +70,20 @@ change (39.182). An unmarked leader's line still shares its stretch. Overlay on 
   entries at natural width are about 1 to 2.6pt narrower than Word's in our faces, which the stretched spaces had
   made up; a metrics matter of that document's, not this change's.
 
+- **On today's base** (docx4j-76 asked for its gate against x778/x779): `.4` (`fop/CR-088`, `fop/CR-089`) merged into
+  the branch at 136ec61f8. CI 4504/0 on r7910. Drop r148 (`~/fop-renderers/r148-CR-091-136ec61f8/`, core sha256
+  996b031b...; events and util r142's; r7910 `~/cp/r148/`); against r147's jar only this change's classes differ.
+  fs9 r148 against r142: 509 the same, 15 date fields, 32 documents' table-of-contents lines; `tocx.py` text end 740
+  nearer and 27 further, first dot 617 nearer and 139 further, as r146.
+
+### 4.1 The gate
+
+docx4j-76 on r7910, 2026-12-14: **x780/x781** (fs96, docx4j 7acd34e4f, on r148) against x778/x779 on r147: PASS.
+Every set's score unchanged, no document up or down, events equal per document. real2 8695 and ndb 5fbd8a7228 each
+one scored line fewer and one merged more: only x moves within their indexes' leader lines, no break or page moved.
+Its `tocx.py` over the four corpora (69 documents with leader lines): text end nearer on 745 lines, further on 26
+(only 13743, as §4); first dot nearer on 624, further on 133. **The merge is Jason's.**
+
 ## 5. Open
 
 - Word opens a run on the grid at or up to a dot before the text's end (Times New Roman 12 at 300 dpi: the text ends at
