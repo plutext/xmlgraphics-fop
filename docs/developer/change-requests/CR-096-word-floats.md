@@ -172,6 +172,9 @@ Each rule with where it was measured. "Register" is Enterprise's
 
 ### 2.1 How far each rule is measured (added after the review, §11)
 
+Phase 0a's rounds, read on both Words (§12), settle rules 6, 8, 13 and 21 to 24, and part of rule 4. The table below
+is as it stood before them.
+
 | rule | standing | why |
 |---|---|---|
 | 1, 2, 3, 9, 11, 21, 25, 26, 27 | measured | probes as cited; the table probes of October are Windows |
@@ -191,7 +194,8 @@ Each rule with where it was measured. "Register" is Enterprise's
 | 22, 23 | measured | |
 | 24 | **restated: overlap is what was measured twice** | gold-w24, and float-gap-tables (a second text-anchored table drawn over the first, no `w:tblOverlap`). The stacking of 2026-10-08 (pair, case 2) is the outlier; width, tracked rows and adjacency differ. Probe 4 with G |
 
-1587a40694's 23.4pt (probe 9) may be a Mac difference: gold-w24 on Windows has the same shape at its position.
+1587a40694's 23.4pt (probe 9) may be a Mac difference: gold-w24 on Windows has the same shape at its position. Not
+borne out (§12): no probe of phase 0a differs between the two Words, and 1587a40694 stays unexplained on either.
 
 ## 3. What docx4j and the fork do, and where it falls short
 
@@ -428,7 +432,7 @@ days are estimates from the fork's like work, and the review found phases 2 and 
 
 | phase | what | waits on | fork days | points credited to the fork |
 |---|---|---|---|---|
-| 0a | the probes of §7 (floats0 is running on Word for Mac; A to J are a second set) | Jason's word for each round | docx4j's | 0 |
+| 0a | the probes of §7: **done 2026-12-15**, floats0 and floats1 read on both Words (§12) | - | docx4j's | 0 |
 | 0b | the cost profiled (which term dominates); the registry indexed by holder | nothing | 2 to 3 | 0 |
 | 0c | the windowed re-read, as a CR of its own (§6.1) | 0b | unsizable before 0b | 0 |
 | 1 | a box at its offset (§4.2), capability `obstacle-keep-on-page` | probe A; item 124's fault 2; 0b; docx4j's r151 trial | 2 to 4 | up to 124, none before probe A |
@@ -565,9 +569,9 @@ moved by its own wrap are unmeasured. Phase 0 exists for them. The fork has twic
 
 ## 7. Not measured
 
-The review's map of probes to phases replaces the first list. The numbers are the first draft's groups, which are
-running as round floats0 on Word for Mac; A to J are the review's additions, a second set. A4, 72pt margins, mode
-15, 12pt single filler, both Words unless stated.
+The review's map of probes to phases replaces the first list. The numbers are the first draft's groups, run as
+round floats0; A to J are the review's additions, run as round floats1. A4, 72pt margins, mode 15, 12pt single
+filler, both Words unless stated. **Both rounds are read on both Words; §12 has what they show.**
 
 | phase | probes |
 |---|---|
@@ -670,7 +674,7 @@ The recommendations are this draft's and the review's (§11); none is decided.
    phase 1 on its four preconditions (probe A read and rule 6 reconciled with the deferral; item 124's fault 2 fixed,
    or bands ending at the foot left out; the cost profiled and the registry indexed; docx4j's r151 trial); 0c as its
    own CR; then CR-093 and phase 4.
-3. **The probe rounds** (§7). floats0 is running. Recommended: A to J as the second set, A first.
+3. **The probe rounds** (§7). Done: floats0 and floats1, both Words, read 2026-12-15 (§12).
 4. **A review of each phase's design before its build,** as CR-050, CR-081 and CR-093 had. The design as a whole has
    had one (§11).
 5. **A text-anchored table that must split** (§4.4, §6.5). (a) docx4j keeps writing `fo:float` for all text-anchored
@@ -771,3 +775,82 @@ and rule 20 is not Mac only.
 
 **Left to a phase:** the sizes of the tree-wide top, block-level placement and the segment rework (before phases 2
 and 3 are ordered); the windowed bound's design (0c); phase 4's form.
+
+## 12. Phase 0a's readings, 2026-12-15
+
+docx4j-76's amendment. Rounds floats0 (79 probes, §7's groups 1 to 9) and floats1 (61 probes: the review's A to J,
+and floats0's open items) were run on Jason's word and read the same day, on Word for Mac 16.115.3 and on Word for
+Windows 16.0.20326.20440 (the C2255). The readings, probe by probe, are in docx4j's
+`docx4j-layout-fidelity/tools/word_float_probes.py` docstring at db278ef1c (VERSION_17_3_9, unpushed). The PDFs and
+readers are in `~/claude-scratch-archive/docx4j/floats0-20261215/` and `floats1-20261215/`
+(`{mac-pdf,win-pdf}/read.txt`; floats1's `mac-vs-win.txt`). Nothing here is ordered to build.
+
+**The two Words agree on every probe.**
+- floats0: each line is on the same page, with baselines within 0.3pt, starts within 0.25pt and shapes within 0.25pt.
+- floats1: the page counts, line texts and shape counts are equal, with baselines within 0.30pt, starts within 0.26pt
+  and shapes within 0.24pt.
+- So §2.1's "a Mac difference" for 1587a40694 is not borne out. Three things stay unexplained on either Word:
+  1587a40694's raised table, e11fc429b2's tables below the body's top, and 6705's empties in 13.45pt.
+- Windows's re-saves add a VML fallback to each shape and drop `tblpPr` defaults. Two adjacent floating tables with
+  one `tblpPr` are joined into one `w:tbl` on open (fz34, fz127; and fz130, where the second's rows are tracked
+  insertions, which stay tracked). fz131 and fz132 (`tblpY` 0 against 20) stay two tables. floats1-inline (fz125,
+  fz126 and fz130 with the markup inline) places every word as the save does.
+
+**The findings, by §7's group.**
+
+1. **The foot rule (rule 6; probe A).** A wrapped shape or picture pushed past the body's foot is moved up to end on
+   the body's foot. If the moved box then meets its own anchor's line, the anchor takes the next page and the box is
+   placed from it there (fz69, fz09, fz80, fz81).
+   - The foot is the measured one: under a four-line footer, 747.9 (fz89).
+   - Not moved:
+     - unwrapped boxes (fz10);
+     - page-placed boxes (fz12);
+     - everything in mode 14 (fz11), except fz72, which goes to the paper's foot;
+     - text-anchored tables, which split at the foot (fz86);
+     - text-anchored frames (fz87).
+2. **Frames.** A page-anchored frame that runs past the paper is moved up to end on the paper's foot (fz15). One past
+   the body's foot isn't moved (fz14).
+3. **In a cell (rules 15 to 17; probe B).** Shapes and nested tables wrap the cell's text.
+   - `layoutInCell` 0 is still placed in the cell in mode 15. In mode 14 it is placed on the page (fz26 to fz29).
+   - A shape across the foot moves the whole row to the next page in mode 15 (fz30, fz32). In mode 14, fz32's row
+     splits instead, with the shape moved up (fz117).
+   - A nested table's page or margin `vertAnchor` counts from the cell's top (fz90 to fz95).
+4. **Pairs of floating tables (rules 21 to 24; probe G).** They may overlap, unless `tblOverlap` is `never` on either,
+   which moves the second clear (fz36, fz110, fz111). In a cell they never overlap (fz41).
+5. **A negative `tblpY` (rule 2)** goes into the top margin, as far as the paper's top (fz43 to fz48).
+6. **Headers (rules 4, 19; probe E).**
+   - A header's shape narrows only the lines beside it (fz49, fz50, fz112).
+   - A table's `tblpY` with `vertAnchor` unstated counts from the stated top margin, not from the body's top as the
+     header moved it (fz121, fz122). With `vertAnchor` page it counts from the page (fz119, fz120).
+7. **Empty paragraphs (rule 8; probe D)** need 18pt beside an object, as a word does, whatever their size (fz106 to
+   fz109; fz54 to fz59).
+8. **Polygons (rule 10).** The wrap takes the polygon's widest point over each line's band, plus 9pt (fz60 to fz64,
+   fz113, fz114).
+9. **Page-anchored tables (probe F).** A table from `tblpY` 114 on Letter landscape splits at the body's foot and
+   continues at the top of page 2 (fz65 to fz67, fz123, fz124).
+
+**The review's other additions:**
+- **C. In-flow tables after a band (rule 13):** set beside a picture or a floating table where they fit (fz98 to
+  fz105).
+- **H. Paint order:**
+  - a later paragraph's or cell's shading covers a `behindDoc` picture;
+  - front shapes cover the header's text;
+  - among front shapes the higher `relativeHeight` is on top, and the same holds `behindDoc` in a header (fz133 to
+    fz137).
+- **I. Self-moved bands:** a picture placed 40pt above its paragraph stays 40pt above where that paragraph would be
+  without it, in a cell and in a header (fz138, fz139).
+- **J. Both sides in a region:** a header picture mid-column splits the lines into two segments (fz140).
+
+**The fork session's reading of what this changes.** These are notes for the phases' designs; nothing is decided.
+- **Phase 1:** probe A is read, which was one of its four preconditions. The fork's deferral (`PageBreakingAlgorithm`
+  1118-1140, from float-foot-crossing) is Word's second branch: the moved box meets its anchor's line, and both go
+  to the next page. What the fork lacks is the first branch, moving the box up to the measured foot. §4.2's conflict
+  is thereby a missing case, not a contradiction.
+- **Phase 2:** J shows Word sets a header's lines in two segments. §4.3 took segments out of phase 2 pending J, so
+  their sizing is now wanted before phase 2 is ordered. I answers §4.3's open question: the band doesn't follow its
+  holder when the wrap moves it.
+- **Phase 3:** §4.3's "a row broken inside a band" is answered for a shape across the foot. In mode 15 the whole row
+  goes to the next page; in mode 14 the row splits, with the shape moved up (fz117).
+- **Rule 4:** a page-anchored table counts from the page, as rule 4 has it. With `vertAnchor` unstated, a table counts
+  from the stated top margin, not from the body's top as a header moved it. e11fc429b2's other tables (§2.1) stay
+  unexplained.
