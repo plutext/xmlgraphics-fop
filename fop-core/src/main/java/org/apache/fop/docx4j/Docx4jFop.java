@@ -493,10 +493,23 @@ public final class Docx4jFop {
      * {@code docx4j:anchor="lines"} is reported once for each of its own line areas, on every page and in every column
      * it is drawn in, as {@code AnchorKeys.KIND_LINE}, with the line's column, region, index in the block and the
      * block's part on that page (its spaces as laid out included). In static content such a block's lines, and the
-     * anchors on them, are reported on every page the region is painted on. Without this capability the attribute's
-     * value is unread and each id reported once (fop/CR-088, docx4j CR-100 phase 7, change bars).
+     * anchors on them, are reported on every page the region is painted on. A line holding an {@code fo:inline} marked
+     * {@code docx4j:change="n"}, or a line of an {@code fo:block} so marked, is reported once for each change on it as
+     * {@code AnchorKeys.KIND_CHANGE_LINE}, wherever it is drawn, and an empty marked block's place, so that a consumer
+     * draws Word's change bars with no marker in the text. Without this capability these attributes are unread and each
+     * id reported once (fop/CR-088, docx4j CR-100 phase 7, change bars).
      */
     public static final String ANCHOR_LINES = "anchor-lines";
+
+    /**
+     * Word's decoration rules: {@code docx4j:decoration-rules="font"} on {@code fo:root} has underlines and
+     * line-throughs drawn from the font as Word draws them (an underline's top at the post table's underline position,
+     * a line-through's at OS/2's strikeout position, each as thick as the font says; on a page with a paint grid the
+     * tops on the nearest unit and the thicknesses whole units), and {@code docx4j:text-decoration-style="double"} on
+     * an {@code fo:inline} draws them double, as Word draws moved text, from the single rule. Without this capability
+     * both attributes are unread (fop/CR-088, docx4j CR-100 phase 7).
+     */
+    public static final String DECORATION_RULES = "decoration-rules";
 
     private static final Set<String> CAPABILITIES;
 
@@ -552,6 +565,7 @@ public final class Docx4jFop {
         caps.add(PAINT_GRID);
         caps.add(STATIC_CONTENT_WRAP);
         caps.add(ANCHOR_LINES);
+        caps.add(DECORATION_RULES);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

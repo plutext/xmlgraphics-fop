@@ -258,6 +258,119 @@ public class AnchorLinesTestCase {
         assertEquals(1, r.of("hm", AnchorKeys.KIND_INLINE).size());
     }
 
+    /**
+     * docx4j:change on inlines: a change running over pages in a block also marked for its lines, two changes on one
+     * line, an empty marked block, a changed run in the header; a run of no change on its own line.
+     */
+    private static String changes() {
+        String block = "font-family=\"Test Serif\" font-size=\"12pt\" line-height=\"14pt\"";
+        return "<fo:root " + NS + "><fo:layout-master-set><fo:simple-page-master master-name=\"m\" "
+                + "page-width=\"200pt\" page-height=\"160pt\" margin=\"0pt\"><fo:region-body margin=\"36pt 20pt\"/>"
+                + "<fo:region-before extent=\"30pt\"/></fo:simple-page-master></fo:layout-master-set>"
+                + "<fo:page-sequence master-reference=\"m\"><fo:static-content flow-name=\"xsl-region-before\">"
+                + "<fo:block " + block + ">Head <fo:inline docx4j:change=\"h\">changed</fo:inline></fo:block>"
+                + "</fo:static-content><fo:flow flow-name=\"xsl-region-body\">"
+                + "<fo:block " + block + ">Lead one two three four five six seven eight nine ten.</fo:block>"
+                + "<fo:block id=\"c\" docx4j:anchor=\"lines\" " + block + ">Before <fo:inline docx4j:change=\"7\">"
+                + TEXT + " " + TEXT + "</fo:inline></fo:block>"
+                + "<fo:block " + block + "><fo:inline docx4j:change=\"1\">one</fo:inline> "
+                + "<fo:inline docx4j:change=\"2\">two</fo:inline></fo:block>"
+                + "<fo:block " + block + ">Unchanged text.</fo:block>"
+                + "<fo:block docx4j:change=\"9\" " + block + "/>"
+                + "<fo:block id=\"mk\" docx4j:anchor=\"lines\" docx4j:change-mark=\"m\" " + block + ">" + TEXT
+                + "</fo:block></fo:flow></fo:page-sequence></fo:root>";
+    }
+
+    private static List<Map<String, Object>> changeLines(Recorder r, String change) {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        for (Map<String, Object> m : r.calls) {
+            if (AnchorKeys.KIND_CHANGE_LINE.equals(m.get(AnchorKeys.KIND)) && change.equals(m.get(AnchorKeys.CHANGE))) {
+                out.add(m);
+            }
+        }
+        return out;
+    }
+
+    /** Each line holding a changed run is told of, over pages, as the block's own lines are. */
+    @Test
+    public void eachLineOfAChangeIsTold() throws Exception {
+        Recorder r = render(changes());
+        List<Map<String, Object>> lines = r.of("c", AnchorKeys.KIND_LINE);
+        List<Map<String, Object>> changed = changeLines(r, "7");
+        assertEquals("every line of the block holds the change", lines.size(), changed.size());
+        boolean secondPage = false;
+        for (int n = 0; n < lines.size(); n++) {
+            Map<String, Object> l = lines.get(n);
+            Map<String, Object> c = changed.get(n);
+            assertEquals(i(l, AnchorKeys.PAGE_INDEX), i(c, AnchorKeys.PAGE_INDEX));
+            assertEquals(d(l, AnchorKeys.LINE_TOP), d(c, AnchorKeys.LINE_TOP), 0.001);
+            assertEquals(d(l, AnchorKeys.LINE_BOTTOM), d(c, AnchorKeys.LINE_BOTTOM), 0.001);
+            assertEquals(d(l, AnchorKeys.BLOCK_TOP), d(c, AnchorKeys.BLOCK_TOP), 0.001);
+            assertEquals(d(l, AnchorKeys.BLOCK_BOTTOM), d(c, AnchorKeys.BLOCK_BOTTOM), 0.001);
+            assertEquals("c", c.get(AnchorKeys.ID));
+            assertEquals("body", c.get(AnchorKeys.REGION));
+            assertEquals(0, i(c, AnchorKeys.COLUMN));
+            secondPage |= i(c, AnchorKeys.PAGE_INDEX) > 0;
+        }
+        assertTrue("over a page break", secondPage);
+    }
+
+    /** Two changes on a line: a call for each; a line of no change: none; an empty marked block: its place. */
+    @Test
+    public void eachChangeOnALineAndAnEmptyBlock() throws Exception {
+        Recorder r = render(changes());
+        List<Map<String, Object>> one = changeLines(r, "1");
+        List<Map<String, Object>> two = changeLines(r, "2");
+        assertEquals(1, one.size());
+        assertEquals(1, two.size());
+        assertEquals(d(one.get(0), AnchorKeys.LINE_TOP), d(two.get(0), AnchorKeys.LINE_TOP), 0.001);
+        assertEquals(null, one.get(0).get(AnchorKeys.ID));
+        List<Map<String, Object>> empty = changeLines(r, "9");
+        assertEquals(1, empty.size());
+        assertTrue(d(empty.get(0), AnchorKeys.LINE_TOP) >= d(two.get(0), AnchorKeys.LINE_BOTTOM));
+        int calls = 0;
+        for (Map<String, Object> m : r.calls) {
+            if (AnchorKeys.KIND_CHANGE_LINE.equals(m.get(AnchorKeys.KIND))) {
+                calls++;
+            }
+        }
+        int pages = changeLines(r, "h").size();
+        assertEquals("no call for the unchanged line", r.of("c", AnchorKeys.KIND_LINE).size() + 2 + 1 + pages + 1,
+                calls);
+    }
+
+    /** A paragraph mark's change: one call, for the block's last line. */
+    @Test
+    public void aParagraphMarksChangeBarsItsLastLine() throws Exception {
+        Recorder r = render(changes());
+        List<Map<String, Object>> lines = r.of("mk", AnchorKeys.KIND_LINE);
+        assertTrue(lines.size() > 1);
+        List<Map<String, Object>> mark = changeLines(r, "m");
+        assertEquals(1, mark.size());
+        Map<String, Object> last = lines.get(lines.size() - 1);
+        assertEquals(i(last, AnchorKeys.PAGE_INDEX), i(mark.get(0), AnchorKeys.PAGE_INDEX));
+        assertEquals(d(last, AnchorKeys.LINE_TOP), d(mark.get(0), AnchorKeys.LINE_TOP), 0.001);
+        assertEquals("mk", mark.get(0).get(AnchorKeys.ID));
+    }
+
+    /** A changed run in static content is told of on every page. */
+    @Test
+    public void aChangeInStaticContentOnEveryPage() throws Exception {
+        Recorder r = render(changes());
+        int pages = 0;
+        for (Map<String, Object> m : r.calls) {
+            pages = Math.max(pages, i(m, AnchorKeys.PAGE_INDEX) + 1);
+        }
+        List<Map<String, Object>> head = changeLines(r, "h");
+        assertTrue(pages > 1);
+        assertEquals(pages, head.size());
+        for (int p = 0; p < pages; p++) {
+            assertEquals(p, i(head.get(p), AnchorKeys.PAGE_INDEX));
+            assertEquals("before", head.get(p).get(AnchorKeys.REGION));
+            assertEquals(-1, i(head.get(p), AnchorKeys.COLUMN));
+        }
+    }
+
     private static Map<String, Object> firstOnPage(List<Map<String, Object>> lines, int page) {
         for (Map<String, Object> m : lines) {
             if (i(m, AnchorKeys.PAGE_INDEX) == page) {

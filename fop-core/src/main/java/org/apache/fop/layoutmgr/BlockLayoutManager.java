@@ -21,7 +21,8 @@
  * §11); and in Word mode its lines are WordLineLayoutManager's (fop/CR-031); and a paragraph in a band's segments
  * has its fill drawn per segment, not over the object (fop/CR-024 phase B); and hook static-content-wrap, the
  * positioned containers marked fox:wrap that a child holds, kept for the lines after that child (fop/CR-087); and
- * hook anchor-lines, a block marked docx4j:anchor="lines" carrying the mark on each of its areas (fop/CR-088). See
+ * hook anchor-lines, a block marked docx4j:anchor="lines" or docx4j:change carrying the mark on each of its areas
+ * (fop/CR-088). See
  * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -77,6 +78,16 @@ public class BlockLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
             org.apache.fop.layoutmgr.word.WordLayoutElementMapping.ANCHOR);
     /** hook anchor-lines (fop/CR-088): the value of {@link #ANCHOR} that marks a block's lines */
     public static final String LINES = "lines";
+    /** hook anchor-lines (fop/CR-088): docx4j:change, a tracked change's number on an inline or a block, which the
+     *  anchor listener is told of line by line */
+    public static final org.apache.xmlgraphics.util.QName CHANGE = new org.apache.xmlgraphics.util.QName(
+            org.apache.fop.layoutmgr.word.WordLayoutElementMapping.URI, "docx4j",
+            org.apache.fop.layoutmgr.word.WordLayoutElementMapping.CHANGE);
+    /** hook anchor-lines (fop/CR-088): docx4j:change-mark, a paragraph mark's change on a block, carried by its line
+     *  manager to its last line, which the anchor listener is told of under it */
+    public static final org.apache.xmlgraphics.util.QName CHANGE_MARK = new org.apache.xmlgraphics.util.QName(
+            org.apache.fop.layoutmgr.word.WordLayoutElementMapping.URI, "docx4j",
+            org.apache.fop.layoutmgr.word.WordLayoutElementMapping.CHANGE_MARK);
 
     /** hook static-content-wrap (fop/CR-087): the obstacles the lines after a child wrap around, by that child */
     private java.util.Map<LayoutManager, List<Obstacle>> linesObstacles;
@@ -453,6 +464,10 @@ public class BlockLayoutManager extends SpacedBorderedPaddedBlockLayoutManager
             // hook anchor-lines (fop/CR-088): a block whose lines the anchor listener is told of, every page part
             if (LINES.equals(getBlockFO().getForeignAttributes().get(ANCHOR))) {
                 curBlockArea.setForeignAttribute(ANCHOR, LINES);
+            }
+            String change = (String) getBlockFO().getForeignAttributes().get(CHANGE);
+            if (change != null && change.length() > 0) {
+                curBlockArea.setForeignAttribute(CHANGE, change);
             }
             TraitSetter.addBorders(curBlockArea,
                     getBlockFO().getCommonBorderPaddingBackground(),

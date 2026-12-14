@@ -2929,16 +2929,38 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     WordLayoutElementMapping.SPAN_BOX);
 
     /**
-     * Hook anchor-lines (fop/CR-088): marks a text area whose innermost inline asks for double decorations,
-     * {@code docx4j:text-decoration-style="double"}, as Word draws moved text, whatever the layout mode.
+     * Hook decoration-rules (fop/CR-088): marks an underlined or struck text area for the renderer, whatever the
+     * layout mode: double where its innermost inline says {@code docx4j:text-decoration-style="double"}, as Word draws
+     * moved text; and with Word's rules from the font where fo:root says {@code docx4j:decoration-rules="font"}.
      * @param text the text's layout manager
+     * @param fo the text's node, from which fo:root is found
      * @param area the text area
      */
-    public static void markDecorationStyle(LayoutManager text, org.apache.fop.area.inline.TextArea area) {
+    public static void markDecorationStyle(LayoutManager text, org.apache.fop.fo.FONode fo,
+            org.apache.fop.area.inline.TextArea area) {
+        if (!area.hasUnderline() && !area.hasLineThrough()) {
+            return;
+        }
         if (DOUBLE.equals(innermostForeignAttribute(text, WordLayoutElementMapping.TEXT_DECORATION_STYLE))) {
             area.setForeignAttribute(DECORATION_STYLE_QNAME, DOUBLE);
         }
+        org.apache.fop.fo.FONode root = fo;
+        while (root != null && root.getParent() != null) {
+            root = root.getParent();
+        }
+        if (root instanceof org.apache.fop.fo.FObj && FONT.equals(
+                foreignAttribute((org.apache.fop.fo.FObj) root, WordLayoutElementMapping.DECORATION_RULES))) {
+            area.setForeignAttribute(DECORATION_RULES_QNAME, FONT);
+        }
     }
+
+    /** docx4j:decoration-rules on a text area: its underline and line-through drawn by Word's rules from the font
+     *  (fop/CR-088). */
+    public static final org.apache.xmlgraphics.util.QName DECORATION_RULES_QNAME
+            = new org.apache.xmlgraphics.util.QName(WordLayoutElementMapping.URI, "docx4j",
+                    WordLayoutElementMapping.DECORATION_RULES);
+    /** The value of {@link #DECORATION_RULES_QNAME} that asks for the font's rules (fop/CR-088). */
+    public static final String FONT = "font";
 
     /** docx4j:text-decoration-style on a text area: its underline and line-through drawn double (fop/CR-088). */
     public static final org.apache.xmlgraphics.util.QName DECORATION_STYLE_QNAME

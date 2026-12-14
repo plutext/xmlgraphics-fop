@@ -37,7 +37,9 @@ package org.apache.fop.docx4j;
  * {@code docx4j:anchor="lines"} is also told of line by line ({@link #KIND_LINE}): once for each of its own line areas
  * (not a nested block's), on every page and in every column it is drawn in, each with its column, its region, its
  * index in the block and its page part's extent. In static content such a block, and the anchors of the inline areas
- * on its lines, are told of on every page the region is painted on; other ids there, as before, on the first.</p>
+ * on its lines, are told of on every page the region is painted on; other ids there, as before, on the first. A line
+ * holding an inline marked {@code docx4j:change} is told of once for each change on it ({@link #KIND_CHANGE_LINE}),
+ * wherever it is drawn, in static content on every page.</p>
  */
 public final class AnchorKeys {
 
@@ -55,6 +57,15 @@ public final class AnchorKeys {
      * block's.
      */
     public static final String KIND_LINE = "line";
+    /**
+     * A line holding an inline marked {@code docx4j:change} (or the line of a block so marked, or an empty marked
+     * block's place), once for each change on the line (fop/CR-088): {@link #CHANGE}, x, the line's extents,
+     * {@link #COLUMN}, {@link #REGION}, {@link #BLOCK_TOP} and {@link #BLOCK_BOTTOM} are given; {@link #ID} is the
+     * holding block's id, where it has one.
+     */
+    public static final String KIND_CHANGE_LINE = "change-line";
+    /** String, change-line: the change's number, as {@code docx4j:change} gave it. */
+    public static final String CHANGE = "change";
     /** Integer, line: the line's column in its span, from 0; -1 outside the body's columns (a region, a footnote). */
     public static final String COLUMN = "column";
     /** String, line: the region the line is drawn in: "body", "before", "after", "start", "end" or "overlay". */

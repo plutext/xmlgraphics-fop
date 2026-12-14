@@ -23,9 +23,9 @@
  * page-overlays, a page's overlay drawn after its regions (fop/CR-082); hook paint-grid, a page's text sizes,
  * baselines, rules, borders and fills painted on its master's docx4j:paint-grid, its glyphs kept where the layout
  * put them (fop/CR-085); hook anchor-lines, the lines of a block marked docx4j:anchor="lines" told to the anchor
- * listener, each with its column, region, index and page part, and in static content on every page; and a text
- * area marked docx4j:text-decoration-style="double" drawn with Word's double underline and line-through
- * (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
+ * listener, each with its column, region, index and page part, and in static content on every page; and hook
+ * decoration-rules, underlines and line-throughs drawn from the font as Word draws them, on the paint grid, and double
+ * where marked (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1210,6 +1210,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         }
         reportBlockAnchor(block);
         markLinesBlock(block);
+        markBlockPart(block);
         blockStack.push(block);
         saveBlockPosIfTargetable(block);
         pushID(block);
@@ -1224,6 +1225,8 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         popID(block);
         blockStack.pop();
         linesBlocks.remove(block);
+        reportEmptyChangeBlock(block);
+        blockParts.remove(block);
     }
 
     private void pushID(Area area) {
@@ -1362,6 +1365,7 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         currentLineTop = currentBPPosition;
         currentLineFirst = firstLeaf(line.getInlineAreas());
         reportLineAnchor(line);
+        reportChangeLines(line);
         super.renderLineArea(line);
         currentLine = outer;
         currentLineTop = outerTop;
@@ -1473,6 +1477,103 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
         m.put(org.apache.fop.docx4j.AnchorKeys.REGION, currentRegion);
         m.put(org.apache.fop.docx4j.AnchorKeys.LINE_INDEX, index);
         tellLine(id, m);
+    }
+
+    /** Hook anchor-lines (fop/CR-088): each stacked block's part being drawn, {top, bottom, lines told of a change},
+     *  its spaces as laid out included, in the coordinates its lines are drawn in. */
+    private final java.util.IdentityHashMap<Block, int[]> blockParts = new java.util.IdentityHashMap<Block, int[]>();
+
+    /** Keeps a stacked block's part for the change-lines of its lines (fop/CR-088). */
+    private void markBlockPart(Block block) {
+        if (anchorListenerFailed || getUserAgent().getAnchorListener() == null
+                || block.getPositioning() != Block.STACK) {
+            return;
+        }
+        int top = currentBPPosition + block.getYOffset();
+        blockParts.put(block, new int[] {top, top + block.getAllocBPD(), 0});
+    }
+
+    /**
+     * Hook anchor-lines (fop/CR-088): tells the anchor listener of a line holding an inline marked
+     * {@code docx4j:change}, once for each change on it, and of a line of a block so marked: docx4j CR-100 phase 7's
+     * change bars, beside each line of a tracked change, with no marker in the text.
+     */
+    private void reportChangeLines(LineArea line) {
+        Block block = blockStack.peek();
+        int[] part = block == null ? null : blockParts.get(block);
+        if (part == null || anchorListenerFailed) {
+            return;
+        }
+        java.util.Set<String> changes = new java.util.LinkedHashSet<String>();
+        String own = block.getForeignAttributeValue(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE);
+        if (own != null) {
+            changes.add(own);
+        }
+        collectChanges(line.getInlineAreas(), changes);
+        String mark = line.getForeignAttributeValue(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE_MARK);
+        if (mark != null) {
+            // a paragraph mark's change: Word bars the paragraph's last line for it
+            changes.add(mark);
+        }
+        if (changes.isEmpty()) {
+            return;
+        }
+        part[2]++;
+        int bl = line.getBidiLevel();
+        int x = currentIPPosition + (bl >= 0 && (bl & 1) == 1 ? line.getEndIndent() : line.getStartIndent());
+        int contentTop = currentLineTop + line.getSpaceBefore();
+        for (String change : changes) {
+            tellChangeLine(block, change, x, currentLineTop, currentLineTop + line.getAllocBPD(), contentTop,
+                    contentTop + line.getBPD(), part);
+        }
+    }
+
+    /** An empty block marked {@code docx4j:change}, with no line on this page part: its place (fop/CR-088). */
+    private void reportEmptyChangeBlock(Block block) {
+        int[] part = blockParts.get(block);
+        String change = block.getForeignAttributeValue(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE);
+        if (part == null || part[2] > 0 || change == null || anchorListenerFailed) {
+            return;
+        }
+        int top = part[0] + block.getSpaceBefore() + block.getBorderAndPaddingWidthBefore();
+        int bottom = top + block.getBPD();
+        tellChangeLine(block, change, currentIPPosition + block.getXOffset(), top, bottom, top, bottom, part);
+    }
+
+    /** The changes the inline areas of a line carry, in order, nested inlines' too (fop/CR-088). */
+    private static void collectChanges(List<InlineArea> areas, java.util.Set<String> changes) {
+        if (areas == null) {
+            return;
+        }
+        for (InlineArea a : areas) {
+            String change = a.getForeignAttributeValue(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE);
+            if (change != null) {
+                changes.add(change);
+            }
+            if (a instanceof InlineParent) {
+                collectChanges(((InlineParent) a).getChildAreas(), changes);
+            }
+        }
+    }
+
+    private void tellChangeLine(Block block, String change, int x, int top, int bottom, int contentTop,
+            int contentBottom, int[] part) {
+        AffineTransform t = anchorTransform();
+        double[] p = {x, top, x, bottom, x, contentTop, x, contentBottom, x, part[0], x, part[1]};
+        t.transform(p, 0, p, 0, 6);
+        String id = (String) block.getTrait(Trait.PROD_ID);
+        Map<String, Object> m = anchorMap(id == null || id.length() == 0 ? null : id,
+                org.apache.fop.docx4j.AnchorKeys.KIND_CHANGE_LINE, p[0], t);
+        m.put(org.apache.fop.docx4j.AnchorKeys.CHANGE, change);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_TOP, p[1] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_BOTTOM, p[3] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_CONTENT_TOP, p[5] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.LINE_CONTENT_BOTTOM, p[7] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.BLOCK_TOP, p[9] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.BLOCK_BOTTOM, p[11] / 1000d);
+        m.put(org.apache.fop.docx4j.AnchorKeys.COLUMN, "body".equals(currentRegion) ? currentColumn : -1);
+        m.put(org.apache.fop.docx4j.AnchorKeys.REGION, currentRegion);
+        tellLine(change, m);
     }
 
     private void tellLine(String id, Map<String, Object> m) {
@@ -2295,48 +2396,116 @@ public class IFRenderer extends AbstractPathOrientedRenderer {
     }
 
     /**
-     * Hook anchor-lines (fop/CR-088): a text area marked {@code docx4j:text-decoration-style="double"} has its
-     * underline and line-through drawn double, as Word draws moved text (docx4j CR-100 §3.9, rounds gold-n11 and
-     * mac-run1, 12pt Liberation Serif). Word's pair keeps to its single rule: the strike's two rules have the
-     * single's thickness and lie on either side of its band (Windows -2.88 and -1.92 around the single's -2.40 to
-     * -1.92, the Mac -3.60 and -2.64 around -3.12 to -2.64); the underline's two have half its thickness, centred on
-     * it, 2.5 thicknesses apart top to top (the Mac's 0.72 and 1.92 around 1.20 to 1.68; Windows' 0.24 lower, a
-     * pixel at 300 dpi). Here the pair keeps to the single rule FOP draws, its place and thickness ({@code
-     * AbstractPathOrientedRenderer}'s: a sixteenth of the descender either side of half the descender below the
-     * baseline, or 0.45 of the cap height above it), so the doubles follow the singles. The overline is drawn as
-     * before.
+     * Hook decoration-rules (fop/CR-088): an underlined or struck text area marked for Word's rules or for double
+     * rules.
+     *
+     * <p><b>The single rule.</b> Marked {@code docx4j:decoration-rules="font"} (fo:root's), as Word draws it, from the
+     * font: an underline's top at the post table's underline position below the baseline, a line-through's top at
+     * OS/2's strikeout position above it, each as thick as the font says (Word for Windows at 300 dpi on 12pt
+     * Liberation Serif, docx4j CR-100 &#xa7;3.9: tops 0.72 below and 2.40 above, 0.48 thick, from 0.721, 2.461 and
+     * 0.586; at 24pt 1.44 and 1.20 thick; Word for Mac the same rule in the face it draws). On a page with a paint grid
+     * (fop/CR-085) the top goes to the nearest unit from the baseline on it, and the thickness to the nearest whole
+     * number of units, at least one; elsewhere they are exact. Unmarked, FOP's own
+     * ({@code AbstractPathOrientedRenderer}'s: a sixteenth of the descender either side of half the descender below the
+     * baseline, or of 0.45 of the cap height above it).</p>
+     *
+     * <p><b>Double</b> ({@code docx4j:text-decoration-style="double"}, the innermost inline's), as Word draws moved
+     * text, from the single rule, its top T and thickness t (docx4j-76's readings of gold-n11 and mac-run1, 12pt): a
+     * line-through as two rules of t with tops T - t and T + t, either side of the single's band (Windows 2.88 and
+     * 1.92 above the baseline, the Mac 3.60 and 2.64: exact on both); an underline as two rules of half t, centred on
+     * the single, their tops 2.5 t apart (the Mac's 0.72 and 1.92 around 1.20 to 1.68, exact; Windows' a unit lower,
+     * open). The overline is FOP's, single.</p>
      */
     @Override
     protected void renderTextDecoration(org.apache.fop.fonts.FontMetrics fm, int fontsize, InlineArea inline,
             int baseline, int startx) {
-        if (!org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DOUBLE.equals(inline.getForeignAttributeValue(
-                org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DECORATION_STYLE_QNAME))
-                || !(inline.hasUnderline() || inline.hasLineThrough())) {
+        String style = inline.getForeignAttributeValue(
+                org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DECORATION_STYLE_QNAME);
+        String rules = inline.getForeignAttributeValue(
+                org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DECORATION_RULES_QNAME);
+        boolean dbl = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.DOUBLE.equals(style);
+        boolean font = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.FONT.equals(rules);
+        if (!(dbl || font) || !(inline.hasUnderline() || inline.hasLineThrough())) {
             super.renderTextDecoration(fm, fontsize, inline, baseline, startx);
             return;
         }
         endTextObject();
         float descender = fm.getDescender(fontsize) / 1000f;
         float capHeight = fm.getCapHeight(fontsize) / 1000f;
-        float h = (descender / -8f) / 2f; // half the single rule's thickness
-        float x1 = startx / 1000f;
-        float x2 = (startx + inline.getIPD()) / 1000f;
+        double h = (descender / -8.0) / 2.0; // half FOP's rule's thickness
+        int x1 = startx;
+        int x2 = startx + inline.getIPD();
         if (inline.hasUnderline()) {
             Color ct = (Color) inline.getTrait(Trait.UNDERLINE_COLOR);
-            float y = baseline - descender / 2f;
-            drawBorderLine(x1, (y - 3 * h) / 1000f, x2, (y - 2 * h) / 1000f, true, true, BorderStyle.SOLID, ct);
-            drawBorderLine(x1, (y + 2 * h) / 1000f, x2, (y + 3 * h) / 1000f, true, true, BorderStyle.SOLID, ct);
+            double t = font ? fm.getUnderlineThickness(fontsize) / 1000.0 : 2 * h;
+            // FOP keeps a rule's centre (OFFontLoader takes half the thickness off the font's figure, as an AFM
+            // font's is): the font's top, which Word places, is half the thickness above it
+            double top = font ? baseline - (fm.getUnderlinePosition(fontsize) / 1000.0 + t / 2)
+                    : baseline - descender / 2.0 - h;
+            decorationRules(x1, x2, baseline, top, t, dbl, false, font, ct);
         }
         if (inline.hasOverline()) {
             Color ct = (Color) inline.getTrait(Trait.OVERLINE_COLOR);
             float y = (float) (baseline - (1.1 * capHeight));
-            drawBorderLine(x1, (y - h) / 1000f, x2, (y + h) / 1000f, true, true, BorderStyle.SOLID, ct);
+            drawBorderLine(x1 / 1000f, (float) ((y - h) / 1000), x2 / 1000f, (float) ((y + h) / 1000), true, true,
+                    BorderStyle.SOLID, ct);
         }
         if (inline.hasLineThrough()) {
             Color ct = (Color) inline.getTrait(Trait.LINETHROUGH_COLOR);
-            float y = (float) (baseline - (0.45 * capHeight));
-            drawBorderLine(x1, (y - 3 * h) / 1000f, x2, (y - h) / 1000f, true, true, BorderStyle.SOLID, ct);
-            drawBorderLine(x1, (y + h) / 1000f, x2, (y + 3 * h) / 1000f, true, true, BorderStyle.SOLID, ct);
+            double t = font ? fm.getStrikeoutThickness(fontsize) / 1000.0 : 2 * h;
+            double top = font ? baseline - (fm.getStrikeoutPosition(fontsize) / 1000.0 + t / 2)
+                    : baseline - 0.45 * capHeight - h;
+            decorationRules(x1, x2, baseline, top, t, dbl, true, font, ct);
+        }
+    }
+
+    /**
+     * Draws a decoration's single or double rules from the single rule's top and thickness (fop/CR-088). By the font's
+     * rules on a paint grid, the single's top goes to the nearest unit and its thickness to the nearest whole number of
+     * units, at least one, and a double's rules are taken from it so, each top on the grid; else, as FOP's own rules,
+     * through {@link #drawBorderLine}.
+     * @param x1 the start, millipoints
+     * @param x2 the end, millipoints
+     * @param baseline the baseline, millipoints
+     * @param top the single rule's top, millipoints, y down
+     * @param t the single rule's thickness, millipoints
+     * @param dbl whether drawn double
+     * @param strike whether a line-through (else an underline)
+     * @param font whether by the font's rules
+     * @param color the colour
+     */
+    private void decorationRules(int x1, int x2, int baseline, double top, double t, boolean dbl, boolean strike,
+            boolean font, Color color) {
+        boolean grid = font && onPaintGrid();
+        int unit = grid ? paintGrid.getUnit() : 0;
+        if (grid) {
+            // the single rule on the grid first, as Word's doubles are its: its top from the baseline on the grid
+            top = gridY(gridY(baseline) + (top - baseline));
+            t = Math.max(1, (long) Math.floor(t / unit + 0.5)) * (double) unit;
+        }
+        double[][] rules; // each {top, thickness}
+        if (!dbl) {
+            rules = new double[][] {{top, t}};
+        } else if (strike) {
+            rules = new double[][] {{top - t, t}, {top + t, t}};
+        } else {
+            double half = grid ? Math.max(1, (long) Math.floor(t / 2 / unit + 0.5)) * (double) unit : t / 2;
+            double first = top + t / 2 - (2.5 * t + half) / 2;
+            rules = new double[][] {{first, half}, {first + 2.5 * t, half}};
+        }
+        if (grid) {
+            updateColor(color, true);
+            double ax = gridX(x1);
+            double bx = gridX(x2);
+            for (double[] r : rules) {
+                fillRect((float) (ax / 1000), (float) (gridY(r[0]) / 1000), (float) ((bx - ax) / 1000),
+                        (float) (r[1] / 1000));
+            }
+            return;
+        }
+        for (double[] r : rules) {
+            drawBorderLine(x1 / 1000f, (float) (r[0] / 1000), x2 / 1000f, (float) ((r[0] + r[1]) / 1000), true, true,
+                    BorderStyle.SOLID, color);
         }
     }
 

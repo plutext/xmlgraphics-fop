@@ -442,7 +442,7 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
             }
             WordLineLayoutManager.markTextEffect(TextLayoutManager.this, alignmentContext, textArea, trailingSpace);
             // fop/CR-088: a run asking for Word's double underline or line-through
-            WordLineLayoutManager.markDecorationStyle(TextLayoutManager.this, textArea);
+            WordLineLayoutManager.markDecorationStyle(TextLayoutManager.this, foText, textArea);
             return textArea;
         }
 

@@ -35,7 +35,8 @@
  * the paragraphs as they were before it (fop/CR-060). And Word mode's seam at the start of each breaking pass, where
  * the soft-return merge's indexes of the pass before are cleared (fop/CR-066). And Word mode's seams for a line
  * WordPerfect justification squeezes: its ratio from its spaces' share, its letters' share carried to its areas, and
- * no overflow reported within the squeeze (fop/CR-071). See README.md, "Changes from Apache FOP 2.11". */
+ * no overflow reported within the squeeze (fop/CR-071). And hook anchor-lines, a block's docx4j:change-mark on its last
+ * line (fop/CR-088). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2212,6 +2213,22 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * @param lbp the position for which the line is generated
      * @param isLastPosition true if this is the last position of this LM
      */
+    /**
+     * Hook anchor-lines (fop/CR-088): the block's {@code docx4j:change-mark}, a paragraph mark's change, on its last
+     * line: the last line of this manager's last paragraph, where this manager is the block's last child.
+     * @param lineArea the line area
+     */
+    private void markChangeMark(LineArea lineArea) {
+        Object mark = fobj.getForeignAttributes().get(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE_MARK);
+        if (mark == null || getParent() == null) {
+            return;
+        }
+        List<LayoutManager> siblings = getParent().getChildLMs();
+        if (!siblings.isEmpty() && siblings.get(siblings.size() - 1) == this) {
+            lineArea.setForeignAttribute(org.apache.fop.layoutmgr.BlockLayoutManager.CHANGE_MARK, (String) mark);
+        }
+    }
+
     private void addInlineArea(LayoutContext context, LineBreakPosition lbp,
             boolean isLastPosition) {
         parentLayoutManager.addChildArea(makeInlineLineArea(context, lbp, isLastPosition, lbp.lineHeight,
@@ -2384,6 +2401,10 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         LineArea lineArea = new LineArea(lineAlignment,
                 lbp.difference, lbp.availableStretch, lbp.availableShrink);
         lineArea.setChangeBarList(getChangeBarList());
+        // hook anchor-lines (fop/CR-088): a paragraph mark's change, on the block's last line
+        if (lbp.getLeafPos() >= seq.size() - 1 && lbp.parIndex == knuthParagraphs.size() - 1) {
+            markChangeMark(lineArea);
+        }
 
         if (lbp.startIndent != 0) {
             lineArea.addTrait(Trait.START_INDENT, lbp.startIndent);
