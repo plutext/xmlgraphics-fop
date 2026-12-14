@@ -433,7 +433,7 @@ days are estimates from the fork's like work, and the review found phases 2 and 
 | phase | what | waits on | fork days | points credited to the fork |
 |---|---|---|---|---|
 | 0a | the probes of §7: **done 2026-12-15**, floats0 and floats1 read on both Words (§12) | - | docx4j's | 0 |
-| 0b | the cost profiled (which term dominates); the registry indexed by holder | nothing | 2 to 3 | 0 |
+| 0b | the cost profiled (which term dominates): **done 2026-12-15, the re-read (§13)**; the registry indexed by holder: not built, Jason's (§13) | nothing | 2 to 3 | 0 |
 | 0c | the windowed re-read, as a CR of its own (§6.1) | 0b | unsizable before 0b | 0 |
 | 1 | a box at its offset (§4.2), capability `obstacle-keep-on-page` | probe A; item 124's fault 2; 0b; docx4j's r151 trial | 2 to 4 | up to 124, none before probe A |
 | 2 | the local way in a region, lines only, one side (§4.3), `region-lines-wrap` | probes 6, I, J; not the bound | 6 to 9, with the tree-wide top | 45 |
@@ -867,3 +867,94 @@ readers are in `~/claude-scratch-archive/docx4j/floats0-20261215/` and `floats1-
 - **Rule 4:** a page-anchored table counts from the page, as rule 4 has it (fz119: 45.8, over the header's lines;
   fz120: 120.0). Word reads an absent `vertAnchor` as margin, so it counts from the stated top margin, 72, not from
   the body's top as a header left it (fz121: 117.8; fz122: 192.0). e11fc429b2's other tables (§2.1) stay unexplained.
+
+## 13. Phase 0b's profile, 2026-12-15
+
+Run by the fork session on Jason's word ("do CR-096 phase 0b"). Tools, FOs, logs and recordings:
+`~/fop-session-tools/2026-12-15-cr096-0b/` (`gen.py` the FOs, `TimeFo` the timer, `CountFo` the element counts,
+`jfrcat.py` and `jfrsum.py` the profile's readers). Nothing built.
+
+**The reproducer** is plain XSL through FOP's own layout, so the profile needs no docx4j. It is CR-093 §10's documents
+(docx4j-76's `a1_docs.py`) written as FO: A4, 72pt margins, Helvetica 12pt on 16pt lines, one-line paragraphs, no
+forced breaks, widows and orphans 1. In each page's fifth paragraph a fixed `fo:block-container` with
+`fox:wrap="square"` at page y 400 to 450, 451pt wide (wide) or 100pt at the left (narrow), in a zero-height wrapper as
+docx4j writes it. The plain runs are the same text without the containers. Every page has its band (the shape's label
+on each page; wide's lines go below the band, narrow's four lines beside it from x 172). Renderer r152, the `.4` head's
+core (ae646549d); JDK 21.0.12.1, this machine; the median of three in one JVM after a warm-up, 600 pages one run.
+
+**The square law holds in FOP's own layout:**
+
+| pages | plain (wide's text) | wide | plain (narrow's text) | narrow |
+|---|---|---|---|---|
+| 100 | 0.16s | 0.57s | 0.11s | 1.10s |
+| 200 | 0.21s | 1.95s | 0.24s | 3.91s |
+| 300 | 0.30s | 4.27s | 0.38s | 8.86s |
+| 600 | 0.65s | 15.96s | 0.76s | 35.88s |
+
+The extra is 0.043 to 0.044 ms times the pages squared with a wide shape and 0.094 to 0.098 ms with a narrow one, the
+same at 300 and 600 pages. docx4j's (CR-093 §10) are 0.13 and 0.29 ms: the same law and the same ratio between the
+shapes, with Word mode's dearer line breaking.
+
+**The re-read, counted** (an element-list observer, `CountFo`; the breaker's lists are one a pass):
+
+| document | page-breaking passes | elements in the breaker's lists | block-container lists |
+|---|---|---|---|
+| plain, 300 pages (narrow's text) | 1 | 25,802 | 0 |
+| narrow, 300 | 601 | 7,946,402 | 180,000 |
+| wide, 300 | 301 | 3,714,902 | 90,300 |
+
+- Narrow takes two edges a page (the band's top and its foot), wide one. Each pass after an edge reads the flow to its
+  end: on average half the flow, 308 times the plain run's elements in all for narrow.
+- The inline elements are not collected again: the line manager keeps them (13,200 paragraph lists: the 12,900
+  paragraphs and the 300 shapes' labels, once each). But every paragraph's lines are broken again, and every
+  `fox:wrap` container in the rest of the flow is laid out again in each pass (300 containers times 600 passes).
+
+**The profile** (JFR, settings `profile`, the main thread's samples, each sample in one category by its stack):
+
+| run | the re-read | the first read | page breaking | areas | other | the registry, across them |
+|---|---|---|---|---|---|---|
+| narrow-100 | 82.7% | 8.1% | 3.0% | 4.1% | 2.0% | 5.1% |
+| narrow-200 | 92.0% | 2.2% | 1.2% | 4.0% | 0.6% | 3.7% |
+| narrow-300 | 92.0% | 1.6% | 1.3% | 4.5% | 0.6% | 5.0% |
+| narrow-600 | 93.2% | 0.6% | 1.1% | 4.7% | 0.3% | 5.8% |
+| wide-300 | 92.4% | 3.4% | 1.3% | 1.1% | 1.7% | 1.4% |
+| wide-600 | 95.2% | 1.5% | 2.1% | 0.5% | 0.7% | 2.1% |
+| docx4j narrow-300.docx, docx to PDF | 78.1% | 0.4% | 0.5% | 3.1% | 18.0% | 1.7% |
+
+- "The re-read" is everything under `PageBreaker.handleFloatLayout`'s `getNextBlockList`: the flow read again after
+  an edge. Its largest parts are the lines broken again (`LineLayoutManager.createLineBreaks` about 48%; under docx4j
+  `WordLineLayoutManager.findOptimalBreakingPoints` 46%), the layout managers' child walk and `reset`, and the
+  break-before check of each block.
+- The page-breaking passes themselves cost about 1%: each ends at its edge. The waste is the elements collected past
+  the next edge, which the next restart throws away.
+- docx4j's run is docx-to-PDF through fs9's harness on r152 (docx4j-76's `a1-in/narrow-300.docx`); its "other" is
+  docx4j's conversion to FO. FOP's layout is 82% of the run, and the re-read 95% of that.
+
+**Where the registry's time goes** (narrow-300; narrow-600 alike):
+- `deferUnreadAnchoredBands` → `startedHolderOf`, 3.6% (4.3% at 600): at each foot's edge it walks the list from the
+  edge to its end, so its length is the re-read's. `startedHolderOf` returns at once for a box that is not a
+  block-container's, so the walk, not the registry's size, is the cost. It is bounded with the re-read, not by an
+  index.
+- `armObstacleHeldBy` → `firstHeldBy` and `hasPending`, 0.6 to 1.5%: the registry's own linear scan, every box of
+  every pass against every obstacle not yet started. This is what an index by holder removes.
+- `registerObstacle` → `register`, 0.1 to 0.7%.
+
+**What it settles (§6.1's acceptance):**
+- The re-read dominates at every size, with both shapes and under docx4j. The index alone, (ii), can take at most
+  the registry's share, 1.4 to 5.8%, and the larger part of that is the re-read's reach again. narrow-300 would go
+  from about 8.9s to about 8.4s at best, where 1.5 times the plain run is 0.56s. **The index cannot meet the
+  acceptance; the bound is 0c, the windowed re-read.**
+- The index still matters after 0c. With the reach bounded, the registry's linear scans (each box of a pass against
+  the obstacles not yet started, each registration against the registry) are the terms of this profile left growing
+  with the square, small but not bounded by a window. So it goes with 0c or after it.
+- **An estimate, not measured:** a window of two pages after each edge would collect about 600 times 172 elements,
+  about 103,000 against 7.9 million, for narrow-300. At the measured cost, about 1.1 µs an element read again (8.5s
+  over 7.9 million), that is about 0.1s over the plain run's 0.38s, within the 1.5 times. 0c's open questions (§6.1,
+  (i)) are untouched by this: the list's end that isn't the flow's, keeps longer than the window, a decided break
+  inside a table, and total-fit's moves.
+- **For 0c's sizing:** the line breaking and the containers are what a pass redoes; the inline collection is already
+  kept; a pass's page breaking is cheap. So the window's saving is the collection past the next page or two. Whether
+  a list may end there without moving a break is the question to size.
+
+**Not done:** the index (§5's 0b, second half) is not built, and `fop/CR-098` is not opened. Building it now, alone,
+with 0c, or after 0c, is Jason's (§9).

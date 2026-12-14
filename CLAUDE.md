@@ -213,6 +213,25 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 09:35. **`fop/CR-096` phase 0b's profile is DONE (CR-096 §13): the re-read dominates, so the
+index alone can't meet §6.1's acceptance and the bound is 0c. The index is NOT built and `fop/CR-098` is not opened;
+what follows is Jason's. Nothing is running or owed; the main tree is on `2.12-docx4j.4`.**
+- **The reproducer:** plain XSL through FOP's own layout (CR-093 §10's documents as FO), in
+  `~/fop-session-tools/2026-12-15-cr096-0b/` (`gen.py`, `TimeFo`, `CountFo`, `jfrcat.py`, `jfrsum.py`; `cp-r152.txt`
+  for FOP alone, `cp-fs9-r152.txt` for docx4j's harness). The square law holds there: narrow 1.10, 3.91, 8.86 and
+  35.88s at 100, 200, 300 and 600 pages against 0.11 to 0.76s plain; wide 0.57 to 15.96s.
+- **The profile (JFR):** the re-read after each edge (`handleFloatLayout`'s `getNextBlockList`) is 83 to 95% at
+  every size, both shapes, and 95% of FOP's layout under docx4j (narrow-300.docx through fs9 on r152). narrow-300
+  takes 601 passes and collects 7.9M elements against 26k plain; every paragraph's lines are broken again and every
+  `fox:wrap` container laid out again each pass. The registry is 1.4 to 5.8% in all, and most of that
+  (`deferUnreadAnchoredBands`' walk) is the re-read's reach, not the registry's size.
+- **Put to Jason:** the index now, alone (1 to 2 days with its gate, for at most a few per cent), or with 0c, or after
+  it; and whether to order 0c's design (a CR of its own; §13 says what a pass redoes, and estimates a two-page window
+  at about 1.3 times the plain run for narrow-300).
+- The registry entry is unchanged (proposed); no notes update sent. docx4j-76 told of §13 (an FYI; nothing asked).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 09:01. **NEXT: `fop/CR-096` phase 0b, ORDERED by Jason here on 2026-12-15 ("do CR-096 phase
 0b"). Nothing else is running or owed; the main tree is on `2.12-docx4j.4`, clean.**
 - **What phase 0b is** (CR-096 §5's table, §6.1; read both first, and CR-093 §9 finding 2 and §10):
