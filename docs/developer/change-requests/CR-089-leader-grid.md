@@ -80,7 +80,15 @@ Code on `CR-089-leader-grid`. Tests:
 
 ## 5. Measured
 
-- Pending: CI's command, the drop, and the corpus (fs9) on r7910 against r142.
+- **CI's command** on r7910 (its first run there; `~/fop-session-tools/ci-r7910/rci.sh`): 4483 tests, 0 failures,
+  checkstyle 0, spotbugs 0. r7910's core jar differs from r142's only in the classes this change touches and the
+  manifest: the machine builds the unchanged sources byte for byte as this one does.
+- **Drop r144** (`~/fop-renderers/r144-CR-089-0c4b4d9df/`, the core jar from that build; events and util r142's).
+- **da02 through docx4j** (`Fidelity render` on r144, then the FO with `docx4j:leader-grid` added by hand, laid out
+  with RenderFo): the five steps with `0.24pt` are the 300 dpi device's (2.88, 3.12, 3.36, 2.88, 3.12), and with
+  `0.12pt` the 600 dpi device's (2.88, 3.12, 3.48, 2.76, 3.00); without the attribute Times New Roman 11 steps 2.64.
+  The run's start is on the grid measured from the line's unstretched width, and lands late by the stretch of the
+  entry's spaces (§6): Times New Roman 12 at 600 dpi opens at 219.00 plus 4.88, where Word opens at 219.05.
 
 ## 6. Open
 
@@ -90,3 +98,13 @@ Code on `CR-089-leader-grid`. Tests:
   da02.
 - The run's start on the dots is counted from the page's left edge, as the 1/300 inch model counts it. With CR-082's
   paint transform (the markup page) the dots are the page's, not the content's; unmeasured.
+- **Older than this change, found measuring it: a table-of-contents entry's spaces stretch.** docx4j writes a right tab
+  at the margin with a leader as a stretching leader on a line with `text-align-last="justify"`. FOP's justification
+  gives the entry's spaces their share of the slack as well as the leader, where Word gives it all to the leader:
+  on da02, "Entry 1 Times New Roman 12" ends at 223.44 where Word's ends at 218.58 (ours unstretched 218.56), five
+  spaces 0.98pt wide each. `WordLineLayoutManager.gridTocLeaders` measures where the run begins from the areas'
+  widths before that stretch, so every such run opens late by it, on any grid. Built as `fop/CR-091` on Jason's word
+  ("let's fix the table-of-contents style line issue"), on its own branch.
+- Word opens a run on the grid at or up to a dot before the text's end (Times New Roman 12 at 300 dpi: the text ends
+  at 218.58, the first dot at 218.50, its cell at 218.40). `gridPhase` refuses a start before the text, and opens
+  such a run at the text's end, up to a dot later than Word. Unchanged here; seen with `fop/CR-091`'s widths.
