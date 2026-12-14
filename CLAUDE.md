@@ -213,6 +213,25 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-14, 18:23. **On Jason's word ("lodge an issue for fault 2 at github, then fix fault 1", after
+"look into item 124"): Enterprise §6.6 item 124's fault 2 is plutext/xmlgraphics-fop issue 1 (issues enabled on the
+fork's repository for it), and fault 1 is BUILT as `fop/CR-094` and HANDED to docx4j-76's gate; not gated, not
+merged. The main tree stays on `2.12-docx4j.4`.**
+- **`fop/CR-094`** (a band crossing the body's foot ends at it): branch `CR-094-band-clipped-to-body` in worktree
+  `../fop-cr094-wt`, cut from `.4` at e2498a856; code 368dc7d74, docs to 7dc32dd32. `PageBreaker.activeObstaclesAt`
+  and `nextObstacleEventAfter` take a band's foot no lower than the body's. No capability, both modes.
+  `BandPastFootTestCase` fails its four cases without it. CI 4511/0 on r7910; drop r151
+  (`~/fop-renderers/r151-CR-094-368dc7d74/`, core sha256 b6f2cb2c...; r7910 `~/cp/r151/`), only `PageBreaker`
+  differing from r150; fs9 r151 against r150 the same but the two times. **The gate:** docx4j-76's, against
+  x790/x791 on r150 (its current baseline: fs100, docx4j 0e69db7bb). **The merge is Jason's.**
+- **Registry:** `fop/CR-094` in_progress (portfolio 563e86d), with no doc field until the merge (tasks.py reads the
+  main tree only).
+- **Issue 1** (fault 2): where widows, orphans or keeps leave no legal break beside a band above the foot, that line is
+  drawn up to a line's height past it. A design question, nothing built.
+- r7910 keeps fs9 r150 and r151 (r142 removed).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-14, 17:24. **On Jason's word ("merge CR-090 and CR-091"): `fop/CR-091` and `fop/CR-090` are
 MERGED to `2.12-docx4j.4`, each by a merge commit: CR-091 at d6e401267, then CR-090 at f77785682; record commit after
 them. `.4` holds CR-070 to CR-091 (53 capabilities). The working tree is on `2.12-docx4j.4`.**
