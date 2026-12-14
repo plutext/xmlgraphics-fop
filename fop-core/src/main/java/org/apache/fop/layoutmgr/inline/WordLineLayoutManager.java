@@ -890,10 +890,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
          *  {@code GlyphMapping} measured them (its substituted characters where it has them), or NaN. */
         private double exactDelta(TextLayoutManager text, GlyphMapping m) {
             Font font = m.font;
-            if (font == null || !(font.getFontMetrics() instanceof org.apache.fop.fonts.ExactAdvances)) {
+            Object metrics = font == null ? null : font.getFontMetrics();
+            if (!(metrics instanceof org.apache.fop.fonts.ExactAdvances)) {
                 return Double.NaN;
             }
-            org.apache.fop.fonts.ExactAdvances exact = (org.apache.fop.fonts.ExactAdvances) font.getFontMetrics();
+            org.apache.fop.fonts.ExactAdvances exact = (org.apache.fop.fonts.ExactAdvances) metrics;
             CharSequence chars = m.mapping != null ? m.mapping
                     : text.getFOText().subSequence(m.startIndex, m.endIndex);
             double d = 0;
