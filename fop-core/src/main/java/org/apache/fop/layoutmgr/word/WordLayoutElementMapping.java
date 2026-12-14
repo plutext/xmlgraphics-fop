@@ -19,7 +19,9 @@
  * Apache FOP 2.12: Word mode's docx4j: namespace, moved from docx4j-export-fo (fop/CR-031, docx4j CR-071);
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
  * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082); docx4j:line-multiple
- * (fop/CR-083); docx4j:paint-grid (fop/CR-085). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-083); docx4j:paint-grid (fop/CR-085); docx4j:anchor="lines", docx4j:change, docx4j:text-decoration-style
+ * and docx4j:decoration-rules (fop/CR-088); docx4j:leader-grid (fop/CR-089). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -67,6 +69,9 @@ import org.apache.fop.fo.ElementMapping;
  * <li>{@code docx4j:paint-grid}: Word for Mac's paint grid, on which text sizes, baselines, rules and fills are
  * painted (see {@link #PAINT_GRID}).</li>
  * </ul>
+ * <p>and on an {@code fo:inline}, read by the renderer whatever the layout mode: {@code docx4j:text-decoration-style}
+ * (see {@link #TEXT_DECORATION_STYLE}); on {@code fo:root}, {@code docx4j:decoration-rules} (see
+ * {@link #DECORATION_RULES}).</p>
  */
 public class WordLayoutElementMapping extends ElementMapping {
 
@@ -145,11 +150,46 @@ public class WordLayoutElementMapping extends ElementMapping {
      */
     public static final String PAINT_GRID = "paint-grid";
     /**
+     * on fo:root, a length (the device's dot: 0.24pt at 300 dpi, 0.12pt at 600) or "none": the grid a leader's
+     * characters step on, by their advance at their size on it, both rounded half up; "none" Word for Mac's, the
+     * advance at the stated size. Absent, Word's 1/300 inch from the stated size (fop/CR-089; capability {@code
+     * leader-grid}).
+     */
+    public static final String LEADER_GRID = "leader-grid";
+    /**
      * on an empty fo:wrapper with an id, "true": a comment's anchor marker (docx4j CR-100), which takes no part in
      * letter spacing, so that a line holding one is the line without it (fop/CR-082 &#xa7;3.3; capability
      * {@code anchor-positions}).
      */
     public static final String ANCHOR = "anchor";
+    /**
+     * on an fo:inline whose text is underlined or struck through, "double": Word's double rules, as it draws moved text
+     * (a strike as two rules of the single strike's thickness outside its band; an underline as two rules of half its
+     * thickness, centred on it, 2.5 thicknesses apart), from the single rule's place and thickness; the innermost
+     * inline carrying it decides; other values draw the single rule (fop/CR-088; capability
+     * {@code decoration-rules}).
+     */
+    public static final String TEXT_DECORATION_STYLE = "text-decoration-style";
+    /**
+     * on fo:root, "font": underlines and line-throughs drawn as Word draws them, from the font: an underline's top at
+     * the post table's underline position below the baseline and its thickness the post table's, a line-through's top
+     * at OS/2's strikeout position above it and its thickness OS/2's strikeout size; on a page with a paint grid each
+     * top on the nearest unit and each thickness the nearest whole number of units, at least one (fop/CR-088;
+     * capability {@code decoration-rules}).
+     */
+    public static final String DECORATION_RULES = "decoration-rules";
+    /**
+     * on an fo:inline or an fo:block, a tracked change's number: the anchor listener is told of each line holding an
+     * inline so marked, once for each change on it, and of an empty marked block's place (fop/CR-088; capability
+     * {@code anchor-lines}). It changes nothing in the layout, so docx4j's merging of like inlines stands.
+     */
+    public static final String CHANGE = "change";
+    /**
+     * on an fo:block, a tracked change's number for its paragraph mark (inserted, deleted or moved): the anchor
+     * listener is told of the block's last line, once, as a line of that change, as Word bars a paragraph's last line
+     * for its mark (fop/CR-088; capability {@code anchor-lines}).
+     */
+    public static final String CHANGE_MARK = "change-mark";
 
     /** on fo:root: w:hyphenationZone in twips - the largest gap this document's Word
      *  engine tolerates at the end of a line before it hyphenates the next word.

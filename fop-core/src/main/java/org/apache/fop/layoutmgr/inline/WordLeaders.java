@@ -17,7 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's leaders, moved from docx4j-export-fo's LBP (fop/CR-031, docx4j CR-071); a replaced
- * leader area keeps its adjusting info (fop/CR-058). See README.md, "Changes from Apache FOP 2.11". */
+ * leader area keeps its adjusting info (fop/CR-058); and hook leader-grid, a leader's step on the device's dots or on
+ * none (fop/CR-089). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -71,12 +72,65 @@ public final class WordLeaders {
 
     /** Whether leader characters step on Word's grid ({@code leaderGrid}). */
     private final boolean grid;
+    /** The grid's unit, millipoints: Word's 1/300 inch unless {@code docx4j:leader-grid} says otherwise; 0 for none,
+     *  a step being the character's advance, unrounded (fop/CR-089). */
+    private final int unit;
+    /** Whether a character's advance is taken at its size on the grid, the size rounded to the unit, half up, as
+     *  Word draws it: where {@code docx4j:leader-grid} states the grid (fop/CR-089). */
+    private final boolean snapSize;
 
     /**
      * @param grid whether leader characters step on Word's 1/300 inch grid ({@code leaderGrid})
      */
     public WordLeaders(boolean grid) {
+        this(grid, GRID_MPT, false);
+    }
+
+    /**
+     * @param grid whether leader characters step on a grid at all ({@code leaderGrid})
+     * @param unit the grid's unit, millipoints; 0 for none
+     * @param snapSize whether a character's advance is taken at its size on the grid
+     */
+    public WordLeaders(boolean grid, int unit, boolean snapSize) {
         this.grid = grid;
+        this.unit = Math.max(0, unit);
+        this.snapSize = snapSize;
+    }
+
+    /**
+     * Hook leader-grid (fop/CR-089): the leaders of a document whose fo:root says {@code docx4j:leader-grid}: a
+     * length, the device's dot (Word for Windows at 300 dpi 0.24pt, at 600 dpi 0.12pt), on which a leader character
+     * steps by its advance at its size on the dots, both rounded half up (docx4j-76's round dpiaudit, da02: Times
+     * New Roman 11 is drawn at 11.04, its full stop 2.76 = 11.5 dots at 300 dpi, a step of 12 = 2.88; 23 dots at
+     * 600, 2.76); or "none", Word for Mac's, a step of the character's advance at its stated size. Absent, Word's
+     * 1/300 inch from the stated size, as before.
+     * @param grid whether leader characters step on a grid at all ({@code leaderGrid})
+     * @param fo any node of the document
+     * @return the leaders' settings
+     */
+    public static WordLeaders forRoot(boolean grid, org.apache.fop.fo.FONode fo) {
+        org.apache.fop.fo.FONode root = fo;
+        while (root != null && root.getParent() != null) {
+            root = root.getParent();
+        }
+        String v = root instanceof org.apache.fop.fo.FObj
+                ? WordLineLayoutManager.foreignAttribute((org.apache.fop.fo.FObj) root,
+                        org.apache.fop.layoutmgr.word.WordLayoutElementMapping.LEADER_GRID)
+                : null;
+        if (v == null) {
+            return new WordLeaders(grid);
+        }
+        v = v.trim();
+        if ("none".equals(v)) {
+            return new WordLeaders(grid, 0, true);
+        }
+        try {
+            double pt = Double.parseDouble(v.endsWith("pt") ? v.substring(0, v.length() - 2).trim() : v);
+            int mpt = (int) Math.round(pt * 1000);
+            return mpt > 0 ? new WordLeaders(grid, mpt, true) : new WordLeaders(grid);
+        } catch (NumberFormatException e) {
+            return new WordLeaders(grid);
+        }
     }
 
     /** The font of an fo:inline's layout manager, or null for other managers.
@@ -149,11 +203,19 @@ public final class WordLeaders {
      *  @param mpt an advance, in millipoints
      *  @return the advance on the grid */
     public static int roundToGrid(int mpt) {
-        if (mpt <= 0) {
+        return roundToGrid(mpt, GRID_MPT);
+    }
+
+    /** An advance rounded to a grid's unit, half up, at least one unit (fop/CR-089).
+     *  @param mpt an advance, in millipoints
+     *  @param unit the unit, millipoints
+     *  @return the advance on the grid */
+    static int roundToGrid(int mpt, int unit) {
+        if (mpt <= 0 || unit <= 0) {
             return mpt;
         }
-        int units = (mpt + GRID_MPT / 2) / GRID_MPT;
-        return units > 0 ? units * GRID_MPT : GRID_MPT;
+        int units = (mpt + unit / 2) / unit;
+        return units > 0 ? units * unit : unit;
     }
 
     /**
@@ -188,9 +250,20 @@ public final class WordLeaders {
     }
 
     /** Step this leader character by {@code advance} rounded to Word's grid, as a character spacing on the
-     *  character itself; the step, or 0 where it is the advance already. */
-    private static int gridStep(TextArea c, int advance) {
-        int pitch = roundToGrid(advance);
+     *  character itself; the step, or 0 where it is the advance already. Where the grid is stated
+     *  ({@code docx4j:leader-grid}, fop/CR-089) the advance is first taken at the character's size on the grid, and
+     *  with no grid the step is the advance. */
+    private int gridStep(TextArea c, int advance) {
+        int a = advance;
+        if (snapSize && unit > 0) {
+            Object fs = c.getTrait(Trait.FONT_SIZE);
+            int size = fs instanceof Integer ? (Integer) fs : 0;
+            int snapped = (int) (Math.floor(size / (double) unit + 0.5) * unit);
+            if (size > 0 && snapped > 0) {
+                a = (int) Math.round(advance * (double) snapped / size);
+            }
+        }
+        int pitch = unit > 0 ? roundToGrid(a, unit) : a;
         if (pitch <= 0 || pitch == advance) {
             return 0;
         }
@@ -215,17 +288,45 @@ public final class WordLeaders {
      * @return the blank
      */
     public static int gridPhase(int from, int period) {
-        if (period <= 0 || from <= 0) {
+        return gridPhase(from, period, GRID_MPT);
+    }
+
+    /** {@link #gridPhase(int, int)} on a grid of {@code unit} millipoints (fop/CR-089).
+     *  @param from where the run begins, in millipoints from the page's left edge
+     *  @param period the run's step
+     *  @param unit the grid's unit
+     *  @return the blank */
+    static int gridPhase(int from, int period, int unit) {
+        if (period <= 0 || from <= 0 || unit <= 0) {
             return 0;
         }
-        int step = (period + GRID_MPT / 2) / GRID_MPT;      // the step, in grid cells
+        int step = (period + unit / 2) / unit;               // the step, in grid cells
         if (step <= 0) {
             return 0;
         }
-        int cells = from / GRID_MPT;                         // the tab's start, floored
-        int start = ((cells + step - 1) / step) * step * GRID_MPT;
+        int cells = from / unit;                             // the tab's start, floored
+        int start = ((cells + step - 1) / step) * step * unit;
         int phase = start - from;
         return phase > 0 ? phase : 0;
+    }
+
+    /**
+     * The blank before this document's leader run (fop/CR-089): on its grid as {@link #gridPhase(int, int, int)}, or
+     * with no grid the next whole multiple of the step from the page's left edge, as Word for Mac starts its runs
+     * (da02: Times New Roman 12 from 218.34 at 73 steps of 3.00, 219.00; Aptos 10 from 141.55 at 50 of 2.8567).
+     * @param from where the run begins, in millipoints from the page's left edge
+     * @param period the run's step
+     * @return the blank
+     */
+    public int phase(int from, int period) {
+        if (unit > 0) {
+            return gridPhase(from, period, unit);
+        }
+        if (period <= 0 || from <= 0) {
+            return 0;
+        }
+        long start = ((long) from + period - 1) / period * period;
+        return (int) (start - from);
     }
 
     /**
@@ -574,7 +675,7 @@ public final class WordLeaders {
         if (period <= 0 || width <= period) {
             return null;
         }
-        int phase = gridPhase(from, period);
+        int phase = phase(from, period);
         if (phase <= 0 || phase >= width) {
             return null;
         }
@@ -595,7 +696,7 @@ public final class WordLeaders {
      * <p>Changing the unit width does not change the run's width: the run keeps the IPD it was stretched to and
      * simply holds whole cells of the new step, with the remainder at the end - which is what Word draws too.</p>
      */
-    private static int gridPlacedStep(FilledArea run) {
+    private int gridPlacedStep(FilledArea run) {
         List<InlineArea> unit = run.getUnitAreas();
         if (unit == null || unit.size() != 1) {
             return run.getUnitWidth();
