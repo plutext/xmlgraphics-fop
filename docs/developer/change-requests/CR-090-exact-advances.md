@@ -80,7 +80,14 @@ an overlay of r147.
   (refused, as Word, which the first build had taken). real2 3640's line comes to -3.7 in docx4j's face and is taken;
   Word refuses it in Corbel 9.5, its substitute for Akkurat-Light, which docx4j doesn't draw: a font-substitution
   difference, as justcap's Corbel cases.
-- Pending: CI's command, the drop, and the corpus (fs9, docx4j's classes without and with the scratch font) on r7910.
+- **CI's command** on r7910: 4504 tests, 0 failures, checkstyle 0, spotbugs 0 (10ce53baa; the run before it, b8260cbd7,
+  failed spotbugs on an unconfirmed cast of `getFontMetrics()`, now read once).
+- **Drop r149** (`~/fop-renderers/r149-CR-090-10ce53baa/`, core sha256 55e8cd76...; events and util r142's; r7910
+  `~/cp/r149/`).
+- **The corpus** (fs9 on r7910, with the scratch `WordWidthsLazyFont` in front: `cp-fs9-r149x.txt`, `~/cp/ww-exact`),
+  r149x against r142: 539 the same, 16 date fields, one mover, real2 3640, away from Word (`wordcheck.py`: the
+  substitution case above). Without docx4j's side nothing reaches the new test: `exactCorrection` finds no font with
+  the interface (docx4j-76's control x782/x783 on r149 equals x778/x779, scores and events).
 
 ## 6. The first build, replaced
 
