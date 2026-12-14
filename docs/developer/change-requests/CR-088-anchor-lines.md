@@ -169,6 +169,20 @@ and 1.44 to 1.68, a unit above Word's 0.48 and 1.68 (open, §6).
   digits, every line in its place with its text equal once digit runs are masked (`datecheck.py`): date fields, r143
   run on the next UTC day. No corpus FO carries the new attributes.
 
+### 5.1 The gate
+
+docx4j-76 on r7910, 2026-12-14: **x772/x773**, docx4j's side (`docx4j:change` and `docx4j:change-mark` in place of the
+marker elements, decoration rules on; merged in docx4j at d984f6309) with its footer shapes, on r143.
+
+- Every change the marker elements had caused reverses: cell-emergency-break-runs 0.958 to 1.0, ndb 25897f5751 0.937
+  to 1.0, aeb0ace263 up, e1047ee31c and 1aff6b41d6 back to their values before phase 7.
+- The corpora and the commented sets unchanged. One real2 document down (9838), which docx4j-76 reads as docx4j's own
+  and is checking.
+- Before the gate, on r143 locally (docx4j-76): all 17 probes and the 73 ndb re-saves phase 7 had moved lay out
+  identically to bars off; the bars within 0.05pt (x) and 0.36pt (y) of Word's.
+
+Nothing against r143 from docx4j's side. **The merge is Jason's.**
+
 ## 6. Limits and open
 
 - Without `decoration-rules`, the doubles keep to FOP's single rules, not Word's.
