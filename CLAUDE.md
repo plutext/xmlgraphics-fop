@@ -217,6 +217,22 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 12:57. **NEXT: `fop/CR-099` (CR-096 phase 0c), ORDERED by Jason here: "CR-099 decisions 1 to 6
+as recommended. 7: don't bother." (CR-099 §7.1, aae32303f).** Design D (the re-read collected on demand as the walk
+reads it), the registry index as its last commit, the first build's scope of §4.1, a system-property switch kept.
+- **Now:** decision 5, the read-only Fable review, running (an agent with model fable; its file
+  `~/fop-session-tools/2026-12-15-cr099-0c/review-fable.md`). Read it, take each point against the code, record it as
+  CR-099 §11 with what changes, then build.
+- **The build:** a branch `CR-099-reread-on-demand` from `.5` in a worktree (as CR-098); the equality runs of §4.8
+  (D on and off: the layout tests, fs9 on r7910, the 0b reproducer, docx4j-76's probes) before a drop; CI on r7910;
+  then docx4j-76's control gate (0 movers expected) and the timing runs (CR-093 §10's documents and the 0b reproducer,
+  100/200/300 pages, against §6.1's 1.5 times the plain run). The merge is Jason's.
+- **CR-099 §2.5** (39920e12b): Jason asked "what if the font size was 6points or even 3 points?"; the walk's reach is
+  a height, about a page a pass and half a page past the edge, at 12, 6 and 3pt (86, 174, 348 elements a page).
+- Registry: CR-099 in_progress with a re-baseline, sent to docx4j-portfolio-9e. `.5` is local; its push is Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 12:47. **On Jason's word ("merge then close GitHub issue 1"): `fop/CR-098` (item 124's
 fault 2) is MERGED to `2.12-docx4j.5` at 70a627df0 (a merge commit); record commit after it.** The merged head: CI on
 r7910 4520/0, its core jar equal to r153's in every entry. **x816/x817 on r153 are the fork's baselines.** Enterprise
