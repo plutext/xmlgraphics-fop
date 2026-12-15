@@ -236,7 +236,9 @@ the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked
   moved box ends on the foot itself, its distance below falling past). CI 4540/0. fs9 r159 found 4253 (F4's hand-over
   kept a fixed box's band; now word bands only). Drop r161 (core 4ca42d72...), fs9 against r159 the same but the times
   and 4253 (back to r158's); 719 and 11256's pictures to Word's places from their paragraphs (CR-101 §3, 11d18eb68).
-  **At docx4j-76's gate** (control against x832/x833; the narrow candidate against x834/x835). The merge is Jason's. Open:
+  **GATED by docx4j-76** (CR-101 §3.1, 08b40e8be): control x836/x837 (f43f6ef305 up; 559dcf675c a mixed down, read here:
+  r158's line past the foot no longer covering an older 18pt title-segments difference); candidate x838/x839 no down,
+  seven up. x836/x837 on r161 the branch's baselines. **The merge is Jason's.** Open:
   2823 (F2(c)), a plain-XSL F4 test, Word's VML offset (not taken).
 - **`2.12-docx4j.5-SNAPSHOT` is in ~/.m2** (Jason's install at c4dae2ff5; its core r157's classes, the manifest only
   differing; sha256 eb168930...). docx4j then reverted its move to the snapshot on Jason's word there ("revert it and
