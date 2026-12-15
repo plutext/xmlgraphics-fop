@@ -1,9 +1,9 @@
 # CR-099: the flow read again after an edge only as far as the page breaker reads it (CR-096 phase 0c)
 
-- **Status:** ORDERED, not built. Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2 and in
-  parallel Write 0c's design"). Decided the same day (§7.1): decisions 1 to 6 as recommended, 7 not pursued (Jason:
-  "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Next: the independent review (§9), then the build on a
-  branch of its own from `2.12-docx4j.5`, after `fop/CR-098` (merged at 70a627df0).
+- **Status:** GATED PASS, not merged (§12.1). Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2
+  and in parallel Write 0c's design"). Decided the same day (§7.1): decisions 1 to 6 as recommended, 7 not pursued
+  (Jason: "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Reviewed (§11) and built (§12) the same day,
+  under Jason's standing order; gated by docx4j-76 on drop r156. The merge is Jason's.
 - **Serves:** `fop/CR-096` phase 0c, its §6.1 bound (i). The cost is in `fop/CR-093` §10 and CR-096 §13: with a body
   obstacle on every page, the time grows with the pages squared. Built, it unblocks CR-093 (whose "simpler route",
   CR-093 §9, takes a restart on every page) and lifts the cap on body obstacles that CR-096 §5 puts on phase 1.
@@ -571,3 +571,30 @@ the check mode and D off (04:14 to 04:27 UTC):
 - The check mode found nothing in either run.
 
 Handed to docx4j-76's control gate against x820/x821, with the timing runs of §5.
+
+### 12.1 The gate, 2026-12-15: PASS
+
+docx4j-76's gate x822/x823: fs112 (docx4j fbbb4be81) with r156's core, its sha256 checked, against x820/x821 (fs112
+on Central `.4`, docx4j's baseline since its P2 fix).
+- **Every scoreboard the same:** real, real2, real3, real-c2, the probes, ndb n and o, cn, balloons, docx4j CR-100's
+  probes. The leaders' text-layer changes don't reach a scoreboard.
+- **Events fewer in five documents, in no other:** 4083 (bcov 50 to 46, bcovi 72 to 60), 1616 (bcov 8 to 5, bcovi 4
+  to 2), 8985 (line 6 to 0), 8371 (linebig 30 to 0, line 48 to 18), 2451 (linebig 10 to 0). docx4j-76 read them by
+  the switch: on r156 the five give x822's counts on demand and x820's exactly with
+  `-Dorg.apache.fop.layoutmgr.rereadOnDemand=false`, their line parity and median dy the same both ways. They were
+  overflow warnings from breakings the eager re-read made and threw away, beside a band, of paragraphs that were laid
+  out later at their own width: nothing they named reached a page. (r7910 `~/evcheck-r156/`.)
+- **The acceptance of §5 (CR-096 §6.1), met:** CR-093 §10's a1 documents, docx to PDF, the median of three after a
+  warm-up, docx4j-76's machine, the classpath alike but the core (r153 against r156):
+
+| document | r153 | r156 | r156 against plain |
+|---|---|---|---|
+| plain, 100 / 200 / 300 pages | 1084 / 2196 / 3444 ms | 1084 / 2182 / 3417 ms | 1.00 |
+| wide | 2377 / 6950 / 14153 ms | 1198 / 2383 / 3630 ms | 1.11 / 1.09 / 1.06 |
+| narrow | 3784 / 12815 / 27327 ms | 1251 / 2549 / 4061 ms | 1.15 / 1.17 / 1.19 |
+
+  Linear: each further 100 pages costs the narrow document 1251, 1298 and 1512 ms on r156, the plain 1084, 1098 and
+  1235; on r153 the narrow document's time roughly doubled each time. Within 1.5 times plain: 1.19 at most. Logs:
+  `~/fop-session-tools/2026-12-15-cr099-build/timing-docx4j76/` (copied from docx4j-76's scratchpad).
+- **x822/x823 on r156 are the baselines** for `fop/CR-100`'s control gate; docx4j's own stays x820/x821 until CR-099
+  is released.
