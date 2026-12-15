@@ -224,17 +224,28 @@ them. F1 is fixed on branch `CR-100-anchor-in-narrow-band`, cut from `2.12-docx4
   - `KeepOnPageTestCase`: a narrow drawing at its anchor, moved up over its line, goes on with it, both modes (fails
     without the change: the anchor on page 1); a narrow drawing moved up below the anchor's line leaves it;
   - CI's command on r7910 4537 tests, 0 failures, checkstyle 0, spotbugs 0.
-- **11741 is not changed by it:** on docx4j's lines its band ends 0.2pt above the foot (785.0 against 785.2), so it
-  isn't moved and no rule fires. Word's lines there are 0.2pt lower (698.6 for 698.4), which puts its band past the
-  foot. The pitch is docx4j's.
+- **11741, corrected:** this section first said the fix wouldn't move 11741, its picture's foot being 0.2pt above the
+  body's (785.0 against 785.2). That was wrong: it left out the picture's bottom wrap distance, 0.25pt, which puts the
+  band's foot 0.05pt past the body's, so r157 moved it up by that and kept the anchor beside it. On r158 the anchor's
+  line opens page 32 (82.3), as Word's and x824's do; 56 pages, Word's count (with `narrowBoxAsObstacle=true`,
+  `~/fop-session-tools/2026-12-15-cr100-f/f11741/`). docx4j-76's gate found it.
 - **Drop r158** (1ce48185b; `~/fop-renderers/r158-CR-100-1ce48185b/`, core sha256 caaeac73...; events and util r153's;
   r7910 `~/cp/r158/`): against r157 only `PageBreakingAlgorithm` and its two inner classes differ. fs9 on r7910 against
   r157 (10:28:33 to 10:40:42 UTC): 554 of 556 the same, 5361's and 11875's times the others.
 - **Handed to docx4j-76's gate:** the control, its default form on r158 against x830/x831 (0 movers: it marks only
   bands that clear the column); the candidate, `narrowBoxAsObstacle=true` on r158 against round 1's x826/x827 on
   r157 (float-foot-crossing cases 4 and 6 back at Word's, nothing else moved).
-- **The control PASSED** (docx4j-76): x832/x833, docx4j's default form on r158 against x830/x831, 0 changed in every
-  set, events equal. The candidate x834/x835 against x826/x827 is running.
+- **GATED PASS** (docx4j-76):
+  - the control, x832/x833: docx4j's default form (3296c0c7d, fs114) on r158 against x830/x831, 0 changed in every
+    set, events equal;
+  - the candidate, x834/x835: fs114 with `narrowBoxAsObstacle=true` on r158 against x826/x827 (fs113 on r157, the
+    same FOs). No down. Up: float-foot-crossing 0.981 to 1.0 (Word's again), 11741 0.991 to 0.994 (x824's again),
+    561 0.9333 to 0.9578, above the default form's 0.9411 (so the fix reaches F2's 561 too; how is unread). Events:
+    real2's bcov 215 to 214, nothing else.
+  - With the property on, against docx4j's default form (x830), six documents are still down: 11783 (F3), 7923 and
+    559dcf675c (F2), 5123 (F5), 49fe5bd42a (F4), and badc3ff7cc (docx4j's own box size). docx4j keeps the property
+    off.
+  - **x832/x833 on r158 are the branch's baselines.** The merge is Jason's.
 
 ### 7.2 F2 to F5 (reproduced, not built)
 
