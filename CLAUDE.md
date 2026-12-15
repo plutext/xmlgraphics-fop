@@ -227,9 +227,11 @@ the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked
 - **F2 to F4 reproduced, not traced or built** (CR-100 §7.2): a band armed where its holder first lay (561; not
   CR-100's alone), an empty holder's line between side-by-side bands (11783), lines over stacked bands
   (49fe5bd42a). F5 wants docx4j-76's Word probe.
-- **docx4j-76 asked for `mvn install` of `2.12-docx4j.5-SNAPSHOT` into ~/.m2** (Jason in its session: depend on the
-  snapshot, `.5` not released yet). Installs are Jason's: the recipe went to him. When it's in, send docx4j-76 the core
-  jar's sha256 and compare it with r157's entry for entry (`~/fop-session-tools/2026-12-15-release-4/jarcmp.py`).
+- **r158's control PASSED** (x832/x833 against x830/x831, 0 changed, events equal); the narrow candidate x834/x835
+  against x826/x827 is running.
+- **`2.12-docx4j.5-SNAPSHOT` is in ~/.m2** (Jason's install at c4dae2ff5; its core r157's classes, the manifest only
+  differing; sha256 eb168930...). docx4j then reverted its move to the snapshot on Jason's word there ("revert it and
+  stay on .4", 7f07579a6), so nothing depends on it; no re-install is owed after r158 merges.
 - r7910 keeps fs9 r157 and r158.
 
 The paragraph that follows is the state before it, kept.
