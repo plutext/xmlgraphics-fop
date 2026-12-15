@@ -1,8 +1,10 @@
 # CR-100: a paragraph-placed box kept on its page, as Word keeps it (CR-096 phase 1)
 
-- **Status:** ORDERED, not built. Written 2026-12-15 by the fork session under Jason's standing order of that day
-  ("ok push .5 now then let CR-099 run through its review and build, with phase 1 after it. don't stop to ask me
-  anything unless absolutely necessary"). The marker and its values were agreed with docx4j-76 the same day.
+- **Status:** BUILT, not gated, not merged (§6). Written 2026-12-15 by the fork session under Jason's standing order
+  of that day ("ok push .5 now then let CR-099 run through its review and build, with phase 1 after it. don't stop to
+  ask me anything unless absolutely necessary"). The marker and its values were agreed with docx4j-76 the same day.
+  Built the same day on branch `CR-100-keep-on-page`, stacked on `fop/CR-099`'s; its merge follows CR-099's and is
+  Jason's.
 - **Serves:** `fop/CR-096` phase 1 (§4.2, §5), with Word's rounds floats0, floats1 (CR-096 §12) and phase1 (§15),
   and docx4j's trial (§14). The bench's 49fe5bd42a, 63db0bebfc and 854e54d0d4 (up to 124 points, CR-096 §5). Enterprise
   CR-001 §6.6 items 8 and 123's float cases.
@@ -102,3 +104,45 @@ holder isn't on the page. To check with the marker on fz178 and fz179, which r15
 ## 5. Size
 
 2 to 4 days (CR-096 §5), more if §3.3's tables need work.
+
+## 6. As built, 2026-12-15
+
+On branch `CR-100-keep-on-page`, stacked on `CR-099-reread-on-demand` at 2fd347e9c, in the worktree `../fop-cr100-wt`;
+code c8cf00f25.
+
+**The code:**
+- `WordLayoutElementMapping.KEEP_ON_PAGE`; `Obstacle.setKeepOnPage`, `getKeepOnPage` (none for a page-relative
+  obstacle or one not marked `anchored-band`), read in `BlockContainerLayoutManager.markWordBand`, an unknown value
+  warned of and ignored.
+- `PageBreakingAlgorithm.armObstacleHeldBy`, after the clamp and the overlap shift:
+  - the move (§3.2) to the body's foot, or the paper's (`paperFootInBody`, the viewport's height less the column's
+    top), the settled drawing's place moved with it;
+  - the deferral with the paragraph, for a marked drawing, only where the band at the foot clears the column and the
+    holder's first line (the holder plus the next content box) reaches into it; the deferral's figures stay the band
+    as placed;
+  - a marked drawing in a paragraph that keeps its lines together is taken as unmarked (`holderKeptTogether`): Word
+    sends the paragraph and its drawing over together (fz178, fz179; the move had narrowed the lines above the
+    paragraph on the page it left);
+  - a lone marked band that clears the column at the foot, lying ahead of its holder, with a legal break after the
+    holder's first line above it (`legalBreakAfterHolderWithin`): no edge; the page's breaks after the holder whose
+    content crosses its top are too long (`computeDifference`, `keptFootPageStart`), so the page ends above it and a
+    table's rows that fit stay (fz160, where the edge, which can't be taken inside a table, had let the rows run
+    over the band); the band goes into the page's set as well, for a list read again on the page after another
+    drawing's edge (fz146).
+- `Docx4jFop.OBSTACLE_KEEP_ON_PAGE`, the 54th capability.
+
+**Measured** (docx4j-76's FOs with its switch `wideBoxAsObstacle`, the marker added by each probe's mode, through
+docx4j's managers with RenderFo on r154; `~/fop-session-tools/2026-12-15-cr100/`, `cmpround.py`, `runall.sh`,
+`runtrial.sh`):
+- Round phase1 against Word: 1947 to 2266 of 2531 reader lines. At Word's now: fz143, fz145 to fz147, fz150, fz151,
+  fz159 to fz162, fz165, fz166, fz168, fz171, fz172, fz178 and fz179 as before. Left: P2's spacing (fz149, fz152,
+  fz154, fz155, fz157, fz158: docx4j's, fixed at fbbb4be81; with its form 255 of 255), P5's kept paragraph beside a
+  page-placed band (fz174 to fz177) and P6's notes (fz182 to fz185), fop/CR-098's open limits.
+- The §14 trial's probes against Word for Windows: 1106 to 1327 of 1349; fz04, fz06, fz08, fz68, fz70 to fz72, fz82
+  to fz85, fz88 and fz89 to Word's line for line; none worse.
+- `KeepOnPageTestCase`: nine shapes, both modes where the mode applies; six fail without the change, the other three
+  pin what it keeps (no move where the anchor's line falls in the band, nothing between the feet, a kept paragraph).
+
+**Next:** CI on r7910, a drop on CR-099's, fs9 against it (no corpus FO carries the marker: the same), then docx4j-76's
+gate: the control (no marker), then docx4j writing the marker with `wideBoxAsObstacle`, the bench's 49fe5bd42a,
+63db0bebfc and 854e54d0d4 among the movers to read.
