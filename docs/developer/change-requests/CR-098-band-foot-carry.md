@@ -94,7 +94,20 @@ page's flow within the body.
   - rq03: unchanged, as Word's;
   - rq21: the paragraph's second line kept beside the shape at 755.27 (Word 755.09), and page 2 opens with the third
     at 85.79 (Word 85.49).
-- **The build:** CI's command on r7910, a drop and fs9 against r152: §5.1 when run.
+- **The build:**
+  - CI's command on r7910 at 85f76efa9 (11:51 to 11:55): 4520 tests, 0 failures, checkstyle 0, spotbugs 0.
+  - Drop r153 (`~/fop-renderers/r153-CR-098-85f76efa9/`, the core jar from that build, sha256 ac8aff53...; events and
+    util r152's; r7910 `~/cp/r153/`). Against r152's jar only `PageBreaker`, `PageBreakingAlgorithm` and
+    `LineLayoutManager`, with their inner classes, differ, and `LineLayoutManager$LinesBeforePosition` is new.
+  - The cuts and rq01, rq03 and rq21 on r153: as with the overlay above.
+- **The corpus** (fs9 on r7910, r153 against r152, 556 documents, the corpus fingerprint 9f7c0130, mutool 1.23.10): no
+  line moves. 540 differ in bytes only, the producer's version (`.5-SNAPSHOT`). The other 16 differ in their DATE and
+  TIME fields alone, r152 having run the day before: 15 in digits only (`datecheck.py`), and 5361's "Printed ... PM"
+  line, read at 12:56 AM. No corpus document has a band crossing the foot in fs9's FOs (as for CR-094).
+
+### 5.1 The gate
+
+docx4j-76's, on r153: pending.
 
 ## 6. Not addressed
 
