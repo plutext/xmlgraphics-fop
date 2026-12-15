@@ -486,11 +486,37 @@ public class PageBreaker extends AbstractBreaker {
         private boolean separatorMade;
         private int exposed;
         private int children;
+        // the page-sequence's state the lines of a re-read list are broken in, as the eager list read it when the
+        // pass began: the edge's handling after the walk sets them for the next pass, and a pull made then would
+        // break its lines at the next pass's widths (CR-099 §4.7)
+        private final int startIntrusion;
+        private final int endIntrusion;
+        private final int[] bandSegments;
 
         ReReadSource(FlowLayoutManager.Collector collector, LayoutContext context, int startsOn) {
             this.collector = collector;
             this.context = context;
             this.startsOn = startsOn;
+            startIntrusion = pslm.getStartIntrusionAdjustment();
+            endIntrusion = pslm.getEndIntrusionAdjustment();
+            bandSegments = pslm.getBandSegments();
+        }
+
+        /** One flow child collected in the page-sequence's state the pass began with. */
+        private boolean collectOne() {
+            int sia = pslm.getStartIntrusionAdjustment();
+            int eia = pslm.getEndIntrusionAdjustment();
+            int[] segments = pslm.getBandSegments();
+            pslm.setStartIntrusionAdjustment(startIntrusion);
+            pslm.setEndIntrusionAdjustment(endIntrusion);
+            pslm.setBandSegments(bandSegments);
+            try {
+                return collector.next(raw);
+            } finally {
+                pslm.setStartIntrusionAdjustment(sia);
+                pslm.setEndIntrusionAdjustment(eia);
+                pslm.setBandSegments(segments);
+            }
         }
 
         public List<ListElement> collected() {
@@ -518,7 +544,7 @@ public class PageBreaker extends AbstractBreaker {
                 boolean more = true;
                 int n = Math.max(FIRST_PULL, children);
                 for (int i = 0; i < n && more; i++) {
-                    more = collector.next(raw);
+                    more = collectOne();
                     children++;
                     ON_DEMAND_CHILDREN.incrementAndGet();
                 }
