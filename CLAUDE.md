@@ -217,6 +217,32 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 12:05. **On Jason's word ("fix Fault 2 and in parallel Write 0c's design"):
+`fop/CR-098` (item 124's fault 2, issue 1) is BUILT, its fs9 run on r7910 going, docx4j-76's gate next; `fop/CR-099`
+(CR-096 phase 0c's design) is WRITTEN, proposed, nothing built. The main tree is on `2.12-docx4j.5`; CR-098 is in the
+worktree `../fop-cr098-wt`.**
+- **`fop/CR-098`:** branch `CR-098-band-foot-carry`, cut from `.5` at 800d45d6e; code 85f76efa9, docs 537c9ee1a (the
+  CR, the README row, the `.5` release note, which is created with it).
+  - (a) an end edge at the last legal break whose content fits above the foot; (b) where none does, an end edge at the
+    list's start, the list read again on the next page; (c) in page-sequences with obstacles, a restart counts the
+    paragraph's earlier lines toward its orphans (`LineLayoutManager.LinesBeforePosition`).
+  - Word's rq01, rq03, rq21 line for line through docx4j's managers; issue 1's cut fixed. `BandFootCarryTestCase` (six,
+    both modes, all fail on r152); `BandPastFootTestCase`'s widows cases tightened to the body.
+  - CI on r7910 4520/0, checkstyle 0, spotbugs 0. Drop r153 (`~/fop-renderers/r153-CR-098-85f76efa9/`, core sha256
+    ac8aff53...; events and util r152's; r7910 `~/cp/r153/`). fs9 r153 against r152 started 00:55:52 UTC.
+  - Next: read fs9, then hand r153 to docx4j-76's gate. The merge is Jason's. At the merge: CR-098's head block,
+    the `.5` note's gate line, Enterprise item 124's fault 2 closed in the fork (`git status` first), the registry's
+    done, issue 1 closed on GitHub (Jason's word).
+  - Tools: `~/fop-session-tools/2026-12-15-cr098/` (cuts, `foot.py`, `runfo.sh`, `tc/` for the test shapes).
+- **`fop/CR-099`** (e78d45de7): design D, the re-read collected on demand, the index as its last commit; 9 to 13 days,
+  after CR-098; seven decisions for Jason (§7), a Fable review first. Written by a forked agent, reviewed here.
+- **Registry** (portfolio a582b3b): CR-098 in_progress, CR-099 proposed, CR-096's notes, `fop/release-2.12-docx4j.5`
+  proposed. A COLR CR, if ordered, is `fop/CR-100`.
+- **`.4`:** Central still 404 at 11:53. When Jason says it is out: verify, tag, sha256s to docx4j-76, registry done,
+  and the `.4` record on `.5`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 10:40. **Work is on `2.12-docx4j.5` (`2.12-docx4j.5-SNAPSHOT`), cut by Jason from the `.4`
 version commit 2935a3b75 while Central was still publishing `.4`. Its first commit moves the `revision`, the `<scm>`
 lines, CI's lists, the README and this file's branch rules to `.5`; local until Jason pushes it.**
