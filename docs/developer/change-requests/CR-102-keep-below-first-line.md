@@ -130,6 +130,20 @@ without a new marker. docx4j-76 agreed.
 (`f196a53adf5a3ec9eb9df0578023bf7699eb074a4a8fe85c2378f8db4ac6d9d2`). Events and util are r161's. Against r161's core,
 `Obstacle` and `PageBreakingAlgorithm` differ, nothing else.
 
+### 3.1 The gate, 2026-12-16
+
+docx4j-76 on r7910, drop r162 (core sha256 matched; events and util `.4`'s, as in every r161 gate):
+- **Control x856/x857** (fs115 default on r162, against x840/x841 on r161): 0 changed in every set, events equal.
+- **Candidate x858/x859** (fs115 with `narrowBoxAsObstacle=true` on r162, against x842/x843 on r161): events equal, no
+  down.
+  - 11783: 0.7236 to 0.7455, the default form's score.
+  - 2823: 12 pages to Word's 11 (page parity 0.8644 to 0.9977), line for line the default form; line parity unchanged
+    at 0.9977.
+- **The property on against off, both on r162** (x858 against x856): no down anywhere. Up: 49fe5bd42a 0.909 to 0.961,
+  4994 0.90 to 0.954, 561 0.941 to 0.958, 7923 0.948 to 0.959, 6614, 7046. 11783 no longer keeps the property off; docx4j
+  turns it on at its move to `.5` (Jason's plan, step 5).
+- **x856/x857 and x858/x859 on r162 are the branch's baselines.** The merge is Jason's.
+
 **Found, not phase 1's, not built:**
 - **2823, both forms:** pages 10 and 11 are 12.2pt low. The fork prints a header there ("Pagina 8 van 7",
   "Pagina 1 van 7") which Word's pages don't have, so the measured header pushes the body down. That's the start of
