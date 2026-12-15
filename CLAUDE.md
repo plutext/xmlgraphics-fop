@@ -231,7 +231,13 @@ CR-101, 54 capabilities (CR-101 adds none); local past origin's 14645b9ab, the p
   taken); item 126's fix; CR-096 phases 2 to 6; the push and release of `.5`.
 - `2.12-docx4j.5-SNAPSHOT` in ~/.m2 is still Jason's install at c4dae2ff5 (r157's classes); docx4j stays on `.4`, so no
   re-install is owed.
-- r7910 keeps fs9 r159 and r161.
+- **r7910's disk (Jason, 2026-12-16, relayed by docx4j-76 after its root drive filled during gate x844):** "Each run
+  should clean up after itself!"; "Scoreboards, events, timings, class lists and logs move to the other drive"
+  (`/data`). The fork's records, class lists and logs, and the fs9 baseline r161, are now under
+  `/data/fidelity/fork/`, linked from their old `~/fork/` paths. fs9 r159's FOs and PDFs are deleted, its logs kept.
+  From now on, fs9 runs write to `/data/fidelity/fork/fs9/rNNN`, and `~/fork/fs9/clean-run.sh` deletes the older run's
+  FOs and PDFs after each comparison. `rci.sh` copies the jars to `~/fork/ci/jars`, so take a drop from there, and
+  then removes every `target/`. Memory `r7910-offload-machine`.
 
 The paragraph that follows is the state before it, kept.
 
