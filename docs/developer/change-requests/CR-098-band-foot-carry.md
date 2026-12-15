@@ -107,7 +107,23 @@ page's flow within the body.
 
 ### 5.1 The gate
 
-docx4j-76's, on r153: pending.
+docx4j-76 on r7910, 2026-12-15 (01:17 to 01:28 UTC): **x816/x817** (fs110 with r153's core, sha256 ac8aff53...
+checked) against x814/x815 (fs110 on r151, which equals r152 on the corpus): **PASS**.
+- The four corpora's scores byte-identical to x814's; the probes, cn, cn balloons and the cr100 probes unchanged;
+  events equal per kind in both halves.
+- ndb n, o and n balloons: three changed, all up, none the renderer's: dd9c48af48 0.9375 to 0.9643, 714166b02d
+  0.7436 to 0.7692, badc3ff7cc_file_196 0.9283 to 0.9327 (o: 0.7220 to 0.7265). Each prints the date, x814 having run
+  the day before; none has a `fox:wrap` in its FO, and dd9c48af48 no anchored object. 4792f8c6c1 didn't move.
+- docx4j's HEAD with its held changes, through the fidelity harness on r153 (vm-common faces), against Word for Mac:
+  - rq01: page 1 ends at 741.47 (Word 741.62), the carried line opening page 2 at 86.64 (Word 86.66); on r147 its
+    lines ran to 785.42;
+  - rq03: Word's lines (lost on r147; CR-094's);
+  - rq21: page 1's last line beside the shape at 756.12 from x 181 (Word 756.26 from x 181), page 2 at 86.64 (Word
+    86.66);
+  - rq02 and rq20 (footer shapes) unchanged, `fop/CR-093`'s.
+- **x816/x817 on r153 are the branch's baselines.**
+
+**The merge is Jason's.**
 
 ## 6. Not addressed
 
