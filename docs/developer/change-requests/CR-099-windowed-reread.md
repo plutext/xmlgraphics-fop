@@ -97,8 +97,28 @@ the walk only: reads through an iterator, and reads after the walk (§4.6), are 
 | wide-100, FOP's own layout | 101 | 418,302 | 8,447 (2.0%) | 88 | 47 |
 | docx4j narrow-100 and wide-100, Word mode (fs9's harness) | 300 | 1,419,220 | 27,098 (1.9%) | 185 | 53 |
 
-- A page holds about 86 elements in FOP's layout and about 98 in docx4j's. So the walk reads at most a page in FOP's
-  layout, and at most two pages in docx4j's.
+- **The reach is a height on the page, not a count of elements.** A pass reads from its list's start to its edge, which
+  is at most the distance between two consecutive edges, and then about half a page past the edge, until no node is
+  still active. So in FOP's layout the walk reads at most about a page, and in docx4j's wide documents, where a list
+  after a band's foot runs to the next page's band, at most about two pages (185 elements at 88 a page, never more
+  than 53, 0.6 of a page, past the edge; docx4j's narrow documents at most 98 at 96 a page).
+- **Measured at three text densities** (Jason's question, 2026-12-15: "what if the font size was 6 points or even 3
+  points?"), the 0b reproducer's narrow-100 (`gen2.py`, one shape a page, one-line paragraphs on lines of 16, 8 and 4pt),
+  FOP's own layout on r152:
+
+| text | elements a page | the walk read of those collected | most read in a pass | most read past the edge |
+|---|---|---|---|---|
+| 12pt on 16pt | 86 | 12,909 of 888,802 (1.5%) | 88, 1.02 pages | 47, 0.55 pages |
+| 6pt on 8pt | 174 | 25,715 of 1,777,402 (1.4%) | 176, 1.01 pages | 93, 0.53 pages |
+| 3pt on 4pt | 348 | 51,127 of 3,534,602 (1.4%) | 350, 1.01 pages | 185, 0.53 pages |
+
+  - The walk's reach is a page whatever the density; in elements it grows with the density, as the plain run's cost
+    does. So D's cost stays a fixed multiple of the plain run's at any density, and grows with the pages, not their
+    square.
+  - Today's cost grows with both: narrow-200 against plain-200 is 3.69 against 0.21s at 12pt, 7.44 against 0.47s at
+    6pt, and 14.99 against 0.86s at 3pt (the median of two, `out/density-times.txt` in the 0b tools).
+  - A denser page holds more lines beside a band (13 at 3pt against 4 at 12pt), but no more edges: edges come with the
+    bands, not the lines.
 - Each list holds the rest of the flow: up to 882 elements at 10 pages, 9,756 in docx4j's.
 - At 10 pages narrow, the walk alternates between the band's foot (edge 7, highest read 46) and the next band's top
   (edge 79, highest read 81).
