@@ -144,6 +144,11 @@ docx4j's managers with RenderFo on r154, and again on r156 with the same counts;
 - `KeepOnPageTestCase`: nine shapes, both modes where the mode applies; six fail without the change, the other three
   pin what it keeps (no move where the anchor's line falls in the band, nothing between the feet, a kept paragraph).
 
-**Next:** CI on r7910, a drop on CR-099's, fs9 against it (no corpus FO carries the marker: the same), then docx4j-76's
-gate: the control (no marker), then docx4j writing the marker with `wideBoxAsObstacle`, the bench's 49fe5bd42a,
+**Drop r157** (7ac7c3a1e, the code the same as fe05e8532 after the rebase on CR-099's gate record;
+`~/fop-renderers/r157-CR-100-7ac7c3a1e/`, core sha256 7e20ffb9...; events and util r153's; r7910 `~/cp/r157/`): CI's
+command 4535 tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9 on r7910 against r156 (04:47 to 05:01 UTC):
+all 556 the same but 5361's and 11875's dates; no corpus FO carries the marker.
+
+**Next:** docx4j-76's gate: the control against x822/x823 on r156 (no marker), then docx4j writing the marker with
+`wideBoxAsObstacle` (CR-096 phase 1's docx4j side, Jason's word in docx4j-76's session), the bench's 49fe5bd42a,
 63db0bebfc and 854e54d0d4 among the movers to read.
