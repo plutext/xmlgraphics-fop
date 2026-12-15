@@ -2,7 +2,8 @@
 
 - **Status:** PROPOSED (design), nothing built. Ordered by Jason on 2026-12-16: "do step 3; have phase 3 join the
   review". The fork's step 3 is the design review of CR-096 phase 2, and phase 3 joins it. This draft is for an
-  independent review before any build, as CR-050, CR-081, CR-093 and CR-099 had. The decisions are Jason's (§9).
+  independent review before any build, as CR-050, CR-081, CR-093 and CR-099 had. The review is in (§11); the
+  decisions are Jason's (§9).
 - **Serves:** Enterprise CR-001 §6.6:
   - item 114 (a cell's text round an object anchored in it; "neither for now", 2026-12-11; §9, decision 4);
   - item 119's remainder (`fop/CR-087` narrows the holder's own block only, sets no line below a band and lays `both`
@@ -15,6 +16,27 @@
 - **Upstream:** none. Apache FOP has no obstacles (`fop/CR-024`), and its static content and cells know no wrap.
 - **Registry:** `fop/CR-103`, proposed.
 
+**Revised 2026-12-16 after the independent review** (§11; a Fable agent that didn't write the design, read-only).
+Each finding was checked against the code before it was taken. What changed:
+- **The registration walk stops at a table cell** (§4.2, §4.3). In phase 2, a marked container in a header's cell
+  takes CR-087's path, as it does today.
+- **Every `fox:wrap` container in a cell** is kept off the page's registry and the page-sequence's flag, marked or
+  not (§4.2). The marker's risk is restated as a risk on a renderer without `cell-wrap` (§6).
+- **The cap's page height** comes from the page-sequence's current page, never from a cell's stack limit, which
+  Apache's cell sets to 0 for its children (§4.10, §4.11).
+- **Page-anchored (`fixed`) shapes in a region** are out of the first build, said so, with a probe and a decision
+  (§1.2, §4.14, §8, §9).
+- **Pass 1** is a collection on recreated managers inside the owner's own collection, never CR-018's layout. The
+  drawn shift moves the container's absolute offset; it never makes a fixed viewport (§4.8, §4.15).
+- **Smaller changes:**
+  - the two-pass trigger reads the band's top and skips a holder that opens its context (§4.8);
+  - the drop is carried into the breaker's own heights (§4.6);
+  - the growth box has a position and lies inside the keep (§4.10);
+  - the keep's mechanism through the stepper is stated, and it is per cell (§4.11);
+  - corrections in §2.1, §2.4 and §4.5.
+- **Sizes, probes and decisions** revised (§5, §8, §9), with three decisions added: fixed shapes, docx4j's fs118
+  rule under `cell-wrap`, and the cap's page height.
+
 Code is cited at 14b4c6b50 on `2.12-docx4j.5`. Paths are under `fop-core/src/main/java/org/apache/fop/`. Bench and
 corpus documents are cited by id and measurement only. Nothing was built, rendered through the fork or run for this
 draft. Word's PDFs and the docx files were read with `mutool` and a scratch XML reader. Where a claim rests on reading
@@ -24,11 +46,11 @@ code and not on a run, it says so.
 
 ### 1.1 In
 
-- **Phase 2, a region.** In a header or footer (`fo:static-content`), the band of a positioned container marked for
-  the local way (§4.2) narrows the lines of every paragraph it meets, not only its holder's block. A line with no room
-  beside the band is set below it. Lines run on both sides of a mid-column band, in segments (J, §2.1). The band is
-  placed once, from where its holder lies without it (I). The region's extent is its lines as laid, so the body
-  follows through `fop/CR-018`. Word mode only.
+- **Phase 2, a region.** In a header or footer (`fo:static-content`), the band of an absolutely positioned container
+  marked for the local way (§4.2) narrows the lines of every paragraph it meets, not only its holder's block. A line
+  with no room beside the band is set below it. Lines run on both sides of a mid-column band, in segments (J, §2.1).
+  The band is placed once, from where its holder lies without it (I). The region's extent is its lines as laid, so
+  the body follows through `fop/CR-018`. Word mode only.
 - **Phase 3, a table cell.** The same lines in a cell's context, plus three things a cell needs:
   - a block-level rule: a nested table or a fixed-width container beside a band fits in the room or goes below;
   - the cell's growth to contain its bands;
@@ -36,7 +58,7 @@ code and not on a run, it says so.
 
   The cell driver takes docx4j's placement as its input: a nested floating table's top and its order in the cell are
   docx4j's (round celltable1, §1.3). The fork adds the lines beside it and the cell's growth.
-- **One geometry, two drivers** (the review's condition, CR-096 §4.3): the free segments between a top and a foot are
+- **One geometry, two drivers** (CR-096's review's condition, its §4.3): the free segments between a top and a foot are
   one class that `PageBreaker` calls too (§4.1).
 
 ### 1.2 Out
@@ -51,6 +73,18 @@ code and not on a run, it says so.
 - **Paint order** (phase 5), outlines (phase 6), FOP's own line breaking (§4.13).
 - **Frames** keep `fop/CR-087`'s path (§4.2). Whether Word's frame in a header narrows lines beyond its next paragraph
   is unmeasured.
+- **A page-anchored (`fixed`) shape in a header or footer** (review finding 4; decision 12). docx4j writes a picture
+  positioned against the page as a fixed container. CR-087 refuses one (`registerLinesObstacle`, 807), and this design
+  takes only absolute containers into a context, so a fixed shape's lines stay as today, running under it.
+  - The phase 2 probes read as paragraph-relative, though their readings don't state the anchor (fz49 to fz53, fz112,
+    fz139, fz140). The two bench documents are column- and paragraph-relative (§2.4). So the rules here are measured
+    for absolute containers only.
+  - Bringing them in needs the page-to-region translation per layout. CR-048's walk takes region-before's top as its
+    anchored edge, and region-after's as its foot less its extent (`PageSequenceLayoutManager.addBands` 200-201).
+    - A header's translation is therefore the same on the measuring page and the real one: read, not run.
+    - A footer's depends on its extent, which depends on the lines the shape narrows: a circle.
+
+    §8's P9 asks Word first.
 
 ### 1.3 What changed since CR-096 §4.3
 
@@ -96,7 +130,7 @@ floats0 and floats1, CR-096 §12). "Mac" means Word for Mac only. Readings are f
 | R2 | a line is beside the band while its text crosses it: fz49's fourth line, below the shape's foot, is centred in the column | fz49 | both |
 | R3 | a centred line centres in its room beside the band | fz49 (x 181 to 523.3); 715d3d2b67 (CR-096 rule 19) | both; Mac |
 | R4 | where the band leaves no room, the lines go below its foot, distance included (a 445pt shape with 9pt above and below: the first line's top at 84.4, its baseline 95.8) | fz50 | both |
-| R5 | a word wider than the room goes below the band's foot, and the lines after it follow below | fz112 (line 2 at 86.6); 715d3d2b67 (§2.4) | both; Mac |
+| R5 | a word wider than the room goes below the band's foot. fz112's later lines are below the band whatever the rule, so it measures the drop alone (review finding 16) | fz112 (line 2 at 86.6); 715d3d2b67 (§2.4) | both; Mac |
 | R6 | a band above its holder narrows the lines before the holder (a shape 20pt above paragraph 3: lines 1 and 2 beside it) | fz51; 28edf41599 | both; Mac |
 | R7 | I: the band stays where its holder would be without it | fz139 | both |
 | R8 | J: a mid-column picture sets the lines in two segments | fz140 | both |
@@ -145,13 +179,21 @@ From the docx (DrawingML `wp:anchor`, VML `w10:wrap`, `w:tblpPr`) and Word for M
 - **715d3d2b67** (44.8 points; CR-096 §5, phase 2). The default header holds 11 paragraphs. Paragraph 1 holds a
   square, both-sides picture, 81.85 by 86.63pt, at column −45.75 and paragraph +20.63, with distances of 12. Word
   draws it at x 26.3, y 56.6 to 143.2. Its room in the column starts past 120.1, so text has the right side only.
-  Paragraphs 1 to 6 are beside it, centred in the room. Paragraph 7 is one unbroken run 437.5pt wide, wider than the
-  room, and goes below the band's foot (its glyphs from y 164.6).
+  Paragraphs 1 to 6 are beside it:
+  - paragraphs 1 and 3 to 6 are centred, with indents of −9 and −31.5pt, a range of 63 to 571.5pt; they centre in the
+    room from 120.1 to 571.5 (the room's centre 345.8; measured 347.6 to 352.8, trailing spaces included);
+  - paragraph 2 is not centred: its left indent of 243pt puts it in the room (x 315.0), clear of the band. It tests a
+    paragraph whose own range the band doesn't reach (review finding 7).
+
+  Paragraph 7 is one unbroken run 437.5pt wide, wider than the room, and goes below the band's foot (its glyphs from
+  y 164.6).
   - **Needs:** R1, R3, R5, R10. One side; no segments.
 - **28edf41599** (42.6 points). The header is at 57.6pt. Paragraph 1 holds a square, both-sides picture, 101.25 by
   101.33pt, at column −4.42 and paragraph **−35.85**, with side distances of 9. Word draws it at x 67.6, y 21.75 to
   123.05. Paragraphs 1, 2 and 3 are beside it, centred in the room right of 177.8; paragraph 3 takes two lines there.
-  Paragraph 4 is at full width (its line from 130.2).
+  Paragraph 4 is at the full width of its own range: its left indent of 99pt makes that 171 to 540, and it centres
+  there at 357 (its line from 130.25). Its distances above and below are 0, so the band's foot is 123.05 and that line
+  is below it (R2).
   - **Needs:** R1, R3, R6 (the holder opens the region, so the band above it narrows no earlier line), R10.
   - CR-096 §5 credited it to the fork "only if its lines turn out to be in more than the holder's block". Read here:
     they are, in three paragraphs.
@@ -289,7 +331,7 @@ From the docx (DrawingML `wp:anchor`, VML `w10:wrap`, `w:tblpPr`) and Word for M
 | segments are set once a reading (4627); `getLineWidth` indexes one set (478) | yes in substance: once per paragraph's breaking, from the page (4639-4645, 351); 478 holds |
 | neither phase 2 document needs segments | yes: both pictures start left of the column, with room on the right only (§2.4) |
 | the geometry's rules are `PageBreaker` 1346-1380 | drifted to 1716-1805 and 1879-1958. The tab origin is the line manager's, not the page breaker's (§3.3) |
-| the running height is the lengths of the elements the children returned | **not as stated.** `ElementListUtils.calcContentLength` (143-163) counts boxes and glue only. Spaces stay `SpaceElement`s until `SpaceResolver` runs at the end (`TableCellLayoutManager` 236, `LocalBreaker` 113). A sum taken mid-collection misses them. The review's tree-wide condition stands, and the junctions must be resolved (§4.5) |
+| the running height is the lengths of the elements the children returned | **not as stated.** `ElementListUtils.calcContentLength` (143-163) counts boxes and glue only. Spaces stay `SpaceElement`s until `SpaceResolver` runs at the end (`TableCellLayoutManager` 236, `LocalBreaker` 113). A sum taken mid-collection misses them. CR-096's review's tree-wide condition stands, and the junctions must be resolved (§4.5) |
 | the cell's growth enters through `computeRowHeights` (141-176) | yes (176) |
 | "an exact row is unchanged" | **not the fork's to see:** FOP extends every row to its content (187-190). Exactness is docx4j's (`WordLayoutFixups.exactRow` 8090, used by `growRowToContain` 4005). The growth needs docx4j's marker (§4.10) |
 | "an empty line takes no width" | superseded by D: 18pt (§2.3) |
@@ -337,19 +379,40 @@ nearest `TableCell` or `StaticContent` FO, as it notes the page-sequence today (
 **The marker** (decision 6): `docx4j:anchored-band="word"` on the positioned container, as CR-050 marks a word
 processor's drawing in the body.
 - What it means in the body holds here: the band is placed once, and every line it meets goes below it or beside it.
-- docx4j writes it in the body flow only: read at `WordLayoutFixups` 3459 (`inCell == null`, `inBodyFlow(para)`); its
-  three other call sites were not read. So it is free in static content and in cells.
-- Without it, nothing changes. An unmarked container in static content keeps CR-087's path, frames included, and an
-  unmarked one in a cell keeps today's behaviour.
+- docx4j writes it in the body's flow only, outside cells and list items. All four call sites are read
+  (`WordLayoutFixups` 3474, 3631, 6831 and 6871, under the conditions at 3459, 3627-3628, 6676-6680 and 6747-6752), by
+  the review (§11, finding 8) and again here at docx4j 9c04fd8cd. So it is free in static content and in cells.
+- Without it, nothing changes in static content: an unmarked container keeps CR-087's path, frames included, a
+  header's cells too. In a cell in the body's flow, an unmarked `fox:wrap` container now narrows nothing, where today
+  it is armed on the page in the wrong place (§3.2; below).
+- **The marker is written only under the capability, and so is the whole cell form** (`fox:wrap`, the marker and
+  `docx4j:cell-extent`): a renderer without `cell-wrap` would arm a cell's `fox:wrap` container on the page (§6).
 
-**Registration.** `registerObstacle` looks up the manager tree for the nearest context. The walk stops at a
-`BlockContainerLayoutManager` that is not the holder, and at the flow.
-- A marked container found that way goes to the context, never to the page's registry.
-- A marked container in a cell also no longer flags the page-sequence: the note at bind goes to the cell, not the page.
-  That closes §3.2's fault in both modes. In FOP's own mode such a container then narrows nothing (§4.13).
+**Registration.** `registerObstacle` looks up the manager tree for the nearest context. The walk stops:
+- at a `TableCellLayoutManager` (review finding 1). In phase 3 the cell is the context. In phase 2 a cell has none, so
+  a marked container whose walk stops at a cell takes CR-087's path (`registerLinesObstacle` 806-832) where it is in
+  static content, as an unmarked one does. That keeps 3cccdeb956's and fz52's shape where released
+  `static-content-wrap` puts it (§3.1). Without the stop, the region's context would place the band from a holder its
+  frames never see: the table reaches the region as step boxes (`TableStepper` 226), and the cell's children are
+  collected by the cell's own loop (`TableCellLayoutManager` 189-222).
+- at a `BlockContainerLayoutManager` that is not the holder: a text box's container, its own reference area. With no
+  context below it, the container takes today's path: CR-087's in static content, the page's registry in the body
+  (789-792).
+- at the flow.
+
+What the registration does:
+- A marked container that finds a context goes to it, never to the page's registry.
+- **Every `fox:wrap` container in a cell, marked or not**, stays off the page's registry and off the page-sequence's
+  flag. In `registerObstacle` a container in a cell (`BlockContainer.isInTableCell`, `fo/flow/BlockContainer.java`
+  161-171) never reaches 789-792. At bind, the walk that flags the page-sequence (131-139) stops at `TableCell` as it
+  stops at `StaticContent`. That closes §3.2's fault in both modes and for both kinds of container (review finding 3).
+  In the body's flow an unmarked one, and any one in FOP's own mode, then narrows nothing (§4.13). In static content,
+  where `registerObstacle` never reached the page's registry (772-782), CR-087's path is unchanged.
 - **The rectangle** is CR-087's: its top from its holder's top, and its left from the holder's reference area plus the
   holder's start-indent (`registerLinesObstacle` 814-828). Its width is the content's where none is stated
   (`contentExtent` 841-870). The context turns it into context coordinates with the holder's top (§4.5).
+- **A fixed container** finds no context. It stays as today: refused by CR-087 (807), so its lines run under it in a
+  region (§1.2; decision 12).
 
 ### 4.3 The region driver
 
@@ -362,7 +425,10 @@ passes (§4.8). `LocalBreaker` itself is left as Apache's.
 - **Twice a page:** the measuring layout and the page's each make their own manager and context (§3.1). Both reach
   the same bands, unless a line breaks differently by page, as a page number's width can (§6).
 - **A header's table** is a block-level box for the region. Its cells are contexts of their own (phase 3; fz52).
-  Before phase 3 a band doesn't reach into them, and the block-level rule (§4.9) comes with phase 3 for both contexts.
+  Before phase 3, a band anchored outside the table doesn't reach into its cells, and a container anchored in a cell
+  stops at the cell and keeps CR-087's path (§4.2). The block-level rule (§4.9) comes with phase 3 for both contexts.
+  Whether Word narrows a header table's cells for a shape anchored outside the table, or sets the table beside or below
+  it, is unmeasured (§8, P11).
 
 ### 4.4 The cell driver
 
@@ -384,8 +450,9 @@ built so far. `BlockStackingLayoutManager.getNextKnuthElements` builds `elements
 `contentList`, the children so far (250-386). A child's top is the sum over the stack: every frame's partial lists, in
 document order.
 - **The hooks:** `context.enter(this, elements, contentList)` before each child, and `leave` after it. They go in:
-  - `BlockStackingLayoutManager`'s child loop (287-361; Apache's, already changed by the fork for CR-020), which serves
-    blocks and lists;
+  - `BlockStackingLayoutManager`'s child loop (287-361), which serves blocks and lists. The loop is Apache's,
+    unchanged against Apache 2.12 (69e912b39). The fork's CR-020 change in that class is in `addFirstVisibleMarks`
+    (409-420), so this hook is the first fork change to the loop itself (review finding 13);
   - `TableCellLayoutManager`'s loop (189-222), for a cell's direct children;
   - `StaticContentBreaker`'s loop, for a region's;
   - `ListItemLayoutManager` (Apache's): one frame after its own marks (272), so that the label and the body share the
@@ -424,6 +491,9 @@ one-piece intrusion path, so the one-sided line and J's two segments are the sam
     with a fresh answer.
   - With one segment, the line is narrowed and started past the start intrusion, as `makeWordLineBreakPosition`
     does (257-259). A centred line centres in its room (R3).
+  - With two or more, each segment's line aligns in its own width, as phase B's areas do (CR-024 §13.2). Whether
+    Word centres a centred paragraph's text in each segment is unmeasured: R3 is one-sided, and fz140's text starts at
+    each segment's start (§8, P10).
 - **A visual line's foot** is its top plus its merged height: the lowest baseline of its segments plus their deepest
   descent, as `mergeSegmentLines` makes it. Then comes the leading below. `lineFootOf` (393-406) steps by visual line,
   not by line.
@@ -431,7 +501,11 @@ one-piece intrusion path, so the one-sided line and J's two segments are the sam
   `skipSegment` (527-544) finds no segment for it.
   - The visual line's top moves to the answer's next event: the band's foot, its distance included, or the next
     height where the bands change. The scan restarts there.
-  - The move is the first line's `spaceBefore`, so it is in the line's box (`LineLayoutManager` 1677) and in its area.
+  - The move is the first line's `spaceBefore`, so it is in the line's box (`LineLayoutManager` 1677) and in its area
+    (2454). Word mode's "atLeast" rule already carries a shortfall there.
+  - **The breaker's own heights carry it too** (review finding 11). `lineFootOf` sums `wordLine`'s box and leading
+    (393-406), and the crossing test reads `top + wordLineBox` (421). The drop is kept in the visual line's state and
+    added to its foot, or the next visual line would start a band short.
   - This gives R4 and R5. In the body the same is the page breaker's `firstWordFitsNoRoom` and CR-023's mark.
 - **An empty line** asks with an 18pt floor (§2.3). Below it, the line moves down too.
 - **The tab origin** is per visual line: the segment's start, or the start intrusion of a one-segment band, set where
@@ -464,26 +538,51 @@ Word does it, and decision 3 asks whether to build them now.
 
 ### 4.8 A band above its holder, and I's rule
 
-A line before the holder is broken before the holder is met. Two cases:
+A line before the holder is broken before the holder is met, so a band that reaches above its holder needs a second
+pass.
 
-- **No marked container in the context's FO has a negative top.** Then no band can reach a line before its holder,
-  since docx4j's holder is its paragraph's first child. One pass: each band is placed when its holder is met, from the
-  running height there. Earlier bands then apply and its own doesn't, which is Word's in-turn rule (CR-050) and I's.
-- **Some container has a negative top** (fz51, 28edf41599, fz23, 5936's −257.45pt). Two passes:
-  - Pass 1 runs on managers made for it (`AbstractLayoutManager.recreateChildrenLMs` 511-; for a region, a fresh
-    static-content manager, as CR-018 makes one, 164). Events are muted, as CR-018's measuring is (135). Pass 1
-    records each band where pass 1 placed it, keyed by the container's FO node, which stays the same across managers.
-  - Pass 2 is the real collection, with every band settled from the start. A holder met in pass 2 doesn't place its
-    band again, so the band doesn't follow a holder its own wrap moved down (I; fz139: 39.35 against a holder at
-    94.0).
+**The trigger** is read from the FO before collection (review finding 6). Two passes run where some marked container
+in the context has a **band top** above its holder, its `top` less its distance before (`Obstacle.getBandTop` 126-128),
+and its holder doesn't open the context. A holder opens the context where its paragraph is the context's first
+block-level descendant and the holder is that paragraph's first child.
+- **Without such a container,** no band can reach a line before its holder, since docx4j's holder is its paragraph's
+  first child and the paragraph's space-before lies above it. One pass: each band is placed when its holder is met,
+  from the running height there. Earlier bands then apply and its own doesn't, which is Word's in-turn rule (CR-050)
+  and I's.
+  - A container at +5pt with a 12pt distance before has a band top at −7pt, which a test on `top` alone would miss.
+    715d3d2b67's picture, at +20.63 with 12 before, has its band top at +8.63.
+  - 28edf41599's holder opens its header, so its −35.85pt band meets no earlier line. One pass serves it, as CR-096
+    §4.3 had it.
+- **With one** (fz51, fz23, 5936's −257.45pt), two passes:
+  - **Pass 1 is a collection only, inside the owner's own collection** (review finding 5): `recreateChildrenLMs`
+    (`AbstractLayoutManager` 511-530) on the owner, then its children's elements, and no areas. This is how a cell
+    already relays itself at area time (`TableCellLayoutManager` 563). For a region it runs within
+    `StaticContentBreaker`'s collection.
+    - It is never CR-018's fresh manager with `doLayout`: that adds areas (`LocalBreaker.doPhase3` 139-152), which
+      would register ids and markers and record each shape in `RegionShapes` twice (`recordRegionShape` 962-979, from
+      the container's `addAreas`).
+    - Events are muted in pass 1, as CR-018's measuring is (`PageSequenceLayoutManager` 135).
+    - Pass 1 records each band where it placed it, keyed by the container's FO node, which stays the same across the
+      recreated managers.
+  - **Pass 2** is the real collection, on managers recreated again, with every band settled from the start. A holder
+    met in pass 2 doesn't place its band again, so the band doesn't follow a holder its own wrap moved down (I; fz139:
+    39.35 against a holder at 94.0).
   - With one such band, pass 1's place is Word's. With several, each is placed from its holder's pass-1 top, where
     earlier bands narrowed only the lines after their own holders. Word's order there is unmeasured (§8, P3); it is a
     limit.
-  - The pass is chosen from the FO before collection, so pass 1 can be muted without losing an event that pass 2
-    would not repeat.
+  - Since the trigger is read before collection, pass 1 can be muted without losing an event that pass 2 would not
+    repeat.
 - **The drawing:** a container whose holder moved between the settled place and pass 2 is drawn at the settled place.
-  Its `addAreas` asks the context for the shift (the holder's settled top less its laid top), as `settledDrawing`
-  (878-888) draws a word band in the body. CR-048's walk of the areas then sees where Word draws it (§4.15).
+  Its `addAreas` asks the context for the shift (the holder's settled top less its laid top) and **subtracts it from
+  its absolute offset**, the viewport's `top` from its holder. It does **not** take `settledDrawing`'s form (878-888,
+  used at 1260-1267), which makes the viewport fixed in page coordinates. In a region that form would break two
+  readers:
+  - CR-048's `addBands` reads a fixed shape's place as page coordinates and an absolute one's as the region's
+    (`PageSequenceLayoutManager` 207-208);
+  - region-after's block is placed up from the page's foot by its measured extent (201).
+
+  With the shift in the absolute offset, the measuring page's walk and the real page's placement both read where Word
+  draws it (§4.15).
 
 ### 4.9 The block-level rule in a cell
 
@@ -515,42 +614,69 @@ The rule is the body's (CR-024 §11.20, CR-031 §11), with the predicate from §
 The mode's rules and exact rows stay docx4j's (CR-096 §8). The fork can't see an exact row (§3.4).
 
 **The growth:** after the resolved list is made, a box of the lowest foot less the content length is added at its end,
-where that is positive.
+where that is positive (review finding 12).
+- **The box carries the cell's position and is auxiliary,** as the box an empty cell gets (`TableCellLayoutManager`
+  233). `AreaAdditionUtil` skips only a null position (59), and the stepper reads widths alone.
+- **It lies inside the band keep** (§4.11): the keep's span runs to the growth's end, so the stepper can't end the
+  row's part between the last line and the box.
 - **Rows and row spans:** `computeRowHeights` (141-216) and the stepper take it as content. A spanned cell's growth
   goes to the span's last row, by FOP's own rule (184-186). Word's rule there is unmeasured (§8, P6).
 - **`display-align`:** the cell aligns its content, the box included. That is C12's reading for a cell of pictures;
   with text, it is unmeasured (§8, P7). docx4j's `alignCellsOnAnchoredExtent` and `growRowToContain` go under the
   capability.
 - **Added after resolution,** so that it doesn't keep a trailing conditional space-after.
-- **A row taller than a page:** where the growth would make the cell taller than the flow's height, it is capped there
-  with an event, as `floatFitsAnEmptyPage` escapes for a float. The height is the page breaker's stack limit
-  (`AbstractBreaker` 405), which the row group passes to its cells (`RowGroupLayoutManager` 117). That it arrives
-  unchanged through `TableLayoutManager` is to be checked in the build.
+- **A row taller than a page:** where the growth would make the cell taller than the page's body, it is capped there
+  with an event, as `floatFitsAnEmptyPage` escapes for a float.
+  - **The height's source** (review finding 2; decision 14): the page-sequence's current page, its body region's height
+    (`getCurrentPV().getBodyRegion().getBPD()`), as `PageBreaker.bodyFoot` reads it (1972-1974). It is never the
+    cell's own stack limit.
+  - **Why not the stack limit:** the first draft read the page breaker's (`AbstractBreaker` 405), which the row group
+    passes on (`RowGroupLayoutManager` 117). But Apache's cell hands each child `x − x`, a limit of 0
+    (`TableCellLayoutManager` 177, 192). A nested table then reads `availableBPD` 0 (`TableLayoutManager` 275), and its
+    row group gives its cells 0. Only an outer table's cells see the page's limit.
+  - 5936's photo, the one firm phase-3 point, is in a nested table's cell (§2.4). Capped at 0, it would neither grow
+    nor keep.
+  - The current page is the one being filled when the cell is collected. A row that lands on a later page of another
+    master gets that page's cap, which is close enough for an escape.
+- **In a region,** a header's cell is capped by the region's height only where that height is fixed. A measured region
+  (`fop/CR-018`) has no cap. No page break falls inside a region, so its cells need no keep.
 
 ### 4.11 A row at the page's foot: the band keep
 
 Word moves a row whole where a shape in it crosses the page's foot (C5, mode 15). It splits a row below a shape that
 fits (C6). In the cell's resolved list, every legal break between the band's span start and its foot is made
 infinite: a penalty set to infinite, and an infinite penalty put before a glue that follows a box. The span starts at
-the earlier of the holder's top and the band's top.
-- fz30 and fz32 have their holders at the row's top, so the row's first legal break is past the band's foot, and the
-  stepper moves the row whole.
+the earlier of the holder's top and the band's top. It ends at the later of the band's foot and the growth's end
+(§4.10).
+
+**How the stepper takes it** (review finding 10):
+- A row's first step is the largest of its cells' first legal breaks (`TableStepper.computeRowFirstStep` 386-391,
+  `ActiveCell.getFirstStep` 378-381). fz30 and fz32 have their holders at the row's top, so the kept cell's first
+  legal break is past the band's foot, the row's first step is too, and the stepper moves the row whole.
+- After the first step, a step's penalty is the largest over the active cells (`TableStepper` 273-278, 299). A cell
+  not included in a step gives the penalty of the break its part ended at (`ActiveCell.getPenaltyValue` 602-608).
+- **So the keep is per cell, not per row.** With the holder mid-cell after splittable lines, another cell's legal
+  break can split the row above the kept span. The kept cell's part then ends at its last legal break above the holder,
+  and the holder, the band and the lines beside it go to the next page together. That may be Word's rule too: P4
+  (§8) asks. The build tests a two-cell row, one cell kept and one of splittable lines.
+
+What follows:
 - fz74's band ends above the foot, so its row splits below it.
-- The keep is capped with the growth (§4.10): a span taller than the flow keeps its breaks.
+- The keep is capped with the growth (§4.10): a span taller than the page's body keeps its breaks.
 - **Not measured:** a holder mid-cell after splittable lines (§8, P4).
 - **Mode 14's fz117** (the row split, the shape moved up) is out of the first build (§1.2). docx4j may mark mode 14's
   containers as mode 15's until a probe settles docx4j-76's guess (§8, P5).
 
 ### 4.12 The cell's context, and managers made again
 
-CR-096 §4.3 and the review asked how a cell's context survives its managers being made again. **It doesn't need to.**
+CR-096 §4.3 and its review asked how a cell's context survives its managers being made again. **It doesn't need to.**
 Each reading of a row group makes its own cell managers (§3.2). In this design each such manager makes its own context
 and runs both passes within its own `getNextKnuthElements` (§4.4, §4.8).
 - The areas are added from the positions of the last reading, whose managers are that reading's. A container finds
   its settled shift through its own tree.
 - Nothing is kept on `PrimaryGridUnit`, so CR-065's trial state is untouched. A balancing trial, or a reading at
   another width, makes its own context.
-- The review asked for the bands "keyed by width". That isn't needed when nothing outlives a reading.
+- CR-096's review asked for the bands "keyed by width". That isn't needed when nothing outlives a reading.
 - The page registry's duplicate entries (CR-096 §6.7) don't arise, since a cell's container no longer goes there.
 
 **Excluded in the first build:** a cell whose areas are laid again for a `retrieve-table-marker`
@@ -561,9 +687,10 @@ and runs both passes within its own `getNextKnuthElements` (§4.4, §4.8).
 The local way needs a line's top as the line is built, which Word mode's greedy breaker gives and Knuth's doesn't
 (CR-087 made the same cut; CR-096 decision 6). In FOP's own mode:
 - no context is made, and the hooks are no-ops;
-- a marked container in a cell still stays off the page's registry and the page-sequence's flag (§4.2), so it narrows
-  nothing;
-- a marked container in static content takes CR-087's path, which is Word mode's anyway.
+- every `fox:wrap` container in a cell, marked or not, still stays off the page's registry and the page-sequence's
+  flag (§4.2), so it narrows nothing;
+- a marked container in static content takes CR-087's path, which is Word mode's anyway. `linesBands` needs
+  `wordLineBox > 0` (4715).
 
 ### 4.14 What docx4j writes, and what stays docx4j's
 
@@ -572,12 +699,22 @@ The local way needs a line's top as the line is built, which Word mode's greedy 
   paragraph's first child. To that it adds `docx4j:anchored-band="word"`.
   - This covers square, tight and through as the box (`square`), and top-and-bottom.
   - Its two prerequisite steps are §2.4's: marking pictures, and VML's `w10:wrap`.
-- **Under `cell-wrap`:** the same in a cell, with `docx4j:cell-extent` (§4.10).
+  - **Not a page-anchored shape:** docx4j keeps writing a header or footer picture positioned against the page as it
+    does today, a fixed container with its lines under it (§1.2; decision 12).
+- **Under `cell-wrap` alone:** the same in a cell, with `docx4j:cell-extent` (§4.10). The whole cell form, `fox:wrap`
+  included, is written only under this capability (§4.2, §6).
   - A nested floating table goes in such a container at docx4j's place: the cell's top plus `tblpY` where it heads
     the cell, or where it is page- or margin-anchored (celltable1, C7). For a text anchor after other paragraphs, the
     top is its anchor's (fz92).
-  - docx4j's interim reorder (`inCellFloatingTables`, fs118: the paragraphs that fit above placed first) gives the
-    same layout as the obstacle where the room is under 18pt. Whether to keep it under the capability is docx4j's.
+  - **docx4j's fs118 rule under `cell-wrap`** (decision 13). fs118 is docx4j's interim reorder
+    (`inCellFloatingTables`): where the room beside is under 18pt, it writes first the paragraphs that fit above the
+    table. The obstacle form gives the same layout there: the lines above the band stay above, and those that meet it
+    go below, line by line, as fz96 and fz97 show Word does. Recommended:
+    - under `cell-wrap` docx4j writes the obstacle form for every in-cell floating table and drops fs118's reorder,
+      so that one mechanism serves both widths (CR-096 §6.5's weak point is two mechanisms for one float);
+    - fs118 stays for renderers without `cell-wrap`;
+    - the candidate gate holds 1d80defeab at fs118's reading (locally parity 0.9922, median dy −1.9) as a check that
+      the obstacle form matches it.
 - **Stays docx4j's** (CR-096 §8):
   - reading the anchor and the mode's rules (`layoutInCell`, the distance below in mode 15, `tblpX` below mode 15);
   - mode 14's `layoutInCell` 0 placed on the page (C4);
@@ -594,7 +731,9 @@ The record of a region's shapes is `fop/CR-048`'s `RegionShapes`. It is filled w
 
 Phase 2 needs nothing from the record. Its context holds its bands. The one requirement runs the other way: the
 measuring layout must draw each container at its settled place (§4.8) before its areas are walked, which its passes
-do. So CR-048 and CR-093 read the place Word draws, the shift included. The record needs no change in phase 2.
+do. The shift goes into the container's absolute offset, not into a fixed viewport, so `addBands` reads it in the
+region's coordinates as it reads any absolute shape (207-208). So CR-048 and CR-093 read the place Word draws, the
+shift included. Pass 1 adds no areas (§4.8), so no shape is recorded twice. The record needs no change in phase 2.
 
 One marked container has two effects, as in Word:
 - the region's own lines wrap it (this CR);
@@ -623,17 +762,21 @@ Word probes, not the build: phase B was sized at 15 to 23 days and built in one 
 | # | what | measured on | days |
 |---|---|---|---|
 | 2.0 | `BandGeometry` extracted; `PageBreaker` and CR-087's `linesBands` on it | CI; fs9 layout-identical; docx4j-76's control, 0 movers | 1 to 1.5 |
-| 2.1 | `WrapContext`; the FO's note at bind; registration to the nearest context; a cell's container off the page's registry and flag; the marker read | a test that a cell's container registers nothing on the page; StaticContentWrapTestCase unchanged | 1 to 1.5 |
+| 2.1 | `WrapContext`; the FO's note at bind; registration to the nearest context, the walk stopping at a cell and at a text box's container; every `fox:wrap` container in a cell off the page's registry and flag; the marker read | a cell's container, marked or not, registers nothing on the page; a marked container in a header's cell keeps `StaticContentWrapTestCase`'s lines; StaticContentWrapTestCase unchanged | 1.5 to 2 |
 | 2.2 | the running height: frames, junctions resolved, the check mode | the check mode on the tests and on fs9 | 2 to 3 |
-| 2.3 | the line driver on visual lines: segments, drops, the 18pt floor, the tab origin, placement with local values | floats0 group 6, fz112, fz140 as plain XSL | 3 to 4.5 (one side only: 2 to 2.5) |
-| 2.4 | a band above its holder: two passes, settled bands, the drawn shift | fz51, fz139; 28edf41599's shape | 1 to 1.5 |
+| 2.3 | the line driver on visual lines: segments, drops carried into the foot, the 18pt floor, the tab origin, placement with local values | floats0 group 6, fz112, fz140 as plain XSL | 3 to 4.5 (one side only: 2 to 2.5) |
+| 2.4 | a band above its holder: the trigger on the band's top, pass 1 a muted collection on recreated managers, FO-keyed settled bands, the shift in the absolute offset | fz51, fz139; a +5pt container with 12pt before | 2 to 3 |
 | 2.5 | capability, README rows, release note, tests in both modes | §7 | 1.5 to 2 |
 | 2.6 | CI, drops, fs9, the gate (control, then candidate), corrections | §7 | 2 to 4 |
 
-**Phase 2: 11.5 to 18 days with segments built in, or 10.5 to 16 one-sided.** CR-096 §5 had 6 to 9. Like for like
-(the context, the tree-wide top, one-sided lines, the drop and the two passes, with tests: 2.1 to 2.5 one-sided), this
-is 7.5 to 10.5. What CR-096's figure didn't itemise (inferred from its §4.3 and §5) is the geometry's extraction (2.0),
-segments (+1 to 2) and the gate rounds (2.6).
+**Phase 2: 13 to 20 days with segments built in, or 12 to 18 one-sided.** The review (§11, finding 14) raised 2.1 by
+0.5 and 2.4 to 2 to 3, which are taken. Its own total, 12.5 to 19.5, is half a day under the sum of its figures.
+- CR-096 §5 had 6 to 9. Like for like (2.1 to 2.5 one-sided: the context, the tree-wide top, one-sided lines, the drop
+  and the two passes, with tests), this is 9 to 12.5.
+- What CR-096's figure didn't itemise (inferred from its §4.3 and §5) is the geometry's extraction (2.0), segments
+  (+1 to 2) and the gate rounds (2.6).
+- Page-anchored shapes in a header (decision 12's option (b)) would add 1 to 1.5 days and a probe. They are not in
+  these totals.
 
 **Phase 3** (`cell-wrap`), on phase 2's code:
 
@@ -641,21 +784,21 @@ segments (+1 to 2) and the gate rounds (2.6).
 |---|---|---|---|
 | 3.1 | the cell's context: passes inside its collection, its loop's hook, the drawn shift | fz17 to fz25, fz138 as plain XSL | 1 to 1.5 |
 | 3.2 | the block-level rule: fits beside (area moved) or below (gap box) | fz102 to fz105; fz316 | 1.5 to 2.5 |
-| 3.3 | the growth: `docx4j:cell-extent`, the trailing box, spans, alignment, the cap | fz19, fz26; anchor-in-cell-row-height | 1 to 2 |
-| 3.4 | the band keep | fz30, fz32 against fz73, fz74 | 0.5 to 1 |
+| 3.3 | the growth: `docx4j:cell-extent`, the trailing box with its position, spans, alignment, the cap from the page-sequence's body height | fz19, fz26; anchor-in-cell-row-height; a band in a nested table's cell growing its row and keeping it | 1.5 to 2.5 |
+| 3.4 | the band keep, per cell | fz30, fz32 against fz73, fz74; a two-cell row, one cell kept and one of splittable lines | 0.5 to 1 |
 | 3.5 | nesting (a cell in a header; a nested table's cells); the `retrieve-table-marker` exclusion | fz52, fz53 | 0.5 |
 | 3.6 | tests in both modes | §7 | 1.5 to 2 |
 | 3.7 | CI, drops, fs9, the gate | §7 | 2 to 4 |
 
-**Phase 3: 8 to 13.5 days**, against CR-096 §5's 8 to 12. It needs nothing for segments: §4.6 serves a cell as it
-serves a region.
+**Phase 3: 8.5 to 14 days** (the review's figure; 3.3 raised by 0.5 for the nested cell's cap), against CR-096 §5's
+8 to 12. It needs nothing for segments: §4.6 serves a cell as it serves a region.
 
 **Points**, by CR-096 §5's ledgers and §2.4's reading:
 - **Phase 2:** 715d3d2b67 (44.8) and 28edf41599 (42.6), about 87. Both are the fork's (§2.4), and both wait on
   docx4j's marking of header pictures.
 - **Phase 3:** 5936's page (item 114). 689964b1d8's share of 62 and 3cccdeb956's 8 may be docx4j's on released
   capabilities (§2.4, inferred). 1d80defeab's 42.8 is docx4j's (celltable1). fz316's shape has no bench document.
-  Firm today: one corpus page.
+  Firm today: one corpus page. It sits in a nested table's cell, so it depends on the nested case being right (§4.10).
 
 ## 6. Risks
 
@@ -666,11 +809,11 @@ serves a region.
   The check mode is the defence. The corpus shows only what it reaches: no corpus FO carries the marker until docx4j
   writes it.
 - **Apache's classes** (CR-096 §6.4): `BlockStackingLayoutManager`, `TableCellLayoutManager`,
-  `ListItemLayoutManager` and `StaticContentLayoutManager` get a hook each, and `fo/flow/BlockContainer` a note. Every
-  merge from Apache's main meets them. The rules live in new classes and in `WordLineLayoutManager`, which is the
-  fork's own.
-- **Two passes** (§4.8): pass 1's managers are discarded and its events muted. What collection does besides making
-  elements must be checked in the build:
+  `ListItemLayoutManager` and `StaticContentLayoutManager` get a hook each, and `fo/flow/BlockContainer` a note.
+  `BlockStackingLayoutManager`'s child loop is Apache's unchanged until now (§4.5). Every merge from Apache's main meets
+  them. The rules live in new classes and in `WordLineLayoutManager`, which is the fork's own.
+- **Two passes** (§4.8): pass 1 is a collection on recreated managers, muted, and adds no areas. What collection does
+  besides making elements must be checked in the build:
   - ids and markers are registered at area time;
   - hyphenation is done again on the new managers;
   - images and fonts are cached.
@@ -683,10 +826,18 @@ serves a region.
   the measured extent is wrong for that page. The risk exists today for any measured header. The wrap makes the
   difference a band's height, not a line's.
 - **The band keep and the cap** (§4.10, §4.11): a cell whose bands keep more than a page has its keep dropped. A wrong
-  cap leaves a row unbreakable and taller than the page.
-- **The marker reused** (decision 6): if docx4j writes `anchored-band` in static content or a cell before the
-  capability, released renderers do CR-050's body path with it. In static content, `registerObstacle` returns before
-  `markWordBand` (772-782); in a cell, `markWordBand` skips it (920). Read, not run.
+  cap leaves a row unbreakable and taller than the page. The cap reads the page-sequence's body height, never a cell's
+  stack limit, which is 0 inside a cell (§4.10). A wrong source would cap every nested cell at 0.
+- **`fox:wrap` in a cell on a renderer without `cell-wrap`** (review finding 3). Released renderers send a cell's
+  `fox:wrap` container to the page's registry, armed at the table's first step box, wrong on both axes, the
+  page-sequence flagged (§3.2). The marker doesn't help: `markWordBand` skips a cell (920), and the container is
+  registered all the same (789-792).
+  - What prevents it is docx4j's gate: the whole cell form is written under `cell-wrap` alone (§4.14).
+  - In static content the marker is harmless on a released renderer: `registerObstacle` returns before `markWordBand`
+    (772-782), and the container takes CR-087's path.
+  - Read, not run.
+- **Page-anchored shapes left out** (§1.2): a header picture anchored to the page keeps its lines under it. If P9
+  shows Word wraps them, phase 2 leaves that bench shape where it is today.
 - **Right to left:** `Obstacle` is left-based (CR-096 §6.7).
 
 ## 7. Tests and measures
@@ -695,27 +846,36 @@ serves a region.
 `StaticContentWrapTestCase` uses it):
 - **A region:**
   - fz49's shape: lines centred in the room, the fourth full width;
+  - 715d3d2b67's paragraph 2: a left-aligned paragraph whose own indent puts it clear of the band, unchanged;
   - fz50: no room, so the lines go below;
-  - fz112: a wide word below, the lines after following;
+  - fz112: a wide word below;
+  - a dropped line followed by a line that meets a second band (the drop in the breaker's foot, §4.6);
   - fz51: a band above its holder, lines 1 and 2 beside it;
   - fz139: I, the band staying when its holder moves;
+  - a container at +5pt with 12pt before: two passes (the trigger on the band's top, §4.8);
+  - 28edf41599's shape: a holder opening the region, one pass;
   - fz140: J, two segments;
   - an empty paragraph with 12 and 20pt of room;
   - a tab after a start-side band (pins §4.6's origin until P1 is read);
-  - the region's extent grown by the wrapped lines.
+  - the region's extent grown by the wrapped lines;
+  - the measuring layout records each shape once in `RegionShapes`, at its settled place, as an absolute shape;
+  - a fixed container in a header unchanged (§1.2).
 - **A cell:**
   - fz17's five lines from the band's room;
   - fz22 and fz23 (±20pt);
   - fz19 and fz26: growth to the foot, for `band`, `box` and `none`;
+  - a band in a nested table's cell: the row grows and keeps (the cap from the page-sequence, §4.10);
   - fz102 and fz103: a table beside, and one below;
   - fz316: a nested table with lines beside it;
   - fz30 and fz32 against fz73 and fz74: the row moved whole, or split below the band;
-  - a cell in a header (fz52);
+  - a two-cell row, one cell kept and one of splittable lines (§4.11);
+  - a cell in a header (fz52), in phase 3 as the cell's context;
   - a nested table's cell as its own context.
 - **The guards:**
   - FOP's own mode unchanged;
   - an unmarked container in static content keeps CR-087's lines (`StaticContentWrapTestCase` unchanged);
-  - a cell's marked container registers nothing on the page and doesn't flag the page-sequence;
+  - in phase 2, a marked container in a header's cell keeps CR-087's lines (the walk stops at the cell, §4.2);
+  - a cell's `fox:wrap` container, marked or not, registers nothing on the page and doesn't flag the page-sequence;
   - a document with no marker takes no new path;
   - `Docx4jHooksTestCase`'s count.
 - **The check mode** on every test above. CI's command, checkstyle and spotbugs.
@@ -740,7 +900,8 @@ x858/x859 (narrow), on drop r162.
 - **The candidate:** docx4j writing the marker under the capability (and `docx4j:cell-extent` for phase 3).
   - Nothing down.
   - Phase 2: 715d3d2b67 and 28edf41599 toward Word, once docx4j's picture marking is in.
-  - Phase 3: 5936 toward Word's 11 pages.
+  - Phase 3: 5936 toward Word's 11 pages; 1d80defeab held at fs118's reading where docx4j drops fs118 under the
+    capability (decision 13).
   - The probes above at Word's lines.
   - Each mover read, as CR-075's content-loss check reads a candidate.
 
@@ -749,46 +910,74 @@ x858/x859 (narrow), on drop r162.
 | | question | for |
 |---|---|---|
 | P1 | A header line with a centre and a right tab stop, beside a start-side square picture: does Word measure the stops from the margin and skip those under the picture, as fb50-leading does in the body? | phase 2, before the build: §4.6's tab origin |
-| P2 | A shaded and a bordered header paragraph beside a mid-column picture: is the fill drawn per segment, as in the body (CR-024 §13.5), or across? | phase 2's limit (§4.6) |
+| P2 | A shaded and a bordered header paragraph beside a mid-column picture: is the fill drawn per segment, as in the body (CR-024 §13.5), or across? | phase 2's limit (§4.6); changes no decision, so it can wait (review finding 15) |
 | P3 | Two pictures above their holders in one header or cell, the second's holder after the first's: is the second placed from where its paragraph lies with the first's wrap? | §4.8's limit |
-| P4 | A cell whose holder comes after ten lines, its band crossing the page's foot: does Word split the row above the holder, or move it whole? | §4.11 |
+| P4 | A cell whose holder comes after ten lines, its band crossing the page's foot, in a one-cell row and beside a cell of splittable lines: does Word split the row above the holder, or move it whole? | §4.11 |
 | P5 | fz117 with the shape taller than the room between the row's top and the foot (docx4j-76's, CR-096 §12) | mode 14's form (§1.2) |
 | P6 | A cell spanning two rows, holding a wrapped picture whose foot passes the first row: which row grows? | §4.10 |
 | P7 | A cell aligned centre, and one aligned bottom, holding text and a wrapped picture | C12's other half (§4.10) |
-| P8 | A nested table of auto and of 100% width after a picture in a cell: narrowed beside it, or below? | §4.9's unfixed width |
+| P8 | A nested table of auto and of 100% width after a picture in a cell: narrowed beside it, or below? With an empty paragraph beside the picture, leaving 12 and 20pt of room | §4.9's unfixed width; the 18pt floor in a cell (decision 10) |
+| P9 | A header picture anchored to the page (`relativeFrom="page"` both ways) over the header's paragraphs, room beside it; and the same in a footer: does the header's text wrap round it? | phase 2, before the build: decision 12 (review finding 4) |
+| P10 | A header of centred paragraphs round a mid-column picture with room on both sides: does each segment centre its own text, or do the segments hold one centred line? | phase 2, before the build: §4.6's alignment in segments (review finding 15) |
+| P11 | A header shape anchored outside a header table, its band crossing the table's cells: does Word narrow the cells' lines, or set the table beside or below the band? | phase 3, before the build: §4.3's "block-level box" reading for a region's table (review finding 15) |
 
-P1 is the one to read before phase 2's build. P3 to P8 can be read before phase 3's.
+P1, P9 and P10 are the ones to read before phase 2's build. P3 to P8 and P11 can be read before phase 3's. P2 can
+wait.
 
 ## 9. Decisions for Jason
 
 1. **File this as PROPOSED, and review it before any build** by an agent that didn't write it, read-only, as CR-050,
-   CR-081, CR-093 and CR-099 had. **Recommended: yes.**
+   CR-081, CR-093 and CR-099 had. **Done 2026-12-16** (§11): build with changes, taken here.
 2. **The build order and the split.** **Recommended:**
    - phase 2 first, built under this CR as increments 2.0 to 2.6, its own drop and gate;
    - phase 3 a fork CR of its own when ordered, citing this design, after phase 2's gate.
 
-   2.0 (the extraction) could go out alone first, gated at 0 movers, since it carries the risk to the body.
+   2.0 (the extraction) could go out alone first, gated at 0 movers, since it carries the risk to the body and
+   nothing else. The review agrees.
 3. **Segments on both sides: in phase 2, or after.** **Recommended: in phase 2, built in from the start** (§4.7). That
-   costs 1 to 2 days now, against 3 to 4 added later. J shows Word does it. No bench point depends on it.
+   costs 1 to 2 days now, against 3 to 4 added later. J shows Word does it. No bench point depends on it. The review
+   finds the delta right.
 4. **Item 114** ("neither for now", 2026-12-11). Phase 3 reopens it. **Recommended: not yet.**
    - First, docx4j trials two documents on released capabilities: 3cccdeb956 on `static-content-wrap` after its VML
      and picture steps, and 689964b1d8 with positioned containers and `growRowToContain`.
-   - If those move, phase 3's firm value is 5936's page and fz316's shape, against 8 to 13.5 days. Decide then.
+   - If those move, phase 3's firm value is 5936's page and fz316's shape, against 8.5 to 14 days. 5936 sits in a
+     nested table, so that value depends on the nested cell's cap (§4.10). Decide then.
 5. **The release line.** Jason's plan releases `2.12-docx4j.5` after this review. **Recommended:** release `.5` as
    planned, without this CR, and build phase 2 on `2.12-docx4j.6`.
 6. **The names.** **Recommended:**
    - capabilities `region-lines-wrap` (phase 2, segments included) and `cell-wrap` (phase 3);
    - the opt-in marker: `docx4j:anchored-band="word"` reused in static content and cells (§4.2), not a new attribute.
-     It is free there today (read at one call site of four).
+     It is free there today: all four of docx4j's call sites are in the body's flow, outside cells.
+   - The marker protects nothing in a cell on a released renderer. What does is docx4j writing the whole cell form,
+     `fox:wrap` included, under `cell-wrap` alone (§6).
 7. **The running height.** **Recommended:** frames through the tree with the junctions resolved and a check mode
-   (§4.5), the review's condition. The alternative is a measured first pass (§4.16).
+   (§4.5), CR-096's review's condition. The alternative is a measured first pass (§4.16). This CR's review agrees,
+   and the list-item objection to the alternative stands.
 8. **The cell's growth marker,** `docx4j:cell-extent` (`band`, `box`, `none`), which keeps the mode's rules and exact
    rows docx4j's (§4.10). **Recommended: yes.**
-9. **Word mode only** (CR-096 decision 6), with a cell's marked container kept off the page's registry in both modes.
-   **Recommended: yes.**
-10. **The empty line's 18pt floor** (D) in the local contexts only. The body keeps its rule until phase 4 takes rule
-    8 there. **Recommended: yes.**
-11. **The probes:** order P1 before phase 2's build, and P3 to P8 before phase 3's. **Recommended: P1 now.**
+9. **Word mode only** (CR-096 decision 6), with every `fox:wrap` container in a cell, marked or not, kept off the
+   page's registry and the page-sequence's flag in both modes (§4.2). **Recommended: yes.**
+10. **The empty line's 18pt floor** (D) in the local contexts. **Recommended: yes**, named for what it is:
+    - D was measured in the body, beside a table and a picture, on both Words (fz106 to fz109);
+    - this extends that body rule into a region and a cell, where it is unmeasured (P8 carries a cell case);
+    - meanwhile the body itself keeps its present rule, not the measured one, until phase 4 takes rule 8 there as a
+      gate of its own on the restart path.
+11. **The probes:** order P1, P9 and P10 before phase 2's build, and P3 to P8 and P11 before phase 3's; P2 can wait.
+    **Recommended: P1, P9 and P10 now.**
+12. **Page-anchored (`fixed`) shapes in a header or footer: in or out** (review finding 4; §1.2). **Recommended:**
+    - out of phase 2's first build, stated as a limit: docx4j keeps them as today, the lines under them;
+    - P9 read before the build;
+    - if Word wraps a header's text round them, region-before's fixed shapes come in as a follow-up increment (1 to
+      1.5 days). Region-before's top doesn't depend on its extent, so the page-to-region translation is the same on
+      the measuring page and the real one;
+    - region-after's stay out: its place depends on its extent, which the wrapped lines would change.
+13. **docx4j's fs118 rule under `cell-wrap`** (§4.14). **Recommended:** under the capability docx4j writes the
+    obstacle form for every in-cell floating table and drops fs118's reorder. fs118 stays for renderers without
+    `cell-wrap`. The candidate gate holds 1d80defeab at fs118's reading. The alternative, keeping fs118 where the
+    room is under 18pt and the obstacle above it, is two mechanisms for one float (CR-096 §6.5).
+14. **The cap's page height** (§4.10). **Recommended:** the page-sequence's current page, its body region's height,
+    as `PageBreaker.bodyFoot` reads it; never a cell's stack limit, which Apache's cell sets to 0 for its children.
+    In a region, the region's height where it is fixed, and no cap where it is measured.
 
 ## 10. Sources read for this draft
 
@@ -806,9 +995,61 @@ P1 is the one to read before phase 2's build. P3 to P8 can be read before phase 
   `~/fop-session-tools/2026-12-11-cell-wrap/README.txt`.
 - **docx4j:**
   - `docx4j-layout-fidelity/tools/word_float_probes.py`'s docstring at 47a4695f8 (floats0, floats1, celltable1);
-  - `WordLayoutFixups`' `growRowToContain` (4001-4012), `exactRow` (8090-8092), and the `anchored-band` call site at
-    3459.
+  - `WordLayoutFixups`' `growRowToContain` (4001-4012), `exactRow` (8090-8092), and the four `anchored-band` call
+    sites (3474, 3631, 6831, 6871, with their conditions at 3459, 3627-3628, 6676-6680, 6747-6752; at 9c04fd8cd).
 - **The bench,** read with `mutool` and a scratch reader: 715d3d2b67, 28edf41599, 3cccdeb956 and 689964b1d8 (docx and
   Word's PDF, `~/ndb_upstream_2612/corpus/word/clean/`); real3 5936's docx.
 - **The coordinator's relay of docx4j-76's round celltable1** and its fs118 interim, 2026-12-16.
+- **For the revision:** the independent review (§11), and against it `TableCellLayoutManager` 170-252 and 556-565,
+  `TableLayoutManager` 270-278, `TableStepper` 270-300 and 380-391, `ActiveCell` 372-384 and 595-612,
+  `AbstractLayoutManager` 485-530, `AreaAdditionUtil` 55-62, `BlockContainerLayoutManager` 1255-1280, and
+  `BlockStackingLayoutManager`'s diff against Apache 2.12 (69e912b39).
 - Nothing was built, rendered through the fork, or run.
+
+## 11. Independent review, 2026-12-16
+
+A Fable 5.1 agent that didn't write this design reviewed it read-only, at aa93c473d. Its file is
+`CR-103-review-fable.md` beside this one. It checked every `file:line` cite of §3 and §4 against the code ("all of them
+hold"), the mechanisms the brief named, the probe readings, and Word's PDFs and header XML of 715d3d2b67 and
+28edf41599. It ran nothing.
+
+**Verdict: build with changes.** 0 blockers, 5 major, 11 minor, and a record of interactions found clean. Each finding
+was checked against the code here before it was taken.
+
+**Major:**
+
+| # | finding | response |
+|---|---|---|
+| 1 | the registration walk doesn't stop at a cell, so in phase 2 a marked container in a header's cell would be placed by the region's context from a holder its frames never see | **taken.** The walk stops at a `TableCellLayoutManager`. In phase 2 such a container takes CR-087's path. The walk's stop at a text box's container is said, with today's path as its fallback. §4.2, §4.3, §5 (2.1), §7 |
+| 2 | the cap has no page height in a nested table: `TableCellLayoutManager` 177 and 192 give children a stack limit of `x − x` | **taken.** Checked: 177, 192; `TableLayoutManager` 275; `RowGroupLayoutManager` 117. The height comes from the page-sequence's body region, never a cell's stack limit; a region's only where it is fixed. Decision 14. §4.10, §4.11, §5 (3.3), §6, §7 |
+| 3 | the marker protects nothing in a cell on a released renderer, and §4.2 closed §3.2's fault for marked containers only | **taken.** Checked: `markWordBand` returns at 920 and the container still reaches 789-792. Every `fox:wrap` container in a cell, marked or not, is kept off the registry and the flag (the bind walk at `BlockContainer` 131-139 stops at `TableCell`). The risk is restated as `fox:wrap` in a cell without `cell-wrap`, prevented by docx4j's gate. §4.2, §4.13, §4.14, §6, decisions 6 and 9 |
+| 4 | page-anchored (`fixed`) header shapes are out without being said | **taken.** Checked: `registerLinesObstacle` returns on `isFixed()` at 807. Out of the first build, stated, with P9 and decision 12. Region-before's fixed shapes can come in after P9, since its top doesn't depend on its extent; region-after's stay out. §1.2, §4.2, §4.14, §6, §8, §9 |
+| 5 | pass 1 must be a collection, not CR-018's `doLayout`; the drawn shift must be an absolute offset, not `settledDrawing`'s fixed viewport | **taken.** Checked: `measureRegion` 164-169 calls `doLayout`, whose `doPhase3` adds areas (`LocalBreaker` 139-152); `settledDrawing` is applied by making the viewport fixed (1260-1267); `addBands` reads fixed and absolute shapes differently (207-208). §4.8, §4.15, §5 (2.4) |
+
+**Minor:**
+
+| # | finding | response |
+|---|---|---|
+| 6 | trigger the two passes on the band's top, not the container's; a holder opening its context needs one pass (28edf41599) | **taken.** §4.8, §7 |
+| 7 | 715d3d2b67's paragraph 2 is placed by its 243pt indent, not centred; 28edf41599's paragraph 4 centres in its own indented range | **taken.** Checked in `header1.xml`. §2.4, §7 |
+| 8 | the three unread `anchored-band` call sites are all in the body's flow | **taken**, and read again here at 9c04fd8cd. §4.2, decision 6, §10 |
+| 9 | decision 10 extends a body measurement into unmeasured contexts while the body keeps its old rule | **taken.** Decision 10 says so; P8 carries an empty paragraph in a cell |
+| 10 | the band keep works through the stepper's first step; after it, the keep is per cell | **taken.** Checked: `TableStepper` 386-391, 273-278, 299; `ActiveCell` 378-381, 602-608. §4.11, §5 (3.4), §7, P4 |
+| 11 | the drop must also enter the breaker's own heights, `lineFootOf` and the crossing test | **taken.** Checked: 393-406, 421. §4.6, §7 |
+| 12 | the growth box needs a position and must lie inside the keep | **taken.** Checked: `AreaAdditionUtil` 59; `TableCellLayoutManager` 233. §4.10, §4.11 |
+| 13 | `BlockStackingLayoutManager`'s child loop is Apache's; the fork's CR-020 change is in `addFirstVisibleMarks` (409-420) | **taken.** Checked against Apache 2.12 (69e912b39): the fork's only hunk past the header is at 409. §4.5, §6 |
+| 14 | sizes: 2.1 +0.5, 2.4 to 2 to 3, 3.3 +0.5 | **taken in part.** The items are taken. The review's phase 2 total, 12.5 to 19.5, is half a day under the sum of its own figures; the sum, 13 to 20, is used. Phase 3 is the review's 8.5 to 14. §5 |
+| 15 | probes: add a page-anchored header picture and centred text in two segments before phase 2, and a header shape over a header table before phase 3; P2 can wait | **taken.** P9, P10, P11; P2 marked as able to wait. §8, decision 11 |
+| 16 | R5's "the lines after it follow below" is trivially true in fz112 | **taken.** R5 cites the drop alone. §2.1, §7 |
+
+**Interactions found clean** (the review's record, finding 17): CR-087's path for unmarked containers, CR-048 and
+CR-018, CR-093's record, the body's obstacles (`markWordBand` and `paragraphOrigin` skip a cell; a cell's lines never
+read the page's segments), footnotes in a cell's boxes, FOP's own layout (`wordLineBox > 0`), two passes in a cell
+against CR-065's trial state, and the junction resolution against `SpaceResolver` (Word mode's
+`[INFINITE penalty][LeadingGlue][aux box]` is moved by no manager in a cell or a region). No change.
+
+**The review's view of the decisions:** it agrees with 1 to 3 and 5 to 10 as recommended. On 4 it adds that 5936 sits
+in a nested table, now in decision 4. On 6 and 9 it asks for finding 3's wording, now there. It named three missing
+decisions: fixed shapes, fs118 under `cell-wrap`, and the cap's page height. They are decisions 12, 13 and 14.
+
+**Disputed:** nothing. One finding is taken in part (14, the arithmetic of its total).
