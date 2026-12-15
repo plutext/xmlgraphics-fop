@@ -185,14 +185,26 @@ public class OnDemandRereadTestCase {
         return out.toString("UTF-8");
     }
 
-    /** The area trees with the list read on demand and eagerly are the same; @return the children it collected */
+    /**
+     * The area trees with the list read on demand and eagerly are the same; @return the children it collected. The
+     * element-list observers a test before may have left registered for the JVM (DebugHelper's) are put aside, since
+     * under an observer a list is read eagerly (CR-099 §11, H4).
+     */
     private static long sameAsEager(String flow, boolean word) throws Exception {
-        String eager = areaTree(flow, word, false);
-        PageBreaker.ON_DEMAND_CHILDREN.set(0);
-        String onDemand = areaTree(flow, word, true);
-        long children = PageBreaker.ON_DEMAND_CHILDREN.get();
-        assertEquals("the area tree read on demand", eager, onDemand);
-        return children;
+        java.lang.reflect.Field observers = ElementListObserver.class.getDeclaredField("activeObservers");
+        observers.setAccessible(true);
+        Object saved = observers.get(null);
+        observers.set(null, null);
+        try {
+            String eager = areaTree(flow, word, false);
+            PageBreaker.ON_DEMAND_CHILDREN.set(0);
+            String onDemand = areaTree(flow, word, true);
+            long children = PageBreaker.ON_DEMAND_CHILDREN.get();
+            assertEquals("the area tree read on demand", eager, onDemand);
+            return children;
+        } finally {
+            observers.set(null, saved);
+        }
     }
 
     @Test
