@@ -43,8 +43,9 @@
  * flow's height where the flow lies below the top (fop/CR-080); and a list begun at a flow child that gave the list
  * before nothing but its break-before counted as begun at the child's start (fop/CR-081); and a row taken off the
  * page's set where its obstacle is taken up again on a later page (fop/CR-084); and a band's foot taken no lower than
- * the body's, so that nothing is beside the lines at the page's foot (fop/CR-094). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * the body's, so that nothing is beside the lines at the page's foot (fop/CR-094); and an end edge at the start of a
+ * list beside a band that fits nothing above the page's foot, the list read again on the next page (fop/CR-098). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1322,6 +1323,23 @@ public class PageBreaker extends AbstractBreaker {
     }
 
     /**
+     * An end edge at the start of a list beside a band, nothing of which fits above the page's foot (fop/CR-098): the
+     * lines are set back to the column's width, and the float ends at the page's foot, so that the list read again
+     * from where it began starts there and its first box goes to the next page, as after fop/CR-036's edge before a
+     * box crossing the foot. An anchored band whose holder the list holds is put off the page, as at any foot's edge.
+     */
+    private void endBandAtPageFoot(PageBreakingAlgorithm alg) {
+        PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) getTopLevelLM();
+        pslm.setEndIntrusionAdjustment(0);
+        pslm.setStartIntrusionAdjustment(0);
+        edgeAtPageFoot = true;
+        pendingFloatClearance = 0;
+        int footY = alg.getFloatHeight() + floatYOffset;
+        alg.deferUnreadAnchoredBands(alg.getBestFloatEdgeNode().position, footY);
+        continueBesideObstacles(alg, footY, footY, true);
+    }
+
+    /**
      * From a height on the page, the obstacles beside the lines there decide how the content after the edge goes
      * on (§11.8, §11.14): none, and the next list is read as after a float's foot, the page's later tops pending;
      * a clearing one, and the content starts at the first height where none clears, every consecutive clearing
@@ -1971,7 +1989,8 @@ public class PageBreaker extends AbstractBreaker {
                 PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) getTopLevelLM();
                 pslm.setEndIntrusionAdjustment(0);
                 pslm.setStartIntrusionAdjustment(0);
-                edgeAtPageFoot = alg.firstBoxAfterEdgeCrossesPageFoot(floatYOffset);
+                // so too an edge before content that crosses the foot by the next legal break (fop/CR-098)
+                edgeAtPageFoot = alg.firstBoxAfterEdgeCrossesPageFoot(floatYOffset) || alg.edgeBeforeCarriedContent();
                 int effectiveFloatHeight = alg.getFloatHeight();
                 // an edge forced by clear lies above the foot: the next part starts below it (fop/CR-022)
                 pendingFloatClearance = alg.getFloatClearance();
@@ -2004,6 +2023,11 @@ public class PageBreaker extends AbstractBreaker {
             // the edge is the page's start, whose band an obstacle covers: the new page is begun with nothing on
             // it, and the next list fills it with its lines narrowed (hook obstacles-in-the-line, fop/CR-024)
             startObstacle(alg);
+        } else if (alg.carriesListToNextPage()) {
+            // the edge is the start of a list beside a band, none of which fits above the page's foot
+            // (fop/CR-098): nothing is added, the band ends at the page's foot, and the list, read again from where
+            // it began (handleFloatLayout), opens the next page at its full width, its space-before discarded there
+            endBandAtPageFoot(alg);
         } else {
             // no content for this part
             handleEmptyContent();

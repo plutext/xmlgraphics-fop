@@ -37,7 +37,8 @@
  * WordPerfect justification squeezes: its ratio from its spaces' share, its letters' share carried to its areas, and
  * no overflow reported within the squeeze (fop/CR-071). And hook anchor-lines, a block's docx4j:change-mark on its last
  * line (fop/CR-088). And Word mode's seam for a line whose stretch a table-of-contents leader takes alone, its text
- * kept at its width (fop/CR-091). See README.md, "Changes from Apache FOP 2.11". */
+ * kept at its width (fop/CR-091). And, in a page-sequence with obstacles, the lines of a paragraph laid before a
+ * restart counted toward its orphans (fop/CR-098). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -435,6 +436,9 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     private LeafPosition lastRestart;
     private List<KnuthSequence> parsBeforeLastRestart;
     private List<List<ListElement>> elementsBeforeLastRestart;
+    /** The lines of the first paragraph laid before the restart these elements were made from, counted toward its
+     *  orphans (fop/CR-098); 0 for a read from the start. */
+    private int linesBeforeRestart;
 
     LineLayoutPossibilities lineLayouts;
     LineLayoutPossibilities[] lineLayoutsList;
@@ -1084,6 +1088,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
     /** {@inheritDoc} */
     @Override
     public List<ListElement> getNextKnuthElements(LayoutContext context, int alignment) {
+        linesBeforeRestart = 0;
         if (alignmentContext == null) {
             FontInfo fi = fobj.getFOEventHandler().getFontInfo();
             FontTriplet[] fontkeys = fobj.getCommonFont().getFontState(fi);
@@ -1154,6 +1159,13 @@ public class LineLayoutManager extends InlineStackingLayoutManager
             parIndex = restartPosition.getLeafPos();
             restartPositionIdx = restartPosition.getIndex();
         }
+        // a restart at a band's edge goes on with the paragraph on the same page, or the next: the lines laid
+        // before it satisfy its orphans as far as they go. Counted from the restart, the lines read again beside a
+        // band begun inside a paragraph had no break after the first of them, the page breaker took the next past
+        // the page's foot, and the lines up to it were drawn below the body (fop/CR-098, Enterprise CR-001 §6.6 item
+        // 124's fault 2: Word's round regionobst2, rq21, the paragraph's second line kept beside the shape)
+        linesBeforeRestart = restartPosition instanceof LinesBeforePosition && pageSequenceHasObstacles()
+                ? ((LinesBeforePosition) restartPosition).getLinesBefore() : 0;
 
         for (int i = 0; i < parIndex; i++) {
             if (knuthParagraphs.size() > 1) {
@@ -1600,16 +1612,19 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                         orphans = 1;
                         widows = 1;
                     }
+                    // the lines of this paragraph before the break, those laid before a restart included (fop/CR-098)
+                    int lineNumber = (linesBefore != null ? linesBeforeRestart + linesBefore[p]
+                            : p == 0 ? linesBeforeRestart : 0) + i;
                     boolean outsideWidowsAndOrphans = linesBefore != null
                             ? breakAllowedBefore(linesBefore[p] + i, linesBefore)
-                            : i >= orphans && i <= llPoss.getChosenLineCount() - widows;
+                            : lineNumber >= orphans && i <= llPoss.getChosenLineCount() - widows;
                     if (returnList.size() > 0
                             && i > 0 //if i==0 break generated above already
                             && outsideWidowsAndOrphans) {
                         // penalty allowing a page break between lines
                         Keep keep = getKeepTogether();
                         returnList.add(new BreakElement(
-                                new LeafPosition(this, p, endIndex),
+                                new LinesBeforePosition(this, p, endIndex, lineNumber),
                                     keep.getPenalty(),
                                     keep.getContext(),
                                     context));
@@ -1620,7 +1635,7 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                         // the paragraph's first or last lines, so the page breaker can make the edge there and
                         // read the lines after it again, narrowed, as a word processor narrows them
                         returnList.add(new BreakElement(
-                                new LeafPosition(this, p, endIndex),
+                                new LinesBeforePosition(this, p, endIndex, lineNumber),
                                     KnuthElement.INFINITE,
                                     Constants.EN_LINE,
                                     context));
@@ -1706,7 +1721,27 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      *  block's widows and orphans (fop/CR-031). */
     boolean breakAllowedBefore(int line, int[] linesBefore) {
         int total = linesBefore[linesBefore.length - 1];
-        return line >= fobj.getOrphans() && line <= total - fobj.getWidows();
+        // the lines laid before a restart count toward the orphans, not the widows (fop/CR-098)
+        return line + linesBeforeRestart >= fobj.getOrphans() && line <= total - fobj.getWidows();
+    }
+
+    /**
+     * A break between two lines of a paragraph, with the paragraph's lines before it (fop/CR-098): the lines
+     * read again from it, at a band's edge, count them toward the paragraph's orphans.
+     */
+    static final class LinesBeforePosition extends LeafPosition {
+
+        private final int linesBefore;
+
+        LinesBeforePosition(LayoutManager layoutManager, int pos, int index, int linesBefore) {
+            super(layoutManager, pos, index);
+            this.linesBefore = linesBefore;
+        }
+
+        /** @return the paragraph's lines before this break */
+        int getLinesBefore() {
+            return linesBefore;
+        }
     }
 
     private void createElements(List<ListElement> list, LineLayoutPossibilities llPoss,
