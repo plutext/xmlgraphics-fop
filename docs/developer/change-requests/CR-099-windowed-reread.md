@@ -1,9 +1,10 @@
 # CR-099: the flow read again after an edge only as far as the page breaker reads it (CR-096 phase 0c)
 
-- **Status:** GATED PASS, not merged (§12.1). Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2
-  and in parallel Write 0c's design"). Decided the same day (§7.1): decisions 1 to 6 as recommended, 7 not pursued
-  (Jason: "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Reviewed (§11) and built (§12) the same day,
-  under Jason's standing order; gated by docx4j-76 on drop r156. The merge is Jason's.
+- **Status:** MERGED to `2.12-docx4j.5` at becbdd9e5 on 2026-12-15 (a merge commit), on Jason's word here ("do the
+  merges"), after docx4j-76's gate x822/x823 on r156 (§12.1, §12.2). Unreleased. Written 2026-12-15 by the fork
+  session on Jason's word ("fix Fault 2 and in parallel Write 0c's design"). Decided the same day (§7.1): decisions 1
+  to 6 as recommended, 7 not pursued (Jason: "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Reviewed
+  (§11) and built (§12) the same day on branch `CR-099-reread-on-demand`, under Jason's standing order; drop r156.
 - **Serves:** `fop/CR-096` phase 0c, its §6.1 bound (i). The cost is in `fop/CR-093` §10 and CR-096 §13: with a body
   obstacle on every page, the time grows with the pages squared. Built, it unblocks CR-093 (whose "simpler route",
   CR-093 §9, takes a restart on every page) and lifts the cap on body obstacles that CR-096 §5 puts on phase 1.
@@ -12,7 +13,7 @@
 - **Upstream:** Apache's own restart after a change of column or page width (`AbstractBreaker` 459-487) reads to the
   flow's end the same way, so the design would serve it too. Inference, not measured: a document whose page widths
   change at every page would pay the square on Apache FOP. Not offered for now (§7, decision 7).
-- **Registry:** `fop/CR-099`, proposed.
+- **Registry:** `fop/CR-099`, done.
 
 Code is cited at 800d45d6e on `2.12-docx4j.5`, whose code is the `.4` version commit 2935a3b75's. Paths are under
 `fop-core/src/main/java/org/apache/fop/`.
@@ -595,6 +596,14 @@ on Central `.4`, docx4j's baseline since its P2 fix).
 
   Linear: each further 100 pages costs the narrow document 1251, 1298 and 1512 ms on r156, the plain 1084, 1098 and
   1235; on r153 the narrow document's time roughly doubled each time. Within 1.5 times plain: 1.19 at most. Logs:
-  `~/fop-session-tools/2026-12-15-cr099-build/timing-docx4j76/` (copied from docx4j-76's scratchpad).
+  `~/fop-session-tools/2026-12-15-cr099-build/timing-docx4j76/` (copied from docx4j-76's
+  `~/claude-scratch-archive/docx4j/cr099-timing-20261215/`).
 - **x822/x823 on r156 are the baselines** for `fop/CR-100`'s control gate; docx4j's own stays x820/x821 until CR-099
   is released.
+
+### 12.2 The merge, 2026-12-15
+
+Merged to `2.12-docx4j.5` at becbdd9e5 (a merge commit; `.5` had moved on by docs only), on Jason's word here ("do the
+merges"), then `fop/CR-100` on it at ea5e8a1eb. The merged head (ea5e8a1eb, CR-099 and CR-100 together): CI's command
+on r7910 4535 tests, 0 failures, checkstyle 0, spotbugs 0; its core jar equal to r157's in all 2849 entries. The
+worktree `../fop-cr099-wt` is removed; the branch is kept, local.

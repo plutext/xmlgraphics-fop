@@ -1,16 +1,16 @@
 # CR-100: a paragraph-placed box kept on its page, as Word keeps it (CR-096 phase 1)
 
-- **Status:** BUILT, not gated, not merged (§6). Written 2026-12-15 by the fork session under Jason's standing order
-  of that day ("ok push .5 now then let CR-099 run through its review and build, with phase 1 after it. don't stop to
-  ask me anything unless absolutely necessary"). The marker and its values were agreed with docx4j-76 the same day.
-  Built the same day on branch `CR-100-keep-on-page`, stacked on `fop/CR-099`'s; its merge follows CR-099's and is
-  Jason's.
+- **Status:** MERGED to `2.12-docx4j.5` at ea5e8a1eb on 2026-12-15 (a merge commit, after `fop/CR-099`'s), on Jason's
+  word here ("do the merges"). Unreleased. Written 2026-12-15 by the fork session under Jason's standing order of that
+  day ("ok push .5 now then let CR-099 run through its review and build, with phase 1 after it. don't stop to ask me
+  anything unless absolutely necessary"). The marker and its values were agreed with docx4j-76 the same day. Built the
+  same day on branch `CR-100-keep-on-page`, stacked on `fop/CR-099`'s; drop r157. docx4j-76's gates are in §6.
 - **Serves:** `fop/CR-096` phase 1 (§4.2, §5), with Word's rounds floats0, floats1 (CR-096 §12) and phase1 (§15),
   and docx4j's trial (§14). The bench's 49fe5bd42a, 63db0bebfc and 854e54d0d4 (up to 124 points, CR-096 §5). Enterprise
   CR-001 §6.6 items 8 and 123's float cases.
 - **Capability:** `obstacle-keep-on-page`, the 54th. docx4j writes the marker only where the capability is.
 - **Upstream:** none. The fork's obstacles (`fop/CR-024`) are its own.
-- **Registry:** `fop/CR-100`, to register (in_progress at the build).
+- **Registry:** `fop/CR-100`, done.
 
 Built on `fop/CR-099`'s branch: phase 1 adds body obstacles (docx4j's `wideBoxAsObstacle`), and CR-099 is their cost's
 bound (CR-096 §5's precondition). Code is cited at CR-099's head on `CR-099-reread-on-demand`. Paths are under
@@ -152,3 +152,17 @@ all 556 the same but 5361's and 11875's dates; no corpus FO carries the marker.
 **Next:** docx4j-76's gate: the control against x822/x823 on r156 (no marker), then docx4j writing the marker with
 `wideBoxAsObstacle` (CR-096 phase 1's docx4j side, Jason's word in docx4j-76's session), the bench's 49fe5bd42a,
 63db0bebfc and 854e54d0d4 among the movers to read.
+
+**Merged** to `2.12-docx4j.5` at ea5e8a1eb on 2026-12-15 (a merge commit, after `fop/CR-099`'s at becbdd9e5), on
+Jason's word here ("do the merges"), before the gate's result. The CR doc's add/add conflict was taken from the
+branch: `.5`'s 0a7220649 is the branch's 27aeae5d7, built on since. The merged head: CI's command on r7910 4535 tests,
+0 failures, checkstyle 0, spotbugs 0; its core jar equal to r157's in all 2849 entries, so the gate on r157 is the
+merged head's. The worktree `../fop-cr100-wt` is removed; the branch is kept, local.
+
+**The gate, 2026-12-15:**
+- **The control**, x824/x825 (fs112 with r157's core, its sha256 checked, against x822/x823 on r156), started by
+  docx4j-76 on r7910 at 08:46:49 UTC. A pass: 0 movers, events equal (no corpus FO carries the marker).
+- **The candidate:** docx4j's side of phase 1 (the marker by mode under `obstacle-keep-on-page`, `wideBoxAsObstacle`
+  on by default where the capability is, P2's fix in the trial's wide text-box branch, the trial's three docx4j
+  items), being built in docx4j-76's worktree on Jason's word there; measured against round phase1, the trial probes
+  and the three bench documents on r157, then gated on r7910.

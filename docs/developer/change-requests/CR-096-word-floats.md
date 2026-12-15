@@ -1,15 +1,17 @@
 # CR-096: a positioned float as Word lays it: an exact offset, text on both sides, in cells and regions too
 
-- **Status:** PROPOSED, not built. Filed 2026-12-15 by the fork session from docx4j-76's draft, which a Fable 5.2
-  agent wrote in docx4j-76's session and revised twice the same day (the notes below), with an independent review
-  (§11). Jason, in docx4j-76's session: "file it, do the phase 0 Word probes and a review by an agent that didn't write
-  it". Phase 0a's probes are docx4j-76's, and their readings come as amendments. Nothing is ordered to build; the
-  decisions (§9) are Jason's.
+- **Status:** IN PROGRESS. Phases 0a (Word's rounds, §12, §15), 0b (the profile, §13), 0c (`fop/CR-099`) and 1
+  (`fop/CR-100`) are done, the last two merged to `2.12-docx4j.5` on 2026-12-15 (becbdd9e5, ea5e8a1eb) on Jason's word
+  ("do the merges"); phases 2 to 6 are not ordered, their decisions (§9) Jason's. Filed 2026-12-15 by the fork session
+  from docx4j-76's draft, which a Fable 5.2 agent wrote in docx4j-76's session and revised twice the same day (the
+  notes below), with an independent review (§11). Jason, in docx4j-76's session: "file it, do the phase 0 Word probes
+  and a review by an agent that didn't write it". Phase 0b was ordered here ("do CR-096 phase 0b"), 0c as CR-099
+  ("CR-099 decisions 1 to 6 as recommended"), phase 1 under his standing order of 2026-12-15.
 - **Serves:** the floating-object causes of docx4j's bench triage on r151 (§1), about 840 of its 3312 points; and
   Enterprise CR-001 §6.6 items 8, 10, 12, 63, 114 and 123, with docx4j CR-032's known limits (§4.3, §4.6).
 - **Capability (when built):** one per phase, names proposed in §5. docx4j writes nothing new without them.
 - **Upstream:** none. Apache FOP has no obstacles (`fop/CR-024`), and `fo:float` there is start and end only.
-- **Registry:** `fop/CR-096`, proposed.
+- **Registry:** `fop/CR-096`, in_progress.
 
 **Revised 2026-12-15, 06:05 AEDT, after the independent review** (§11; a fresh Fable agent, at Jason's request for "a
 review by an agent that didn't write it"; `review-independent.md` beside this file). Each of its points was checked
