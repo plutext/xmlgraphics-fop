@@ -230,11 +230,13 @@ the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked
 - **F1 MERGED** to `.5` at a32a51fc8 on Jason's word ("merge"): r158 gated pass (x832/x833 0 changed; the narrow
   candidate x834/x835 no down). Merged head CI 4537/0, core jar r158's. **x832/x833 on r158 are the fork's
   baselines.** Worktree removed, branch kept.
-- **IN PROGRESS, ORDERED by Jason here: "now fix F2 to F5"** (CR-100 §7.2), as `fop/CR-101` (registered in_progress,
-  portfolio 840ce4a). Branch `CR-101-anchored-band-limits`, worktree `../fop-cr101-wt`, doc started (§1 the faults).
-  F2, F3 and F4 are being traced by three forks in `~/fop-session-tools/2026-12-15-cr101/f{2,3,4}/` (overlays only;
-  they touch no tree). F5 waits on docx4j-76's Word round phase1b (Q2). Integrate the fixes on the branch, then CI,
-  a drop, fs9 and docx4j-76's gate (control against x832/x833; the narrow candidate against x834/x835).
+- **`fop/CR-101` (F2 to F5, ordered by Jason here: "now fix F2 to F5") is BUILT**, branch `CR-101-anchored-band-limits`,
+  worktree `../fop-cr101-wt`, head 732272356 (code to 1edc78ce5; CR-101 §2 the traces, §3 as built). F2 to F4 traced
+  by three forks (`~/fop-session-tools/2026-12-15-cr101/`), combined here; F5 from docx4j-76's Word round phase1b (a
+  moved box ends on the foot itself, its distance below falling past). CI 4540/0. fs9 r159 found 4253 (F4's hand-over
+  kept a fixed box's band; now word bands only). Drop r161 (core 4ca42d72...), fs9 r161 against r159 running; then
+  docx4j-76's gate (control against x832/x833; the narrow candidate against x834/x835). The merge is Jason's. Open:
+  2823 (F2(c)), a plain-XSL F4 test, Word's VML offset (not taken).
 - **`2.12-docx4j.5-SNAPSHOT` is in ~/.m2** (Jason's install at c4dae2ff5; its core r157's classes, the manifest only
   differing; sha256 eb168930...). docx4j then reverted its move to the snapshot on Jason's word there ("revert it and
   stay on .4", 7f07579a6), so nothing depends on it; no re-install is owed after r158 merges.
