@@ -1,0 +1,387 @@
+# CR-099: the flow read again after an edge only as far as the page breaker reads it (CR-096 phase 0c)
+
+- **Status:** PROPOSED, not built. Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2 and in
+  parallel Write 0c's design"), while `fop/CR-098` (item 124's fault 2) is built beside it. It is a design to be
+  reviewed: §9 says what an independent review should check. Nothing is ordered to build; the decisions (§7) are
+  Jason's.
+- **Serves:** `fop/CR-096` phase 0c, its §6.1 bound (i). The cost is in `fop/CR-093` §10 and CR-096 §13: with a body
+  obstacle on every page, the time grows with the pages squared. Built, it unblocks CR-093 (whose "simpler route",
+  CR-093 §9, takes a restart on every page) and lifts the cap on body obstacles that CR-096 §5 puts on phase 1.
+- **Capability:** none. A performance change has to change no break and no area, so docx4j has nothing to gate. If a
+  switch is kept for the gate's A/B, it is a system property, not a capability (§7, decision 4).
+- **Upstream:** Apache's own restart after a change of column or page width (`AbstractBreaker` 459-487) reads to the
+  flow's end the same way, so the design would serve it too. Inference, not measured: a document whose page widths
+  change at every page would pay the square on Apache FOP. Not offered for now (§7, decision 7).
+- **Registry:** `fop/CR-099`, proposed.
+
+Code is cited at 800d45d6e on `2.12-docx4j.5`, whose code is the `.4` version commit 2935a3b75's. Paths are under
+`fop-core/src/main/java/org/apache/fop/`.
+
+## 1. The cost
+
+From CR-096 §13 (plain XSL through FOP's own layout on r152, one page-anchored `fox:wrap` square a page; docx4j's
+documents through docx4j alike):
+- narrow (lines beside the shape): 1.10, 3.91, 8.86 and 35.88s at 100, 200, 300 and 600 pages, against 0.11 to 0.76s
+  plain. Wide (no room beside it): 0.57 to 15.96s.
+- The re-read after each edge is 83 to 95% of the samples, and 95% of FOP's layout under docx4j. narrow-300 takes 601
+  page-breaking passes and collects 7,946,402 elements, where the plain run collects 25,802.
+- The obstacle registry's scans are 1.4 to 5.8%, and most of that is `deferUnreadAnchoredBands`' walk to the list's
+  end, which is the re-read's reach again.
+
+## 2. The mechanism today
+
+### 2.1 A pass
+
+`AbstractBreaker.doLayout` (395-503) loops while the flow has content: it reads a list (`getNextBlockList`), and for
+each list makes a `PageBreakingAlgorithm` and walks it (`findBreakingPoints`, 436). Then:
+- `balanceUnequalColumns` (440; CR-026 phase B; `PageBreaker` 411-436, never in a pass with a float or obstacle edge);
+- the page-position checks (`shouldRedoLayoutWithoutPagePositionOnly`, 453 and 576-596; `lastPageHasIPDChange`, 449),
+  both of which read `hasMoreContent()`;
+- then one of three: `handleFloatLayout` where the walk took a float's or an obstacle's edge (456); Apache's restart
+  for a change of width on the next page (458-487); or `doPhase3`, which adds every area of the list (493).
+
+**The walk ends at the edge.** In `BreakingAlgorithm.findBreakingPoints` the main loop (570) returns through
+`handleFloat` once no node is active while a float is being handled (584-586). While a float is handled, every node is
+deactivated at its first feasible break (1048-1053). So the walk stops about a page past the list's start.
+`PageBreakingAlgorithm.handleFloat` (3505-3509) takes the breaks up to the edge node.
+
+### 2.2 The restarts
+
+Each calls `getNextBlockList` with a position, a layout manager, or elements to restart from:
+- `PageBreaker.handleFloatLayout` (1682-1805):
+  - CR-034's split edge: the anchor's block, from its start;
+  - CR-050's list-start edge: the list read again from where it began (`lastListOrigin`);
+  - the general edge: the position at the break, and the manager the next box's chain names (CR-024 §11.12, CR-067).
+- Apache's restart for a change of width (`AbstractBreaker` 459-487): CR-026 phase A's columns of unequal width, or a
+  page master of another width.
+
+Each first adds the areas up to the edge (`addAreas`) and notes the committed position (`noteCommittedTo`, CR-017).
+
+### 2.3 Reading a list
+
+- `PageBreaker.getNextBlockList` (274-338) notes the list's origin (`recordListOrigin`, 371-400, for CR-026's trials)
+  and restores the span.
+- `AbstractBreaker.getNextBlockList` (815-900) calls `PageBreaker.getNextKnuthElements` (584-615), which calls the
+  flow's. Then:
+  - `containsFootnotes` (519-537) goes over the whole list, adding each cited note's elements to its box, and makes
+    the separator;
+  - the list becomes a `BlockSequence`, closed by `endBlockSequence`;
+  - `ownPagesOfNewList` (466-500) scans the whole list for CR-017's parts (`PageOwnership.scan`, 285);
+  - `lastListLastChild` is found by reading the list from its end (`PageBreaker` 327-335).
+- `FlowLayoutManager.getNextKnuthElements` (96-163) clears the keeps pending (106, CR-032). At a restart it sets the
+  current child from the restart manager or the position, and resets each following child before collecting it (143).
+  `reset` is recursive (`AbstractLayoutManager` 497-509); the managers are kept, not made again, except a table's
+  cells (`RowGroupLayoutManager` 106-107). The list ends at:
+  - a forced break (`addChildElements`, 167-209, returns);
+  - a span change;
+  - the flow's end (`SpaceResolver.resolveElementList`, then `setFinished`, 160-161).
+- In Word mode `WordFlowLayoutManager` (87-92) post-processes the whole list: `moveLeadingBehindBreaks` and
+  `boundKeepChains`.
+
+### 2.4 What a pass keeps, and what it throws away
+
+It keeps the areas up to the edge. The rest of the list is thrown away, and the next pass reads the flow again from
+the edge to its end. A list read beside a band is read narrowed throughout, since the width is the page-sequence's
+state (`PageSequenceLayoutManager` 584-605), so the useful part of it ends at the band's foot.
+
+### 2.5 How much of each list the walk reads (a sketch, measured)
+
+A measurement-only overlay of `AbstractBreaker` records the highest index the walk reads from the list, through
+`get`, while `findBreakingPoints` runs. Files: `~/fop-session-tools/2026-12-15-cr099-0c/`; the overlay source is
+`src/`, the logs `out/` and `dx/out/run.log`. It is a sketch, not the design. It counts reads through `get` during
+the walk only: reads through an iterator, and reads after the walk (§4.6), are not counted.
+
+| run | passes | elements in the lists | read by the walk | most read in one pass | most read past the edge |
+|---|---|---|---|---|---|
+| narrow-100, FOP's own layout | 201 | 888,802 | 12,909 (1.5%) | 88 | 47 |
+| wide-100, FOP's own layout | 101 | 418,302 | 8,447 (2.0%) | 88 | 47 |
+| docx4j narrow-100 and wide-100, Word mode (fs9's harness) | 300 | 1,419,220 | 27,098 (1.9%) | 185 | 53 |
+
+- A page holds about 86 elements in FOP's layout and about 98 in docx4j's. So the walk reads at most a page in FOP's
+  layout, and at most two pages in docx4j's.
+- Each list holds the rest of the flow: up to 882 elements at 10 pages, 9,756 in docx4j's.
+- At 10 pages narrow, the walk alternates between the band's foot (edge 7, highest read 46) and the next band's top
+  (edge 79, highest read 81).
+
+## 3. The designs
+
+### 3.1 (A) A window: end the list a page or two on, then go on from the last decided break
+
+This is the form CR-096 §6.1 gave (i).
+
+**The breaks after the window's end can't be made identical by construction.**
+- A restart at the window's end is a restart the full list doesn't have. A fresh walk begins with a new node, with
+  fitness class 1 and totals 0 (`BreakingAlgorithm` 561), not with the node it restarts from.
+- A page's demerits after it then differ wherever the fitness term applies (1387-1391), and a note carried across a
+  restart has its own history (CR-061).
+- Committing only the breaks on every active node's common ancestor keeps the committed breaks identical. It doesn't
+  keep the walk that follows identical.
+
+**(A') Read a window, walk it, and read in full and walk again where the walk reaches the window's end.** This keeps
+the breaks, but the walk changes state outside the algorithm, so a second walk starts from different state:
+- an obstacle is set started (`PageBreakingAlgorithm` 1000-1002);
+- a band's row is moved (`moveAnchoredBands`, 773-800; `deferUnreadAnchoredBands`, 816-839; `placeUnreadBand`,
+  849-880);
+- the page's next event is noted (`pslm.setNextEventIsTop`).
+
+It would need a snapshot and restore of all of it, and a restart replayed at the same position. That is possible, but
+fragile, and every state the walk ever gains would have to join the snapshot.
+
+### 3.2 (B) Reuse the tail of the list before
+
+Rejected.
+- **A beside-list's tail is never the full width's.** A list read beside a band is narrowed throughout (§2.4). The
+  full-width tail from two reads back is stale too: the beside-list's read reset and collected the same managers at
+  the narrow width (`FlowLayoutManager` 143), so the old elements' managers hold the narrow read's state.
+- **Elements carry what earlier passes did to them.** `containsFootnotes` adds a note's elements to its box each time
+  it reads the box (`PageBreaker` 528-532), so a spliced tail would carry them twice.
+- **Knowing where the lists agree again** needs an element-by-element comparison.
+
+Once the reads are bounded by D, there's nothing left for B to save.
+
+### 3.3 (C) Others
+
+- **C1, CR-093 §9's page-start edges.** One restart a page is still the square; CR-093 §9 says so. It is a user of
+  the bound, not a bound.
+- **C2, an edge that doesn't end the pass:** a width per line, read from the band during one walk. In the body the
+  line manager breaks lines before the page breaker knows the band (CR-096 §4.1: a line never asks for its width), so
+  this is CR-024's architecture replaced (CR-024 §10). Out of scope.
+
+### 3.4 (D) The list read on demand: recommended
+
+After an edge, the list isn't read to the flow's end. It is a list the walk pulls from: the next flow child is
+collected when the walk first reads past what is collected.
+- The walk sees the same elements in the same order. No list is cut and nothing is walked twice, so the breaks are
+  the full list's by construction.
+- That holds provided the elements made on demand are the ones an eager read makes. That proviso is the design's
+  risk (§4.7, §8).
+- A pass then collects the walk's reach plus a flow child: about a page or two (§2.5), not the rest of the flow.
+
+## 4. The design (D)
+
+### 4.1 Scope
+
+- **Re-reads only:** a `getNextBlockList` with a position, a restart manager or first elements. That covers every
+  edge, CR-034's split edge, CR-050's list start, and Apache's restart for a change of width.
+  - The first read of a list stays eager. So the obstacle registry is complete as today, and `hasPending`,
+    `firstHeldBy` and the first page's scan see what they see today.
+  - That read is once a list, so linear in the flow.
+  - The page-sequence's obstacle flag is set when the FO tree is built (`fo/flow/BlockContainer` 136), not by
+    collection.
+- **Not in a page-sequence with a `page-position="last"` or `"only"` master.** The redo checks read `hasMoreContent()`
+  (`AbstractBreaker` 576-596; `PageBreaker` 1075-1081, 1087-1101), and an open list leaves the flow unfinished.
+  docx4j writes `page-position="first"` only (its `LayoutMasterSetBuilder` 780, docx4j 3d13f85f0).
+- **Not while an element-list observer is active.** The observer reads the list before the walk (`AbstractBreaker`
+  386, 426). The layout tests' element-list checks then see today's lists.
+- **Columns alike.** Balancing runs only in a pass with no edge (`PageBreaker` 420), whose walk reads its list to the
+  end, completing it. A later column under a balancing cap reads its list through the same pulls.
+
+### 4.2 Collection as a cursor
+
+`FlowLayoutManager.getNextKnuthElements`' loop over its children (140-158) becomes resumable. It keeps:
+- the elements so far;
+- the layout context, with its keeps pending;
+- the restart's state (the stack of managers, whether to reset);
+- CR-020's and CR-050's marks (`floatRestartLM`, `restartAtStartLM`).
+
+A pull adds the next flow child, with the break between it and the child before (`addInBetweenBreak`). A list still
+ends at a forced break, a span change or the flow's end, and is closed there as today.
+
+### 4.3 Space resolution and Word mode's processing in chunks
+
+- **Space resolution is local.** `SpaceResolver.resolveElementList` (627-) resolves each group of unresolved elements
+  around a break. A chunk is resolved up to its last resolved element, and the trailing group waits for the next
+  chunk.
+- **A chunk ends only at a break that isn't an infinite keep.** `WordFlowLayoutManager.boundKeepChains` bounds each
+  chain of infinite penalties by the chain's height, so a chain must never be cut. A chain of keeps longer than any
+  window is simply read whole, as now.
+- **`moveLeadingBehindBreaks` is local.**
+- Whether `resolveElementList`'s `first` and `last` flags (631-632, 657-677) come out the same in chunks is for the
+  review and the equality runs (§4.8).
+
+### 4.4 The list
+
+- **`BlockSequence` pulls in `get(i)`** when i is beyond what is collected.
+- **`size()` never reports the end before the list has truly ended.** While the list is open, it pulls until at least
+  one element lies beyond the highest index read. Every `for (i = ...; i < par.size(); ...)` loop then reads exactly
+  what it reads today.
+- **Iterators go through `get` and `size`.** Any other bulk access (`subList`, `toArray`, a search from the end)
+  completes the list first. `KnuthSequence` is an `ArrayList`, whose iterators bypass `get`, so each access path has to
+  be overridden.
+- **Reads relative to the list's end, audited:**
+  - `PageBreakingAlgorithm` 3412 and 3420 and `AbstractBreaker` 714 / `PageBreaker` 1870 compare a node's position,
+    which the walk has read, with `size() - 1`. They are safe under the rule above.
+  - `PageBreaker` 327-335 (`lastListLastChild`, read from the end) moves to the list's completion. Only the next fresh
+    list reads it, and a fresh list follows a completed one: an edge's restart doesn't read it.
+
+### 4.5 The steps over the whole list, made per chunk
+
+- `containsFootnotes` runs per chunk; the separator is made once a list.
+- CR-017's ownership scan (`PageOwnership.scan`, 285) becomes incremental. Or, in a first build, a page-sequence with
+  page-master-by-content parts is read eagerly (§7, decision 3).
+- `observeElementList` runs only under the observer, which keeps the read eager (§4.1).
+
+### 4.6 The scans to the list's end after the walk
+
+- **`deferUnreadAnchoredBands` must be bounded.** At each foot's edge (`PageBreaker` 1992) it walks from the edge to
+  the list's end (`PageBreakingAlgorithm` 816-839). Unchanged, it would complete every list read beside a band.
+- **The bound, by inference:** the scan's end can be the page's foot plus the walk's reach.
+  - The scan acts only on obstacles already started.
+  - An anchored obstacle is started on the page its holder lies on: by `armObstacleHeldBy` (961), or by the first
+    page's scan (`armObstaclesOfPageAfter`, 922-950, which stops at the page's foot).
+  - So its holder lies before that page's foot.
+- **A check mode** runs the bounded and unbounded scans side by side and reports any difference, in the equality runs.
+- **The other forward scans:** `PageBreakingAlgorithm` has 24 `i < par.size()` loops, and most stop at a box, a forced
+  break or a height. The review should list each one's bound (§9).
+- **`fop/CR-098` adds two** (written after this draft, read here): `nextLegalBreakCrossesPageFoot` scans from a legal
+  break to the next legal break, which a chain of keeps can make long but which the walk would read anyway; and
+  `PageBreaker.endBandAtPageFoot` calls `deferUnreadAnchoredBands` from a list's start, so the bound above must hold
+  there too.
+
+### 4.7 What the walk changes that a pull may read
+
+A pull happens inside the walk. So collection sees state the walk has changed, where an eager read saw the state
+before the walk began.
+
+**Checked here:**
+- **The intrusions and the band's segments:** set between passes (`handleFloatLayout`, `startObstacle`), not by the
+  walk.
+- **The current page:** moved on by `addAreas`, not by the walk.
+- **`nextEventIsTop`:** read by the walk (`PageBreakingAlgorithm` 455), not by collection.
+- **The page-sequence's obstacle flag:** set at FO-tree build.
+- **The registry:** collection registers obstacles, and `register` deduplicates on the manager (`ObstacleRegistry`
+  48-56), so a re-read adds nothing. The exception is a cell's managers, made again by `RowGroupLayoutManager`, which
+  add an entry each time today (CR-096 §6.7). Under D they add one each time the table is read again, which is no
+  more often.
+
+**Not yet checked:**
+- the footnote state that collection reads;
+- the table layout managers' state;
+- whether any collection path reads an obstacle's settled page or row (CR-050's `settledDrawing` is read where areas
+  are added, by inference).
+
+The equality runs (§4.8) are the test.
+
+### 4.8 The equality runs
+
+- **A switch:** a system property turns D off, and every run below is made both ways.
+- **The comparisons:**
+  - the layout tests, both modes, area trees compared;
+  - fs9's 556 FOs on r7910, layout-identical by `cmpfs9.py`, documents with obstacles among them;
+  - the 0b reproducer and docx4j-76's float and obstacle probes (floats0, floats1, regionobst, regionobst2), PDFs
+    compared.
+- **For debugging,** a pass digest: under a property, a hash of the list's elements up to the walk's highest read, and
+  the breaks taken, logged per pass. Eager and lazy logs are compared, so a difference is found at its first pass.
+
+### 4.9 The registry's index, with it
+
+With D, a pass collects about a page or two. What still grows with the square is the registry's linear scans, run
+for every box of every pass:
+- `firstHeldBy` over every entry (`ObstacleRegistry` 105-115);
+- `hasPending` over the entries started (88-95);
+- `register`'s check at each collection (48-56).
+
+So the index belongs with D:
+- each obstacle listed under each of its manager's ancestors, in registration order;
+- a count of the obstacles pending;
+- the first unstarted entry found from the box's leaf, in that order.
+
+`firstHeldBy`'s answer is the same by construction: the first unstarted obstacle in registration order whose manager
+descends from the leaf. It is recommended as this CR's last commit, measured on its own (§7, decision 2).
+
+## 5. Acceptance, tests and the gate
+
+- **Acceptance** (CR-096 §6.1): CR-093 §10's 100, 200 and 300 pages grow linearly, within 1.5 times the plain run:
+  docx4j-76's a1 documents, docx to PDF, the median of three. The plain-XSL reproducer of CR-096 §13 must do the
+  same.
+- **An estimate, not measured:** a pass collects about the walk's reach plus a flow child. For narrow-300 that is 601
+  passes of about 200 elements, about 120,000 elements against 7.9 million. At CR-096 §13's 1.07 µs an element read
+  again, that is about 0.13s over the plain run's 0.38s: 1.35 times. The sketch measured the reach (§2.5), not D.
+- **0 movers by construction.** The gate:
+  - the layout tests, both modes, with D on and off;
+  - fs9 on r7910 against the drop before, layout-identical;
+  - docx4j-76's control gate with no docx4j change, events equal;
+  - the timing runs on r7910, wrapped in `timeout`.
+- **Tests, in both modes where the mode applies:**
+  - a band on every page, narrow and wide, with the area tree equal with D on and off, and the elements collected
+    bounded (a counter, not the observer);
+  - notes cited beside a band;
+  - a chain of keeps longer than a page beside a band;
+  - a table across a band;
+  - a span change after an edge;
+  - page-master-by-content parts;
+  - Apache's restart for a change of width (columns of unequal width);
+  - CR-050's list-start edge and CR-034's split edge;
+  - a cell holding a `fox:wrap` container.
+
+## 6. Recommendation and size
+
+**D, for re-reads only, with the index, after a review.** Build it after `fop/CR-098` merges: both change the edge's
+path in `PageBreaker` and `PageBreakingAlgorithm`.
+
+**Size: 9 to 13 days:**
+- the cursor in `FlowLayoutManager` (§4.2): 2;
+- space resolution and Word mode's processing in chunks (§4.3): 1.5;
+- the lazy list, and the whole-list steps per chunk (§4.4, §4.5): 1.5;
+- bounding the scans after the walk, with the check mode (§4.6): 0.5;
+- the scope guards (§4.1): 0.5;
+- the equality runs and the digest (§4.8): 1;
+- tests: 1;
+- the index: 1;
+- CI, a drop, fs9 and the timing runs: 1.5;
+- the review's changes, and a second drop if the gate finds a difference: 1 to 3.
+
+**What the size rests on:** the fork's restarts have needed more than one drop before (CR-024 §11.4 to §11.17,
+CR-081's three, CR-083/084's three). The equality runs exist to find a difference before the gate does.
+
+## 7. Decisions for Jason
+
+1. **D (read on demand) over A (a window and a restart, as CR-096 §6.1 framed it).** A can't be gated at 0 movers by
+   construction (§3.1).
+2. **The index** in this CR as its last commit (recommended), or a CR of its own.
+3. **The first build's scope:** re-reads only; not with page-position `last` or `only` masters; page-master-by-content
+   sequences eager until the ownership scan is incremental (or include it, about a day more).
+4. **The switch:** kept after the gate as a system property, for an A/B on a reported difference (recommended), or
+   removed.
+5. **The review:** a Fable agent that didn't write this, read-only, before the build, as CR-050, CR-081 and CR-093 had.
+6. **The order:** after `fop/CR-098`. CR-096 phase 1 may go ahead under its cap meanwhile.
+7. **Upstream:** whether to measure Apache FOP on a document whose page widths alternate, and draft a JIRA if it shows
+   the square.
+
+## 8. Risks
+
+- **The pull inside the walk** (§4.7): the main risk. Collection that reads state the walk changed would make
+  different elements, silently. The equality runs are the defence; the corpus shows only what it reaches.
+- **The chunks' seams** (§4.3): a space or a keep resolved differently at a seam would move a line.
+- **The whole-list steps** (§4.4, §4.5): a read relative to the list's end that the audit missed sees an open list's
+  last element.
+- **The scans after the walk** (§4.6): a bound that is too tight changes a band's row.
+- **Little to save** in a flow that is one child (a 300-page table, or a document in one wrapping block): no saving,
+  no loss. docx4j's FOs are flat: narrow-300's flow has 14,100 child blocks among 45,901 nodes.
+- **Memory:** lists are shorter. No risk found.
+
+## 9. What the review should check
+
+- §2's reading of the pass, the restarts and the list's end, against the code.
+- That a pull can't see different state (§4.7), path by path:
+  - what `BlockLayoutManager`, `LineLayoutManager`, `WordLineLayoutManager`, the table managers,
+    `BlockContainerLayoutManager` and the footnote handling read during `getNextKnuthElements`;
+  - which of those the walk writes.
+- That chunked space resolution equals whole-list resolution (`SpaceResolver` 627-, its `first` and `last`), and that a
+  chunk ending at a finite break leaves `boundKeepChains` and `moveLeadingBehindBreaks` unchanged.
+- Every reader of the page list, during and after the walk: the 24 forward scans in `PageBreakingAlgorithm`, the reads
+  relative to its end (§4.4), and the bulk reads (`ownership.scan`, `containsFootnotes`, `observeElementList`,
+  `UnequalColumnBalancer`).
+- The bound of §4.6, or a counter-example.
+- That A really can't be made exact (§3.1), or a commit rule that makes it so.
+- The scope guards (§4.1), and whether the first read can stay eager without losing the saving: it is read once a list.
+
+## 10. Sources read for this draft
+
+- `AbstractBreaker`, `PageBreaker`, `BreakingAlgorithm`, `PageBreakingAlgorithm`, `FlowLayoutManager`,
+  `WordFlowLayoutManager`, `SpaceResolver`, `ObstacleRegistry`, `PageOwnership`, `PageSequenceLayoutManager` and
+  `AbstractLayoutManager`, at 800d45d6e;
+- `fo/pagination/PageSequence`, `fo/flow/BlockContainer`;
+- docx4j's `LayoutMasterSetBuilder` (3d13f85f0);
+- CR-096 §4.1, §5, §6.1, §6.7, §13 and §14; CR-093 §9 and §10; CR-024 §10;
+- the 0b reproducer and recordings (`~/fop-session-tools/2026-12-15-cr096-0b/`).
