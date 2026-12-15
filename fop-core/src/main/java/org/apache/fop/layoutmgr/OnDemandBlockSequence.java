@@ -71,8 +71,8 @@ public final class OnDemandBlockSequence extends AbstractBreaker.BlockSequence {
         boolean liesBeyondCollected(LayoutManager lm);
     }
 
-    private final transient List<ListElement> elements = new ArrayList<ListElement>();
-    private final transient Source source;
+    private final List<ListElement> elements = new ArrayList<ListElement>();
+    private final Source source;
     private boolean complete;
     private boolean abandoned;
     private int maxRead = -1;
