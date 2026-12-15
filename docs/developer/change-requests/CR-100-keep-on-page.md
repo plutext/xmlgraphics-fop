@@ -1,0 +1,104 @@
+# CR-100: a paragraph-placed box kept on its page, as Word keeps it (CR-096 phase 1)
+
+- **Status:** ORDERED, not built. Written 2026-12-15 by the fork session under Jason's standing order of that day
+  ("ok push .5 now then let CR-099 run through its review and build, with phase 1 after it. don't stop to ask me
+  anything unless absolutely necessary"). The marker and its values were agreed with docx4j-76 the same day.
+- **Serves:** `fop/CR-096` phase 1 (§4.2, §5), with Word's rounds floats0, floats1 (CR-096 §12) and phase1 (§15),
+  and docx4j's trial (§14). The bench's 49fe5bd42a, 63db0bebfc and 854e54d0d4 (up to 124 points, CR-096 §5). Enterprise
+  CR-001 §6.6 items 8 and 123's float cases.
+- **Capability:** `obstacle-keep-on-page`, the 54th. docx4j writes the marker only where the capability is.
+- **Upstream:** none. The fork's obstacles (`fop/CR-024`) are its own.
+- **Registry:** `fop/CR-100`, to register (in_progress at the build).
+
+Built on `fop/CR-099`'s branch: phase 1 adds body obstacles (docx4j's `wideBoxAsObstacle`), and CR-099 is their cost's
+bound (CR-096 §5's precondition). Code is cited at CR-099's head on `CR-099-reread-on-demand`. Paths are under
+`fop-core/src/main/java/org/apache/fop/`.
+
+## 1. What Word does (CR-096 §12, §14, §15)
+
+A wrapped box placed from its paragraph (`w:positionV relativeFrom="paragraph"`), not from the page:
+1. **Mode 15:** where its foot would pass the body's foot, it is moved up to end on the foot. Each box on its own,
+   whether it crosses the foot, crosses the paper or lies wholly past it (fz144, fz06 to fz08, fz72); boxes that fit
+   stay, overlapped if a moved one comes over them (fz141). The anchor stays on its page (fz141 to fz152, fz68,
+   fz82 to fz85, fz88, fz89) unless its own line falls in the moved band, when the paragraph and its box go to the
+   next page together (fz09, fz69, fz80, fz81).
+2. **Modes 12 and 14:** only a box past the paper's edge is moved, to end at the paper's foot (fz165, fz166, fz171,
+   fz172, fz72). One past the body's foot but short of the paper stays where it is, drawn across the foot, the lines
+   stopping above its top (fz162 to fz164, fz168 to fz170, fz11); one wholly between the foot and the paper is
+   ignored, the lines running to the foot (fz167, fz173).
+3. **A moved band is the page's foot for a table** after it: the table goes whole to the next page, or the rows that
+   fit stay above the band and the rest go over; beside a narrow band the rows are beside it (fz159 to fz161).
+4. **A box anchored in a paragraph that moves** (keepLines, keepNext, widows) goes with it and is placed from it on
+   the page it lands on, not moved up on the page it left (fz178, fz179).
+5. **Not moved:** page-placed boxes (fz174), unwrapped boxes, tables and frames (fz10, fz12, fz86, fz87).
+
+## 2. What the fork does on r153
+
+`PageBreakingAlgorithm.armObstacleHeldBy` places a paragraph-anchored band from its holder (CR-050's measure from the
+paragraph's top, its clamp, CR-050 §16's overlap shift) and then:
+- returns, leaving the band unarmed, where its top is at or past the body's foot (`bandTop >= pageTopInList +
+  pageHeight`): the box is drawn where it lands, past the body or the paper (fz07, 854e54d0d4);
+- for the page's first obstacle only (`first`), where the band would cross the foot and the box's offset plus its
+  band fits a page, defers the obstacle: the page breaks before the holder and both go to the next page
+  (`deferredObstacle`, a single field). Word does that only where the anchor's own line falls in the band; elsewhere
+  it keeps the anchor and moves the box (fz147, fz150 to fz152, fz159 to fz161, fz143), or, in modes 12 and 14,
+  keeps both (fz162, fz168);
+- where the offset plus the band is a page or more, arms the band in place across the foot (fz04, fz05, fz70, fz71);
+- a second box crossing the foot is never deferred and is drawn across it.
+
+Through docx4j with its switch on, r153 has 1947 of Word's 2531 reader lines in round phase1 (CR-096 §15).
+
+## 3. The change
+
+### 3.1 The marker
+
+`docx4j:keep-on-page` on an absolute `fo:block-container` with `fox:wrap` (`WordLayoutElementMapping.KEEP_ON_PAGE`),
+read with the drawing's other marks (`BlockContainerLayoutManager.markWordBand`) onto the `Obstacle`:
+- `body`: Word's mode 15 rule (§1.1);
+- `paper`: modes 12 and 14 (§1.2);
+- anything else, or none: today's behaviour, with a warning for a value not known.
+Only on a paragraph-relative obstacle (`absolute-position="absolute"`); on a fixed one it is ignored. docx4j writes it
+on paragraph-placed, wrapped pictures and shapes, `body` or `paper` by the document's compatibility mode.
+
+### 3.2 The rule
+
+In `armObstacleHeldBy`, once the band is placed (after the clamp and the overlap shift), for a marked obstacle:
+- **The foot:** `body`, the body's foot on this page (`pageTopInList + pageHeight`); `paper`, the paper's foot in the
+  same coordinates, from the page viewport's height and the column's top on the page
+  (`PageSequenceLayoutManager.columnGeometryInPage`).
+- **The move:** where the band's foot passes that foot, the band is shifted up to end on it. For `paper`, a band
+  whose top is at or past the body's foot and that isn't moved is left unarmed, as today (§1.2's "ignored").
+- **The holder's line:** where the band, as placed or moved, clears the column and the holder's first line would
+  reach its top (the holder's box plus the next content box's width), the obstacle is deferred with its paragraph,
+  as today (the box placed from the holder again on the next page, and the rule taken again there). Elsewhere it is
+  never deferred: armed where it is placed or moved, for every box of the paragraph, not the first only.
+- The settled drawing (CR-050's `settleWordBand`) records the moved place, so the box is drawn there.
+
+### 3.3 What follows a moved band
+
+A band at the body's foot that clears the column ends the page for whatever reaches it: CR-024's start edge before
+the first line or row crossing its top, the clearance to its foot, which is the page's. Tables are stepped by rows,
+so the rows that fit stay. To check on the probes (fz159 to fz161; docx4j-76 reports r147's tables ignoring body
+obstacles, rq12 to rq15, and 49fe5bd42a's page 3); fixed here if they don't.
+
+### 3.4 A paragraph that moves
+
+The holder's placement first, the move on the page the holder lands on (§1.4): a paragraph that breaks before its
+holder (a keep, widows) reads the holder again after the edge, and `deferUnreadAnchoredBands` puts off an obstacle whose
+holder isn't on the page. To check with the marker on fz178 and fz179, which r153 lays as Word without it.
+
+## 4. Tests and the gate
+
+- **Tests** (`KeepOnPageTestCase`, both modes where the mode applies): §1's shapes in plain XSL: one box past the foot,
+  crossing the paper, wholly past; several boxes (stacked, side by side, four); the anchor's line in the moved band;
+  `paper` short of the paper, past it, between; a table after a moved band (whole, rows, beside a narrow band); a
+  kept paragraph holding its box; no marker, no change.
+- **Round phase1 through docx4j** (docx4j-76's FOs with `wideBoxAsObstacle` and the marker) against Word's
+  readings, `cmpround.py`; and floats0's and floats1's probes of §14.
+- **CI** on r7910, a drop, fs9 against CR-099's drop (no FO carries the marker: the same).
+- **docx4j-76's gate:** the control (no marker: 0 movers), then the candidate with docx4j writing the marker and its
+  switch on, each mover read; the bench documents.
+
+## 5. Size
+
+2 to 4 days (CR-096 §5), more if §3.3's tables need work.
