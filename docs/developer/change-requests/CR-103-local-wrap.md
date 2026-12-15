@@ -1,9 +1,9 @@
 # CR-103: a wrapped shape narrows the lines of a header, a footer or a table cell (CR-096 phases 2 and 3)
 
-- **Status:** PROPOSED (design), nothing built. Ordered by Jason on 2026-12-16: "do step 3; have phase 3 join the
-  review". The fork's step 3 is the design review of CR-096 phase 2, and phase 3 joins it. This draft is for an
-  independent review before any build, as CR-050, CR-081, CR-093 and CR-099 had. The review is in (§11); the
-  decisions are Jason's (§9).
+- **Status:** IN PROGRESS: phase 2 ORDERED on 2026-12-16 by Jason here, for `2.12-docx4j.5` ("decision 5: .5 will
+  include this, and possibly phase 3 as well. other decisions as recommended"; §9.1). Nothing built yet. The design
+  was ordered the same day ("do step 3; have phase 3 join the review") and reviewed independently before any build,
+  as CR-050, CR-081, CR-093 and CR-099 were (§11). Phase 3 is a fork CR of its own after phase 2's gate.
 - **Serves:** Enterprise CR-001 §6.6:
   - item 114 (a cell's text round an object anchored in it; "neither for now", 2026-12-11; §9, decision 4);
   - item 119's remainder (`fop/CR-087` narrows the holder's own block only, sets no line below a band and lays `both`
@@ -14,7 +14,7 @@
 - **Capability (when built):** `region-lines-wrap` (phase 2) and `cell-wrap` (phase 3), the next numbers after
   `.5`'s. docx4j writes the opt-in marker of §4.2 only under them.
 - **Upstream:** none. Apache FOP has no obstacles (`fop/CR-024`), and its static content and cells know no wrap.
-- **Registry:** `fop/CR-103`, proposed.
+- **Registry:** `fop/CR-103`, in_progress.
 
 **Revised 2026-12-16 after the independent review** (§11; a Fable agent that didn't write the design, read-only).
 Each finding was checked against the code before it was taken. What changed:
@@ -978,6 +978,25 @@ wait.
 14. **The cap's page height** (§4.10). **Recommended:** the page-sequence's current page, its body region's height,
     as `PageBreaker.bodyFoot` reads it; never a cell's stack limit, which Apache's cell sets to 0 for its children.
     In a region, the region's height where it is fixed, and no cap where it is measured.
+
+### 9.1 Decided, 2026-12-16
+
+Jason, here: "decision 5: .5 will include this, and possibly phase 3 as well. other decisions as recommended".
+- **5, changed:** phase 2 is built on `2.12-docx4j.5`, which is released after it; phase 3 possibly in `.5` too. Jason's
+  plan's step 4 (`.5`'s release) moves after this build.
+- **2:** phase 2 under this CR, increments 2.0 to 2.6, its own drops and gate; phase 3 a fork CR of its own after phase
+  2's gate.
+- **3:** segments on both sides in phase 2, from the start.
+- **4:** item 114 not reopened yet; docx4j first trials 3cccdeb956 and 689964b1d8 on released capabilities.
+- **6:** capabilities `region-lines-wrap` and `cell-wrap`; the marker `docx4j:anchored-band="word"` reused.
+- **7:** the running height as frames through the tree, junctions resolved, with a check mode.
+- **8:** `docx4j:cell-extent` (phase 3).
+- **9:** Word mode only; every `fox:wrap` container in a cell kept off the page's registry and flag, in both modes.
+- **10:** the 18pt empty-line floor in the local contexts.
+- **11:** probes P1, P9 and P10 now, before phase 2's build (docx4j-76's); P3 to P8 and P11 before phase 3's.
+- **12:** page-anchored shapes in a header or footer out of the first build; P9 read first.
+- **13:** under `cell-wrap` docx4j writes the obstacle form for every in-cell floating table (phase 3).
+- **14:** the cap's page height from the page-sequence's current body region (phase 3).
 
 ## 10. Sources read for this draft
 
