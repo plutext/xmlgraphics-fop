@@ -217,6 +217,25 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 20:00. **On Jason's word ("do the merges"): `fop/CR-099` and `fop/CR-100` are MERGED to
+`2.12-docx4j.5`, each by a merge commit: CR-099 at becbdd9e5, then CR-100 at ea5e8a1eb; record 7b1da45c2. CR-100 was
+merged before docx4j-76's gate came back. The main tree is on `2.12-docx4j.5`, which holds CR-098 to CR-100 and 54
+capabilities; local past origin's 14645b9ab, the push Jason's.**
+- **The merged head:** CI on r7910 4535/0; its core jar is r157's in all 2849 entries, so docx4j-76's gates on r157 are
+  the head's. The worktrees `../fop-cr099-wt` and `../fop-cr100-wt` are removed; the branches are kept, local.
+- **Waiting on docx4j-76:**
+  - the control x824/x825 on r157 against x822/x823, started 08:46:49 UTC. A mover is a follow-up fix on `.5`, traced
+    here.
+  - the candidate: docx4j's phase-1 side (the marker by mode, `wideBoxAsObstacle` on under the capability, P2's fix in
+    the trial's wide text-box branch, its three trial items), being built in its worktree on Jason's word there.
+  - Record both in CR-100 §6, its body, not the head block, and in the `.5` note's CR-100 gate lines. Add an Enterprise
+    §6.6 line (items 8 and 123's float cases) only from the candidate's reading.
+- **Registry:** sent to docx4j-portfolio-9e: CR-099 and CR-100 done, CR-096 in_progress (its head block now says phases
+  0a to 1 done), `.5` "CR-098 to CR-100" with re-baselines at 7b1da45c2.
+- Still Jason's: item 126's fix; CR-096's phases 2 to 6; the push of `.5`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 16:05. **`fop/CR-099` is GATED PASS by docx4j-76 on drop r156 (x822/x823 against x820/x821:
 every scoreboard the same; events fewer in five documents, overflow warnings from breakings the eager re-read threw
 away; the timing acceptance met, the narrow a1 300 pages 27.3s to 4.1s, 1.19 times plain; CR-099 §12.1 at 6ef3d44ba).
