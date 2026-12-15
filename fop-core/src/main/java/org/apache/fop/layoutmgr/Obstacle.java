@@ -20,8 +20,9 @@
  * the free segments beside the obstacles of a band with text on both sides, and an anchored obstacle's row kept to
  * be moved with its holder (fop/CR-024 phase B); a word processor's drawing, its band settled once and kept below the
  * flow's top (hook anchored-drawing-band, fop/CR-050); the page a page-relative obstacle was taken up for
- * (fop/CR-084); the registry told when it is started or taken up again (fop/CR-099). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * (fop/CR-084); the registry told when it is started or taken up again (fop/CR-099); a box kept on its page, moved up
+ * to the body's or the paper's foot (hook obstacle-keep-on-page, fop/CR-100). See README.md, "Changes from Apache
+ * FOP 2.11". */
 
 /* $Id$ */
 
@@ -68,6 +69,14 @@ public final class Obstacle {
     private int topClamp = -1;
     /** whether it may overlap another word processor's drawing, Word's allowOverlap (fop/CR-050 §16) */
     private boolean allowOverlap = true;
+    /** hook obstacle-keep-on-page (fop/CR-100): {@link #KEEP_NONE}, {@link #KEEP_BODY} or {@link #KEEP_PAPER} */
+    private int keepOnPage = KEEP_NONE;
+    /** fop/CR-100: no keep-on-page marker; the band is taken as before */
+    public static final int KEEP_NONE = 0;
+    /** fop/CR-100: docx4j:keep-on-page="body", a band past the body's foot moved up to end on it (Word's mode 15) */
+    public static final int KEEP_BODY = 1;
+    /** fop/CR-100: docx4j:keep-on-page="paper", a band past the paper moved up to its foot (Word's modes 12, 14) */
+    public static final int KEEP_PAPER = 2;
     /** the page its band was settled on, null until then; with the box's place there, in page coordinates */
     private org.apache.fop.area.PageViewport settledPage;
     private int settledX;
@@ -377,6 +386,19 @@ public final class Obstacle {
     /** @return whether the drawing may overlap another (fop/CR-050 §16) */
     public boolean allowsOverlap() {
         return allowOverlap;
+    }
+
+    /** @param keep {@link #KEEP_NONE}, {@link #KEEP_BODY} or {@link #KEEP_PAPER} (hook obstacle-keep-on-page) */
+    public void setKeepOnPage(int keep) {
+        keepOnPage = keep;
+    }
+
+    /**
+     * @return {@link #KEEP_BODY} or {@link #KEEP_PAPER} for a word processor's drawing relative to its paragraph that
+     * is kept on its page (fop/CR-100), else {@link #KEEP_NONE}
+     */
+    public int getKeepOnPage() {
+        return wordBand && !pageRelative ? keepOnPage : KEEP_NONE;
     }
 
     /** @return the rectangle's inline size */

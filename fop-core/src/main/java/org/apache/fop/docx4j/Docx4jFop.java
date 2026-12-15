@@ -528,6 +528,17 @@ public final class Docx4jFop {
      */
     public static final String EXACT_ADVANCES = "exact-advances";
 
+    /**
+     * {@code docx4j:keep-on-page} on an absolute container marked {@code docx4j:anchored-band="word"}: "body" moves a
+     * drawing placed from its paragraph up to end on the body's foot where its foot would pass it, each drawing on its
+     * own, and sends it to the next page with its paragraph only where its band there clears the column and the
+     * paragraph's first line falls in it, as Word's mode 15; "paper" moves it up to end on the paper's foot only where
+     * it would pass the paper, and otherwise leaves it where it is, as modes 12 and 14. Without this capability the
+     * attribute is unread: such a band crossing the foot sends the paragraph to the next page, and one wholly past
+     * the foot is drawn where it lands (fop/CR-100, CR-096 phase 1).
+     */
+    public static final String OBSTACLE_KEEP_ON_PAGE = "obstacle-keep-on-page";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -585,6 +596,7 @@ public final class Docx4jFop {
         caps.add(DECORATION_RULES);
         caps.add(LEADER_GRID);
         caps.add(EXACT_ADVANCES);
+        caps.add(OBSTACLE_KEEP_ON_PAGE);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

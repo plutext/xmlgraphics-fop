@@ -20,8 +20,8 @@
  * docx4j:wp-justification (fop/CR-071); docx4j:kept-row-overflow (fop/CR-075); docx4j:footnote-line-leading
  * (fop/CR-078); docx4j:paint-transform, docx4j:markup-pane and docx4j:anchor (fop/CR-082); docx4j:line-multiple
  * (fop/CR-083); docx4j:paint-grid (fop/CR-085); docx4j:anchor="lines", docx4j:change, docx4j:text-decoration-style
- * and docx4j:decoration-rules (fop/CR-088); docx4j:leader-grid (fop/CR-089). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * and docx4j:decoration-rules (fop/CR-088); docx4j:leader-grid (fop/CR-089); docx4j:keep-on-page (fop/CR-100). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -269,6 +269,11 @@ public class WordLayoutElementMapping extends ElementMapping {
     /** with {@link #ANCHORED_BAND}: "0" where the drawing may not overlap another, Word's allowOverlap="0"; a later
      *  drawing that would overlap an earlier one either of which says so is moved to its right (fop/CR-050 §16). */
     public static final String ALLOW_OVERLAP = "allow-overlap";
+    /** with {@link #ANCHORED_BAND}, on an absolute container: "body", a box whose foot would pass the body's foot is
+     *  moved up to end on it, as Word's mode 15 keeps a paragraph-placed box on its page; "paper", one whose foot would
+     *  pass the paper's edge is moved up to end at the paper's foot, and one past the body's foot only stays where it
+     *  is, as modes 12 and 14 (hook obstacle-keep-on-page, fop/CR-100). */
+    public static final String KEEP_ON_PAGE = "keep-on-page";
 
     public WordLayoutElementMapping() {
         namespaceURI = URI;
