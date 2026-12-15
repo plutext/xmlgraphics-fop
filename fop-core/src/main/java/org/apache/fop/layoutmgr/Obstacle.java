@@ -20,7 +20,8 @@
  * the free segments beside the obstacles of a band with text on both sides, and an anchored obstacle's row kept to
  * be moved with its holder (fop/CR-024 phase B); a word processor's drawing, its band settled once and kept below the
  * flow's top (hook anchored-drawing-band, fop/CR-050); the page a page-relative obstacle was taken up for
- * (fop/CR-084). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-084); the registry told when it is started or taken up again (fop/CR-099). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -251,7 +252,20 @@ public final class Obstacle {
 
     /** The page breaker has taken the obstacle up, or found it has no effect on the lines. */
     public void setStarted() {
-        started = true;
+        if (!started) {
+            started = true;
+            if (registry != null) {
+                registry.startedChanged(true);
+            }
+        }
+    }
+
+    /** fop/CR-099: the registry holding this obstacle, told when it is started or taken up again */
+    private ObstacleRegistry registry;
+
+    /** @param registry the registry now holding this obstacle (fop/CR-099) */
+    void attach(ObstacleRegistry registry) {
+        this.registry = registry;
     }
 
     /**
@@ -273,6 +287,9 @@ public final class Obstacle {
      * holder unread, and the holder is met where no band of the page can be moved to it (fop/CR-024 phase B).
      */
     public void takeUpAgain() {
+        if (started && registry != null) {
+            registry.startedChanged(false);
+        }
         started = false;
         row = null;
         armedPage = -1;

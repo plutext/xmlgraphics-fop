@@ -19,7 +19,9 @@
  * Apache FOP 2.11: hook obstacles-in-the-line, the obstacles of a page-sequence, registered by the layout
  * managers that make them and taken up by the page breaker (fop/CR-024 phase A); an anchored obstacle's holder
  * read again after another band's foot (fop/CR-024 phase B); a drawing's obstacle found by its container, to draw it
- * where its band was settled (fop/CR-050); the obstacles listed for a list read on demand (fop/CR-099).
+ * where its band was settled (fop/CR-050); the obstacles listed for a list read on demand, and indexed by their
+ * managers and the managers' ancestors, with a count of those pending, in place of scans of the whole registry
+ * (fop/CR-099, CR-096 §6.1 (ii)).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -27,7 +29,9 @@
 package org.apache.fop.layoutmgr;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The obstacles of a page-sequence (hook obstacles-in-the-line, fop/CR-024 phase A). A layout manager that makes
@@ -40,18 +44,43 @@ public final class ObstacleRegistry {
 
     private final List<Obstacle> obstacles = new ArrayList<Obstacle>();
 
+    // fop/CR-099: the index. Each obstacle under its own manager, and under each of that manager's ancestors as
+    // they were when it was registered, in the order of registration; and the number not started. Every query
+    // answers as the scan of the whole registry in registration order did (the check mode runs both).
+    private final Map<LayoutManager, Obstacle> byManager = new IdentityHashMap<LayoutManager, Obstacle>();
+    private final Map<LayoutManager, List<Obstacle>> byAncestor = new IdentityHashMap<LayoutManager, List<Obstacle>>();
+    private int pending;
+    private final boolean check = "true".equals(System.getProperty(PageBreaker.ON_DEMAND_CHECK_PROPERTY));
+
     /**
      * Registers an obstacle. A layout manager whose elements are made again, after a float's edge or a change of
      * width, registers its obstacle again: the first registration stands, with what the page breaker did with it.
      * @param obstacle an obstacle made by a layout manager of this page-sequence
      */
     public void register(Obstacle obstacle) {
-        for (Obstacle o : obstacles) {
-            if (o.getLayoutManager() == obstacle.getLayoutManager()) {
-                return;
-            }
+        LayoutManager lm = obstacle.getLayoutManager();
+        if (byManager.containsKey(lm)) {
+            return;
         }
         obstacles.add(obstacle);
+        byManager.put(lm, obstacle);
+        for (LayoutManager a = lm; a != null; a = a.getParent()) {
+            List<Obstacle> held = byAncestor.get(a);
+            if (held == null) {
+                held = new ArrayList<Obstacle>(2);
+                byAncestor.put(a, held);
+            }
+            held.add(obstacle);
+        }
+        if (!obstacle.isStarted()) {
+            pending++;
+        }
+        obstacle.attach(this);
+    }
+
+    /** An obstacle registered here was started ({@code true}) or taken up again (fop/CR-099). */
+    void startedChanged(boolean started) {
+        pending += started ? -1 : 1;
     }
 
     /**
@@ -61,12 +90,7 @@ public final class ObstacleRegistry {
      * @return its obstacle, or null
      */
     public Obstacle of(LayoutManager layoutManager) {
-        for (Obstacle o : obstacles) {
-            if (o.getLayoutManager() == layoutManager) {
-                return o;
-            }
-        }
-        return null;
+        return byManager.get(layoutManager);
     }
 
     /**
@@ -91,12 +115,16 @@ public final class ObstacleRegistry {
 
     /** @return whether any obstacle is registered and not yet started */
     public boolean hasPending() {
-        for (Obstacle o : obstacles) {
-            if (!o.isStarted()) {
-                return true;
+        if (check) {
+            boolean scanned = false;
+            for (Obstacle o : obstacles) {
+                scanned |= !o.isStarted();
+            }
+            if (scanned != (pending > 0)) {
+                throw new IllegalStateException("fop/CR-099 check: the pending count " + pending + " against the scan");
             }
         }
-        return false;
+        return pending > 0;
     }
 
     /**
@@ -111,12 +139,29 @@ public final class ObstacleRegistry {
         if (obstacles.isEmpty() || position == null) {
             return null;
         }
-        for (Obstacle o : obstacles) {
-            if (!o.isStarted() && heldBy(position, o.getLayoutManager())) {
-                return o;
+        Obstacle found = null;
+        List<Obstacle> held = byAncestor.get(leafOf(position));
+        if (held != null) {
+            for (Obstacle o : held) {
+                if (!o.isStarted()) {
+                    found = o;
+                    break;
+                }
             }
         }
-        return null;
+        if (check) {
+            Obstacle scanned = null;
+            for (Obstacle o : obstacles) {
+                if (!o.isStarted() && heldBy(position, o.getLayoutManager())) {
+                    scanned = o;
+                    break;
+                }
+            }
+            if (scanned != found) {
+                throw new IllegalStateException("fop/CR-099 check: firstHeldBy " + found + " against " + scanned);
+            }
+        }
+        return found;
     }
 
     /**
@@ -140,12 +185,40 @@ public final class ObstacleRegistry {
         if (!(leaf instanceof BlockContainerLayoutManager)) {
             return null;
         }
-        for (Obstacle o : obstacles) {
-            if (o.isStarted() && heldBy(position, o.getLayoutManager())) {
-                return o;
+        Obstacle found = null;
+        List<Obstacle> held = byAncestor.get(leaf);
+        if (held != null) {
+            for (Obstacle o : held) {
+                if (o.isStarted()) {
+                    found = o;
+                    break;
+                }
             }
         }
-        return null;
+        if (check) {
+            Obstacle scanned = null;
+            for (Obstacle o : obstacles) {
+                if (o.isStarted() && heldBy(position, o.getLayoutManager())) {
+                    scanned = o;
+                    break;
+                }
+            }
+            if (scanned != found) {
+                throw new IllegalStateException("fop/CR-099 check: startedHolderOf " + found + " against " + scanned);
+            }
+        }
+        return found;
+    }
+
+    /** The innermost layout manager of a position's chain, or null. */
+    private static LayoutManager leafOf(Position position) {
+        LayoutManager leaf = null;
+        for (Position p = position; p != null; p = next(p)) {
+            if (p.getLM() != null) {
+                leaf = p.getLM();
+            }
+        }
+        return leaf;
     }
 
     private static boolean heldBy(Position position, LayoutManager obstacleLM) {
