@@ -68,10 +68,10 @@ session routed an edit to the wrong peer on that inference, is why.
   `FopCapabilities.BUILT_FOR_LINE` must follow).
 - `2.12-docx4j.5` was cut 2026-12-15 by Jason from the `.4` version commit 2935a3b75, while Central was still
   publishing `.4` (local until pushed).
-- `2.12-docx4j.4` is the branch being released: the version commit 2935a3b75 (pushed, CI green, run 49415316920),
-  deployed by Jason 2026-12-15; to be tagged `v2.12-docx4j.4` there once Central serves it. Leave it alone. It was
-  cut 2026-12-06 by the fork session, on Jason's word, from the release commit 1ebcdfac1.
-- `2.12-docx4j.3` is the previous released branch: the release was tagged `v2.12-docx4j.3` on it at 1ebcdfac1
+- `2.12-docx4j.4` is the previous released branch: the release was tagged `v2.12-docx4j.4` on it at 2935a3b75
+  (2026-12-15, annotated, verified from Central). Leave it alone. It was cut 2026-12-06 by the fork session, on Jason's
+  word, from the release commit 1ebcdfac1.
+- `2.12-docx4j.3` is the release before that: the release was tagged `v2.12-docx4j.3` on it at 1ebcdfac1
   (2026-12-06, annotated). Leave it alone. It was cut 2026-11-27 by Jason from the release commit ad42bc3c9.
 - `2.12-docx4j.2` is the release before that: the release was tagged `v2.12-docx4j.2` on it at ad42bc3c9
   (2026-11-27; a lightweight tag, which Jason kept). Leave it alone. It was cut 2026-11-07 from the release commit
@@ -216,6 +216,16 @@ hunks alone through a temporary index from HEAD, never the shared index.
   modified Apache file; this is an Apache-2.0 derivative, not a Plutext original).
 
 ## Start here
+
+Last updated 2026-12-15, 12:55. **`2.12-docx4j.4` is RELEASED** to Maven Central by Jason from the version commit
+2935a3b75, verified here (68 files, 17 signatures good by C641C2A9AFA87A3B, the core's classes r152's byte for byte;
+core sha256 5edb0aa0...), tagged `v2.12-docx4j.4` (annotated) and pushed by name on Jason's word ("push the tag"). The
+record is on `.5` (661a8eb63: the `.4` note closed, the eleventh release in the runbook, CR-070 to CR-091, CR-094 and
+CR-095 marked released). The sha256s went to docx4j-76, whose read of the Central jars against x814/x815 and its pin
+move are to come (then their lines into the `.4` note's header). Registry: `fop/release-2.12-docx4j.4` done and the 24
+head blocks re-baselined, sent to docx4j-portfolio-9e. `fop/CR-098` stays GATED PASS, its merge Jason's (below).
+
+The paragraph that follows is the state before it, kept.
 
 Last updated 2026-12-15, 12:35. **On Jason's word ("fix Fault 2 and in parallel Write 0c's design"):
 `fop/CR-098` (item 124's fault 2, issue 1) is GATED PASS by docx4j-76 on drop r153 (x816/x817 against x814/x815:

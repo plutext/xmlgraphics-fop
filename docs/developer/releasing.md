@@ -368,7 +368,7 @@ numbered staging repositories like `orgdocx4j-1095`.
   `maven/` pom files; the same for events (42) and util (29). Core sha256 `5edb0aa0e4238986...`, events
   `d773ef33b5220e4e...`, util `55e33e8b37af4a18...`.
 - **Tagged after the deployment was confirmed:** `v2.12-docx4j.4`, annotated, at `2935a3b75`, made by the fork session
-  once the files were verified; to be pushed by name on Jason's word.
+  once the files were verified, and pushed by name on Jason's word ("push the tag").
 - The release note was closed on the next branch, as before.
 
 ## Two things that look wrong and are not
