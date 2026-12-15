@@ -217,6 +217,23 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 21:45. **CR-100's gates are in: the control PASSED (x824/x825), and docx4j's phase-1 side PASSED
+on its second round (x830/x831, docx4j 3296c0c7d, marking only bands that clear the column). x830/x831 on r157 are
+the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked) found five renderer limits, F1 to F5.
+- **F1, built, at docx4j-76's gate:** a kept band moved up over its paragraph's first line takes the paragraph on
+  whatever its width (CR-100 §7.1). Branch `CR-100-anchor-in-narrow-band`, worktree `../fop-cr100b-wt`, code 1ce48185b,
+  docs to 518f08d0b. CI 4537/0; drop r158 (core sha256 caaeac73...; r7910 `~/cp/r158/`); fs9 r158 against r157 the
+  same but the times. Its merge is Jason's.
+- **F2 to F4 reproduced, not traced or built** (CR-100 §7.2): a band armed where its holder first lay (561; not
+  CR-100's alone), an empty holder's line between side-by-side bands (11783), lines over stacked bands
+  (49fe5bd42a). F5 wants docx4j-76's Word probe.
+- **docx4j-76 asked for `mvn install` of `2.12-docx4j.5-SNAPSHOT` into ~/.m2** (Jason in its session: depend on the
+  snapshot, `.5` not released yet). Installs are Jason's: the recipe went to him. When it's in, send docx4j-76 the core
+  jar's sha256 and compare it with r157's entry for entry (`~/fop-session-tools/2026-12-15-release-4/jarcmp.py`).
+- r7910 keeps fs9 r157 and r158.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 20:00. **On Jason's word ("do the merges"): `fop/CR-099` and `fop/CR-100` are MERGED to
 `2.12-docx4j.5`, each by a merge commit: CR-099 at becbdd9e5, then CR-100 at ea5e8a1eb; record 7b1da45c2. CR-100 was
 merged before docx4j-76's gate came back. The main tree is on `2.12-docx4j.5`, which holds CR-098 to CR-100 and 54
