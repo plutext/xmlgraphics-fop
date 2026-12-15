@@ -1031,3 +1031,59 @@ today without it (fz10, fz12, fz86, fz87).
 
 §5's order is phase 1 once all four are met, or earlier only with a cap on the body obstacles docx4j writes. The
 switch adds body obstacles. Nothing is ordered.
+
+## 15. Round phase1's readings, 2026-12-15
+
+docx4j-76's amendment. Round phase1 (45 probes, fz141 to fz185), asked for by the fork session for phase 1 on Jason's
+word ("any probe measurements you think necessary today, just do them"), run and read the same day on Word for Mac
+16.115.3 and Word for Windows 16.0.20326.20440 (the C2255). The readings, probe by probe, are in docx4j's
+`docx4j-layout-fidelity/tools/word_float_probes.py` docstring at f8727bd09 (VERSION_17_3_9, unpushed), with
+`phase1.tsv` beside it. PDFs and readers: `~/claude-scratch-archive/docx4j/phase1-20261215/`
+(`{mac-pdf,win-pdf}/read.txt` and `shapes.txt`, `mac-vs-win.txt`). docx4j's render of each with its switch
+`wideBoxAsObstacle` on, on r153, FO beside PDF: `docx4j-on-r153/` (`obstacles.txt` lists every `fox:wrap` container).
+
+**The two Words agree on all 45:** page counts, line texts, shape counts and colours equal; baselines within 0.30pt
+(fz143), starts within 0.22pt, shapes and table shading within 0.22pt; line ends within 0.72pt (fz184), reported, not
+held. Windows's re-saves keep every offset as written (a moved box's move isn't saved back) and add a VML fallback; in
+mode 12 the Compatibility Checker stored the shapes as VML only, at the written offsets.
+
+**The findings** (a paragraph-placed, wrapped box, mode 15 unless named; A4, the body's foot at 769.9):
+- **P1, several boxes in a paragraph** (fz141 to fz146): every box whose foot would pass the body's foot is moved up
+  to end on it, each on its own: boxes that fit stay, though a moved box then overlaps one (fz141); side-by-side boxes
+  both end there, lines between them (fz143); a box crossing the foot, one crossing the paper and one wholly past the
+  paper all go to 709.9 to 769.9, stacked (fz144). Run order makes no difference. The anchor stays on page 1 in all six.
+- **P2, the anchor's spacing** (fz147 to fz158): a moved box ends on the foot whatever the space-before (0, 20, 40)
+  and the space-after before it (0, 12). A box that fits counts its offset from the top of the anchor's space-before,
+  not from its line. So 63db0bebfc's 20pt (§14) is not Word's foot. Where both spacings are set, the gap is the
+  space-before alone, but every such probe has the before larger, so "the larger of the two" and "the before wins"
+  are not told apart.
+- **P3, what follows a moved band** (fz159 to fz161): the band is the page's foot for a table: one that doesn't fit
+  above it goes whole to the next page (fz159), the rows that fit stay and the rest open the next page (fz160), and
+  beside a narrow band all five rows are beside it (fz161; the next paragraph goes whole to page 2 by its own widow
+  control).
+- **P4, modes 12 and 14** (fz162 to fz173, both alike): the trigger is the paper's edge. A box past the body's foot
+  but short of the paper isn't moved: it's drawn across the foot and the lines stop above its top (674.6, 703.9,
+  733.2 for 10, 40 and 70 past). A box past the paper by 10 or 40 is moved up to end at the paper's foot, 741.9 to
+  841.9. A box wholly between the body's foot and the paper's edge isn't moved, and the lines run as if it weren't
+  there (to 762.5).
+- **P5, keepLines beside a band at the foot** (fz174 to fz180, both modes): the band is page-placed, so never moved.
+  The kept paragraph goes whole to page 2 at full width, never broken beside the band; a keepNext heading goes with
+  it. A box anchored in the kept paragraph itself goes to page 2 with it, placed from it there, not moved up on page
+  1 first, even in mode 15 (fz178, fz179). Without keepLines the paragraph breaks beside the band (fz180).
+- **P6, footnotes** (fz181 to fz185): the body's lines stop at the note area's separator (711.3 for a three-line
+  note, 608.8 for ten). The note's text doesn't wrap the body's shape; it runs through it at x 72. fz182: the last
+  paragraph's three lines need 0.8pt more than the room, so with widow control it goes whole to page 2. fz184 (the
+  shape raised to cross the note-reduced foot): one narrowed line beside it, the paragraph broken two and two.
+- **Not read:** allowOverlap="0" (every shape says 1).
+
+**r153 through docx4j** (switch on), against Word: 1947 of 2531 reader lines on Word's page within 1.5pt
+(`~/fop-session-tools/2026-12-15-cr100/cmpround.py`). Its losses are the move-up's absence (fz143, fz147 to fz152,
+fz159 to fz161: the anchor and box sent to page 2 by the deferral, or the band past the foot), mode 12 and 14's
+deferral where Word keeps the box in place (fz162, fz168) and its band left past the paper (fz165, fz166, fz171,
+fz172), P5's kept paragraph broken beside the band (fz174 to fz177, CR-098's open limit) and the notes (fz182 to
+fz185). P2's fits group (fz154, fz155, fz157, fz158) is docx4j's reading of the anchor's spacing, its to check.
+
+**For phase 1** (agreed with docx4j-76): a marker on the box, `docx4j:keep-on-page`, `body` for mode 15 and `paper`
+for modes 12 and 14, written on paragraph-placed boxes only; no marker, no change; page-placed boxes never moved. It
+takes P1, P3, P4 and P5's own-box rule (the holder placed first, the move-up on the page the holder lands on). P5's
+kept paragraph beside a page-placed band and P6 stay CR-098's open limits. The design is `fop/CR-100`.
