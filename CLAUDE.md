@@ -217,6 +217,34 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 10:30 (AEDT). **On Jason's word ("do step 3; have phase 3 join the review"): plan step 3,
+the design review of CR-096 phases 2 and 3, is DONE as `fop/CR-103` (design, nothing built;
+`docs/developer/change-requests/CR-103-local-wrap.md`). The 14 decisions in its §9 are Jason's.**
+- **The process:**
+  - a drafting agent's draft, its cites checked here, aa93c473d;
+  - an independent read-only review by a Fable agent that didn't write it (`CR-103-review-fable.md`, 41cc13cd5):
+    build with changes, 0 blockers, 5 major, 11 minor;
+  - revised at 180328776, every finding checked against the code before it was taken (15 taken, 1 in part).
+- **The majors:**
+  - the registration walk stops at a cell;
+  - every `fox:wrap` container in a cell is kept off the page's registry and the page-sequence's flag (today's fault);
+  - the cap's page height comes from the page-sequence, not a cell's stack limit (0 in a nested table: 5936);
+  - fixed region shapes are out of the first build;
+  - a region's pass 1 is a collection on recreated managers, not CR-018's layout.
+- **Sizes:** phase 2 is 13 to 20 days with both-sided segments; phase 3 is 8.5 to 14. Recommended:
+  - phase 2 under CR-103 on `2.12-docx4j.6`, after `.5` ships;
+  - phase 3 its own CR, item 114 not reopened until docx4j trials 3cccdeb956 and 689964b1d8 on released capabilities;
+  - Word probes P1, P9 and P10 before phase 2.
+- **The registry:** `fop/CR-103` proposed (portfolio 7646b6c); its doc field and a baseline at 180328776 were sent to
+  docx4j-portfolio-9e.
+- **docx4j's side:**
+  - the fs118 rule (in-cell floating tables with under 18pt of room, Word's round celltable1) is gating there;
+  - 1d80defeab is docx4j's now;
+  - 28edf41599 and 3cccdeb956 need docx4j's step-2 marking first.
+- `.5` is local past origin's dd3c3c2a6 (CR-102's merge and the CR-103 docs); the push is Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 08:55 (AEDT). **On Jason's word ("merge"): `fop/CR-102` (CR-096 phase 1's remaining items: a
 kept drawing moved up no further than its anchor's first line) is MERGED to `2.12-docx4j.5` at b2cfbe5a5 (a merge
 commit), record 225e70ce7. Plan step 1 is finished in the fork. `.5` holds CR-098 to CR-102, 54 capabilities (CR-102
