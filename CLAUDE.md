@@ -217,7 +217,18 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-15, 12:55. **`2.12-docx4j.4` is RELEASED** to Maven Central by Jason from the version commit
+Last updated 2026-12-15, 12:47. **On Jason's word ("merge then close GitHub issue 1"): `fop/CR-098` (item 124's
+fault 2) is MERGED to `2.12-docx4j.5` at 70a627df0 (a merge commit); record commit after it.** The merged head: CI on
+r7910 4520/0, its core jar equal to r153's in every entry. **x816/x817 on r153 are the fork's baselines.** Enterprise
+§6.6 item 124 closed in the fork (that file alone, with this record); plutext/xmlgraphics-fop issue 1 closed with a
+comment; the registry's done, with the doc field and a re-baseline, to docx4j-portfolio-9e. The worktree
+`../fop-cr098-wt` is removed; the branch is kept, local. `.5` holds CR-098; local, the push Jason's. Still Jason's: CR-099's
+decisions (its §7), CR-096 phase 1, the push of `.5`. docx4j-76's read of `.4`'s Central jars and its pin commit go
+into `.4`'s note header when they come.
+
+The paragraph that follows is the state before it, kept.
+
+Last updated 2026-12-15, 12:40. **`2.12-docx4j.4` is RELEASED** to Maven Central by Jason from the version commit
 2935a3b75, verified here (68 files, 17 signatures good by C641C2A9AFA87A3B, the core's classes r152's byte for byte;
 core sha256 5edb0aa0...), tagged `v2.12-docx4j.4` (annotated) and pushed by name on Jason's word ("push the tag"). The
 record is on `.5` (661a8eb63: the `.4` note closed, the eleventh release in the runbook, CR-070 to CR-091, CR-094 and

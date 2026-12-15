@@ -1,14 +1,15 @@
 # CR-098: the page's foot read in a list beside a band
 
-- **Status:** BUILT, not gated, not merged. On branch `CR-098-band-foot-carry`, cut from `2.12-docx4j.5` at
-  800d45d6e; code 85f76efa9.
+- **Status:** MERGED to `2.12-docx4j.5` at 70a627df0 on 2026-12-15 (a merge commit), on Jason's word here ("merge then
+  close GitHub issue 1"), after docx4j-76's gate x816/x817 on r153 (§5.1). Unreleased. Built on branch
+  `CR-098-band-foot-carry`, cut from `2.12-docx4j.5` at 800d45d6e (code 85f76efa9), drop r153.
   - Ordered: by Jason here on 2026-12-15, "fix Fault 2 and in parallel Write 0c's design", after docx4j-76's list
     of what docx4j wants first on `.5` (fault 2 first, as a precondition of `fop/CR-096` phase 1).
 - **Serves:** Enterprise CR-001 §6.6 item 124, its fault 2 (plutext/xmlgraphics-fop issue 1); a precondition of
   `fop/CR-096` phase 1 (CR-096 §5), whose boxes moved up to the foot have lines beside them (fz71, fz84, fz85).
 - **Capability:** none. A fix of the fork's own obstacles, in both modes.
 - **Upstream:** none. Apache FOP has no obstacles (`fop/CR-024`).
-- **Registry:** `fop/CR-098`, in progress.
+- **Registry:** `fop/CR-098`, done.
 
 ## 1. The case
 
@@ -123,7 +124,9 @@ checked) against x814/x815 (fs110 on r151, which equals r152 on the corpus): **P
   - rq02 and rq20 (footer shapes) unchanged, `fop/CR-093`'s.
 - **x816/x817 on r153 are the branch's baselines.**
 
-**The merge is Jason's.**
+Merged at 70a627df0 on Jason's word ("merge then close GitHub issue 1"). The merged head: CI's command on r7910 4520
+tests, 0 failures, checkstyle 0, spotbugs 0; its core jar equal to r153's in every entry. plutext/xmlgraphics-fop issue 1
+closed the same day.
 
 ## 6. Not addressed
 
