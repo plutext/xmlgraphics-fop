@@ -217,6 +217,27 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 10:50 (AEDT). **Jason decided CR-103 here: "decision 5: .5 will include this, and possibly
+phase 3 as well. other decisions as recommended" (CR-103 §9.1, e2f9841dc).**
+- **CR-096 phase 2 is ORDERED for `.5`:**
+  - built under `fop/CR-103`, increments 2.0 to 2.6;
+  - branch `CR-103-local-wrap`, worktree `../fop-cr103-wt`, cut from `.5` at e2f9841dc;
+  - phase 3 possibly in `.5` too, as a fork CR of its own after phase 2's gate.
+  - **Jason's plan's step 4 (`.5`'s release) now comes after this build.**
+- **Now:**
+  - increment 2.0 (`BandGeometry` extracted from `PageBreaker` and `Obstacle`, a pure move): being built by an agent
+    in the worktree;
+  - then CI, a drop, fs9 layout-identical against r162, and docx4j-76's control against x856/x857 (0 movers expected).
+- **Asked of docx4j-76:**
+  - Word probes P1 (tab stops beside a header picture), P9 (a page-anchored header or footer picture) and P10 (centred
+    text in two segments), before increments 2.3 and 2.4;
+  - decision 4's trials (3cccdeb956, 689964b1d8 on released capabilities);
+  - its writer's side for phase 2's candidate (the marker on header and footer pictures under `region-lines-wrap`).
+- **Registry:** CR-103 in_progress with a re-baseline at e2f9841dc, and `.5` depending on it, sent to
+  docx4j-portfolio-9e.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 10:30 (AEDT). **On Jason's word ("do step 3; have phase 3 join the review"): plan step 3,
 the design review of CR-096 phases 2 and 3, is DONE as `fop/CR-103` (design, nothing built;
 `docs/developer/change-requests/CR-103-local-wrap.md`). The 14 decisions in its §9 are Jason's.**
