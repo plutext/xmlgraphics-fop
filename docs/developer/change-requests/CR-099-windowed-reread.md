@@ -480,3 +480,77 @@ taken. L3, L4, L5 and L8 confirm §4.7, §4.4, §3.1 and the finish flags.
 **The first build's scope, revised:** D for re-reads only, and not in a page-sequence with a `last` or `only` page
 master, page-master-by-content parts, unequal columns, a `span="all"` flow child, or a `fox:wrap` container in a cell;
 not under an element-list observer unless forced.
+
+## 12. As built, 2026-12-15
+
+Under Jason's standing order of 2026-12-15 ("let CR-099 run through its review and build, with phase 1 after it"), on
+branch `CR-099-reread-on-demand` from `2.12-docx4j.5` at fa8670732, in the worktree `../fop-cr099-wt`.
+
+**The commits:**
+- dfac6e47c, design D (§4 as revised by §11):
+  - `FlowLayoutManager.Collector`: the flow's children collected one at a time, the old loop's state kept (the keeps
+    pending, the restart's stack and reset, CR-020's and CR-050's marks); the eager method steps it to the end.
+    `resolveBeforeChains` and `boundChains` are the passes the eager list gets (`WordFlowLayoutManager` overrides
+    both).
+  - `OnDemandBlockSequence`: the list, its elements in a field of its own, the `ArrayList` storage empty, every read
+    path overridden (§11, M3).
+  - `PageBreaker.ReReadSource`: each pull collects at least four children and doubles what it holds; the passes re-run
+    over everything collected, the penalties the chains lowered at the pull before set back first; the elements up to
+    the settled frontier exposed, append only (§11, H2); a note's elements read once per box, the separator handed to
+    the running algorithm on the first (H1); the list completed in place at its end, with its forced break's class
+    (M2). A check mode (`-Dorg.apache.fop.layoutmgr.rereadOnDemand.check=true`) compares every exposed element at
+    each pull.
+  - `PageBreakingAlgorithm.deferUnreadAnchoredBands`: for a list read on demand, collected until every candidate's
+    holder is, then scanned over what is collected (H3).
+  - The scope of §11: re-reads only; eager with `last` or `only` masters, page-master-by-content parts, masters of
+    several columns, a `span="all"` flow child, a `fox:wrap` container in a cell, and under an element-list observer
+    unless `.underObserver=true` forces it, the list then observed whole after its walk (H4).
+- dec6da7b7, the registry's index (decision 2): each obstacle under its manager and every ancestor, in registration
+  order, with a count of those pending, which `Obstacle.setStarted` and `takeUpAgain` keep. The check mode runs the
+  old scans beside it.
+- cc685e702 and f73ed5d9a: the test puts aside observers a test before left registered for the JVM; spotbugs.
+- e1a6992c9, a defect of `fop/CR-024` §13.10 the equality runs found (below).
+- 4192d79ac: a pull collects in the page-sequence state its pass began with (the intrusions, the band's segments),
+  §4.7's hazard made impossible rather than checked. No difference was seen without it.
+- 62bb6ef5c: `WordSegmentsTestCase`'s gap reader (below).
+
+**Measured** (the 0b reproducer, FOP's own layout, `TimeFo`, the median of three; r152 with the branch as an overlay):
+
+| pages | narrow, eager | narrow, D | wide, eager | wide, D | plain |
+|---|---|---|---|---|---|
+| 100 | 1.10s | 0.17s | 0.57s | | 0.11s |
+| 300 | 8.86s | 0.47s | 4.14s | 0.40s | 0.35 to 0.41s |
+| 600 | 35.88s | 0.95s | 15.96s | 0.78s | 0.66s |
+
+Linear in the pages: narrow-600 is 1.44 times the plain run, narrow-300 1.16 to 1.35 (the plain run varies by 15%
+between runs). Without the index narrow-300 was 0.54s. The same at every size line for line, eager and on demand.
+
+**The equality runs:**
+- The 0b reproducer at 100 and 300 pages, narrow, wide and plain: every line the same.
+- The 24 FOP-mode cuts of `fop/CR-094` and `fop/CR-098`, and docx4j-76's 21 regionobst2 FOs through docx4j's managers
+  (RenderFo), the check mode on: the same.
+- The layout suite with D forced under the observer and the check mode on (on r7910): 802 tests, 0 failures. D read
+  on demand in 29 of the 31 layout tests with floats or obstacles; the other two have no edge or are
+  page-master-by-content.
+- `OnDemandRereadTestCase`: six shapes (a band on every page, narrow and wide; the flow's first note cited late; a
+  pair of anchored pictures; forced breaks, keeps and a table; a fixed tab below a band), both modes, the area tree
+  read on demand equal to the eager one, the children collected bounded.
+- **fs9 on r154** (f73ed5d9a) against r153, the check mode on: 547 of 556 the same (5361 and 11875 dates), six renders
+  of four documents not (2451 and 5075 in two corpora, 8985, 12851). D off on the same jar was r153's. The page
+  breaker's lists and breaks were the same in every pass; the area trees differed in one thing only, a fixed tab's
+  space leader drawn as a space character (`<text><word> </word></text>`) eagerly and as a space on demand, nothing
+  moved on the page. **The cause is `fop/CR-024` §13.10's:** a breaking beside an obstacle measures a fixed tab and
+  sets the stop's leader on its area (`WordLeaders.setLeaderPattern`, a space leader written as a space character), and
+  a later breaking elsewhere put back the tab's length but not its area. An eager re-read beside a band breaks every
+  later paragraph beside it, so pages below the band a fixed tab kept that pass's leader. e1a6992c9 keeps the area FOP
+  built and puts it back with the length: eager and on demand then agree on all four, and against r153 those leaders
+  lose the space character. `WordSegmentsTestCase.fixedLeadingTabKeepsItsLengthOutsideTheBand` had passed on it: its
+  gap reader took any space for a segment's gap, and the leader is a space again (62bb6ef5c reads a gap as a space of
+  no height).
+
+**Found on the way, not this CR's:** paragraphs each holding an unmarked paragraph-anchored `fox:wrap` obstacle make
+the layout throw ("Don't know how to restart at positionnull"), in `.2` to `.4`, three in a row from `.4`. Enterprise
+CR-001 §6.6 item 126; docx4j's marked drawings don't reach it. `OnDemandRereadTestCase`'s pair shape keeps to one pair.
+
+**Drop r155** (62bb6ef5c; `~/fop-renderers/r155-CR-099-62bb6ef5c/`, core sha256 fdfb2ffa...; events and util r153's;
+r7910 `~/cp/r155/`): CI's command 4526 tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9: running.
