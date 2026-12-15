@@ -16,8 +16,9 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: hook obstacles-in-the-line, a band's foot taken no lower than the body's (fop/CR-094). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.12: hook obstacles-in-the-line, a band's foot taken no lower than the body's (fop/CR-094); and no line
+ * past the foot where widows keep a line beside the band (fop/CR-098). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -74,8 +75,6 @@ public class BandPastFootTestCase {
     private static final String WORD = " docx4j:line-box=\"12pt\" docx4j:baseline=\"9pt\" docx4j:line-rule=\"auto\"";
 
     private static final int BODY = 697900;
-
-    private static final int LINE = 12000;
 
     private static final int PARAGRAPHS = 24;
 
@@ -180,9 +179,11 @@ public class BandPastFootTestCase {
         List<Integer> heights = flowHeights(doc);
         assertEquals("every paragraph drawn", allLabels(), labels(doc));
         assertEquals("two pages " + heights, 2, heights.size());
-        // where widows and orphans leave no legal break beside the band above the foot, the first lies past it, a
-        // line at most (the second fault of item 124, not fixed here: plutext/xmlgraphics-fop issue 1)
-        assertTrue("page 1's flow at most a line past the body: " + heights, heights.get(0) <= BODY + LINE);
+        // where widows and orphans leave no legal break beside the band above the foot, the page ends at the last
+        // that fits (the second fault of item 124, fop/CR-098; plutext/xmlgraphics-fop issue 1): a line past it before
+        for (int h : heights) {
+            assertTrue("a page's flow within the body: " + heights, h <= BODY);
+        }
     }
 
     @Test

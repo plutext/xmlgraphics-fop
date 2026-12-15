@@ -61,7 +61,9 @@
  * as its edge once the page's other obstacles are armed, and a list read again from its start counting from where it
  * began (fop/CR-081); and an anchored object's zero-height holder read past at the page-foot test of an end edge, so
  * the holder goes with its line, and a page-anchored obstacle whose holder lands on a later page than it was taken
- * up for taken up again there (fop/CR-084). See README.md, "Changes from Apache FOP 2.11". */
+ * up for taken up again there (fop/CR-084); and the page's foot read in a list beside a band, the end edge taken at
+ * the last legal break whose content fits above it, and the page ended at the list's start where none does
+ * (fop/CR-098). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -232,6 +234,13 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private boolean listRestartable;
     /** Whether the edge is this list's start: a page's top whose first line a drawing's band meets. */
     private boolean listStartEdge;
+    // fop/CR-098 (Enterprise CR-001 §6.6 item 124, fault 2): the page's foot read in a list beside a band
+    /** Whether a legal break of this list beside a band has been read: its first decides whether any fits. */
+    private boolean besideBreakSeen;
+    /** Whether the edge is this list's start because nothing of it fits above the page's foot beside the band. */
+    private boolean carriedAtListStart;
+    /** Whether the end edge was taken because the content up to the next legal break crosses the page's foot. */
+    private boolean edgeBeforeCarriedContent;
     // hook float-table-split (fop/CR-034): a floating table the page cannot hold below its anchor is split, its
     // first part on this page with nothing beside it and the anchor on the page where the table ends
     /** The last legal break seen, and the content height there, for the edge before the anchor. */
@@ -1320,6 +1329,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         removeAllNodes();
         int next = restartFrom(node, elementIndex);
         if (node.line == 0) {
+            // every legal break of the list is read again, its first among them (fop/CR-098)
+            besideBreakSeen = false;
             // the list's start node counts from 0, where initialize began the reading at the flow's height for a
             // list after a float's foot: read again from it, every height was that far short of a band measured
             // in the flow, and the edge was taken that far late, at or past the band's foot (fop/CR-081's review:
@@ -2082,6 +2093,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         }
         if (floatHeight != 0) {
+            if (firstBreakBesideBandPastPageFoot(element)) {
+                // no legal break of the list beside the band lies above the page's foot (orphans, widows or a keep
+                // leave none): the page ends at the list's start, and the list goes to the next page, read again
+                // at its width there. Laid beside the band, the lines up to the first legal break were drawn past
+                // the foot (fop/CR-098, Enterprise CR-001 §6.6 item 124's fault 2; plutext/xmlgraphics-fop issue 1;
+                // Word's round regionobst2, rq01: the break decided on the narrowed lines, a carried line set at
+                // its own page's width). A box reaching the band's foot may have asked for the end edge already
+                // (handleBox); this break would have been it
+                takeEdgeAtListStart();
+                edgeElementIdx = -1;
+                newFootnotes = false;
+                return;
+            }
+            besideBreakSeen = true;
             // A side float ends at the first legal break after which the content lies wholly below the
             // float's foot: the content height before the break plus the glue up to the next box, the space
             // between two paragraphs included. Without this, a space carrying the next line below the foot
@@ -2104,6 +2129,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     || overflowsBesideFloatAtNextBox(elementIdx) || nextBoxCrossesPageFoot(elementIdx, edgeWidth)
                     || startsNonRestartableThePageCannotHold(elementIdx, edgeWidth))) {
                 handlingEndOfFloat = true;
+            } else if (!handlingEndOfFloat && edgeRestartable(elementIdx)
+                    && nextLegalBreakCrossesPageFoot(elementIdx, edgeWidth)) {
+                // the next box fits above the page's foot, but the next legal break lies past it: this is the last
+                // break the page can take, and the content after it goes to the next page (fop/CR-098)
+                handlingEndOfFloat = true;
+                edgeBeforeCarriedContent = true;
             }
             if (handlingEndOfFloat) {
                 floatEdgeWidth = edgeWidth;
@@ -2246,6 +2277,99 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether the content of a list beside a band, from this legal break up to the next, would cross the page's foot
+     * (fop/CR-098): the next box fits, but orphans, widows or a keep leave no break before one that does not, so this
+     * break is the last the page can take. Without this the end edge was taken at the next legal break, past the
+     * foot, and the lines up to it were drawn beside the band below the body (Enterprise CR-001 §6.6 item 124's
+     * fault 2). A zero-height holder is read past, as {@link #nextBoxCrossesPageFoot} reads it.
+     */
+    private boolean nextLegalBreakCrossesPageFoot(int elementIdx, int edgeWidth) {
+        KnuthNode pageStart = currentPageStart();
+        if (handlingStartOfFloat || listInFlowCoordinates || pageStart == null || pageStart.line != 0) {
+            return false;
+        }
+        int room = getLineWidth(pageStart) - listStartFlowY;
+        // edgeWidth holds the glue up to the next box; past it every element counts, up to the next legal break
+        int width = edgeWidth;
+        boolean pastBox = false;
+        boolean content = false;
+        boolean afterContentBox = false;
+        for (int i = elementIdx; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                width += e.getWidth();
+                pastBox = true;
+                afterContentBox = e.getWidth() > 0 && !isSpaceResolverBox(e) && !isEmptyContainerBox(e);
+                content |= afterContentBox;
+            } else if (e.isGlue()) {
+                if (afterContentBox) {
+                    return content && width > room;
+                }
+                if (pastBox) {
+                    width += e.getWidth();
+                }
+            } else if (i != elementIdx) {
+                if (e.isForcedBreak() || ((KnuthPenalty) e).getPenalty() < KnuthElement.INFINITE) {
+                    return content && width + e.getWidth() > room;
+                }
+                afterContentBox = false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether this list, read beside a band from a start edge part-way down the page, has no legal break above the
+     * page's foot: its first, the element given, lies past it (fop/CR-098). The list's heights start at the edge, so
+     * the page's foot is read here, as {@link #nextBoxCrossesPageFoot} reads it.
+     */
+    private boolean firstBreakBesideBandPastPageFoot(KnuthElement element) {
+        if (besideBreakSeen || handlingStartOfFloat || listInFlowCoordinates || listStartFlowY <= 0
+                || !listRestartable) {
+            return false;
+        }
+        KnuthNode pageStart = currentPageStart();
+        if (pageStart == null || pageStart.line != 0) {
+            return false;
+        }
+        int content = totalWidth + (element.isPenalty() ? element.getWidth() : 0);
+        return content > getLineWidth(pageStart) - listStartFlowY;
+    }
+
+    /**
+     * The page ends at this list's start, nothing of it fitting beside the band above the page's foot (fop/CR-098):
+     * an end edge at the list's start, with the band's foot at the page's, so that nothing is beside the lines from
+     * there; the page breaker reads the list again from where it began (as after fop/CR-050's edge at a list's
+     * start), and its first box goes to the next page.
+     */
+    private void takeEdgeAtListStart() {
+        KnuthNode listStart = currentPageStart();
+        removeAllNodes();
+        handlingEndOfFloat = true;
+        listStartEdge = true;
+        carriedAtListStart = true;
+        floatEndsAtTop = false;
+        floatClearance = 0;
+        floatHeight = getLineWidth(listStart) - listStartFlowY;
+        bestFloatEdgeNode = createNode(listStart.position, listStart.line + 1, listStart.fitness,
+                listStart.totalWidth, listStart.totalStretch, listStart.totalShrink, 0, 0, 0, 0,
+                listStart.totalDemerits, listStart);
+        if (log.isDebugEnabled()) {
+            log.debug("Nothing beside the band fits above the page's foot: the page ends at the list's start");
+        }
+    }
+
+    /** @return whether the edge is this list's start, none of it fitting above the page's foot (fop/CR-098) */
+    boolean carriesListToNextPage() {
+        return carriedAtListStart && bestFloatEdgeNode != null;
+    }
+
+    /** @return whether the end edge lies before content that crosses the page's foot (fop/CR-098) */
+    boolean edgeBeforeCarriedContent() {
+        return edgeBeforeCarriedContent;
     }
 
     /** The height of the elements of a non-restartable layout manager starting after this break (CR-022, CR-023). */
