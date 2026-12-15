@@ -217,8 +217,11 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
-Last updated 2026-12-15, 12:20. **On Jason's word ("fix Fault 2 and in parallel Write 0c's design"):
-`fop/CR-098` (item 124's fault 2, issue 1) is BUILT and HANDED to docx4j-76's gate as drop r153; `fop/CR-099`
+Last updated 2026-12-15, 12:35. **On Jason's word ("fix Fault 2 and in parallel Write 0c's design"):
+`fop/CR-098` (item 124's fault 2, issue 1) is GATED PASS by docx4j-76 on drop r153 (x816/x817 against x814/x815:
+nothing moved but by the date; rq01 and rq21 to Word's lines; CR-098 §5.1 at 2f686cce8), not merged: the merge, a
+merge commit or fast-forward of `2.12-docx4j.5` to `CR-098-band-foot-carry`, is Jason's. **x816/x817 on r153 are the
+branch's baselines.** `fop/CR-099`
 (CR-096 phase 0c's design) is WRITTEN, proposed, nothing built. The main tree is on `2.12-docx4j.5`; CR-098 is in the
 worktree `../fop-cr098-wt`.**
 - **`fop/CR-098`:** branch `CR-098-band-foot-carry`, cut from `.5` at 800d45d6e; code 85f76efa9, docs 537c9ee1a (the
@@ -231,8 +234,8 @@ worktree `../fop-cr098-wt`.**
   - CI on r7910 4520/0, checkstyle 0, spotbugs 0. Drop r153 (`~/fop-renderers/r153-CR-098-85f76efa9/`, core sha256
     ac8aff53...; events and util r152's; r7910 `~/cp/r153/`). fs9 r153 against r152 (00:55:52 to 01:08:08 UTC): no
     line moved, the producer string and date fields only (CR-098 §5, 9a3db03a8). r7910 keeps fs9 r152 and r153.
-  - Handed to docx4j-76's gate (§5.1 pending): movers expected only where a band's lines meet the foot (the ndb cut).
-    The merge is Jason's. At the merge: CR-098's head block,
+  - Gated (§5.1). The merge is Jason's; `.5` has moved on since the cut (CLAUDE.md and CR-099 commits only), so a
+    merge commit, or a rebase of the branch onto `.5` and a fast-forward. At the merge: CR-098's head block,
     the `.5` note's gate line, Enterprise item 124's fault 2 closed in the fork (`git status` first), the registry's
     done, issue 1 closed on GitHub (Jason's word).
   - Tools: `~/fop-session-tools/2026-12-15-cr098/` (cuts, `foot.py`, `runfo.sh`, `tc/` for the test shapes).
