@@ -19,7 +19,7 @@
  * Apache FOP 2.11: hook obstacles-in-the-line, the obstacles of a page-sequence, registered by the layout
  * managers that make them and taken up by the page breaker (fop/CR-024 phase A); an anchored obstacle's holder
  * read again after another band's foot (fop/CR-024 phase B); a drawing's obstacle found by its container, to draw it
- * where its band was settled (fop/CR-050).
+ * where its band was settled (fop/CR-050); the obstacles listed for a list read on demand (fop/CR-099).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -82,6 +82,11 @@ public final class ObstacleRegistry {
             }
         }
         return settled;
+    }
+
+    /** @return the obstacles registered, in order (fop/CR-099), not to be changed */
+    public List<Obstacle> obstacles() {
+        return java.util.Collections.unmodifiableList(obstacles);
     }
 
     /** @return whether any obstacle is registered and not yet started */

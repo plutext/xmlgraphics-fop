@@ -21,8 +21,9 @@
  * serves no break-before again (hook obstacles-in-the-line, fop/CR-024 §11.6); and the keeps left pending by the
  * list before are cleared when the flow is read again (fop/CR-032, 4083's date table); and a paragraph laid in a
  * band's segments with a fill or borders keeps the column's position (fop/CR-024 phase B); and a list read again from
- * its start at a drawing's band serves its first block's break-before no more (fop/CR-050). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * its start at a drawing's band serves its first block's break-before no more (fop/CR-050); and the flow's children
+ * collected one at a time by a collector, which a list read again on demand pulls from as the page breaker reads it
+ * (fop/CR-099). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -97,79 +98,174 @@ public class FlowLayoutManager extends BlockStackingLayoutManager {
             Position restartPosition, LayoutManager restartLM) {
 
         List<ListElement> elements = new LinkedList<ListElement>();
+        Collector collector = new Collector(context, alignment, restartPosition, restartLM);
+        while (collector.next(elements)) {
+            // the flow's children, one at a time, to the list's end (fop/CR-099: a list read on demand pulls them)
+        }
+        SpaceResolver.resolveElementList(elements);
+        assert !collector.reachedFlowEnd() || !elements.isEmpty();
+        return elements;
+    }
 
-        // The keeps left pending on the context by the list before belong to the break that list ended at, which
-        // is decided: a keep-with-next left by the last block before a side float's edge, or before a forced break,
-        // made the first break between the blocks of the next list infinite, so a table read again after the edge
-        // could not be parted from the kept heading after it, and both went to the next page (corpus 4083's B.6
-        // date table and B.7, under docx4j's step 2; fop/CR-032, read 2026-11-04)
-        context.clearKeepsPending();
+    /**
+     * Hook fop/CR-099: a collector of the flow's elements from a start or a restart, one flow child at a time, as
+     * {@link #getNextKnuthElements(LayoutContext, int, Position, LayoutManager)} collects them, with neither space
+     * resolution nor any pass after it: the caller applies them ({@link #resolveBeforeChains}, {@link #boundChains}).
+     * @param context the flow's layout context
+     * @param alignment the alignment
+     * @param restartPosition the position to restart from, or null
+     * @param restartLM the layout manager to restart from, or null
+     * @return the collector, nothing collected yet
+     */
+    Collector openCollector(LayoutContext context, int alignment, Position restartPosition, LayoutManager restartLM) {
+        return new Collector(context, alignment, restartPosition, restartLM);
+    }
 
-        boolean isRestart = (restartPosition != null);
-        // always reset in case of restart (exception: see below)
-        boolean doReset = isRestart;
-        // read again from a block after a side float's edge: that block keeps the space-before the list
-        // before resolved, the edge being no break in the flow (fop/CR-020)
-        floatRestartLM = (isRestart && context.isFloatRestart() && restartLM != null
-                && restartLM.getParent() == this) ? restartLM : null;
-        // a list read again from its start, at a page's top a drawing's band meets: read as it was, its space-before
-        // resolved as at the page's top, its break-before, served before the list began, not again (fop/CR-050)
-        restartAtStartLM = (isRestart && !context.isFloatRestart() && context.suppressBreakBefore()
-                && restartLM != null && restartLM.getParent() == this) ? restartLM : null;
-        LayoutManager currentChildLM;
-        Stack<LayoutManager> lmStack = new Stack<LayoutManager>();
-        if (isRestart) {
-            currentChildLM = restartPosition.getLM();
-            if (currentChildLM == null) {
-                throw new IllegalStateException("Cannot find layout manager to restart from");
-            }
-            if (restartLM != null && restartLM.getParent() == this) {
-                currentChildLM = restartLM;
-            } else {
-                while (currentChildLM.getParent() != this) {
-                    lmStack.push(currentChildLM);
-                    currentChildLM = currentChildLM.getParent();
-                }
-                doReset = false;
-            }
-            setCurrentChildLM(currentChildLM);
-        } else {
-            currentChildLM = getChildLM();
+    /**
+     * Hook fop/CR-099: the passes over a collected list that come before the keep chains are bounded: space
+     * resolution here, and Word mode's leading moved behind the breaks ({@code WordFlowLayoutManager}).
+     * @param elements the collected elements, resolved in place
+     */
+    void resolveBeforeChains(List<ListElement> elements) {
+        SpaceResolver.resolveElementList(elements);
+    }
+
+    /**
+     * Hook fop/CR-099: the last pass over a collected and resolved list: none here; Word mode bounds its keep chains
+     * ({@code WordFlowLayoutManager}).
+     * @param elements the resolved elements
+     */
+    void boundChains(List<ListElement> elements) {
+    }
+
+    /**
+     * The flow's children collected one at a time (fop/CR-099), each with the break before it. A step adds a child's
+     * elements, its in-between break first, and tells whether the list goes on; the list ends at a span change, a
+     * forced break or the flow's end, where the flow is finished as the eager collection finishes it.
+     */
+    final class Collector {
+
+        private final LayoutContext context;
+        private final int alignment;
+        private final Position restartPosition;
+        private final LayoutManager restartLM;
+        private final boolean isRestart;
+        private final Stack<LayoutManager> lmStack = new Stack<LayoutManager>();
+        private boolean doReset;
+        private boolean started;
+        private boolean ended;
+        private boolean flowEnd;
+        private LayoutManager currentChildLM;
+        private LayoutManager lastChildLM;
+
+        private Collector(LayoutContext context, int alignment, Position restartPosition, LayoutManager restartLM) {
+            this.context = context;
+            this.alignment = alignment;
+            this.restartPosition = restartPosition;
+            this.restartLM = restartLM;
+            this.isRestart = (restartPosition != null);
         }
 
-        while (currentChildLM != null) {
+        /**
+         * Adds the next flow child's elements.
+         * @param elements the list to add to
+         * @return whether the list goes on after them
+         */
+        boolean next(List<ListElement> elements) {
+            if (ended) {
+                return false;
+            }
+            if (!started) {
+                started = true;
+                // The keeps left pending on the context by the list before belong to the break that list ended at,
+                // which is decided: a keep-with-next left by the last block before a side float's edge, or before a
+                // forced break, made the first break between the blocks of the next list infinite, so a table read
+                // again after the edge could not be parted from the kept heading after it, and both went to the next
+                // page (corpus 4083's B.6 date table and B.7, under docx4j's step 2; fop/CR-032, read 2026-11-04)
+                context.clearKeepsPending();
+                // always reset in case of restart (exception: see below)
+                doReset = isRestart;
+                // read again from a block after a side float's edge: that block keeps the space-before the list
+                // before resolved, the edge being no break in the flow (fop/CR-020)
+                floatRestartLM = (isRestart && context.isFloatRestart() && restartLM != null
+                        && restartLM.getParent() == FlowLayoutManager.this) ? restartLM : null;
+                // a list read again from its start, at a page's top a drawing's band meets: read as it was, its
+                // space-before resolved as at the page's top, its break-before, served before the list began, not
+                // again (fop/CR-050)
+                restartAtStartLM = (isRestart && !context.isFloatRestart() && context.suppressBreakBefore()
+                        && restartLM != null && restartLM.getParent() == FlowLayoutManager.this) ? restartLM : null;
+                if (isRestart) {
+                    currentChildLM = restartPosition.getLM();
+                    if (currentChildLM == null) {
+                        throw new IllegalStateException("Cannot find layout manager to restart from");
+                    }
+                    if (restartLM != null && restartLM.getParent() == FlowLayoutManager.this) {
+                        currentChildLM = restartLM;
+                    } else {
+                        while (currentChildLM.getParent() != FlowLayoutManager.this) {
+                            lmStack.push(currentChildLM);
+                            currentChildLM = currentChildLM.getParent();
+                        }
+                        doReset = false;
+                    }
+                    setCurrentChildLM(currentChildLM);
+                } else {
+                    currentChildLM = getChildLM();
+                }
+            } else {
+                currentChildLM = getChildLM();
+            }
+            if (currentChildLM == null) {
+                ended = true;
+                flowEnd = true;
+                setFinished(true);
+                return false;
+            }
+            lastChildLM = currentChildLM;
+            boolean endsList;
             if (!isRestart || doReset) {
                 if (doReset) {
                     currentChildLM.reset(); // TODO won't work with forced breaks
                 }
-                if (addChildElements(elements, currentChildLM, context, alignment,
-                        null, null, null) != null) {
-                    return elements;
-                }
+                endsList = addChildElements(elements, currentChildLM, context, alignment, null, null, null);
             } else {
-                if (addChildElements(elements, currentChildLM, context, alignment, lmStack,
-                        restartPosition, restartLM) != null) {
-                    return elements;
-                }
+                endsList = addChildElements(elements, currentChildLM, context, alignment, lmStack,
+                        restartPosition, restartLM);
                 // restarted; force reset as of next child
                 doReset = true;
             }
-            currentChildLM = getChildLM();
+            if (endsList) {
+                ended = true;
+                return false;
+            }
+            return true;
         }
 
-        SpaceResolver.resolveElementList(elements);
-        setFinished(true);
+        /** @return whether the list ended at the flow's end (and not at a forced break or a span change) */
+        boolean reachedFlowEnd() {
+            return flowEnd;
+        }
 
-        assert !elements.isEmpty();
-        return elements;
+        /** @return whether the list has ended */
+        boolean hasEnded() {
+            return ended;
+        }
+
+        /** @return the last flow child collected, or null */
+        LayoutManager lastChild() {
+            return lastChildLM;
+        }
     }
 
-    private List<ListElement> addChildElements(List<ListElement> elements,
+    /**
+     * Adds a flow child's elements, with the break before it, to the list (resolution is the caller's, fop/CR-099).
+     * @return whether the list ends with them: at a span change before the child, or at a forced break
+     */
+    private boolean addChildElements(List<ListElement> elements,
             LayoutManager childLM, LayoutContext context, int alignment,
             Stack<LayoutManager> lmStack, Position position, LayoutManager restartAtLM) {
         if (handleSpanChange(childLM, context) && position == null) {
-            SpaceResolver.resolveElementList(elements);
-            return elements;
+            return true;
         }
 
         LayoutContext childLC = makeChildLayoutContext(context);
@@ -204,10 +300,9 @@ public class FlowLayoutManager extends BlockStackingLayoutManager {
             if (childLM.isFinished() && !hasNextChildLM()) {
                 setFinished(true);
             }
-            SpaceResolver.resolveElementList(elements);
-            return elements;
+            return true;
         }
-        return null;
+        return false;
     }
 
     private boolean handleSpanChange(LayoutManager childLM, LayoutContext context) {

@@ -18,7 +18,8 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: the first part laid out after a side float's edge forced by clear starts at the float's foot
  * (fop/CR-022); and hook column-widths, a list read again keeping its span, and columns of unequal width balanced
- * before a span="all" block by trial, the breaks found again under a height cap (fop/CR-026).
+ * before a span="all" block by trial, the breaks found again under a height cap (fop/CR-026); and a list read again
+ * after an edge offered to a subclass to read on demand, the running algorithm kept for it (fop/CR-099).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -232,6 +233,13 @@ public abstract class AbstractBreaker {
     /** footnote separator length */
     protected MinOptMax footnoteSeparatorLength = MinOptMax.ZERO;
 
+    /** fop/CR-099: the page breaking algorithm walking the current list, which a list read on demand hands the
+     *  footnote separator's length when a pull first meets a note (CR-099 §11, H1); null outside a walk's list */
+    protected PageBreakingAlgorithm runningAlgorithm;
+
+    /** fop/CR-099: returned by {@link #readOnDemand} where the list is read eagerly, as before */
+    protected static final int NOT_ON_DEMAND = Integer.MIN_VALUE;
+
     /** @return current display alignment */
     protected abstract int getCurrentDisplayAlign();
 
@@ -423,7 +431,13 @@ public abstract class AbstractBreaker {
                         log.debug("  blockListIndex = " + blockListIndex);
                         log.debug("  sequence starts on " + getBreakClassName(blockList.startOn));
                     }
-                    observeElementList(blockList);
+                    // a list read on demand is observed once it has ended, after its walk (fop/CR-099; CR-099 §11, H4):
+                    // the walk reads it on demand, and the observer sees the whole list, which must be the eager one
+                    boolean observeAfterWalk = blockList instanceof OnDemandBlockSequence
+                            && ElementListObserver.isObservationActive();
+                    if (!observeAfterWalk) {
+                        observeElementList(blockList);
+                    }
                     //debug code end
 
                     //*** Phase 2: Alignment and breaking ***
@@ -431,10 +445,15 @@ public abstract class AbstractBreaker {
                             + "), flow BPD =" + flowBPD);
                     PageBreakingAlgorithm alg = createPageBreakingAlgorithm(childLC, autoHeight,
                             createLayoutListener());
+                    runningAlgorithm = alg;
 
                     alg.setConstantLineWidth(flowBPD);
                     int optimalPageCount = alg.findBreakingPoints(blockList, 1, true,
                             BreakingAlgorithm.ALL_BREAKS);
+                    if (observeAfterWalk) {
+                        ((OnDemandBlockSequence) blockList).complete();
+                        observeElementList(blockList);
+                    }
                     // hook column-widths (fop/CR-026 phase B): columns of unequal width before a span="all"
                     // block are balanced by trial, the parts then found again under a height cap
                     BalancedBreaking balanced = balanceUnequalColumns(alg, optimalPageCount, blockList, childLC,
@@ -491,6 +510,11 @@ public abstract class AbstractBreaker {
 
                         //*** Phase 3: Add areas ***
                         doPhase3(alg, optimalPageCount, blockList, blockList);
+                        if (blockList instanceof OnDemandBlockSequence) {
+                            // walked to its end, the list read on demand has ended: the next list starts as its
+                            // forced break says, as an eager list's would have said when it was read (fop/CR-099, M2)
+                            nextSequenceStartsOn = ((OnDemandBlockSequence) blockList).getNextSequenceStartsOn();
+                        }
                     }
                 }
             } catch (PagePositionOnlyException e) {
@@ -849,6 +873,14 @@ public abstract class AbstractBreaker {
                 }
             }
         } else {
+            // fop/CR-099: a list read again from a restart, with nothing carried over, may be read on demand: only as
+            // far as the page breaker reads it
+            if (firstElements.isEmpty()) {
+                int onDemand = readOnDemand(childLC, nextSequenceStartsOn, positionAtIPDChange, restartAtLM);
+                if (onDemand != NOT_ON_DEMAND) {
+                    return onDemand;
+                }
+            }
             returnedList = getNextKnuthElements(childLC, alignment, positionAtIPDChange,
                     restartAtLM);
             returnedList.addAll(0, firstElements);
@@ -869,24 +901,7 @@ public abstract class AbstractBreaker {
                         .removeLast(returnedList);
                 breakPosition = breakPenalty.getPosition();
                 log.debug("PLM> break - " + getBreakClassName(breakPenalty.getBreakClass()));
-                switch (breakPenalty.getBreakClass()) {
-                case Constants.EN_PAGE:
-                    nextSequenceStartsOn = Constants.EN_ANY;
-                    break;
-                case Constants.EN_COLUMN:
-                    //TODO Fix this when implementing multi-column layout
-                    nextSequenceStartsOn = Constants.EN_COLUMN;
-                    break;
-                case Constants.EN_ODD_PAGE:
-                    nextSequenceStartsOn = Constants.EN_ODD_PAGE;
-                    break;
-                case Constants.EN_EVEN_PAGE:
-                    nextSequenceStartsOn = Constants.EN_EVEN_PAGE;
-                    break;
-                default:
-                    throw new IllegalStateException("Invalid break class: "
-                            + breakPenalty.getBreakClass());
-                }
+                nextSequenceStartsOn = startsOnAfter(breakPenalty);
                 if (ElementListUtils.isEmptyBox(returnedList)) {
                     ListUtil.removeLast(returnedList);
                 }
@@ -899,6 +914,44 @@ public abstract class AbstractBreaker {
             }
         }
         return nextSequenceStartsOn;
+    }
+
+    /**
+     * Where the next list starts after a list ending at a forced break (shared with the list read on demand,
+     * fop/CR-099).
+     * @param breakPenalty the forced break
+     * @return the next list's start
+     */
+    static int startsOnAfter(KnuthPenalty breakPenalty) {
+        switch (breakPenalty.getBreakClass()) {
+        case Constants.EN_PAGE:
+            return Constants.EN_ANY;
+        case Constants.EN_COLUMN:
+            //TODO Fix this when implementing multi-column layout
+            return Constants.EN_COLUMN;
+        case Constants.EN_ODD_PAGE:
+            return Constants.EN_ODD_PAGE;
+        case Constants.EN_EVEN_PAGE:
+            return Constants.EN_EVEN_PAGE;
+        default:
+            throw new IllegalStateException("Invalid break class: "
+                    + breakPenalty.getBreakClass());
+        }
+    }
+
+    /**
+     * Hook fop/CR-099: reads a list again from a restart on demand, adding it to the block lists, where the subclass
+     * can; none here.
+     * @param childLC the layout context
+     * @param nextSequenceStartsOn where the list starts
+     * @param positionAtIPDChange the position to restart from
+     * @param restartAtLM the layout manager to restart from, or null
+     * @return where the next list starts, as {@link #getNextBlockList} returns it, or {@link #NOT_ON_DEMAND} where the
+     * list is to be read eagerly
+     */
+    protected int readOnDemand(LayoutContext childLC, int nextSequenceStartsOn, Position positionAtIPDChange,
+            LayoutManager restartAtLM) {
+        return NOT_ON_DEMAND;
     }
 
     protected boolean shouldRedoLayout() {

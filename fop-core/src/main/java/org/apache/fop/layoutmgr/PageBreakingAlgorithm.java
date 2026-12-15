@@ -63,7 +63,9 @@
  * the holder goes with its line, and a page-anchored obstacle whose holder lands on a later page than it was taken
  * up for taken up again there (fop/CR-084); and the page's foot read in a list beside a band, the end edge taken at
  * the last legal break whose content fits above it, and the page ended at the list's start where none does
- * (fop/CR-098). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-098); and, for a list read on demand, the footnote separator's length set while the list is walked and the
+ * scan for unread anchored bands bounded by what it must collect (fop/CR-099). See README.md, "Changes from Apache
+ * FOP 2.11". */
 
 /* $Id$ */
 
@@ -827,6 +829,10 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         ObstacleRegistry registry = ((PageSequenceLayoutManager) topLevelLM).getObstacleRegistry();
+        if (par instanceof OnDemandBlockSequence && !((OnDemandBlockSequence) par).isComplete()) {
+            deferUnreadAnchoredBandsOnDemand((OnDemandBlockSequence) par, registry, edgeIdx);
+            return;
+        }
         for (int i = edgeIdx + 1; i < par.size(); i++) {
             KnuthElement e = getElement(i);
             if (e.isForcedBreak()) {
@@ -846,6 +852,78 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 }
             }
         }
+    }
+
+    /** Whether a started obstacle is one deferUnreadAnchoredBands puts off the page when its holder follows. */
+    private static boolean unreadBandCandidate(Obstacle o) {
+        return o != null && !o.isPageRelative() && o.getBandTop() >= 0 && o.getRow() != null
+                && o.getRow()[0] < UNREAD_BAND && !o.isWordBand();
+    }
+
+    /**
+     * {@link #deferUnreadAnchoredBands} for a list read on demand (fop/CR-099, CR-099 §11's H3), with the result of the
+     * scan to the list's end: the list is collected until every started candidate's holder is collected, or the list
+     * has ended (a forced break before a holder ends the list there, as the eager list ends), and then the scan reads
+     * the elements exposed after the edge and the boxes collected and not yet exposed, which are the list's own. A
+     * scan to the list's end would read the rest of the flow.
+     */
+    private void deferUnreadAnchoredBandsOnDemand(OnDemandBlockSequence list, ObstacleRegistry registry,
+            int edgeIdx) {
+        OnDemandBlockSequence.Source source = list.source();
+        for (Obstacle o : registry.obstacles()) {
+            if (o.isStarted() && unreadBandCandidate(o)) {
+                while (!list.isComplete() && source.liesBeyondCollected(o.getLayoutManager())) {
+                    list.pullOnce();
+                }
+            }
+        }
+        java.util.Set<ListElement> exposed = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<ListElement, Boolean>());
+        int n = list.exposedSize();
+        for (int i = 0; i < n; i++) {
+            exposed.add(list.exposedGet(i));
+        }
+        for (int i = edgeIdx + 1; i < n; i++) {
+            KnuthElement e = (KnuthElement) list.exposedGet(i);
+            if (e.isForcedBreak()) {
+                return;
+            }
+            if (e.isBox()) {
+                putOffUnreadBand(registry.startedHolderOf(e.getPosition()));
+            }
+        }
+        for (ListElement le : source.collected()) {
+            // the elements as collected: those resolved away (spaces, breaks) are no boxes, and those exposed are read
+            if (exposed.contains(le) || !(le instanceof KnuthElement)) {
+                continue;
+            }
+            KnuthElement e = (KnuthElement) le;
+            if (e.isForcedBreak()) {
+                return;
+            }
+            if (e.isBox()) {
+                putOffUnreadBand(registry.startedHolderOf(e.getPosition()));
+            }
+        }
+    }
+
+    /** Puts a candidate's band off the page until its holder is read (deferUnreadAnchoredBands). */
+    private static void putOffUnreadBand(Obstacle o) {
+        if (unreadBandCandidate(o)) {
+            int[] row = o.getRow();
+            int shift = UNREAD_BAND - row[0];
+            row[0] += shift;
+            row[1] += shift;
+        }
+    }
+
+    /**
+     * Hook fop/CR-099: the footnote separator's length, made when a list read on demand first met a note while it was
+     * walked (CR-099 §11's H1): read only where notes are pending, after the box citing them is handled.
+     * @param length the separator's length
+     */
+    void setFootnoteSeparatorLength(MinOptMax length) {
+        footnoteSeparatorLength = length;
     }
 
     /**
