@@ -217,6 +217,38 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 08:20 (AEDT). **Jason's plan (2026-12-16, relayed by docx4j-76: "push, then start plan step 1; instruct the
+fork please"):**
+1. the fork finishes CR-096 phase 1 on `.5`;
+2. docx4j does CR-096 §8's docx4j-only list;
+3. CR-096 phase 2 gets a design review, not yet ordered;
+4. `.5` is released, at the end, not after phase 1;
+5. docx4j moves to `.5` and turns `narrowBoxAsObstacle` on;
+6. docx4j 17.3.9.
+
+`.5` was PUSHED on Jason's word here ("push"): origin at dd3c3c2a6, CI green (run 49637833864). This note's commit is
+local past it.
+- **`fop/CR-102`** (phase 1's remaining items, one CR; docx4j-76 agreed, no CR-103) is BUILT and at docx4j-76's gate:
+  - branch `CR-102-keep-below-first-line`, worktree `../fop-cr102-wt`, code e1665430f, docs d71f1e05e;
+  - drop r162 (`~/fop-renderers/r162-CR-102-e1665430f/`, core sha256 f196a53a...; r7910 `~/cp/r162/`);
+  - CI 4544/0.
+- **What CR-102 does:** under keep-on-page body, a drawing is moved up no further than its anchor's first line. If
+  that isn't enough, the paragraph goes to the next page, except a page's first paragraph, where the box stays. This
+  is Word's rounds footslack1 and footslack2, Mac and Windows, docx4j 3394932f7 and 07d0e1867. A kept drawing whose
+  anchor's first line lies past the foot goes with its paragraph.
+- **Fixes:** 11783 (the only down with `narrowBoxAsObstacle` on) and 2823. F4's plain-XSL test is added.
+  559dcf675c's title is docx4j's (fixed there, gating).
+- **The pre-check on r7910:** default form 555/556 the same (11875 by time); narrow 553, plus 11783, 2823 and 11875.
+- **docx4j-76's gates:** control fs115 default against x840/x841; candidate fs115 narrow against x842/x843. **The
+  merge is Jason's.**
+- **At the merge:** CR-102's head block (merged, Registry done), the `.5` note's gate line and title, the registry's
+  done with the doc path and a re-baseline (registered in_progress, portfolio 217c87f; `.5` depends on it).
+- **Found, not built:** 2823's pages 10 and 11 print a header Word's lack (12.2pt low, both forms;
+  page-master-by-content); CR-024's deferral with no legal break before the holder (CR-102 §3).
+- Tools: `~/fop-session-tools/2026-12-16-cr102/`. r7910 runs go to `/data/fidelity/fork/`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 06:01. **On Jason's word ("merge"): `fop/CR-101` (F2 to F5, the anchored band's limits from
 CR-100's gate) is MERGED to `2.12-docx4j.5` at e30cb7802 (a merge commit); record commit after it. `.5` holds CR-098 to
 CR-101, 54 capabilities (CR-101 adds none); local past origin's 14645b9ab, the push Jason's.**
