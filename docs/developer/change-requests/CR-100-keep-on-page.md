@@ -233,6 +233,8 @@ them. F1 is fixed on branch `CR-100-anchor-in-narrow-band`, cut from `2.12-docx4
 - **Handed to docx4j-76's gate:** the control, its default form on r158 against x830/x831 (0 movers: it marks only
   bands that clear the column); the candidate, `narrowBoxAsObstacle=true` on r158 against round 1's x826/x827 on
   r157 (float-foot-crossing cases 4 and 6 back at Word's, nothing else moved).
+- **The control PASSED** (docx4j-76): x832/x833, docx4j's default form on r158 against x830/x831, 0 changed in every
+  set, events equal. The candidate x834/x835 against x826/x827 is running.
 
 ### 7.2 F2 to F5 (reproduced, not built)
 
