@@ -22,7 +22,8 @@
  * flow's top (hook anchored-drawing-band, fop/CR-050); the page a page-relative obstacle was taken up for
  * (fop/CR-084); the registry told when it is started or taken up again (fop/CR-099); a box kept on its page, moved up
  * to the body's or the paper's foot (hook obstacle-keep-on-page, fop/CR-100); how far its band's foot lies below the
- * drawn box's (fop/CR-101). See README.md, "Changes from Apache FOP 2.11". */
+ * drawn box's (fop/CR-101), and its top below its band's (fop/CR-102). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -146,6 +147,14 @@ public final class Obstacle {
      */
     public int getBandFootBelowDrawing() {
         return distanceAfter + drawingRaise;
+    }
+
+    /**
+     * @return how far the drawn box's top lies below the band's top: the distance before, less the before border and
+     *     padding the box is drawn above its rectangle by (fop/CR-102)
+     */
+    public int getDrawingTopBelowBand() {
+        return distanceBefore - drawingRaise;
     }
 
     /** The least room beside an obstacle that counts as room for the lines: 1pt, in millipoints (§11.20). */

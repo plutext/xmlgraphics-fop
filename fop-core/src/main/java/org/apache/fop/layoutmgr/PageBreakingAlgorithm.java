@@ -69,7 +69,9 @@
  * where its paragraph's first line falls in its band at the foot, moved up there or clearing the column (fop/CR-100,
  * §7); and a drawing placed from its paragraph not placed by the first page's scan from a holder past a band's foot,
  * taken up again on the page its holder lands on, its paragraph's origin recorded where it is settled, and a capped
- * band's row kept in the armed set (fop/CR-101). See README.md, "Changes from Apache FOP 2.11". */
+ * band's row kept in the armed set (fop/CR-101); a kept drawing moved up no further than its anchor's first line,
+ * and not moved onto a page its anchor's first line lies past (fop/CR-102). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -1188,8 +1190,18 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // page it lands on, not moved up on this one first (phase1 P5: fz178, fz179, both modes)
             keep = Obstacle.KEEP_NONE;
         }
+        // a drawing whose paragraph's first line lies past this page's foot is not on this page: it goes with its
+        // paragraph to the page that line lands on, and is kept there, not moved up onto this page's foot (fop/CR-102:
+        // corpus 2823, a picture's holder at 716.6 on a page whose foot is 707.3 moved up onto it, the lines above
+        // pushed to the next page and the picture drawn there, its paragraph on the page after)
+        boolean holderPastFoot = keep != Obstacle.KEEP_NONE && !obstacle.isPageRelative()
+                && totalWidth + nextContentBoxWidth(box) - pageTopInList > pageHeight;
+        if (holderPastFoot) {
+            keep = Obstacle.KEEP_NONE;
+        }
         int placedTop = bandTop;
         int placedBottom = bandBottom;
+        boolean keepCapped = false;
         if (keep != Obstacle.KEEP_NONE) {
             int foot = pageTopInList + (keep == Obstacle.KEEP_BODY ? pageHeight : paperFootInBody(pageStart));
             // the drawing itself is moved to end on the foot, the distance the lines keep below it falling past the
@@ -1198,6 +1210,17 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             int drawingBottom = bandBottom - obstacle.getBandFootBelowDrawing();
             if (drawingBottom > foot) {
                 int up = drawingBottom - foot;
+                if (keep == Obstacle.KEEP_BODY) {
+                    // never above the foot of its anchor's first line (fop/CR-102; Word's rounds footslack1 and
+                    // footslack2: a box whose top lies in that line is not moved at all, one below it is moved up as
+                    // far as the line's foot); where that is not far enough the paragraph goes with it to the next
+                    // page, as F1's, unless it is the page's first, where the box stays past the foot (corpus 11783)
+                    int room = Math.max(0, bandTop + obstacle.getDrawingTopBelowBand() - firstLineFoot(box));
+                    if (up > room) {
+                        keepCapped = true;
+                        up = room;
+                    }
+                }
                 bandTop -= up;
                 bandBottom -= up;
                 boxInFlowAsPlaced -= up;
@@ -1268,11 +1291,21 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             int bandTopFromBox = placedTop - totalWidth;
             int bandHeight = placedBottom - placedTop;
             boolean movedUp = bandBottom < placedBottom;
-            boolean withParagraph = keep == Obstacle.KEEP_NONE
-                    ? bandBottom - pageTopInList > pageHeight
-                    : bandBottom - pageTopInList >= pageHeight
-                            && (movedUp || intrusions[0] + intrusions[1] >= columnWidth)
-                            && totalWidth < bandBottom && totalWidth + nextContentBoxWidth(box) > bandTop;
+            boolean withParagraph;
+            if (keep == Obstacle.KEEP_NONE) {
+                withParagraph = bandBottom - pageTopInList > pageHeight || holderPastFoot;
+            } else if (keepCapped) {
+                // a drawing that could not end on the foot below its anchor's first line (fop/CR-102; F1's case)
+                withParagraph = true;
+            } else {
+                // moved up in the body, a drawing stops below its anchor's first line and the paragraph stays
+                // (fop/CR-102); one ending on the foot unmoved, a band clearing the column, or one moved up in modes
+                // 12 and 14 takes the paragraph whose first line its band holds
+                withParagraph = (keep == Obstacle.KEEP_PAPER || !movedUp)
+                        && bandBottom - pageTopInList >= pageHeight
+                        && (movedUp || intrusions[0] + intrusions[1] >= columnWidth)
+                        && totalWidth < bandBottom && totalWidth + nextContentBoxWidth(box) > bandTop;
+            }
             if (withParagraph && boxY > 0
                     && Math.max(0, bandTopFromBox) + bandHeight < pageHeight) {
                 deferredObstacle = obstacle;
@@ -3933,6 +3966,26 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             offset = Math.max(offset, fclm.getFloatOffset());
         }
         return offset;
+    }
+
+    /**
+     * The foot of the first line after a holder box, in the list's coordinates: the holder's place, the glue and boxes
+     * after it, and the first box with content (fop/CR-102).
+     */
+    private int firstLineFoot(KnuthBox box) {
+        int y = totalWidth;
+        for (int i = par.indexOf(box) + 1; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                y += e.getWidth();
+                if (e.getWidth() > 0) {
+                    return y;
+                }
+            } else if (e.isGlue()) {
+                y += e.getWidth();
+            }
+        }
+        return y;
     }
 
     /** The width of the first box with content after a box: the anchor's first line, for the anchor box (CR-023). */
