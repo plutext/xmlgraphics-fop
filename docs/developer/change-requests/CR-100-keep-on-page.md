@@ -228,7 +228,11 @@ them. F1 is fixed on branch `CR-100-anchor-in-narrow-band`, cut from `2.12-docx4
   isn't moved and no rule fires. Word's lines there are 0.2pt lower (698.6 for 698.4), which puts its band past the
   foot. The pitch is docx4j's.
 - **Drop r158** (1ce48185b; `~/fop-renderers/r158-CR-100-1ce48185b/`, core sha256 caaeac73...; events and util r153's;
-  r7910 `~/cp/r158/`): against r157 only `PageBreakingAlgorithm` and its two inner classes differ.
+  r7910 `~/cp/r158/`): against r157 only `PageBreakingAlgorithm` and its two inner classes differ. fs9 on r7910 against
+  r157 (10:28:33 to 10:40:42 UTC): 554 of 556 the same, 5361's and 11875's times the others.
+- **Handed to docx4j-76's gate:** the control, its default form on r158 against x830/x831 (0 movers: it marks only
+  bands that clear the column); the candidate, `narrowBoxAsObstacle=true` on r158 against round 1's x826/x827 on
+  r157 (float-foot-crossing cases 4 and 6 back at Word's, nothing else moved).
 
 ### 7.2 F2 to F5 (reproduced, not built)
 
