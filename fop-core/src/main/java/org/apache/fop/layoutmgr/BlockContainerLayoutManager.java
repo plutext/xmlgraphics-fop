@@ -26,8 +26,9 @@
  * block-progression-dimension carried by its box to the page (fop/CR-054); and hook page-overlays, a wrapped
  * container in a page's overlay warned of (fop/CR-082); and hook static-content-wrap, such a container in static
  * content kept for the lines after its holder, a container of no stated width as wide as its lines (fop/CR-087); and
- * hook obstacle-keep-on-page, docx4j:keep-on-page read onto the obstacle (fop/CR-100). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * hook obstacle-keep-on-page, docx4j:keep-on-page read onto the obstacle (fop/CR-100); and an absolute container with
+ * no band of its own, in a paragraph whose drawing was settled on the page, drawn from where the paragraph lay then
+ * (fop/CR-101). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -887,6 +888,26 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
     }
 
     /**
+     * fop/CR-101 (F3): where this container's paragraph lay on the page being filled when its first drawing was
+     * settled there, for an absolute container with no band of its own, held directly by a holder in that paragraph.
+     * @return the column's start, the holders' top and the start intrusion then, in the page; or null
+     */
+    private int[] paragraphOrigin() {
+        if (abProps.absolutePosition != EN_ABSOLUTE || getBlockContainerFO().getWrap() != EN_NONE
+                || getCurrentPV() == null || getBlockContainerFO().isInTableCell()) {
+            return null;
+        }
+        LayoutManager holder = getParent();
+        if (!(holder instanceof BlockContainerLayoutManager)
+                || ((BlockContainerLayoutManager) holder).abProps.absolutePosition != EN_AUTO
+                || !(holder.getParent() instanceof BlockLayoutManager)) {
+            return null;
+        }
+        PageSequenceLayoutManager pslm = getPSLM();
+        return pslm == null ? null : pslm.getObstacleRegistry().paragraphOrigin(holder.getParent(), getCurrentPV());
+    }
+
+    /**
      * Hook anchored-drawing-band (fop/CR-050): {@code docx4j:anchored-band="word"} marks a word processor's drawing,
      * whose band is placed once and meets the page's first line too, and {@code docx4j:top-clamp} the stated effect
      * extent above an anchored one's box, which keeps it below the flow's top. Not in a table cell, whose layout
@@ -923,6 +944,12 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
             obstacle.setKeepOnPage(Obstacle.KEEP_PAPER);
         } else if (keep != null) {
             log.warn("docx4j:keep-on-page=\"" + keep + "\" is neither body nor paper; the box is not kept on its page");
+        }
+        if (obstacle.getKeepOnPage() != Obstacle.KEEP_NONE) {
+            // the container is drawn its before border and padding above its rectangle; moved up, the drawing ends on
+            // the foot, not the band (fop/CR-101, F5)
+            CommonBorderPaddingBackground bp = fo.getCommonBorderPaddingBackground();
+            obstacle.setDrawingRaise(bp.getBorderBeforeWidth(false) + bp.getPaddingBefore(false, this));
         }
     }
 
@@ -1238,6 +1265,18 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
                 viewportBlockArea.setXOffset(settled.getSettledX());
                 viewportBlockArea.setYOffset(settled.getSettledY());
                 viewportBlockArea.setPositioning(Block.FIXED);
+            } else {
+                int[] origin = paragraphOrigin();
+                if (origin != null) {
+                    // fop/CR-101 (F3): a box with no band of its own, in a paragraph whose drawing was settled on this
+                    // page, is drawn from where the paragraph lay then, as Word places it: its holder has since gone
+                    // with the paragraph's lines, across into the band's widest segment or below a clearing band
+                    Point offset = getAbsOffset();
+                    boolean fromColumn = getBlockContainerFO().isXFromColumn();
+                    viewportBlockArea.setXOffset(origin[0] + (fromColumn ? 0 : origin[2]) + offset.x);
+                    viewportBlockArea.setYOffset(origin[1] + offset.y + topSpaceGivenBack());
+                    viewportBlockArea.setPositioning(Block.FIXED);
+                }
             }
 
             // Set up dimensions
