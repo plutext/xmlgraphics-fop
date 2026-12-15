@@ -1,7 +1,8 @@
 # CR-070: A letter keeps a following currency, per-cent or degree sign (UAX #14's LB24)
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at ca18f841b on 2026-12-08, on Jason's word ("merge"), after
-  docx4j-76's gate on drop r112 (b615 against b613, 14 movers, all gains, events equal; §7). Built on branch
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at ca18f841b on 2026-12-08, on Jason's word ("merge"), after docx4j-76's gate on drop
+  r112 (b615 against b613, 14 movers, all gains, events equal; §7). Built on branch
   `CR-070-letter-before-prefix-postfix`, cut from `2.12-docx4j.4` at 433edd4c0 (code cf337f2d0).
   - Ordered: by Jason here on 2026-12-08 ("yes"), after docx4j-76's hand-off of Enterprise §6.6 item 103 and Word's
     round dx17-lb24-w2, which he asked for first ("docx4j-76's round first").

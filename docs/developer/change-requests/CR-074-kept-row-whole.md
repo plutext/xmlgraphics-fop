@@ -1,8 +1,9 @@
 # CR-074: Word mode keeps a cantSplit row whole under a repeated header
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at e0bb76267 on 2026-12-09, on Jason's word ("yes"), after
-  docx4j-76's gate on drop r118 (x636 on r7910, §6). Built on branch `CR-074-kept-row-whole`, cut from `2.12-docx4j.4`
-  at 19e4db545 (code ee2fe95be).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at e0bb76267 on 2026-12-09, on Jason's word ("yes"), after docx4j-76's gate on drop
+  r118 (x636 on r7910, §6). Built on branch `CR-074-kept-row-whole`, cut from `2.12-docx4j.4` at 19e4db545 (code
+  ee2fe95be).
   - Ordered: by Jason here on 2026-12-08 ("Build fop/CR-074 with fix (a) now"), after docx4j-76's round gold-w6 and the
     fork's reading (Enterprise §6.6 item 108).
 - **Serves:** Enterprise CR-001 §6.6 item 108, fix (a): a `w:cantSplit` row that cannot fit under a repeated header,

@@ -1,10 +1,11 @@
 # CR-082: Word's markup page: a page paint transform, the markup pane, anchor positions and per-page overlays
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 4fb2219bc on 2026-12-11, on Jason's word here ("merge"),
-  and joins `.4`; the merged head's unsigned release build has jars equal to r134's, entry for entry. Built in two
-  drops on branch `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Drop 1 (§3.1, §3.2), r132, GATED PASS
-  (x682 and x683, docx4j-76). Drop 2 (§3.3, §3.4): r133 failed gate x685 on an Apache white-space defect, fixed in
-  r134 (§14), GATED PASS (x687 and x688, docx4j-76).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 4fb2219bc on 2026-12-11, on Jason's word here ("merge"), and joins `.4`; the merged
+  head's unsigned release build has jars equal to r134's, entry for entry. Built in two drops on branch
+  `CR-082-markup-page`, cut from `2.12-docx4j.4` at 6fce6e977. Drop 1 (§3.1, §3.2), r132, GATED PASS (x682 and x683,
+  docx4j-76). Drop 2 (§3.3, §3.4): r133 failed gate x685 on an Apache white-space defect, fixed in r134 (§14), GATED
+  PASS (x687 and x688, docx4j-76).
   - Ordered: by Jason here on 2026-12-11 ("CR-082 decisions as recommended"), after Fable's review (§11), so in two
     drops, with §9's ten decisions as recommended.
 - **Serves:** docx4j CR-100 (comment balloons in PDF output, as Word prints them with markup), its decisions D5 (a),

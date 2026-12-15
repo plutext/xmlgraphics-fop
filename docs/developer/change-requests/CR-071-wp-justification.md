@@ -1,8 +1,9 @@
 # CR-071: WordPerfect justification, and Word's 0.25 space floor
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 0eb24bb2a on 2026-12-08, on Jason's word ("yes"), after
-  docx4j-76's gate on drop r114 (x628 and x629 on r7910, §7). Built on branch `CR-071-wp-justification`, cut from
-  `2.12-docx4j.4` at 4e6fdfd17 (CR-070 §9's merge record; code 7ce7b60cf).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 0eb24bb2a on 2026-12-08, on Jason's word ("yes"), after docx4j-76's gate on drop
+  r114 (x628 and x629 on r7910, §7). Built on branch `CR-071-wp-justification`, cut from `2.12-docx4j.4` at 4e6fdfd17
+  (CR-070 §9's merge record; code 7ce7b60cf).
   - Ordered: by Jason here on 2026-12-08 ("yes to both"), after docx4j-76's hand-off of Enterprise §6.6 item 104 and
     its request for the 0.25 default; the same word merged CR-070 §9.
 - **Serves:** Enterprise CR-001 §6.6 item 104: under `w:compat/w:wpJustification` below compatibility mode 15, Word

@@ -1,9 +1,9 @@
 # CR-078: Word mode counts a page's last line whole above a footnote area
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 96b74c60d on 2026-12-09, on Jason's word ("Merge CR-078"),
-  after docx4j-76's gate on drop r128 (x652 and x653, §8). Built on branch `CR-078-footnote-line-leading`, cut from
-  `2.12-docx4j.4` at afa98a513 and rebased onto it at ab04aeb62 (CR-079, CR-080); the rule gated on mode 15 (code
-  fc45d5ff2, §8).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 96b74c60d on 2026-12-09, on Jason's word ("Merge CR-078"), after docx4j-76's gate
+  on drop r128 (x652 and x653, §8). Built on branch `CR-078-footnote-line-leading`, cut from `2.12-docx4j.4` at
+  afa98a513 and rebased onto it at ab04aeb62 (CR-079, CR-080); the rule gated on mode 15 (code fc45d5ff2, §8).
   - Ordered: by Jason here on 2026-12-09 ("fix item 111"), after the trace he ordered first ("trace cause 6 and
     record it"); revised on his word ("Revise CR-078") after Word's round gold-w18.
 - **Serves:** Enterprise CR-001 §6.6 item 111: a double-spaced page with footnotes takes one more line than Word's

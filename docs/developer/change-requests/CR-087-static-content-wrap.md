@@ -1,9 +1,10 @@
 # CR-087: In static content, a block's lines wrap around a positioned container its child holds
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 68aae0674 on 2026-12-14, on Jason's word here ("merge"),
-  after docx4j-76's gate on r142 (§5.1: no movers from the renderer); unreleased. The merged head's unsigned release
-  build has jars equal to r142's, entry for entry. Built on branch `CR-087-static-content-wrap`, cut from
-  `2.12-docx4j.4` at 232b3e7f6 (code dd8090d45), drop r142.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 68aae0674 on 2026-12-14, on Jason's word here ("merge"), after docx4j-76's gate on
+  r142 (§5.1: no movers from the renderer). The merged head's unsigned release build has jars equal to r142's, entry for
+  entry. Built on branch `CR-087-static-content-wrap`, cut from `2.12-docx4j.4` at 232b3e7f6 (code dd8090d45), drop
+  r142.
   - Ordered: by Jason here on 2026-12-13, about 22:05 AEDT, as a standing order: "if the docx4j agent send you a spec
     for \"fs06: a long footer paragraph next to a wrap-around frame should have its first line narrowed, as Word draws
     it.\" please proceed to implement without waiting for any further word from me". docx4j-76 sent the spec at about

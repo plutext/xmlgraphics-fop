@@ -1,8 +1,9 @@
 # CR-080: A clearing block beside obstacles' bands, and the list after an obstacle's top measured from the content
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 0f2b98d82 on 2026-12-09, on Jason's word ("Merge CR-080"),
-  after docx4j-76's gate on drop r127 (x650, §7). Built on branch `CR-080-clear-beside-band`, cut from `2.12-docx4j.4`
-  at 793005924 (code 5a83f7db0, change 2 revised at 6dd7a735d).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 0f2b98d82 on 2026-12-09, on Jason's word ("Merge CR-080"), after docx4j-76's gate
+  on drop r127 (x650, §7). Built on branch `CR-080-clear-beside-band`, cut from `2.12-docx4j.4` at 793005924 (code
+  5a83f7db0, change 2 revised at 6dd7a735d).
   - Ordered: by Jason here on 2026-12-09 ("Build the clear fix as fop/CR-080"), after Word's round gold-w17.
 - **Serves:** Enterprise CR-001 §6.6 item 112: `clear` beside an obstacle's band not honoured where the clearing block
   opens the list read beside the band, or names the end side.

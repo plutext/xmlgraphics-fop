@@ -1,8 +1,9 @@
 # CR-073: Word mode's emergency break at a run boundary and at no measure
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 8ae92b850 on 2026-12-08, on Jason's word ("yes"), after
-  docx4j-76's gate on drop r117 (x633 on r7910, §6). Built on branch `CR-073-emergency-break-runs`, cut from
-  `2.12-docx4j.4` at f7ef1a53b (CR-072's merge record; code b03a29ee1, then 7976a4494 after the corpus, §4).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 8ae92b850 on 2026-12-08, on Jason's word ("yes"), after docx4j-76's gate on drop
+  r117 (x633 on r7910, §6). Built on branch `CR-073-emergency-break-runs`, cut from `2.12-docx4j.4` at f7ef1a53b
+  (CR-072's merge record; code b03a29ee1, then 7976a4494 after the corpus, §4).
   - Ordered: by Jason here on 2026-12-08 ("yes", to building the fix for items 106 and 107, with CR-072's merge),
     after docx4j-76's hand-off of two shapes from its compare-merged-table probes and the fork's reading.
 - **Serves:** Enterprise CR-001 §6.6 items 106 (no break between two runs of one over-long word) and 107 (no word

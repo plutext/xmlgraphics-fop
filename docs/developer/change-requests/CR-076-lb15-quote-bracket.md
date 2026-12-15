@@ -1,8 +1,9 @@
 # CR-076: A line breaks at the space between a closing quotation mark and an opening bracket (UAX #14's LB15)
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-077 stacked on it,
-  on Jason's word ("merge CR-076 and CR-077 into 2.12-docx4j.4"), after docx4j-76's gate on drop r121 (x644, §7).
-  Built on branch `CR-076-lb15-quote-bracket`, cut from `2.12-docx4j.4` at af53d1102.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-077 stacked on it, on Jason's word ("merge
+  CR-076 and CR-077 into 2.12-docx4j.4"), after docx4j-76's gate on drop r121 (x644, §7). Built on branch
+  `CR-076-lb15-quote-bracket`, cut from `2.12-docx4j.4` at af53d1102.
   - Ordered: by Jason here on 2026-12-09 ("order the item 109 table fix, if docx4j-76 agrees"). docx4j-76 agreed the
     same day to form (b) of §3; Word's round gold-f4 then measured Word's rule, form (a), which r121 has (§3.1).
 - **Serves:** Enterprise CR-001 §6.6 item 109: "family” (p. 133)" kept on one line, so the line broke before

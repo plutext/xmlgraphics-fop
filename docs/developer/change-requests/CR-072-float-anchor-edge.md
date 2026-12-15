@@ -1,8 +1,9 @@
 # CR-072: A float's anchor takes the edge right before its own block
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 99b5de342 on 2026-12-08, on Jason's word ("yes"), after
-  docx4j-76's gate on drop r115 (x630 on r7910, §7). Built on branch `CR-072-float-anchor-edge`, cut from
-  `2.12-docx4j.4` at 8c1fa9b1c (code cd27fb2a4).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 99b5de342 on 2026-12-08, on Jason's word ("yes"), after docx4j-76's gate on drop
+  r115 (x630 on r7910, §7). Built on branch `CR-072-float-anchor-edge`, cut from `2.12-docx4j.4` at 8c1fa9b1c (code
+  cd27fb2a4).
   - Ordered: by Jason here on 2026-12-08, "fix the disappearing floating tables once the probe result is to hand",
     after docx4j-76's triage report and the fork's reading (Enterprise §6.6 item 105). Word's round float-empty-anchor
     (§2) came in the same evening.

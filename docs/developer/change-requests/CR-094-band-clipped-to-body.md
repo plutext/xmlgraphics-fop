@@ -1,8 +1,9 @@
 # CR-094: A band crossing the body's foot ends at it
 
-- **Status:** MERGED to `2.12-docx4j.4` at 457d8e730 on 2026-12-14 (a merge commit), on Jason's word here ("merge"),
-  after docx4j-76's gate x792/x793 on r151 (§5.1). Unreleased. Built on branch `CR-094-band-clipped-to-body`, cut from
-  `2.12-docx4j.4` at e2498a856 (code 368dc7d74), drop r151.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` at 457d8e730 on 2026-12-14 (a merge commit), on Jason's word here ("merge"), after docx4j-76's gate
+  x792/x793 on r151 (§5.1). Built on branch `CR-094-band-clipped-to-body`, cut from `2.12-docx4j.4` at e2498a856 (code
+  368dc7d74), drop r151.
   - Ordered: by Jason here on 2026-12-14, "look into item 124", then "lodge an issue for fault 2 at github, then fix
     fault 1".
 - **Serves:** Enterprise CR-001 §6.6 item 124, its fault 1 (the loss); found by docx4j-76's round regionobst2 while

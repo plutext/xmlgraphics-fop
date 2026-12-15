@@ -1,8 +1,9 @@
 # CR-077: Two obstacles anchored in one paragraph, on a page after their element list's first
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-076, on Jason's word
-  ("merge CR-076 and CR-077 into 2.12-docx4j.4"), after docx4j-76's gate on drop r123 (x645, §7). Built on branch
-  `CR-077-obstacle-beside-band`, stacked on `CR-076-lb15-quote-bracket` at 34cf936f9.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 6cc0ccd85 on 2026-12-09, with fop/CR-076, on Jason's word ("merge CR-076 and CR-077
+  into 2.12-docx4j.4"), after docx4j-76's gate on drop r123 (x645, §7). Built on branch `CR-077-obstacle-beside-band`,
+  stacked on `CR-076-lb15-quote-bracket` at 34cf936f9.
   - Ordered: by Jason here on 2026-12-09 ("trace cause 6 and record it, then fix item 110 (the square obstacles)"),
     after the trace he ordered first ("cut down shape (1) and trace it here").
 - **Serves:** Enterprise CR-001 §6.6 item 110: ndb 008e54e6e2's two square-wrapped rules narrow every later line, its

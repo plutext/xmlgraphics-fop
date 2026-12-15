@@ -1,8 +1,9 @@
 # CR-081: A page-anchored band meeting a page's first line takes the page's start as its edge
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at f3b9c1f3a on 2026-12-10, on Jason's word ("merge"), after
-  docx4j-76's gate on drop r131 (x661, §8). Built on branch `CR-081-page-top-band`, cut from `2.12-docx4j.4` at
-  4e3947118 (code 1d51cda03, f1faa9d77 and c4726f232, §3).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at f3b9c1f3a on 2026-12-10, on Jason's word ("merge"), after docx4j-76's gate on drop
+  r131 (x661, §8). Built on branch `CR-081-page-top-band`, cut from `2.12-docx4j.4` at 4e3947118 (code 1d51cda03,
+  f1faa9d77 and c4726f232, §3).
   - Ordered: by Jason here on 2026-12-10 ("build it then have fable review it"), after the trace of §2.
 - **Serves:** Enterprise CR-001 §6.6 item 113: a page-anchored obstacle's band over a page's first line leaves that
   line under it. docx4j CR-032 phase 6 step 2's rule (a), a page-anchored table that fits set on its anchor's page at

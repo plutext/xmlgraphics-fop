@@ -1,9 +1,9 @@
 # CR-088: The anchor listener told of a marked block's lines, and Word's decoration rules
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 790ba4daf on 2026-12-14, on Jason's word here ("merge
-  CR-088 and CR-089"), after docx4j-76's gate x772/x773 on r143 (§5.1); `fop/CR-089` merged on it at cd4378083.
-  Unreleased. Built on branch `CR-088-anchor-lines`, cut from `2.12-docx4j.4` at d52408130 (code a7e6be88f and
-  eefb8d629), drop r143.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 790ba4daf on 2026-12-14, on Jason's word here ("merge CR-088 and CR-089"), after
+  docx4j-76's gate x772/x773 on r143 (§5.1); `fop/CR-089` merged on it at cd4378083. Built on branch
+  `CR-088-anchor-lines`, cut from `2.12-docx4j.4` at d52408130 (code a7e6be88f and eefb8d629), drop r143.
   - Ordered: by Jason here on 2026-12-14 ("Build all three"), on docx4j-76's request from docx4j CR-100 phase 7
     (change bars), the three parts as put to him: a block's lines reported, static content's anchors on every page,
     Word's double strike and double underline. Then ("Fold into CR-088", the same day), Word's single rules from the

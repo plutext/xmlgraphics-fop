@@ -1,8 +1,9 @@
 # CR-085: Word for Mac's 1/300-inch paint grid
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 1cadcb9ae on 2026-12-13, on Jason's word ("Remove the
-  sizes-only form then merge"); unreleased. Built on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at
-  41df0a555 (§6). Gated PASS on r139 by docx4j-76 (§8). The sizes form (§7) was withdrawn before the merge.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 1cadcb9ae on 2026-12-13, on Jason's word ("Remove the sizes-only form then merge").
+  Built on branch `CR-085-mac-paint-grid`, cut from `2.12-docx4j.4` at 41df0a555 (§6). Gated PASS on r139 by docx4j-76
+  (§8). The sizes form (§7) was withdrawn before the merge.
   - Ordered: by Jason here on 2026-12-13 ("build CR-085"), after the measurement and draft he asked for ("Measure
     first", on docx4j-76's brief "brief the fork on Mac grid painting").
 - **Serves:** docx4j CR-100's Mac target (the neurotic bench's oracle is Word for Mac 16.115.3). Enterprise CR-001 §6.6

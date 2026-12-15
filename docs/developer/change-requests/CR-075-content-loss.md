@@ -1,9 +1,9 @@
 # CR-075: contentLoss, Word's losses kept or not, and logged either way
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 9292d5ea5 on 2026-12-09, on Jason's word ("merge CR-075
-  into 2.12-docx4j.4"), after docx4j-76's gate on drop r119 (x640 and x641 on r7910, §6). Built on branch
-  `CR-075-content-loss`, cut from `2.12-docx4j.4` at a43ca265f (code 18b3803f4), on Jason's word ("yes, build
-  CR-075").
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 9292d5ea5 on 2026-12-09, on Jason's word ("merge CR-075 into 2.12-docx4j.4"), after
+  docx4j-76's gate on drop r119 (x640 and x641 on r7910, §6). Built on branch `CR-075-content-loss`, cut from
+  `2.12-docx4j.4` at a43ca265f (code 18b3803f4), on Jason's word ("yes, build CR-075").
   - Asked for by Jason here on 2026-12-09, answering gold-w7's mode-14 giant row: "what if we had a PDF ContentLoss
     property which defaults to LikeWord? ... Users would be encouraged to set the ContentLoss property to retain
     content". Then, to the draft and its merge order: "yes, and please log whenever the contentLoss property is

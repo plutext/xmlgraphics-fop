@@ -1,9 +1,10 @@
 # CR-086: Word mode's auto leading on a picture's line is the text's, not the picture's
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at e692a3274 on 2026-12-13, on Jason's word here ("merge"),
-  after docx4j-76's gate x754/x755 on r141 (§5.1: up, with two real3 downs read as pagination); unreleased. The merged
-  head's unsigned release build has jars equal to r141's, entry for entry. Built on branch `CR-086-picture-line-leading`,
-  cut from `2.12-docx4j.4` at 72351b3a7 (code cdf4dfc16), drop r141.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at e692a3274 on 2026-12-13, on Jason's word here ("merge"), after docx4j-76's gate
+  x754/x755 on r141 (§5.1: up, with two real3 downs read as pagination). The merged head's unsigned release build has
+  jars equal to r141's, entry for entry. Built on branch `CR-086-picture-line-leading`, cut from `2.12-docx4j.4` at
+  72351b3a7 (code cdf4dfc16), drop r141.
   - Ordered: by Jason through docx4j-76 on 2026-12-13, about 20:47 AEDT ("don't ship the docx4j workaround; instead
     send the fix to the FOP fork session and leave docx4j as it is until a fork jar with it arrives"), after docx4j-76's
     round tier2 (§1).

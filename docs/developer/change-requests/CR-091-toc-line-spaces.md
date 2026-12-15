@@ -1,9 +1,9 @@
 # CR-091: A table-of-contents entry's leader takes all of its line's stretch
 
-- **Status:** MERGED to `2.12-docx4j.4` at d6e401267 on 2026-12-14 (a merge commit), on Jason's word here ("merge
-  CR-090 and CR-091"), after docx4j-76's gate x780/x781 on r148 (§4.1). Unreleased. Built on branch
-  `CR-091-toc-line-spaces`, cut from `2.12-docx4j.4` at d52408130 (code f47a5fdef), `.4` merged in at 136ec61f8, drop
-  r148.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` at d6e401267 on 2026-12-14 (a merge commit), on Jason's word here ("merge CR-090 and CR-091"), after
+  docx4j-76's gate x780/x781 on r148 (§4.1). Built on branch `CR-091-toc-line-spaces`, cut from `2.12-docx4j.4` at
+  d52408130 (code f47a5fdef), `.4` merged in at 136ec61f8, drop r148.
   - Ordered: by Jason here on 2026-12-14, "let's fix the table-of-contents style line issue", after the finding
     below (CR-089 §6).
 - **Serves:** Word's tab with a leader in a table of contents and wherever docx4j writes a right tab at the margin

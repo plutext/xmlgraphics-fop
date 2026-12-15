@@ -1,8 +1,9 @@
 # CR-079: Two obstacles anchored in one paragraph, each measured against the whole column and armed in turn
 
-- **Status:** MERGED to `2.12-docx4j.4` by fast-forward at 5750272f7 on 2026-12-09, on Jason's word ("Merge CR-079"),
-  after docx4j-76's gate on drop r125 (x646, §7). Built on branch `CR-079-obstacle-pair-column`, cut from
-  `2.12-docx4j.4` at afa98a513 (with its CLAUDE.md state).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` by fast-forward at 5750272f7 on 2026-12-09, on Jason's word ("Merge CR-079"), after docx4j-76's gate
+  on drop r125 (x646, §7). Built on branch `CR-079-obstacle-pair-column`, cut from `2.12-docx4j.4` at afa98a513 (with
+  its CLAUDE.md state).
   - Ordered: by Jason here on 2026-12-09 ("Item 110's fault 1: build the fix"), after Word's round gold-w12, which he
     ordered at fop/CR-077's merge.
 - **Serves:** Enterprise CR-001 §6.6 item 110's fault (1), which fop/CR-077 left open: the second of two obstacles in

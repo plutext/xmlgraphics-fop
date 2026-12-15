@@ -348,6 +348,29 @@ numbered staging repositories like `orgdocx4j-1095`.
   `2.12-docx4j.4-SNAPSHOT`, on branch `2.12-docx4j.4`, cut by the fork session from the release commit on Jason's word
   and added to CI's branch list.
 
+## Proven by the eleventh release, 2.12-docx4j.4 on 2026-12-15
+
+- **The release word came through docx4j-76** ("ok let's Release 2.12-docx4j.4 - tell the fork"). The push and the
+  version commit were Jason's word in this session ("push", "go"), each after the local work was done.
+- **The unsigned release build was run before the version commit** in docx4j-portfolio-9e's slot (09:46:20 to
+  09:46:50): `mvn -B -Prelease clean verify -DskipTests -Dgpg.skip=true -Drevision=2.12-docx4j.4`, JDK 21.0.12.1. Its
+  classes were r152's, and every `.flattened-pom.xml` had 0 `revision`.
+- **The branch was pushed** at ec5002ee2, 236 commits since `661fbfeae` (CR-070 to CR-091, CR-094, CR-095), CI green
+  on JDK 8 to 25 (run 49413652363); then the version commit `2935a3b75`, the `revision` alone (the `<scm>` lines had
+  named `.4` since the cut), CI green (run 49415316920).
+- **Released by Jason from the pushed branch** at `2935a3b75`, built on another host (`Built-By: ubuntu`, Build-Jdk
+  21.0.13). Central was slow to serve it, and Jason cut `2.12-docx4j.5` from the version commit meanwhile, so
+  work went on.
+- **Verified from Central after publication:** 68 files, every one answering 200; every md5 and sha1 as stated; all 17
+  signatures good, by `C641C2A9AFA87A3B`; no published pom carries `${revision}` or a parent; the core manifest's
+  `Implementation-Version` is `2.12-docx4j.4`; `Docx4jFop.version()` is `2.12-docx4j.4` and `capabilities()` names 53.
+  The core's 2842 entries are byte for byte r152's, the jar docx4j-76 gated as x812/x813, but `MANIFEST.MF` and the two
+  `maven/` pom files; the same for events (42) and util (29). Core sha256 `5edb0aa0e4238986...`, events
+  `d773ef33b5220e4e...`, util `55e33e8b37af4a18...`.
+- **Tagged after the deployment was confirmed:** `v2.12-docx4j.4`, annotated, at `2935a3b75`, made by the fork session
+  once the files were verified; to be pushed by name on Jason's word.
+- The release note was closed on the next branch, as before.
+
 ## Two things that look wrong and are not
 
 **The published pom lists fewer dependencies than the module's own pom.** For the core

@@ -1,9 +1,10 @@
 # CR-095: A font whose only Unicode cmap is the Unicode platform's
 
-- **Status:** MERGED to `2.12-docx4j.4` at ae646549d on 2026-12-15 (a merge commit), on Jason's word here ("merge"),
-  after docx4j-76's Linux gate x812/x813 on r152 (§5.1); the Mac bench render on r152 not yet run. Unreleased. Built
-  on branch `CR-095-unicode-platform-cmap`, cut from `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc),
-  drop r152. sbix faces are left to the caller (§7, 3).
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` at ae646549d on 2026-12-15 (a merge commit), on Jason's word here ("merge"), after docx4j-76's Linux
+  gate x812/x813 on r152 (§5.1); the Mac bench render on r152 not yet run. Built on branch
+  `CR-095-unicode-platform-cmap`, cut from `2.12-docx4j.4` at 6fe9f9467 (code e8fe9704a and 8123d15cc), drop r152. sbix
+  faces are left to the caller (§7, 3).
   - Ordered: by Jason here on 2026-12-15, "Build it".
   - Filed 2026-12-14 from docx4j-76's report and patch (its font work, which Jason ordered in its session).
 - **Serves:** Enterprise CR-001 §6.6 item 125. docx4j's side is committed at 6ca1141b4 (unpushed), and it changes

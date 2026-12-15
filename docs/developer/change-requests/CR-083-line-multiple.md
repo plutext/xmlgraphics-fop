@@ -1,10 +1,11 @@
 # CR-083: Word mode takes a paragraph's auto multiple from docx4j:line-multiple
 
-- **Status:** MERGED to `2.12-docx4j.4` with fop/CR-084 by fast-forward at 10feb6891 on 2026-12-13, on Jason's word
-  here ("merge"), and joins `.4`; the merged head's unsigned release build has jars equal to r138's, entry for entry.
-  GATED PASS on drop r138 (docx4j-76's x726 and x727, §8), after r136 failed x722 (§6) and r137 x724 (§7). Built on
-  branch `CR-083-line-multiple`, cut from `2.12-docx4j.4` at 47a9cb032 (code afec102e0, fb866bd3c, 890a9fadc), with
-  fop/CR-084 stacked on it.
+- **Status:** RELEASED in `2.12-docx4j.4` (Maven Central 2026-12-15, version commit 2935a3b75). MERGED to
+  `2.12-docx4j.4` with fop/CR-084 by fast-forward at 10feb6891 on 2026-12-13, on Jason's word here ("merge"), and joins
+  `.4`; the merged head's unsigned release build has jars equal to r138's, entry for entry. GATED PASS on drop r138
+  (docx4j-76's x726 and x727, §8), after r136 failed x722 (§6) and r137 x724 (§7). Built on branch
+  `CR-083-line-multiple`, cut from `2.12-docx4j.4` at 47a9cb032 (code afec102e0, fb866bd3c, 890a9fadc), with fop/CR-084
+  stacked on it.
   - Ordered: by Jason here on 2026-12-13 ("Build both", with fop/CR-084), after docx4j-76's brief from the CR-100 bench
     and the reading of §2.
 - **Serves:** a new Enterprise CR-001 §6.6 item (115, proposed, agreed with docx4j-76): Word mode recovers the auto
