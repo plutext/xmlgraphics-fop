@@ -223,9 +223,9 @@ merged before docx4j-76's gate came back. The main tree is on `2.12-docx4j.5`, w
 capabilities; local past origin's 14645b9ab, the push Jason's.**
 - **The merged head:** CI on r7910 4535/0; its core jar is r157's in all 2849 entries, so docx4j-76's gates on r157 are
   the head's. The worktrees `../fop-cr099-wt` and `../fop-cr100-wt` are removed; the branches are kept, local.
+- **The control PASSED** (docx4j-76): x824/x825 on r157 against x822/x823, 0 changed in every set, events equal.
+  **x824/x825 on r157 are the fork's baselines.**
 - **Waiting on docx4j-76:**
-  - the control x824/x825 on r157 against x822/x823, started 08:46:49 UTC. A mover is a follow-up fix on `.5`, traced
-    here.
   - the candidate: docx4j's phase-1 side (the marker by mode, `wideBoxAsObstacle` on under the capability, P2's fix in
     the trial's wide text-box branch, its three trial items), being built in its worktree on Jason's word there.
   - Record both in CR-100 §6, its body, not the head block, and in the `.5` note's CR-100 gate lines. Add an Enterprise

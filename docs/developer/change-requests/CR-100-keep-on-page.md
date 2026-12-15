@@ -160,8 +160,11 @@ branch: `.5`'s 0a7220649 is the branch's 27aeae5d7, built on since. The merged h
 merged head's. The worktree `../fop-cr100-wt` is removed; the branch is kept, local.
 
 **The gate, 2026-12-15:**
-- **The control**, x824/x825 (fs112 with r157's core, its sha256 checked, against x822/x823 on r156), started by
-  docx4j-76 on r7910 at 08:46:49 UTC. A pass: 0 movers, events equal (no corpus FO carries the marker).
+- **The control: PASS.** x824/x825 (fs112 with r157's core, its sha256 checked) against x822/x823 (fs112 on r156),
+  docx4j-76 on r7910 from 08:46:49 UTC: 0 changed in every set (real, real2, real3, real-c2, the probes, ndb n and o,
+  cn, balloons, docx4j CR-100's probes), events equal in both halves, no timeouts. With the merged head's core equal
+  to r157's, the merged `.5` is clean against x822/x823. **x824/x825 on r157 are the fork's baselines**, and the
+  candidate's.
 - **The candidate:** docx4j's side of phase 1 (the marker by mode under `obstacle-keep-on-page`, `wideBoxAsObstacle`
   on by default where the capability is, P2's fix in the trial's wide text-box branch, the trial's three docx4j
   items), being built in docx4j-76's worktree on Jason's word there; measured against round phase1, the trial probes
