@@ -217,6 +217,35 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 15:20. **Under Jason's standing order ("ok push .5 now then let CR-099 run through its review
+and build, with phase 1 after it. don't stop to ask me anything unless absolutely necessary"; memory
+`standing-order-cr099-phase1`): `fop/CR-099` and `fop/CR-100` are BUILT, each on its own branch, neither gated nor
+merged. The merges are Jason's, CR-099's first. The main tree is on `2.12-docx4j.5`.**
+- **`fop/CR-099`** (CR-096 phase 0c, design D plus the registry index): branch `CR-099-reread-on-demand`, worktree
+  `../fop-cr099-wt`, head 026bc8825 (§12 as built at 2fd347e9c).
+  - narrow-300 0.47s against 8.86s eager; narrow-600 0.95s against 35.9s.
+  - fs9 found two history defects that eager re-reads expose, both in Word mode's leaders, and both fixed on the
+    branch: a fixed tab's leader area not put back (e1a6992c9, `fop/CR-024` §13.10), and every leader built from the
+    last breaking's area (026bc8825). Against r153 that leaves only leader areas in the text layer.
+  - **Drop r156** (`~/fop-renderers/r156-CR-099-026bc8825/`, core sha256 27675c10...; r7910 `~/cp/r156/`): CI 4526/0.
+    fs9 D on and D off running on r7910 (04:14 UTC). If on = off, and against r153 only leaders, hand it to
+    docx4j-76's control gate against **x820/x821** (docx4j's baseline since its P2 fix fbbb4be81), with the timing
+    runs. Then record §12's gate line.
+- **`fop/CR-100`** (CR-096 phase 1, `docx4j:keep-on-page` body|paper, capability 54; design 0a7220649, as built §6):
+  branch `CR-100-keep-on-page`, stacked on CR-099's, worktree `../fop-cr100-wt`, code 079d6827c.
+  - round phase1 1947 to 2266 of 2531; §14's trial 1106 to 1327 of 1349.
+  - Next: its CI, a drop, fs9, then docx4j-76's gate (the control, then docx4j writing the marker with
+    `wideBoxAsObstacle`).
+- **Also today:**
+  - CR-096 §15 (round phase1, both Words agree) at 8efc04a33;
+  - Enterprise §6.6 item 126 (c647e33): a crash in `.2` to `.4` with unmarked anchored `fox:wrap` pairs, found
+    building CR-099, not its; a fix is Jason's to order;
+  - P2 traced: docx4j stepped a marked drawing's offset back twice; docx4j's to fix, done at fbbb4be81.
+- **Registry:** CR-100 in_progress, CR-099's notes (portfolio 5687cb2). `.5` is local past 14645b9ab; its push is
+  Jason's.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 12:57. **NEXT: `fop/CR-099` (CR-096 phase 0c), ORDERED by Jason here: "CR-099 decisions 1 to 6
 as recommended. 7: don't bother." (CR-099 §7.1, aae32303f).** Design D (the re-read collected on demand as the walk
 reads it), the registry index as its last commit, the first build's scope of §4.1, a system-property switch kept.
