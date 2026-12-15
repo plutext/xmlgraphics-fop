@@ -958,3 +958,76 @@ shapes, with Word mode's dearer line breaking.
 
 **Not done:** the index (§5's 0b, second half) is not built, and `fop/CR-098` is not opened. Building it now, alone,
 with 0c, or after 0c, is Jason's (§9).
+
+## 14. docx4j's phase-1 trial, 2026-12-15
+
+docx4j-76's amendment, from its message of 2026-12-15, run on Jason's word in its session ("start the phase-1 trial
+for CR-096"). These are local renders on r152's three jars with the vm-common faces, so they are indicative, not a
+gate. Files: `~/claude-scratch-archive/docx4j/cr096-phase1-trial-20261215/` (`probes-summary.txt` and
+`bench-summary.txt`, Word against the switch off and on; the renders with their FOs and readings). docx4j's switch is a
+worktree commit, 792cd138b, not merged: the property `docx4j.convert.out.fo.floats.wideBoxAsObstacle`, off by
+default. With it on, a wide square-wrapped box at a paragraph offset is written as an anchored `fox:wrap` obstacle, with
+nothing reserved. It needs `obstacles-in-the-line` and `anchored-drawing-band`.
+
+It confirms §12's reading, with two additions. The fork session checked the three code references against
+`PageBreakingAlgorithm` at the `.4` version commit 2935a3b75: line 998 (`first`), 1073 (the band wholly past the foot)
+and 1114 to 1124 (the deferral's three terms), and `deferredObstacle` (260) is a single field.
+
+**(a) The move-up is missing, in three situations:**
+1. **The band crosses the foot, and its offset plus height is at least a page** (fz04, fz05, fz70, fz71). The
+   deferral's third term (1123-1124) fails, so the band starts in place across the foot (699.9 to 799.9), and the lines
+   below it go to page 2. Word moves it up to 669.9 to 769.9.
+2. **The band is wholly past the foot** (fz06, fz07, fz08, fz72; bench 854e54d0d4). Line 1073 returns before
+   anything, so the band is ignored and the box is painted where it lands, off the body (fz07: 818 to 947). §12 didn't
+   name this case.
+3. **The band crosses the foot and fits a page.** The deferral takes these instead: (b).
+
+**(b) The deferral is too wide.** 1114 to 1124 never ask where the anchor's line is.
+- In fz68, fz82, fz83, fz84, fz85, fz88 and fz89, Word keeps the anchor on its page and moves only the box up; r152
+  sends both to page 2. fz89's foot is the measured one, 747.9.
+- Where Word does send the anchor over (fz09, fz69, fz80, fz81), r152 already matches.
+
+**Mode 14: docx4j must mark the box, so `obstacle-keep-on-page` is needed.**
+- fz11 (mode 14) is not moved. With the switch on, r152 already gives Word's layout, so a fork that moved every
+  anchored band up would break it.
+- fz72 (mode 14) is moved up to the paper's foot, and only when the box would pass the paper.
+- So the marker needs a value per mode, or names the foot.
+
+**What the move-up must mean** (mode 15, a wrapped, paragraph-placed drawing):
+1. Where the band's foot would pass the measured body foot, the band is placed to end there. This covers a top already
+   past the foot (1073) and any offset plus height (the third term).
+2. Lines that meet the moved band go below it, as now.
+3. The holder and the box go to the next page together only where the holder's own line falls in the moved band.
+
+docx4j would write the marker only where Word moves the box. Unwrapped, page-placed, table and frame boxes are right
+today without it (fz10, fz12, fz86, fz87).
+
+**More than one box in a paragraph** (docx4j-76's own probes, not Word's):
+- `first` (998) is false once one obstacle is armed, so a second box crossing the foot is never deferred, and it is
+  drawn across the foot (to 815.9).
+- `deferredObstacle` is a single field.
+- Four boxes under a low anchor drew to y 1245.9, off the paper.
+
+**The bench documents** (Word for Mac, target=mac):
+- **63db0bebfc:** the switch takes it from 8 pages to Word's 7, every page's line count Word's (16 to 198 of 206
+  lines within 1.5pt). The box is 20pt high, its anchor's space-before: docx4j's, or the measured foot; unresolved.
+- **854e54d0d4:** needs the wholly-past-foot move-up, with the measured foot at 662.4. The switch gives 3 pages but
+  leaves the box at 678.7 to 819.2, off the 792pt page.
+- **49fe5bd42a:** the switch takes it from 9 pages to 4, where Word has 5. The boxes are right on pages 2 and 3, but
+  page 3's next paragraph and table are laid over the four bands, where Word starts page 4. Not traced: the single
+  deferred obstacle, or the table ignoring bands (§3, rule 13).
+- **2b479f55f8:** unaffected.
+
+**docx4j's own,** found on the way:
+- A narrow square text box carries no `fox:wrap` (`w < 0.6 * col` gives none), unlike shapes and pictures.
+- fz87's text-anchored frame ignores `w:y`.
+- 854e54d0d4's 793pt box is drawn from x 72, where Word draws it from 0.
+
+**Phase 1's preconditions** (§5), read here:
+- probe A: read (§12);
+- docx4j's trial: this section;
+- item 124's fault 2: open (plutext/xmlgraphics-fop issue 1);
+- 0b: profiled (§13), but the bound it names is 0c, not built, and the index isn't built either.
+
+§5's order is phase 1 once all four are met, or earlier only with a cap on the body obstacles docx4j writes. The
+switch adds body obstacles. Nothing is ordered.
