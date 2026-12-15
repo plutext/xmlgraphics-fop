@@ -1,9 +1,9 @@
 # CR-099: the flow read again after an edge only as far as the page breaker reads it (CR-096 phase 0c)
 
-- **Status:** ORDERED, not built. Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2 and in
-  parallel Write 0c's design"). Decided the same day (§7.1): decisions 1 to 6 as recommended, 7 not pursued (Jason:
-  "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Next: the independent review (§9), then the build on a
-  branch of its own from `2.12-docx4j.5`, after `fop/CR-098` (merged at 70a627df0).
+- **Status:** GATED PASS, not merged (§12.1). Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2
+  and in parallel Write 0c's design"). Decided the same day (§7.1): decisions 1 to 6 as recommended, 7 not pursued
+  (Jason: "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Reviewed (§11) and built (§12) the same day,
+  under Jason's standing order; gated by docx4j-76 on drop r156. The merge is Jason's.
 - **Serves:** `fop/CR-096` phase 0c, its §6.1 bound (i). The cost is in `fop/CR-093` §10 and CR-096 §13: with a body
   obstacle on every page, the time grows with the pages squared. Built, it unblocks CR-093 (whose "simpler route",
   CR-093 §9, takes a restart on every page) and lifts the cap on body obstacles that CR-096 §5 puts on phase 1.
@@ -480,3 +480,121 @@ taken. L3, L4, L5 and L8 confirm §4.7, §4.4, §3.1 and the finish flags.
 **The first build's scope, revised:** D for re-reads only, and not in a page-sequence with a `last` or `only` page
 master, page-master-by-content parts, unequal columns, a `span="all"` flow child, or a `fox:wrap` container in a cell;
 not under an element-list observer unless forced.
+
+## 12. As built, 2026-12-15
+
+Under Jason's standing order of 2026-12-15 ("let CR-099 run through its review and build, with phase 1 after it"), on
+branch `CR-099-reread-on-demand` from `2.12-docx4j.5` at fa8670732, in the worktree `../fop-cr099-wt`.
+
+**The commits:**
+- dfac6e47c, design D (§4 as revised by §11):
+  - `FlowLayoutManager.Collector`: the flow's children collected one at a time, the old loop's state kept (the keeps
+    pending, the restart's stack and reset, CR-020's and CR-050's marks); the eager method steps it to the end.
+    `resolveBeforeChains` and `boundChains` are the passes the eager list gets (`WordFlowLayoutManager` overrides
+    both).
+  - `OnDemandBlockSequence`: the list, its elements in a field of its own, the `ArrayList` storage empty, every read
+    path overridden (§11, M3).
+  - `PageBreaker.ReReadSource`: each pull collects at least four children and doubles what it holds; the passes re-run
+    over everything collected, the penalties the chains lowered at the pull before set back first; the elements up to
+    the settled frontier exposed, append only (§11, H2); a note's elements read once per box, the separator handed to
+    the running algorithm on the first (H1); the list completed in place at its end, with its forced break's class
+    (M2). A check mode (`-Dorg.apache.fop.layoutmgr.rereadOnDemand.check=true`) compares every exposed element at
+    each pull.
+  - `PageBreakingAlgorithm.deferUnreadAnchoredBands`: for a list read on demand, collected until every candidate's
+    holder is, then scanned over what is collected (H3).
+  - The scope of §11: re-reads only; eager with `last` or `only` masters, page-master-by-content parts, masters of
+    several columns, a `span="all"` flow child, a `fox:wrap` container in a cell, and under an element-list observer
+    unless `.underObserver=true` forces it, the list then observed whole after its walk (H4).
+- dec6da7b7, the registry's index (decision 2): each obstacle under its manager and every ancestor, in registration
+  order, with a count of those pending, which `Obstacle.setStarted` and `takeUpAgain` keep. The check mode runs the
+  old scans beside it.
+- cc685e702 and f73ed5d9a: the test puts aside observers a test before left registered for the JVM; spotbugs.
+- e1a6992c9, a defect of `fop/CR-024` §13.10 the equality runs found (below).
+- 4192d79ac: a pull collects in the page-sequence state its pass began with (the intrusions, the band's segments),
+  §4.7's hazard made impossible rather than checked. No difference was seen without it.
+- 62bb6ef5c: `WordSegmentsTestCase`'s gap reader (below).
+
+**Measured** (the 0b reproducer, FOP's own layout, `TimeFo`, the median of three; r152 with the branch as an overlay):
+
+| pages | narrow, eager | narrow, D | wide, eager | wide, D | plain |
+|---|---|---|---|---|---|
+| 100 | 1.10s | 0.17s | 0.57s | | 0.11s |
+| 300 | 8.86s | 0.47s | 4.14s | 0.40s | 0.35 to 0.41s |
+| 600 | 35.88s | 0.95s | 15.96s | 0.78s | 0.66s |
+
+Linear in the pages: narrow-600 is 1.44 times the plain run, narrow-300 1.16 to 1.35 (the plain run varies by 15%
+between runs). Without the index narrow-300 was 0.54s. The same at every size line for line, eager and on demand.
+
+**The equality runs:**
+- The 0b reproducer at 100 and 300 pages, narrow, wide and plain: every line the same.
+- The 24 FOP-mode cuts of `fop/CR-094` and `fop/CR-098`, and docx4j-76's 21 regionobst2 FOs through docx4j's managers
+  (RenderFo), the check mode on: the same.
+- The layout suite with D forced under the observer and the check mode on (on r7910): 802 tests, 0 failures. D read
+  on demand in 29 of the 31 layout tests with floats or obstacles; the other two have no edge or are
+  page-master-by-content.
+- `OnDemandRereadTestCase`: six shapes (a band on every page, narrow and wide; the flow's first note cited late; a
+  pair of anchored pictures; forced breaks, keeps and a table; a fixed tab below a band), both modes, the area tree
+  read on demand equal to the eager one, the children collected bounded.
+- **fs9 on r154** (f73ed5d9a) against r153, the check mode on: 547 of 556 the same (5361 and 11875 dates), six renders
+  of four documents not (2451 and 5075 in two corpora, 8985, 12851). D off on the same jar was r153's. The page
+  breaker's lists and breaks were the same in every pass; the area trees differed in one thing only, a fixed tab's
+  space leader drawn as a space character (`<text><word> </word></text>`) eagerly and as a space on demand, nothing
+  moved on the page. **The cause is `fop/CR-024` §13.10's:** a breaking beside an obstacle measures a fixed tab and
+  sets the stop's leader on its area (`WordLeaders.setLeaderPattern`, a space leader written as a space character), and
+  a later breaking elsewhere put back the tab's length but not its area. An eager re-read beside a band breaks every
+  later paragraph beside it, so pages below the band a fixed tab kept that pass's leader. e1a6992c9 keeps the area FOP
+  built and puts it back with the length: eager and on demand then agree on all four, and against r153 those leaders
+  lose the space character. `WordSegmentsTestCase.fixedLeadingTabKeepsItsLengthOutsideTheBand` had passed on it: its
+  gap reader took any space for a segment's gap, and the leader is a space again (62bb6ef5c reads a gap as a space of
+  no height).
+
+**Found on the way, not this CR's:** paragraphs each holding an unmarked paragraph-anchored `fox:wrap` obstacle make
+the layout throw ("Don't know how to restart at positionnull"), in `.2` to `.4`, three in a row from `.4`. Enterprise
+CR-001 §6.6 item 126; docx4j's marked drawings don't reach it. `OnDemandRereadTestCase`'s pair shape keeps to one pair.
+
+**Drop r155** (62bb6ef5c; `~/fop-renderers/r155-CR-099-62bb6ef5c/`, core sha256 fdfb2ffa...): CI's command 4526
+tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9 on r7910 run twice on the one jar, D on with the check mode
+and D off (`-Dorg.apache.fop.layoutmgr.rereadOnDemand=false`):
+- against r153: the fixed tab's leaders, in the four documents and in 2823, 4253 and 4102 too, the dates;
+- D on against D off: 2823 alone. A space leader was 5pt high eagerly, 1pt on demand: `WordLeaders.setLeaderPattern`
+  built a tab's leader from the area the paragraph's last breaking left, so a stop an eager pass reached beside the
+  band (a dot leader, 5pt high) left its height when a later breaking blanked it. 026bc8825 sets every breaking's
+  leader from the area FOP built.
+
+**Drop r156** (026bc8825; `~/fop-renderers/r156-CR-099-026bc8825/`, core sha256 27675c10...; events and util r153's;
+r7910 `~/cp/r156/`): CI's command 4526 tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9 on r7910, D on with
+the check mode and D off (04:14 to 04:27 UTC):
+- **D on against D off: all 556 the same** but 11875's times.
+- **Against r153:** 545 the same; 5361 and 11875 dates; nine renders of seven documents (2451 and 5075 in two corpora
+  each, 2823, 4102, 4253, 8985, 12851) differ by tabs' leader areas alone, a space character where a space leader was
+  written as one, or a space leader's height, nothing moved on the page: the two fixes above.
+- The check mode found nothing in either run.
+
+Handed to docx4j-76's control gate against x820/x821, with the timing runs of §5.
+
+### 12.1 The gate, 2026-12-15: PASS
+
+docx4j-76's gate x822/x823: fs112 (docx4j fbbb4be81) with r156's core, its sha256 checked, against x820/x821 (fs112
+on Central `.4`, docx4j's baseline since its P2 fix).
+- **Every scoreboard the same:** real, real2, real3, real-c2, the probes, ndb n and o, cn, balloons, docx4j CR-100's
+  probes. The leaders' text-layer changes don't reach a scoreboard.
+- **Events fewer in five documents, in no other:** 4083 (bcov 50 to 46, bcovi 72 to 60), 1616 (bcov 8 to 5, bcovi 4
+  to 2), 8985 (line 6 to 0), 8371 (linebig 30 to 0, line 48 to 18), 2451 (linebig 10 to 0). docx4j-76 read them by
+  the switch: on r156 the five give x822's counts on demand and x820's exactly with
+  `-Dorg.apache.fop.layoutmgr.rereadOnDemand=false`, their line parity and median dy the same both ways. They were
+  overflow warnings from breakings the eager re-read made and threw away, beside a band, of paragraphs that were laid
+  out later at their own width: nothing they named reached a page. (r7910 `~/evcheck-r156/`.)
+- **The acceptance of §5 (CR-096 §6.1), met:** CR-093 §10's a1 documents, docx to PDF, the median of three after a
+  warm-up, docx4j-76's machine, the classpath alike but the core (r153 against r156):
+
+| document | r153 | r156 | r156 against plain |
+|---|---|---|---|
+| plain, 100 / 200 / 300 pages | 1084 / 2196 / 3444 ms | 1084 / 2182 / 3417 ms | 1.00 |
+| wide | 2377 / 6950 / 14153 ms | 1198 / 2383 / 3630 ms | 1.11 / 1.09 / 1.06 |
+| narrow | 3784 / 12815 / 27327 ms | 1251 / 2549 / 4061 ms | 1.15 / 1.17 / 1.19 |
+
+  Linear: each further 100 pages costs the narrow document 1251, 1298 and 1512 ms on r156, the plain 1084, 1098 and
+  1235; on r153 the narrow document's time roughly doubled each time. Within 1.5 times plain: 1.19 at most. Logs:
+  `~/fop-session-tools/2026-12-15-cr099-build/timing-docx4j76/` (copied from docx4j-76's scratchpad).
+- **x822/x823 on r156 are the baselines** for `fop/CR-100`'s control gate; docx4j's own stays x820/x821 until CR-099
+  is released.

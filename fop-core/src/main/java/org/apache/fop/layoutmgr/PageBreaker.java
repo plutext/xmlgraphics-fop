@@ -44,8 +44,9 @@
  * before nothing but its break-before counted as begun at the child's start (fop/CR-081); and a row taken off the
  * page's set where its obstacle is taken up again on a later page (fop/CR-084); and a band's foot taken no lower than
  * the body's, so that nothing is beside the lines at the page's foot (fop/CR-094); and an end edge at the start of a
- * list beside a band that fits nothing above the page's foot, the list read again on the next page (fop/CR-098). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * list beside a band that fits nothing above the page's foot, the list read again on the next page (fop/CR-098); and
+ * a list read again after an edge read on demand, only as far as the page breaker reads it (fop/CR-099). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -96,6 +97,23 @@ public class PageBreaker extends AbstractBreaker {
      * resolver has unwrapped past the child.
      */
     private LayoutManager lastListLastChild;
+
+    /** fop/CR-099: the system property that turns reading a list again on demand off ({@code false}) */
+    static final String ON_DEMAND_PROPERTY = "org.apache.fop.layoutmgr.rereadOnDemand";
+    /** fop/CR-099: under an element-list observer the list is read eagerly, unless this property is {@code true} */
+    static final String ON_DEMAND_UNDER_OBSERVER_PROPERTY = ON_DEMAND_PROPERTY + ".underObserver";
+    /** fop/CR-099: checks, at each pull, that the elements exposed are those the passes give with more collected */
+    static final String ON_DEMAND_CHECK_PROPERTY = ON_DEMAND_PROPERTY + ".check";
+    /** fop/CR-099: the flow children a list read on demand collects first; each pull then doubles what it holds */
+    private static final int FIRST_PULL = 4;
+    /** fop/CR-099: the flow children collected by lists read on demand, for the tests */
+    static final java.util.concurrent.atomic.AtomicLong ON_DEMAND_CHILDREN
+            = new java.util.concurrent.atomic.AtomicLong();
+
+    /** fop/CR-099: the last list read on demand, abandoned when the flow is read again from elsewhere */
+    private OnDemandBlockSequence lastOnDemand;
+    /** fop/CR-099: whether this page-sequence's lists may be read on demand (the first build's scope), once known */
+    private Boolean onDemandPageSequence;
     /** Whether the list being read is read again from a flow child's start, at an edge at its start (fop/CR-050). */
     private boolean listStartRestart;
     /** The part of the space kept below a drawing's band that is the space-after before it (fop/CR-050). */
@@ -274,6 +292,11 @@ public class PageBreaker extends AbstractBreaker {
     /** {@inheritDoc} */
     protected int getNextBlockList(LayoutContext childLC, int nextSequenceStartsOn,
             Position positionAtIPDChange, LayoutManager restartLM, List<ListElement> firstElements) {
+        // the flow is read again from here: a list read on demand before can no longer pull (fop/CR-099)
+        if (lastOnDemand != null) {
+            lastOnDemand.abandon();
+            lastOnDemand = null;
+        }
         recordListOrigin(positionAtIPDChange, restartLM, firstElements);
         if (positionAtIPDChange != null || firstElements != null) {
             // a list read again from inside the list before is in the span that list was laid in, the page's
@@ -328,14 +351,351 @@ public class PageBreaker extends AbstractBreaker {
         lastListLastChild = null;
         if (blockLists != null && !blockLists.isEmpty()) {
             BlockSequence seq = blockLists.get(blockLists.size() - 1);
-            for (int i = seq.size() - 1; i >= 0 && lastListLastChild == null; i--) {
-                Position p = ((ListElement) seq.get(i)).getPosition();
-                if (p != null && p.getLM() == childFLM && p.getPosition() != null) {
-                    lastListLastChild = p.getPosition().getLM();
-                }
+            // a list read on demand finds it when it ends: only a fresh list reads it, which follows a list ended
+            // (fop/CR-099; CR-099 §11, L4)
+            if (!(seq instanceof OnDemandBlockSequence) || ((OnDemandBlockSequence) seq).isComplete()) {
+                lastListLastChild = lastFlowChildOf(seq);
             }
         }
         return next;
+    }
+
+    /** The flow child the last element of a list belongs to, read from the list's end. */
+    private LayoutManager lastFlowChildOf(BlockSequence seq) {
+        for (int i = seq.size() - 1; i >= 0; i--) {
+            Position p = ((ListElement) seq.get(i)).getPosition();
+            if (p != null && p.getLM() == childFLM && p.getPosition() != null) {
+                return p.getPosition().getLM();
+            }
+        }
+        return null;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected int readOnDemand(LayoutContext childLC, int nextSequenceStartsOn, Position positionAtIPDChange,
+            LayoutManager restartAtLM) {
+        if (!onDemandApplies()) {
+            return NOT_ON_DEMAND;
+        }
+        // the algorithm of the list before is done with: the next one takes the separator when it is made
+        runningAlgorithm = null;
+        ReReadSource source = new ReReadSource(
+                childFLM.openCollector(childLC, alignment, positionAtIPDChange, restartAtLM), childLC,
+                nextSequenceStartsOn);
+        OnDemandBlockSequence list = new OnDemandBlockSequence(nextSequenceStartsOn, getCurrentDisplayAlign(), source);
+        list.prime();
+        if (list.isComplete() && list.exposedSize() == 0) {
+            // nothing to lay out: as an eager list that ends empty, none is added
+            return list.getNextSequenceStartsOn();
+        }
+        blockLists.add(list);
+        lastOnDemand = list;
+        return list.getNextSequenceStartsOn();
+    }
+
+    /**
+     * Whether a list read again here may be read on demand (fop/CR-099; CR-099 §11's scope): not turned off, not under
+     * an element-list observer (unless forced), and a page-sequence in the first build's scope.
+     */
+    private boolean onDemandApplies() {
+        if ("false".equals(System.getProperty(ON_DEMAND_PROPERTY))) {
+            return false;
+        }
+        if (ElementListObserver.isObservationActive()
+                && !"true".equals(System.getProperty(ON_DEMAND_UNDER_OBSERVER_PROPERTY))) {
+            return false;
+        }
+        if (pageProvider.getOwnership().isActive()) {
+            return false;
+        }
+        if (onDemandPageSequence == null) {
+            onDemandPageSequence = pageSequenceAllowsOnDemand();
+        }
+        return onDemandPageSequence;
+    }
+
+    /**
+     * The first build's scope (CR-099 §11): no page master for the last or only page (their redo reads whether the
+     * flow is finished), no master of several columns (balancing, unequal columns), no flow child spanning all
+     * columns (the span's signal, M1), and no fox:wrap container in a table cell (re-registered at each read, M4).
+     */
+    private boolean pageSequenceAllowsOnDemand() {
+        org.apache.fop.fo.pagination.PageSequence ps = pslm.getPageSequence();
+        if (ps.hasPagePositionLast() || ps.hasPagePositionOnly()) {
+            return false;
+        }
+        for (org.apache.fop.fo.pagination.SimplePageMaster spm
+                : ps.getRoot().getLayoutMasterSet().getSimplePageMasters()) {
+            Region body = spm.getRegion(Constants.FO_REGION_BODY);
+            if (body instanceof RegionBody && ((RegionBody) body).getColumnCount() > 1) {
+                return false;
+            }
+        }
+        org.apache.fop.fo.FONode.FONodeIterator it = ps.getMainFlow().getChildNodes();
+        while (it != null && it.hasNext()) {
+            org.apache.fop.fo.FONode child = it.next();
+            if (child instanceof org.apache.fop.fo.flow.Block
+                    && ((org.apache.fop.fo.flow.Block) child).getSpan() == Constants.EN_ALL
+                    || child instanceof org.apache.fop.fo.flow.BlockContainer
+                    && ((org.apache.fop.fo.flow.BlockContainer) child).getSpan() == Constants.EN_ALL) {
+                return false;
+            }
+            if (wrapsInCell(child, false)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether a fox:wrap container lies in a table cell in this subtree. */
+    private static boolean wrapsInCell(org.apache.fop.fo.FONode node, boolean inCell) {
+        boolean cell = inCell || node instanceof org.apache.fop.fo.flow.table.TableCell;
+        if (cell && node instanceof org.apache.fop.fo.flow.BlockContainer
+                && ((org.apache.fop.fo.flow.BlockContainer) node).getWrap() != Constants.EN_NONE) {
+            return true;
+        }
+        org.apache.fop.fo.FONode.FONodeIterator it = node.getChildNodes();
+        while (it != null && it.hasNext()) {
+            if (wrapsInCell(it.next(), cell)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The source of a list read again on demand (fop/CR-099; CR-099 §11's settled frontier). It collects the flow's
+     * children, each pull doubling what it holds, and keeps them as collected. At each pull it applies the passes an
+     * eager list gets, in their order, to all it holds: space resolution and Word mode's leading, then Word mode's keep
+     * chains, after setting back the penalties the chains lowered at the pull before. It exposes the elements up to
+     * the frontier, the last penalty finite before the chains with a content box after it: every group of spaces up
+     * to it is resolved with what follows, every leading glue finds its place at or before it, every chain ends at or
+     * before it, so nothing up to it depends on where the collected elements end. At the list's end it completes the
+     * list as the eager list is completed, and exposes the rest.
+     */
+    private final class ReReadSource implements OnDemandBlockSequence.Source {
+
+        private final FlowLayoutManager.Collector collector;
+        private final LayoutContext context;
+        private final int startsOn;
+        private final List<ListElement> raw = new ArrayList<ListElement>();
+        private final Map<KnuthPenalty, Integer> lowered = new IdentityHashMap<KnuthPenalty, Integer>();
+        private final boolean check = "true".equals(System.getProperty(ON_DEMAND_CHECK_PROPERTY));
+        private int footnotesRead;
+        private boolean separatorMade;
+        private int exposed;
+        private int children;
+        // the page-sequence's state the lines of a re-read list are broken in, as the eager list read it when the
+        // pass began: the edge's handling after the walk sets them for the next pass, and a pull made then would
+        // break its lines at the next pass's widths (CR-099 §4.7)
+        private final int startIntrusion;
+        private final int endIntrusion;
+        private final int[] bandSegments;
+
+        ReReadSource(FlowLayoutManager.Collector collector, LayoutContext context, int startsOn) {
+            this.collector = collector;
+            this.context = context;
+            this.startsOn = startsOn;
+            startIntrusion = pslm.getStartIntrusionAdjustment();
+            endIntrusion = pslm.getEndIntrusionAdjustment();
+            bandSegments = pslm.getBandSegments();
+        }
+
+        /** One flow child collected in the page-sequence's state the pass began with. */
+        private boolean collectOne() {
+            int sia = pslm.getStartIntrusionAdjustment();
+            int eia = pslm.getEndIntrusionAdjustment();
+            int[] segments = pslm.getBandSegments();
+            pslm.setStartIntrusionAdjustment(startIntrusion);
+            pslm.setEndIntrusionAdjustment(endIntrusion);
+            pslm.setBandSegments(bandSegments);
+            try {
+                return collector.next(raw);
+            } finally {
+                pslm.setStartIntrusionAdjustment(sia);
+                pslm.setEndIntrusionAdjustment(eia);
+                pslm.setBandSegments(segments);
+            }
+        }
+
+        public List<ListElement> collected() {
+            return raw;
+        }
+
+        public boolean liesBeyondCollected(LayoutManager lm) {
+            if (collector.hasEnded()) {
+                return false;
+            }
+            LayoutManager child = lm;
+            while (child != null && child.getParent() != childFLM) {
+                child = child.getParent();
+            }
+            LayoutManager last = collector.lastChild();
+            if (child == null || last == null) {
+                return child != null;
+            }
+            List<LayoutManager> flowChildren = childFLM.getChildLMs();
+            return flowChildren.indexOf(child) > flowChildren.indexOf(last);
+        }
+
+        public void pull(OnDemandBlockSequence list) {
+            while (true) {
+                boolean more = true;
+                int n = Math.max(FIRST_PULL, children);
+                for (int i = 0; i < n && more; i++) {
+                    more = collectOne();
+                    children++;
+                    ON_DEMAND_CHILDREN.incrementAndGet();
+                }
+                readFootnotes();
+                for (Map.Entry<KnuthPenalty, Integer> e : lowered.entrySet()) {
+                    e.getKey().setPenalty(e.getValue());
+                }
+                lowered.clear();
+                List<ListElement> proc = new ArrayList<ListElement>(raw);
+                childFLM.resolveBeforeChains(proc);
+                int frontier = more ? frontierOf(proc) : -1;
+                java.util.Set<ListElement> rawSet = Collections.newSetFromMap(
+                        new IdentityHashMap<ListElement, Boolean>());
+                rawSet.addAll(raw);
+                for (ListElement le : proc) {
+                    if (le instanceof KnuthPenalty && rawSet.contains(le)) {
+                        lowered.put((KnuthPenalty) le, ((KnuthPenalty) le).getPenalty());
+                    }
+                }
+                childFLM.boundChains(proc);
+                if (check) {
+                    checkPrefix(list, proc);
+                }
+                if (!more) {
+                    complete(list, proc);
+                    return;
+                }
+                if (frontier > exposed) {
+                    list.expose(new ArrayList<ListElement>(proc.subList(exposed, frontier)));
+                    exposed = frontier;
+                    return;
+                }
+            }
+        }
+
+        /** A note cited in a box collected is read once, when the box is collected, as containsFootnotes reads it. */
+        private void readFootnotes() {
+            boolean cites = false;
+            for (; footnotesRead < raw.size(); footnotesRead++) {
+                ListElement element = raw.get(footnotesRead);
+                if (element instanceof KnuthBlockBox && ((KnuthBlockBox) element).hasAnchors()) {
+                    cites = true;
+                    KnuthBlockBox box = (KnuthBlockBox) element;
+                    List<List<KnuthElement>> footnotes = getFootnoteKnuthElements(childFLM, context,
+                            box.getFootnoteBodyLMs());
+                    for (List<KnuthElement> footnote : footnotes) {
+                        box.addElementList(footnote);
+                    }
+                }
+            }
+            if (cites && !separatorMade) {
+                // the separator is made when the list first cites a note, as an eager list makes it when read; the
+                // algorithm walking the list takes its length before the box is exposed (CR-099 §11, H1)
+                separatorMade = true;
+                handleFootnoteSeparator();
+                if (runningAlgorithm != null) {
+                    runningAlgorithm.setFootnoteSeparatorLength(footnoteSeparatorLength);
+                }
+            }
+        }
+
+        /** The frontier: after the last penalty finite before the chains with a content box after it; 0 for none. */
+        private int frontierOf(List<ListElement> proc) {
+            int lastBox = -1;
+            for (int i = proc.size() - 1; i >= 0 && lastBox < 0; i--) {
+                KnuthElement e = (KnuthElement) proc.get(i);
+                if (e.isBox() && !(e.isAuxiliary() && e.getWidth() == 0)) {
+                    lastBox = i;
+                }
+            }
+            for (int i = lastBox - 1; i >= 0; i--) {
+                KnuthElement e = (KnuthElement) proc.get(i);
+                if (e.isPenalty() && e.getPenalty() < KnuthElement.INFINITE) {
+                    return i + 1;
+                }
+            }
+            return 0;
+        }
+
+        /** The list's end: as AbstractBreaker.getNextBlockList and BlockSequence.endSequence complete an eager list. */
+        private void complete(OnDemandBlockSequence list, List<ListElement> proc) {
+            int next = handleSpanChange(context, startsOn);
+            Position breakPosition = null;
+            if (ElementListUtils.endsWithForcedBreak(proc)) {
+                KnuthPenalty breakPenalty = (KnuthPenalty) org.apache.fop.util.ListUtil.removeLast(proc);
+                breakPosition = breakPenalty.getPosition();
+                next = startsOnAfter(breakPenalty);
+                if (ElementListUtils.isEmptyBox(proc)) {
+                    org.apache.fop.util.ListUtil.removeLast(proc);
+                }
+            }
+            while (!proc.isEmpty() && !((KnuthElement) org.apache.fop.util.ListUtil.getLast(proc)).isBox()) {
+                org.apache.fop.util.ListUtil.removeLast(proc);
+            }
+            int ignoreAtEnd = 0;
+            if (!proc.isEmpty()) {
+                proc.add(new KnuthPenalty(0, KnuthElement.INFINITE, false, null, false));
+                proc.add(new KnuthGlue(0, 10000000, 0, null, false));
+                proc.add(new KnuthPenalty(0, -KnuthElement.INFINITE, false, breakPosition, false));
+                ignoreAtEnd = 3;
+            }
+            if (proc.size() < exposed) {
+                throw new IllegalStateException("fop/CR-099: the completed list is shorter than what it exposed");
+            }
+            list.expose(new ArrayList<ListElement>(proc.subList(exposed, proc.size())));
+            exposed = proc.size();
+            list.markComplete(ignoreAtEnd, next);
+            lastListLastChild = lastFlowChildOf(list);
+        }
+
+        /** The check mode: the elements exposed are those the passes give now, with more collected. */
+        private void checkPrefix(OnDemandBlockSequence list, List<ListElement> proc) {
+            int head = list.headInserted();
+            for (int i = 0; i < exposed; i++) {
+                ListElement a = proc.get(i);
+                ListElement b = list.exposedGet(head + i);
+                if (!sameElement(a, b)) {
+                    throw new IllegalStateException("fop/CR-099 check: element " + i + " exposed as " + b
+                            + " is now " + a);
+                }
+            }
+        }
+    }
+
+    /** Whether two elements are the same as the page breaker reads them (fop/CR-099's check mode). */
+    private static boolean sameElement(ListElement a, ListElement b) {
+        if (a == b) {
+            return true;
+        }
+        if (a.getClass() != b.getClass() || !(a instanceof KnuthElement)) {
+            return false;
+        }
+        KnuthElement x = (KnuthElement) a;
+        KnuthElement y = (KnuthElement) b;
+        if (x.getWidth() != y.getWidth() || x.isAuxiliary() != y.isAuxiliary()) {
+            return false;
+        }
+        if (x.isGlue() && (x.getStretch() != y.getStretch() || x.getShrink() != y.getShrink())) {
+            return false;
+        }
+        if (x.isPenalty() && (x.getPenalty() != y.getPenalty() || ((KnuthPenalty) x).isPenaltyFlagged()
+                != ((KnuthPenalty) y).isPenaltyFlagged()
+                || ((KnuthPenalty) x).getBreakClass() != ((KnuthPenalty) y).getBreakClass())) {
+            return false;
+        }
+        Position p = x.getPosition();
+        Position q = y.getPosition();
+        if (p == null || q == null) {
+            return p == q;
+        }
+        return p.getClass() == q.getClass() && p.getLM() == q.getLM() && p.getIndex() == q.getIndex();
     }
 
     /**

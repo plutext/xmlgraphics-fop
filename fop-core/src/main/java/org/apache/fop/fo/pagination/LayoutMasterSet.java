@@ -15,6 +15,10 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: the simple page masters listed, for a page-sequence's scope check (fop/CR-099). See README.md,
+ * "Changes from Apache FOP 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.fo.pagination;
@@ -159,6 +163,14 @@ public class LayoutMasterSet extends FObj {
      */
     public SimplePageMaster getSimplePageMaster(String masterName) {
         return simplePageMasters.get(masterName);
+    }
+
+    /**
+     * Hook fop/CR-099: every simple page master, for a page-sequence's scope check.
+     * @return the simple page masters, not to be changed
+     */
+    public java.util.Collection<SimplePageMaster> getSimplePageMasters() {
+        return java.util.Collections.unmodifiableCollection(simplePageMasters.values());
     }
 
     /**

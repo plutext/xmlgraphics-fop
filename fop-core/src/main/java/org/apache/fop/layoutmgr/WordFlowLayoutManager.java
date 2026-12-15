@@ -20,7 +20,8 @@
   * docx4j CR-071); and a list read again from a restart post-processed as a fresh one (fop/CR-041); and a row kept
  * together, Word's cantSplit, not bounded as a keep chain where the row alone fits the page (fop/CR-074); and a kept
  * row taller than the page, below compatibility mode 15, set whole as Word sets it or divided, as contentLoss says, and
- * logged either way (fop/CR-075). See README.md, "Changes from Apache FOP 2.11". */
+ * logged either way (fop/CR-075); and its two passes offered to a list read on demand (fop/CR-099). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -92,6 +93,19 @@ public class WordFlowLayoutManager extends FlowLayoutManager {
             boundKeepChains(elements, availableBPD(), settings(), keptRowOverflow());
         }
         return elements;
+    }
+
+    /** {@inheritDoc} Space resolution, then each paragraph's last leading moved behind the break (fop/CR-099). */
+    @Override
+    void resolveBeforeChains(List<ListElement> elements) {
+        super.resolveBeforeChains(elements);
+        moveLeadingBehindBreaks(elements);
+    }
+
+    /** {@inheritDoc} The keep chains bounded, as the eager list's are (fop/CR-099). */
+    @Override
+    void boundChains(List<ListElement> elements) {
+        boundKeepChains(elements, availableBPD(), settings(), keptRowOverflow());
     }
 
     // ---------------------------------------------------- an infeasible keep chain

@@ -160,7 +160,10 @@ public class WordSegmentsTestCase {
     /** @return the line's space area across a gap, or null */
     private static Element gap(Element line) {
         for (Node n = line.getFirstChild(); n != null; n = n.getNextSibling()) {
-            if (n instanceof Element && "space".equals(n.getNodeName())) {
+            // a gap's space has no height; a space leader's has its rule thickness (fop/CR-099: a fixed tab's
+            // leader is FOP's space again on a line below the band, where it had kept the band's breaking's)
+            if (n instanceof Element && "space".equals(n.getNodeName())
+                    && "0".equals(((Element) n).getAttribute("bpd"))) {
                 return (Element) n;
             }
         }
