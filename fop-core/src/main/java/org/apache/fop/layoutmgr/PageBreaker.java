@@ -2355,14 +2355,6 @@ public class PageBreaker extends AbstractBreaker {
             }
             if (alg.handlingEndOfFloat()) {
                 PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) getTopLevelLM();
-                // obstacles armed in this list whose top lies past the foot reached first: taken up and on no list,
-                // they were lost at the foot, and the lines after it ran over them (fop/CR-101, F4: bench 49fe5bd42a,
-                // an empty paragraph's four stacked bands read beside a header's narrow box, its foot met before
-                // their top). The page's set keeps them, as for a float's edge above, and the list after the foot
-                // finds the next top there
-                for (int[] o : alg.takeArmedObstacles()) {
-                    addPageObstacleOnce(o);
-                }
                 pslm.setEndIntrusionAdjustment(0);
                 pslm.setStartIntrusionAdjustment(0);
                 // so too an edge before content that crosses the foot by the next legal break (fop/CR-098)
@@ -2382,6 +2374,18 @@ public class PageBreaker extends AbstractBreaker {
                     // the flow keeps where it is a paragraph's space-after (K5) and drops where it is the space
                     // between two blocks (ndb 559dcf675c, 6pt)
                     eventY = Math.max(eventY, pslm.getCurrentPV().getCurrentFlow().getBPD());
+                }
+                // drawings placed from their paragraphs armed in this list, whose top lies at or past the foot reached
+                // first: taken up and on no list, they were lost at the foot, and the lines after it ran over them
+                // (fop/CR-101, F4: bench 49fe5bd42a, an empty paragraph's four stacked bands read beside a header's
+                // narrow box, its foot met before their top). The page's set keeps them, as for a float's edge above,
+                // and the list after the foot finds the next top there. Other obstacles are left as they were: a
+                // fixed box's band kept so restarts at its top, which adds the space before a line there (corpus
+                // 4253, 22pt, where the lines past the box lie as Word's without its band)
+                for (int[] o : alg.takeArmedObstacles()) {
+                    if (o[0] >= eventY && alg.isArmedWordBand(o)) {
+                        addPageObstacleOnce(o);
+                    }
                 }
                 // an anchored band whose holder is not laid yet begins below the foot (fop/CR-024 phase B)
                 alg.deferUnreadAnchoredBands(alg.getBestFloatEdgeNode().position, eventY);

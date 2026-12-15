@@ -205,6 +205,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     private int armedTop;
     /** The obstacles armed for the page, in its flow coordinates (§11.8): top, foot, intrusions, clears. */
     private final List<int[]> armedObstacles = new ArrayList<int[]>();
+    /** The rows of armedObstacles that are word processor's drawings placed from their paragraphs (fop/CR-101, F4). */
+    private final java.util.Set<int[]> armedWordBands
+            = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<int[], Boolean>());
     /** fop/CR-024 phase B: the top given an anchored band whose holder is unread below a foot, off every page */
     private static final int UNREAD_BAND = Integer.MAX_VALUE / 4;
     /** The top, in the page, that the pending edge is taken for (§11.8). */
@@ -1312,6 +1315,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // cleared for it (fop/CR-101, F4: bench 49fe5bd42a's page 3, a paragraph's lowest drawing moved up to the
             // foot and the next paragraph laid over it)
             armedObstacles.add(row);
+            armedWordBands.add(row);
             return;
         }
         obstacle.setStarted();
@@ -1347,6 +1351,9 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             return;
         }
         armedObstacles.add(inFlow);
+        if (obstacle.isWordBand() && !obstacle.isPageRelative()) {
+            armedWordBands.add(inFlow);
+        }
         boolean meetsFirstLine = firstLineOfPageCrosses(pageStart, bandTop, bandBottom)
                 && (pageStart.line > 0 ? pageStartRestartable(pageStart) : listRestartable);
         if (!first && armedObstacle != null && obstacleEdge && obstacle.isPageRelative() && !obstacle.isWordBand()
@@ -2059,6 +2066,14 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         List<int[]> armed = new ArrayList<int[]>(armedObstacles);
         armedObstacles.clear();
         return armed;
+    }
+
+    /**
+     * @param row a row of the obstacles armed for the page
+     * @return whether it is a word processor's drawing placed from its paragraph (fop/CR-101, F4)
+     */
+    protected boolean isArmedWordBand(int[] row) {
+        return armedWordBands.contains(row);
     }
 
     /** @return the top, in the page, that the pending edge was taken for (fop/CR-024 §11.8) */
