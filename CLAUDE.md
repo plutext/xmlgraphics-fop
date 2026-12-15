@@ -230,7 +230,11 @@ the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked
 - **F1 MERGED** to `.5` at a32a51fc8 on Jason's word ("merge"): r158 gated pass (x832/x833 0 changed; the narrow
   candidate x834/x835 no down). Merged head CI 4537/0, core jar r158's. **x832/x833 on r158 are the fork's
   baselines.** Worktree removed, branch kept.
-- **NEXT, ORDERED by Jason here: "now fix F2 to F5"** (CR-100 §7.2), as `fop/CR-101`.
+- **IN PROGRESS, ORDERED by Jason here: "now fix F2 to F5"** (CR-100 §7.2), as `fop/CR-101` (registered in_progress,
+  portfolio 840ce4a). Branch `CR-101-anchored-band-limits`, worktree `../fop-cr101-wt`, doc started (§1 the faults).
+  F2, F3 and F4 are being traced by three forks in `~/fop-session-tools/2026-12-15-cr101/f{2,3,4}/` (overlays only;
+  they touch no tree). F5 waits on docx4j-76's Word round phase1b (Q2). Integrate the fixes on the branch, then CI,
+  a drop, fs9 and docx4j-76's gate (control against x832/x833; the narrow candidate against x834/x835).
 - **`2.12-docx4j.5-SNAPSHOT` is in ~/.m2** (Jason's install at c4dae2ff5; its core r157's classes, the manifest only
   differing; sha256 eb168930...). docx4j then reverted its move to the snapshot on Jason's word there ("revert it and
   stay on .4", 7f07579a6), so nothing depends on it; no re-install is owed after r158 merges.
