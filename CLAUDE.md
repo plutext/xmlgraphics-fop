@@ -217,6 +217,27 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 08:55 (AEDT). **On Jason's word ("merge"): `fop/CR-102` (CR-096 phase 1's remaining items: a
+kept drawing moved up no further than its anchor's first line) is MERGED to `2.12-docx4j.5` at b2cfbe5a5 (a merge
+commit), record 225e70ce7. Plan step 1 is finished in the fork. `.5` holds CR-098 to CR-102, 54 capabilities (CR-102
+adds none); it's local past origin's dd3c3c2a6, and the push is Jason's.**
+- **The merged head:** CI's command on r7910 4544/0, checkstyle 0, spotbugs 0; its core jar r162's in all 2849 entries.
+  **x856/x857 (default) and x858/x859 (narrow on) on r162 are the fork's baselines** (CR-102 §3.1, §3.2). The worktree
+  `../fop-cr102-wt` is removed; the branch is kept, local.
+- **Recorded:**
+  - the registry: done, re-baselined at 225e70ce7, `.5` retitled "CR-098 to CR-102", still proposed (portfolio
+    ac39e6d);
+  - Enterprise §6.6 item 8 by docx4j-76 (f48337d): the workaround's condition is met in the fork, unreleased.
+- **Next, per Jason's plan:**
+  - step 2, CR-096 §8's docx4j-only list, is docx4j-76's;
+  - step 3, phase 2's design review, isn't ordered;
+  - step 4 is `.5`'s release;
+  - step 5, docx4j's move to `.5`, turns `narrowBoxAsObstacle` on.
+- **Found, not built:** 2823's pages 10 and 11 print a header Word's lack (page-master-by-content); CR-024's deferral
+  where no legal break precedes the holder (CR-102 §3).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 08:20 (AEDT). **Jason's plan (2026-12-16, relayed by docx4j-76: "push, then start plan step 1; instruct the
 fork please"):**
 1. the fork finishes CR-096 phase 1 on `.5`;
