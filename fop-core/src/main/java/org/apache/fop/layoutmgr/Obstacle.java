@@ -22,14 +22,13 @@
  * flow's top (hook anchored-drawing-band, fop/CR-050); the page a page-relative obstacle was taken up for
  * (fop/CR-084); the registry told when it is started or taken up again (fop/CR-099); a box kept on its page, moved up
  * to the body's or the paper's foot (hook obstacle-keep-on-page, fop/CR-100); how far its band's foot lies below the
- * drawn box's (fop/CR-101), and its top below its band's (fop/CR-102). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * drawn box's (fop/CR-101), and its top below its band's (fop/CR-102); and the band geometry taken into
+ * BandGeometry (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.fop.fo.Constants;
@@ -209,56 +208,14 @@ public final class Obstacle {
      * (fop/CR-024 phase B): the column less the room of every obstacle with text on both sides, and less what the
      * side rule of every other one keeps the text out of (its intrusions), each segment at least
      * {@link #MIN_SEGMENT} wide. Item 63's shape, two obstacles on opposite sides, leaves the segment between them
-     * instead of a negative room.
+     * instead of a negative room. The combination is {@link BandGeometry#freeSegments}'s (fop/CR-103).
      *
      * @param active the rows of the obstacles beside the lines, at least one with text on both sides
      * @param columnWidth the column's width
      * @return the segments' start and end edges in the column, in order, in pairs; empty when none is wide enough
      */
     public static int[] freeSegments(List<int[]> active, int columnWidth) {
-        List<int[]> free = new ArrayList<int[]>();
-        free.add(new int[] {0, columnWidth});
-        for (int[] o : active) {
-            if (o.length >= ROW_LENGTH && o[ROW_BOTH_SIDES] == 1) {
-                free = subtract(free, o[ROW_ROOM_START], o[ROW_ROOM_END]);
-            } else {
-                if (o[2] > 0) {
-                    free = subtract(free, 0, o[2]);
-                }
-                if (o[3] > 0) {
-                    free = subtract(free, columnWidth - o[3], columnWidth);
-                }
-            }
-        }
-        List<Integer> edges = new ArrayList<Integer>();
-        for (int[] f : free) {
-            if (f[1] - f[0] >= MIN_SEGMENT) {
-                edges.add(f[0]);
-                edges.add(f[1]);
-            }
-        }
-        int[] out = new int[edges.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = edges.get(i);
-        }
-        return out;
-    }
-
-    private static List<int[]> subtract(List<int[]> free, int from, int to) {
-        List<int[]> out = new ArrayList<int[]>();
-        for (int[] f : free) {
-            if (to <= f[0] || from >= f[1]) {
-                out.add(f);
-                continue;
-            }
-            if (from > f[0]) {
-                out.add(new int[] {f[0], from});
-            }
-            if (to < f[1]) {
-                out.add(new int[] {to, f[1]});
-            }
-        }
-        return out;
+        return BandGeometry.freeSegments(active, columnWidth);
     }
 
     /** @return the start edge of the room the lines keep out of: the rectangle's start less the distance start */
@@ -358,7 +315,8 @@ public final class Obstacle {
      * adjustments a side float sets: for {@code top-and-bottom} the whole column; for {@code square} the room
      * from the column's start edge to the obstacle's end, or from its start to the column's end edge, the lines
      * going on the other side; the whole column where the side the rule names has no room, so that the lines go
-     * below (§11.4). {@code both} is laid as {@code largest} in phase A, which lays a line in one piece.
+     * below (§11.4). {@code both} is laid as {@code largest} in phase A, which lays a line in one piece. The
+     * combination is {@link BandGeometry#intrusionsIn}'s, with this obstacle's wrap and side rule (fop/CR-103).
      *
      * @param roomStart the obstacle's room, start edge, relative to the column's start edge
      * @param roomEnd the obstacle's room, end edge, relative to the column's start edge
@@ -366,31 +324,7 @@ public final class Obstacle {
      * @return the start and end intrusion adjustments, or null when the obstacle lies outside the column
      */
     public int[] intrusionsIn(int roomStart, int roomEnd, int columnWidth) {
-        int start = Math.max(0, roomStart);
-        int end = Math.min(columnWidth, roomEnd);
-        if (end <= start) {
-            return null;
-        }
-        if (wrap == Constants.EN_TOP_AND_BOTTOM) {
-            return new int[] {columnWidth, 0};
-        }
-        int freeStart = start;
-        int freeEnd = columnWidth - end;
-        boolean textAtStart;
-        if (sides == Constants.EN_LEFT) {
-            textAtStart = true;
-        } else if (sides == Constants.EN_RIGHT) {
-            textAtStart = false;
-        } else {
-            textAtStart = freeStart >= freeEnd;
-        }
-        if ((textAtStart ? freeStart : freeEnd) < MIN_ROOM) {
-            // no room on the side the rule names: the lines go below, as for top-and-bottom (§11.4). A sliver
-            // under a point is none: a letterhead table 0.25pt short of the column's end edge left lines of that
-            // width beside it, and the flow's table laid there was lost (§11.20)
-            return new int[] {columnWidth, 0};
-        }
-        return textAtStart ? new int[] {0, columnWidth - start} : new int[] {end, 0};
+        return BandGeometry.intrusionsIn(wrap, sides, roomStart, roomEnd, columnWidth);
     }
 
     /**

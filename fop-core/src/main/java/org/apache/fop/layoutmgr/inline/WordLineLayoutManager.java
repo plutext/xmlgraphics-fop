@@ -40,8 +40,8 @@
  * on the grid fo:root's docx4j:leader-grid names (fop/CR-089); and a table-of-contents entry's leader takes all of its
  * line's stretch, the entry's text keeping its width (fop/CR-091); and hook exact-advances, a justified line's
  * compression cap tested on the font's exact advances, as Word tests it (fop/CR-090); and a fixed tab's leader area
- * put back with its length where a breaking not beside an obstacle keeps it (fop/CR-099). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * put back with its length where a breaking not beside an obstacle keeps it (fop/CR-099); and the band geometry
+ * taken into BandGeometry (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -353,9 +353,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         // ---- a line beside a container in static content (hook static-content-wrap, fop/CR-087) ----
-        /** The bands of the containers these lines wrap around, each {top, foot, start intrusion, end intrusion},
-         *  the top and foot from where the lines begin; or null. */
-        private java.util.List<int[]> linesBands;
+        /** The bands of the containers these lines wrap around, as a geometry over their rows, the top and foot
+         *  from where the lines begin, the inline positions in the lines' column (fop/CR-103); or null. */
+        private org.apache.fop.layoutmgr.BandGeometry linesBands;
+        /** The width of the lines' column the bands' rows were made for. */
+        private int linesWidth;
         /** Where this paragraph's first line's top lies, from where the lines begin. */
         private int linesTop;
         /** The foot of each committed line, from where the lines begin, by its node, with the node's position. */
@@ -366,10 +368,12 @@ public class WordLineLayoutManager extends LineLayoutManager {
 
         /**
          * @param bands the bands these lines wrap around, or null
+         * @param width the width of the lines' column the bands' rows were made for
          * @param top where this paragraph's first line's top lies, from where the lines begin
          */
-        void setLinesBands(java.util.List<int[]> bands, int top) {
+        void setLinesBands(org.apache.fop.layoutmgr.BandGeometry bands, int width, int top) {
             linesBands = bands;
+            linesWidth = width;
             linesTop = top;
             lineFoot.clear();
         }
@@ -407,7 +411,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
 
         /**
          * The intrusions of the bands the line after a node is beside: Word's rule, the line's text crossing the
-         * band, not its leading alone (fop/CR-024 §11.3), its text the block's line box until it is broken.
+         * band, not its leading alone (fop/CR-024 §11.3), its text the block's line box until it is broken. The
+         * geometry's room for the line in the lines' column, read in one piece, each side the largest of the bands'
+         * intrusions, whatever room they leave (fop/CR-103).
          * @param previous the node the line starts after
          * @return {start, end} intrusion, or null where the line is beside no band
          */
@@ -416,15 +422,8 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 return null;
             }
             int top = lineFootOf(previous);
-            int[] in = null;
-            for (int[] band : linesBands) {
-                if (top < band[1] && top + wordLineBox > band[0]) {
-                    in = in == null ? new int[2] : in;
-                    in[0] = Math.max(in[0], band[2]);
-                    in[1] = Math.max(in[1], band[3]);
-                }
-            }
-            return in;
+            org.apache.fop.layoutmgr.BandGeometry.Room room = linesBands.room(top, wordLineBox, 0, linesWidth, 0);
+            return room.isBeside() ? new int[] {room.getStartIntrusion(), room.getEndIntrusion()} : null;
         }
 
         /** A band laid as an intrusion (one segment, or one side): its start intrusion, the line's start from the
@@ -4644,7 +4643,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int index = knuthParagraphs.indexOf(currPar);
         walg.setStartSegment(segments == null ? 0 : continuedSegment(index, segments.length / 3));
         // hook static-content-wrap (fop/CR-087): the bands of the containers these lines wrap around
-        walg.setLinesBands(segments == null ? linesBands() : null, linesTopNext);
+        walg.setLinesBands(segments == null ? linesBands() : null, ipd, linesTopNext);
         alg.findBreakingPoints(currPar, 1, true, allowedBreaks);
         if (walg.hasLinesBands()) {
             linesTopNext = walg.linesFoot();
@@ -4709,9 +4708,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
      * side rule's in these lines' column, {@code both} as {@code largest} ({@code Obstacle.intrusionsIn}). A band
      * outside the column, or leaving no room on the side its rule names, is left out, and the lines run under it as
      * before: Word's lines would go below it, which is not done here.
-     * @return the bands, each {top, foot, start intrusion, end intrusion}; or null where there are none
+     * <p>The bands are rows ({@code Obstacle.row}) in the lines' column, one-sided, none clearing, under a geometry
+     * that combines them (fop/CR-103).</p>
+     * @return the bands' geometry; or null where there are none
      */
-    private java.util.List<int[]> linesBands() {
+    private org.apache.fop.layoutmgr.BandGeometry linesBands() {
         if (wordLineBox <= 0 || !(getParent() instanceof org.apache.fop.layoutmgr.BlockLayoutManager)) {
             return null;
         }
@@ -4727,9 +4728,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (in == null || in[0] + in[1] >= ipd) {
                 continue;
             }
-            bands.add(new int[] {o.getBandTop(), o.getBandBottom(), in[0], in[1]});
+            bands.add(org.apache.fop.layoutmgr.Obstacle.row(o.getBandTop(), o.getBandBottom(), in, false,
+                    o.getRoomStart() - start, o.getRoomEnd() - start, false, ipd));
         }
-        return bands.isEmpty() ? null : bands;
+        return bands.isEmpty() ? null : new org.apache.fop.layoutmgr.BandGeometry(bands);
     }
 
     /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */

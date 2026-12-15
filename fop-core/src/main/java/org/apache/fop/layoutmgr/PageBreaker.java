@@ -46,8 +46,8 @@
  * the body's, so that nothing is beside the lines at the page's foot (fop/CR-094); and an end edge at the start of a
  * list beside a band that fits nothing above the page's foot, the list read again on the next page (fop/CR-098); and
  * a list read again after an edge read on demand, only as far as the page breaker reads it (fop/CR-099); and the
- * obstacles armed in a list that ends at a band's foot kept in the page's set (fop/CR-101). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * obstacles armed in a list that ends at a band's foot kept in the page's set (fop/CR-101); and the band geometry
+ * taken into BandGeometry (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -147,6 +147,8 @@ public class PageBreaker extends AbstractBreaker {
      * any height are narrowed by every obstacle whose band holds it, and the foot of one is the start of the rest.
      */
     private final List<int[]> pageObstacles = new ArrayList<int[]>();
+    /** The page's bands as a geometry over {@link #pageObstacles}, which it reads as they stand (fop/CR-103). */
+    private final BandGeometry pageBands = new BandGeometry(pageObstacles);
     /** Whether the next event of the float being handled is an obstacle's top, not a foot (§11.8). */
     private boolean nextEventIsTop;
     private int floatYShift; // fop/CR-023
@@ -1866,61 +1868,14 @@ public class PageBreaker extends AbstractBreaker {
 
     /**
      * The narrowing the obstacles of the page ask for below a height: those whose band begins at or above
-     * {@code top} and ends below {@code y}. The start and end intrusions are the largest of theirs, and the third
-     * value is 1 when any of them clears the column (§11.8).
-     * <p>Where one of them lets the lines run on both sides (fop/CR-024 phase B), the lines are laid in the free
-     * segments beside them all ({@link Obstacle#freeSegments}): the intrusions are then the widest segment's, the
-     * first of the widest on a tie, which is the room of a block that is no line; none at least
-     * {@link Obstacle#MIN_SEGMENT} wide clears the column; and the segments follow the three values, their count
-     * and then their edges in the column. Two obstacles on opposite sides so leave the room between them, where the
-     * largest of their intrusions left a negative room that cleared the band (Enterprise CR-001 §6.6 item 63).</p>
+     * {@code top} and ends below {@code y}, a band's foot taken no lower than the body's (fop/CR-094). The start and
+     * end intrusions are the largest of theirs, and the third value is 1 when any of them clears the column (§11.8);
+     * where one of them lets the lines run on both sides (fop/CR-024 phase B), the widest free segment's, followed
+     * by the segments' count and edges. The geometry is {@link BandGeometry#active}'s (fop/CR-103).
      * @return the three values (and the segments), or null when no obstacle is beside the lines there
      */
     int[] activeObstaclesAt(int top, int y) {
-        int start = 0;
-        int end = 0;
-        int clears = 0;
-        boolean any = false;
-        boolean bothSides = false;
-        int columnWidth = 0;
-        List<int[]> active = new ArrayList<int[]>();
-        int bodyFoot = bodyFoot();
-        for (int[] o : pageObstacles) {
-            if (o[0] <= top && Math.min(o[1], bodyFoot) > y) {
-                any = true;
-                start = Math.max(start, o[2]);
-                end = Math.max(end, o[3]);
-                clears = Math.max(clears, o[4]);
-                active.add(o);
-                if (o.length >= Obstacle.ROW_LENGTH && o[Obstacle.ROW_BOTH_SIDES] == 1) {
-                    bothSides = true;
-                    columnWidth = o[Obstacle.ROW_COLUMN_WIDTH];
-                }
-            }
-        }
-        if (!any) {
-            return null;
-        }
-        if (!bothSides || clears > 0) {
-            return new int[] {start, end, clears};
-        }
-        int[] segments = Obstacle.freeSegments(active, columnWidth);
-        if (segments.length == 0) {
-            return new int[] {columnWidth, 0, 1};
-        }
-        int widest = 0;
-        for (int i = 2; i < segments.length; i += 2) {
-            if (segments[i + 1] - segments[i] > segments[widest + 1] - segments[widest]) {
-                widest = i;
-            }
-        }
-        int[] out = new int[4 + segments.length];
-        out[0] = segments[widest];
-        out[1] = columnWidth - segments[widest + 1];
-        out[2] = 0;
-        out[3] = segments.length / 2;
-        System.arraycopy(segments, 0, out, 4, segments.length);
-        return out;
+        return pageBands.active(top, y, bodyFoot());
     }
 
     /**
@@ -1939,22 +1894,11 @@ public class PageBreaker extends AbstractBreaker {
     /**
      * The next height after {@code y} at which the obstacles beside the lines change: the lowest foot among those
      * active at {@code top} and below {@code y}, or the lowest top below {@code top}, whichever comes first (§11.8).
+     * The geometry is {@link BandGeometry#nextEvent}'s, the body's foot its clip (fop/CR-103).
      * @return that height, or the page's height when nothing changes below
      */
     int nextObstacleEventAfter(int top, int y) {
-        int next = Integer.MAX_VALUE;
-        int bodyFoot = bodyFoot();
-        for (int[] o : pageObstacles) {
-            if (o[0] <= top && Math.min(o[1], bodyFoot) > y) {
-                next = Math.min(next, Math.min(o[1], bodyFoot));
-            } else if (o[0] > top) {
-                next = Math.min(next, o[0]);
-            }
-        }
-        if (next == Integer.MAX_VALUE) {
-            next = pslm.getCurrentPV().getBodyRegion().getBPD();
-        }
-        return next;
+        return pageBands.nextEvent(top, y, bodyFoot());
     }
 
     /**
