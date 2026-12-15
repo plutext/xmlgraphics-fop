@@ -194,4 +194,68 @@ merged head's. The worktree `../fop-cr100-wt` is removed; the branch is kept, lo
   - **F4:** lines laid over an empty paragraph's four stacked bands (49fe5bd42a, 3 pages for Word's 5).
   - **F5:** not established: 5123's VML box moved up 2.56pt to r157's measured foot, where Word leaves it. Word's foot
     there is lower, or Word doesn't move a VML box; no probe has one.
-  - Being reproduced here (§7, to come).
+  - Reproduced here, F1 fixed: §7.
+
+## 7. The gate's limits, 2026-12-15
+
+docx4j-76's round 1 FOs, laid out here through docx4j's managers on r157 (its `RenderFo2` and patch classes;
+`~/fop-session-tools/2026-12-15-cr100-f/`, `rf.sh`, `lines.py`, `runset.sh`). All five reproduce as docx4j-76 read
+them. F1 is fixed on branch `CR-100-anchor-in-narrow-band`, cut from `2.12-docx4j.5` at 8dca7c17b; F2 to F5 are not.
+
+### 7.1 F1: a narrow band moved up over its paragraph's first line (built)
+
+- **The case:** float-foot-crossing case 4 (`fork/ffc/case4-marked.fo`): a 242pt square picture, both sides, at the top
+  of its anchor P178, whose line would be at 576 to 590 on page 7; moved up, the band is 530 to 770. Word sends P178
+  and its picture to page 8, P178 beside the picture there. r157 keeps P178 on page 7 beside the moved band (x 323,
+  587.2) and opens page 8 with P180. Unmarked, r157 is Word's.
+- **The cause:** §3.2's deferral with the paragraph asked that the band clear the column. CR-096 §12's reading of
+  floats0 has no such term: "If the moved box then meets its own anchor's line, the anchor takes the next page".
+  fz09, fz69, fz80 and fz81 happened to be full width, and no probe had a narrow moved band over its anchor's line.
+- **The change** (1ce48185b, `PageBreakingAlgorithm.armObstacleHeldBy`): a kept band at the foot that holds its
+  paragraph's first line takes the paragraph on where the band was moved up there, whatever its width, or where it
+  clears the column, as before. A band not moved keeps the old rule: a `paper` band short of the paper, or one ending
+  on the foot exactly. Word is unmeasured there.
+- **Measured:**
+  - case 4: P178 opens page 2 of the cut at 85.8 from x 323, P179 at 174.2, P181 from x 72 at 334.0, as Word's (83.1,
+    173.8, 355.5 there, their pitch docx4j's);
+  - docx4j-76's four sets (round phase1, the trial's probes, their text-box copies, the bench at target mac), with
+    its default form and with `narrowBoxAsObstacle=true`: no reading changed (with the property 2348 of 2531, 1327 of
+    1349, 1179 of 1179); my own phase1 and trial forms the same (2266, 1327);
+  - `KeepOnPageTestCase`: a narrow drawing at its anchor, moved up over its line, goes on with it, both modes (fails
+    without the change: the anchor on page 1); a narrow drawing moved up below the anchor's line leaves it;
+  - CI's command on r7910 4537 tests, 0 failures, checkstyle 0, spotbugs 0.
+- **11741, corrected:** this section first said the fix wouldn't move 11741, its picture's foot being 0.2pt above the
+  body's (785.0 against 785.2). That was wrong: it left out the picture's bottom wrap distance, 0.25pt, which puts the
+  band's foot 0.05pt past the body's, so r157 moved it up by that and kept the anchor beside it. On r158 the anchor's
+  line opens page 32 (82.3), as Word's and x824's do; 56 pages, Word's count (with `narrowBoxAsObstacle=true`,
+  `~/fop-session-tools/2026-12-15-cr100-f/f11741/`). docx4j-76's gate found it.
+- **Drop r158** (1ce48185b; `~/fop-renderers/r158-CR-100-1ce48185b/`, core sha256 caaeac73...; events and util r153's;
+  r7910 `~/cp/r158/`): against r157 only `PageBreakingAlgorithm` and its two inner classes differ. fs9 on r7910 against
+  r157 (10:28:33 to 10:40:42 UTC): 554 of 556 the same, 5361's and 11875's times the others.
+- **Handed to docx4j-76's gate:** the control, its default form on r158 against x830/x831 (0 movers: it marks only
+  bands that clear the column); the candidate, `narrowBoxAsObstacle=true` on r158 against round 1's x826/x827 on
+  r157 (float-foot-crossing cases 4 and 6 back at Word's, nothing else moved).
+- **GATED PASS** (docx4j-76):
+  - the control, x832/x833: docx4j's default form (3296c0c7d, fs114) on r158 against x830/x831, 0 changed in every
+    set, events equal;
+  - the candidate, x834/x835: fs114 with `narrowBoxAsObstacle=true` on r158 against x826/x827 (fs113 on r157, the
+    same FOs). No down. Up: float-foot-crossing 0.981 to 1.0 (Word's again), 11741 0.991 to 0.994 (x824's again),
+    561 0.9333 to 0.9578, above the default form's 0.9411 (so the fix reaches F2's 561 too; how is unread). Events:
+    real2's bcov 215 to 214, nothing else.
+  - With the property on, against docx4j's default form (x830), six documents are still down: 11783 (F3), 7923 and
+    559dcf675c (F2), 5123 (F5), 49fe5bd42a (F4), and badc3ff7cc (docx4j's own box size). docx4j keeps the property
+    off.
+  - **x832/x833 on r158 are the branch's baselines.** The merge is Jason's.
+
+### 7.2 F2 to F5 (reproduced, not built)
+
+- **F2, a band armed where its holder first lay:** 561's cut6 on r157 narrows page 1's last lines (548.0 to 734.3,
+  ending at x 186 to 239), and page 2 draws the box with the holder's lines over it at full width (127.1 to 313.4);
+  cut3, the box on page 1, is right (479.0 to 623.9 ending at x 188 to 236). The mechanism isn't traced yet. The likely
+  one: the band armed when the walk first met its holder (near 461) isn't taken back when an earlier box's edge
+  (Figure B's) pushes the holder on. docx4j-76 has it with no marker and with no `anchored-band`, so it is `fop/CR-024`'s
+  and `fop/CR-050`'s arming, not CR-100's.
+- **F3, an empty holder's line set between side-by-side bands:** 11783's x826 FO on r157 draws the two unwrapped
+  boxes' text from x 602.7, where Word's is from 22.6.
+- **F4, lines over an empty paragraph's stacked bands:** 49fe5bd42a's A.fo on r157 is 3 pages, where Word's is 5.
+- **F5:** wants a Word probe of a VML box at the foot (docx4j-76's).

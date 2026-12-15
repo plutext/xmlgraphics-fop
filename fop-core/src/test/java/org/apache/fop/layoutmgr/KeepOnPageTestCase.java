@@ -219,6 +219,31 @@ public class KeepOnPageTestCase {
         assertTrue("its drawing with it", kept.get(0).drawings.isEmpty() && kept.get(1).drawings.size() == 1);
     }
 
+    /**
+     * A narrow drawing at the anchor at 696, moved up to 669.9 to 769.9: the anchor's line falls in it, so the
+     * paragraph and its drawing go to the next page together, though there is room beside the band (CR-100 &#xa7;7, F1:
+     * float-foot-crossing cases 4 and 6).
+     */
+    @Test
+    public void theParagraphGoesWithANarrowDrawingWhereItsLineFallsInTheMovedBand() throws Exception {
+        for (boolean word : new boolean[] {false, true}) {
+            List<Page> kept = pages(flow(52, box("body", 0, 100, true), "", "", word), word);
+            assertEquals("the anchor goes to the next page", 2, pageOf(kept, "ANCHOR"));
+            assertTrue("its drawing with it", kept.get(0).drawings.isEmpty() && kept.get(1).drawings.size() == 1);
+        }
+    }
+
+    /** A narrow drawing 40 below the anchor at 648, moved up to end on the foot: the anchor's line above it stays. */
+    @Test
+    public void aNarrowDrawingMovedUpBelowTheAnchorsLineLeavesTheParagraph() throws Exception {
+        for (boolean word : new boolean[] {false, true}) {
+            List<Page> kept = pages(flow(48, box("body", 40, 100, true), "", "", word), word);
+            assertEquals("the anchor stays on its page", 1, pageOf(kept, "ANCHOR"));
+            assertEquals("the drawing ends on the body's foot", BODY_FOOT - 100000,
+                    (int) kept.get(0).drawings.get(0));
+        }
+    }
+
     /** Modes 12 and 14: a drawing past the body's foot but short of the paper stays where it is (fz162). */
     @Test
     public void paperLeavesADrawingShortOfThePaperWhereItIs() throws Exception {

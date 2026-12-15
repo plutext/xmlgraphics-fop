@@ -66,7 +66,8 @@
  * (fop/CR-098); and, for a list read on demand, the footnote separator's length set while the list is walked and the
  * scan for unread anchored bands bounded by what it must collect (fop/CR-099); hook obstacle-keep-on-page, a drawing
  * placed from its paragraph moved up to end on the body's or the paper's foot, and sent on with its paragraph only
- * where its paragraph's first line falls in its band at the foot (fop/CR-100). See README.md, "Changes from Apache
+ * where its paragraph's first line falls in its band at the foot, moved up there or clearing the column (fop/CR-100,
+ * §7). See README.md, "Changes from Apache
  * FOP 2.11". */
 
 /* $Id$ */
@@ -1235,15 +1236,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // and the band is taken up on the page the box lands on, where the lines beside it fit (fop/CR-024
             // phase B; docx4j-cc's float-foot-crossing probe, a 240pt picture near page 7's foot, whose lines ran to
             // y 850 on an 841.9pt page; what a side float, CR-033's move, did). A drawing kept on its page goes with
-            // its paragraph only where its band, at the foot, clears the column and the paragraph's own first line
-            // falls in it: elsewhere Word keeps the paragraph on its page, the drawing moved up or, in modes 12 and
-            // 14, where it is (fop/CR-100; floats0 fz09, fz69, fz80, fz81 against phase1 P1 to P4)
+            // its paragraph only where its band, at the foot, holds the paragraph's own first line, and the band was
+            // moved up there or clears the column: elsewhere Word keeps the paragraph on its page, the drawing moved
+            // up or, in modes 12 and 14, where it is (fop/CR-100; floats0 fz09, fz69, fz80, fz81 against phase1 P1
+            // to P4). A narrow band moved up over the paragraph's line takes it on too (CR-100 §7, F1:
+            // float-foot-crossing cases 4 and 6, a 242pt square picture beside which Word sets the anchor's lines on
+            // the next page)
             int boxY = totalWidth - pageTopInList;
             int bandTopFromBox = placedTop - totalWidth;
             int bandHeight = placedBottom - placedTop;
+            boolean movedUp = bandBottom < placedBottom;
             boolean withParagraph = keep == Obstacle.KEEP_NONE
                     ? bandBottom - pageTopInList > pageHeight
-                    : bandBottom - pageTopInList >= pageHeight && intrusions[0] + intrusions[1] >= columnWidth
+                    : bandBottom - pageTopInList >= pageHeight
+                            && (movedUp || intrusions[0] + intrusions[1] >= columnWidth)
                             && totalWidth < bandBottom && totalWidth + nextContentBoxWidth(box) > bandTop;
             if (withParagraph && boxY > 0
                     && Math.max(0, bandTopFromBox) + bandHeight < pageHeight) {
