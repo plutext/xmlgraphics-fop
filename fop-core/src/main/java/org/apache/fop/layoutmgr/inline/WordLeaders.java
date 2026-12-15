@@ -18,8 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's leaders, moved from docx4j-export-fo's LBP (fop/CR-031, docx4j CR-071); a replaced
  * leader area keeps its adjusting info (fop/CR-058); and hook leader-grid, a leader's step on the device's dots or on
- * none (fop/CR-089); a fixed tab's leader area put back (fop/CR-099). See README.md, "Changes from Apache FOP 2.11".
- */
+ * none (fop/CR-089); a fixed tab's leader area put back, and every leader set from the area FOP built (fop/CR-099).
+ * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -365,6 +365,35 @@ public final class WordLeaders {
      */
     public void setLeaderPattern(LayoutManager lm, int kind, int width, boolean spaces) {
         unphase(lm);
+        // every breaking sets the leader from the area FOP built, not from the last breaking's: a paragraph broken
+        // again (beside a band, then below it) kept what an earlier breaking's stop made of it, its height among
+        // them, so an eagerly read list, breaking every paragraph after an edge, drew some tabs' leaders otherwise
+        // than a list read on demand (fop/CR-099's equality runs: fs9's 2823, a space leader 5pt high where 1pt)
+        InlineArea current = currentArea(lm);
+        if (current != null && !madeHere.containsKey(current)) {
+            builtAreas.put(lm, current);    // FOP's, first seen or built again
+        }
+        InlineArea built = builtAreas.get(lm);
+        if (built != null && current != built) {
+            setCurrentArea(lm, built);
+        }
+        try {
+            setPattern(lm, kind, width, spaces);
+        } finally {
+            InlineArea made = currentArea(lm);
+            if (made != null && made != built) {
+                madeHere.put(made, Boolean.TRUE);
+            }
+        }
+    }
+
+    /** Each leader's area as FOP built it (fop/CR-099). */
+    private final java.util.Map<LayoutManager, InlineArea> builtAreas
+            = new java.util.IdentityHashMap<LayoutManager, InlineArea>();
+    /** The areas made here in a leader's place (fop/CR-099). */
+    private final java.util.Map<InlineArea, Boolean> madeHere = new java.util.IdentityHashMap<InlineArea, Boolean>();
+
+    private void setPattern(LayoutManager lm, int kind, int width, boolean spaces) {
         if (kind == LEADER_NONE) {
             blankLeaderArea(lm, width, spaces);
             return;
