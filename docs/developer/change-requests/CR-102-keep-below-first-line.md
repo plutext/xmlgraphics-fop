@@ -1,16 +1,18 @@
 # CR-102: a kept drawing moved up no further than its anchor's first line
 
-- **Status:** BUILT on branch `CR-102-keep-below-first-line`, cut from `2.12-docx4j.5` at dd3c3c2a6; drop r162 at
-  docx4j-76's gate. Ordered by Jason in docx4j-76's session on 2026-12-16 ("push, then start plan step 1; instruct the
-  fork please"): plan step 1 is to finish `fop/CR-096` phase 1 on the unreleased `2.12-docx4j.5`, 11783 first. The
-  rest of phase 1's open items (CR-101 §3.2) are in this CR too, as docx4j-76 agreed, not in a CR-103.
+- **Status:** MERGED to `2.12-docx4j.5` at b2cfbe5a5 on 2026-12-16 (a merge commit), on Jason's word here ("merge"),
+  after docx4j-76's gate on drop r162 (§3.1). Unreleased. Ordered by Jason in docx4j-76's session on 2026-12-16
+  ("push, then start plan step 1; instruct the fork please"): plan step 1 is to finish `fop/CR-096` phase 1 on the
+  unreleased `2.12-docx4j.5`, 11783 first. The rest of phase 1's open items (CR-101 §3.2) are in this CR too, as
+  docx4j-76 agreed, not in a CR-103. Built on branch `CR-102-keep-below-first-line`, cut from `2.12-docx4j.5` at
+  dd3c3c2a6.
 - **Serves:** docx4j's marking of a paragraph-placed box with room beside it
   (`docx4j.convert.out.fo.floats.narrowBoxAsObstacle`, off by default). On r161, turning it on lost one document,
   11783 (gate x842 against x840), and Enterprise CR-001 §6.6 item 8 (Enterprise ae74992) names that loss as what keeps
   the property off. Item 8 also lists 2823, which this CR fixes too.
 - **Capability:** none. It changes `fop/CR-100`'s keep-on-page (hook `obstacle-keep-on-page`) and is the fork's own.
 - **Upstream:** none. Apache FOP has no anchored band.
-- **Registry:** `fop/CR-102`, in_progress.
+- **Registry:** `fop/CR-102`, done.
 
 ## 1. What the gate left open
 
@@ -143,6 +145,16 @@ docx4j-76 on r7910, drop r162 (core sha256 matched; events and util `.4`'s, as i
   4994 0.90 to 0.954, 561 0.941 to 0.958, 7923 0.948 to 0.959, 6614, 7046. 11783 no longer keeps the property off; docx4j
   turns it on at its move to `.5` (Jason's plan, step 5).
 - **x856/x857 and x858/x859 on r162 are the branch's baselines.** The merge is Jason's.
+
+### 3.2 The merge, 2026-12-16
+
+- Merged to `2.12-docx4j.5` at b2cfbe5a5 (a merge commit) on Jason's word here ("merge").
+- The merged head: CI's command 4544 tests, 0 failures, checkstyle 0, spotbugs 0, on r7910. Its core jar is r162's in
+  all 2849 entries, so docx4j-76's gates on r162 are the head's.
+- **x856/x857 and x858/x859 on r162 are the fork's baselines.**
+- The worktree `../fop-cr102-wt` is removed; the branch is kept, local.
+- With CR-102, CR-096 phase 1 is finished in the fork (Jason's plan, step 1). `.5` is released at the plan's end (step
+  4), after docx4j's §8 list and phase 2's design review; docx4j then moves to `.5` and turns `narrowBoxAsObstacle` on.
 
 **Found, not phase 1's, not built:**
 - **2823, both forms:** pages 10 and 11 are 12.2pt low. The fork prints a header there ("Pagina 8 van 7",
