@@ -107,8 +107,8 @@ holder isn't on the page. To check with the marker on fz178 and fz179, which r15
 
 ## 6. As built, 2026-12-15
 
-On branch `CR-100-keep-on-page`, stacked on `CR-099-reread-on-demand` at 2fd347e9c, in the worktree `../fop-cr100-wt`;
-code c8cf00f25.
+On branch `CR-100-keep-on-page`, stacked on `CR-099-reread-on-demand` (rebased on its head 703fc1d8b, drop r156), in the
+worktree `../fop-cr100-wt`.
 
 **The code:**
 - `WordLayoutElementMapping.KEEP_ON_PAGE`; `Obstacle.setKeepOnPage`, `getKeepOnPage` (none for a page-relative
@@ -132,7 +132,7 @@ code c8cf00f25.
 - `Docx4jFop.OBSTACLE_KEEP_ON_PAGE`, the 54th capability.
 
 **Measured** (docx4j-76's FOs with its switch `wideBoxAsObstacle`, the marker added by each probe's mode, through
-docx4j's managers with RenderFo on r154; `~/fop-session-tools/2026-12-15-cr100/`, `cmpround.py`, `runall.sh`,
+docx4j's managers with RenderFo on r154, and again on r156 with the same counts; `~/fop-session-tools/2026-12-15-cr100/`, `cmpround.py`, `runall.sh`,
 `runtrial.sh`):
 - Round phase1 against Word: 1947 to 2266 of 2531 reader lines. At Word's now: fz143, fz145 to fz147, fz150, fz151,
   fz159 to fz162, fz165, fz166, fz168, fz171, fz172, fz178 and fz179 as before. Left: P2's spacing (fz149, fz152,
