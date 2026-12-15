@@ -56,8 +56,8 @@ session routed an edit to the wrong peer on that inference, is why.
 
 ## Branches and remotes
 
-- **`2.12-docx4j.4` is the fork's branch. Work on it; release from it.** It carries the
-  `revision` property that sets the version (`2.12-docx4j.4-SNAPSHOT`), so a release changes one
+- **`2.12-docx4j.5` is the fork's branch. Work on it; release from it.** It carries the
+  `revision` property that sets the version (`2.12-docx4j.5-SNAPSHOT`), so a release changes one
   line there; see `docs/developer/releasing.md`. Do not count it against `trunk`, which tracks
   Apache's `main` and so diverges from the fork's base.
 - **One branch per release line, named for the version it will ship** (Jason, 2026-10-03, replacing
@@ -66,7 +66,11 @@ session routed an edit to the wrong peer on that inference, is why.
   `.github/workflows/maven.yml`. The branch is not the tag: the release is `v<line>-docx4j.N`. A new Apache
   release starts a new line at `.1` (`fop/CR-030`: `Docx4jFop.APACHE_FOP_LINE` moves with it, and docx4j's
   `FopCapabilities.BUILT_FOR_LINE` must follow).
-- `2.12-docx4j.4` was cut 2026-12-06 by the fork session, on Jason's word, from the release commit 1ebcdfac1.
+- `2.12-docx4j.5` was cut 2026-12-15 by Jason from the `.4` version commit 2935a3b75, while Central was still
+  publishing `.4` (local until pushed).
+- `2.12-docx4j.4` is the branch being released: the version commit 2935a3b75 (pushed, CI green, run 49415316920),
+  deployed by Jason 2026-12-15; to be tagged `v2.12-docx4j.4` there once Central serves it. Leave it alone. It was
+  cut 2026-12-06 by the fork session, on Jason's word, from the release commit 1ebcdfac1.
 - `2.12-docx4j.3` is the previous released branch: the release was tagged `v2.12-docx4j.3` on it at 1ebcdfac1
   (2026-12-06, annotated). Leave it alone. It was cut 2026-11-27 by Jason from the release commit ad42bc3c9.
 - `2.12-docx4j.2` is the release before that: the release was tagged `v2.12-docx4j.2` on it at ad42bc3c9
@@ -96,7 +100,7 @@ session routed an edit to the wrong peer on that inference, is why.
   release: that shipped from `2f5030172` on it, tagged `v2.11-docx4j.1`.
 - `.github/workflows/maven.yml` names the branches twice and must gain each new one. A stale list there fails silently: no runs at all looks exactly like no
   failures. It was missed in the 2026-09-26 rename for that reason. To read the runs, name the
-  repository: `gh run list -R plutext/xmlgraphics-fop --branch 2.12-docx4j.4`; a bare `gh run list`
+  repository: `gh run list -R plutext/xmlgraphics-fop --branch 2.12-docx4j.5`; a bare `gh run list`
   here resolves to Apache's repository through the `upstream` remote and shows Apache's runs.
 - `trunk` tracks Apache's `main`. Remotes: `origin` = plutext/xmlgraphics-fop,
   `upstream` = apache/xmlgraphics-fop, `metanorma` and `chunlin` = the two forks whose
@@ -113,9 +117,9 @@ session routed an edit to the wrong peer on that inference, is why.
   `main` the import order differs from 2.11's (static imports directly under the others, no blank
   line) and no file carries the fork's change notice.
 - An upstream-bound fix is done twice: on its own `FOP-####` branch against `trunk`
-  for the PR, and on `2.12-docx4j.4` for the fork. A docx4j-only hook goes on
-  `2.12-docx4j.4` only.
-- Merge `upstream/main` into `2.12-docx4j.4` at least at every Apache release and
+  for the PR, and on `2.12-docx4j.5` for the fork. A docx4j-only hook goes on
+  `2.12-docx4j.5` only.
+- Merge `upstream/main` into `2.12-docx4j.5` at least at every Apache release and
   whenever a fix sent from here lands upstream.
 
 ## Build and test commands
@@ -124,7 +128,7 @@ Apache FOP's own Maven build, Java 8 and later (Java 11 or 21 here):
 
 ```bash
 mvn -B package checkstyle:check spotbugs:check     # what CI runs on every push (.github/workflows/maven.yml)
-mvn install -DskipTests                            # the snapshot docx4j consumes (2.12-docx4j.4-SNAPSHOT)
+mvn install -DskipTests                            # the snapshot docx4j consumes (2.12-docx4j.5-SNAPSHOT)
 mvn -pl fop-core -am test -Dtest=SomeTestCase       # one test class; -am is needed, see below
 mvn -pl fop-core test -Dtest=LayoutEngineTestSuite  # FOP's layout tests (fop/test/layoutengine/standard-testcases) - slow;
                                                     # one file: -Dfop.layoutengine.single=name.xml
@@ -165,7 +169,7 @@ helped. So one round trip per item:
 3. Message it: branch, commit, what changed in one paragraph, the §6.6 item or JIRA it
    serves, and what a pass would look like. It runs the gate and replies pass or fail with
    the measurement; a fail comes back with the scoreboard reading, not a guess.
-4. On a pass, merge to `2.12-docx4j.4`; it records the item in CR-020 §8. Where the change
+4. On a pass, merge to `2.12-docx4j.5`; it records the item in CR-020 §8. Where the change
    closes or narrows a §6.6 item, update that item here too, with the fork commit and the
    mechanism, and tell the Enterprise session. On a fail, the change stays on its branch,
    and if the fail taught something about FOP, that goes in §6.6 as well.
@@ -212,6 +216,25 @@ hunks alone through a temporary index from HEAD, never the shared index.
   modified Apache file; this is an Apache-2.0 derivative, not a Plutext original).
 
 ## Start here
+
+Last updated 2026-12-15, 10:40. **Work is on `2.12-docx4j.5` (`2.12-docx4j.5-SNAPSHOT`), cut by Jason from the `.4`
+version commit 2935a3b75 while Central was still publishing `.4`. Its first commit moves the `revision`, the `<scm>`
+lines, CI's lists, the README and this file's branch rules to `.5`; local until Jason pushes it.**
+- **`.4`'s release:**
+  - Pushed on Jason's word ("push") at ec5002ee2, CI green (run 49413652363).
+  - The version commit 2935a3b75, on his word ("go"), CI green (run 49415316920).
+  - Jason's deploy is in progress.
+  - Once Central serves it, still to do:
+    - verify the files (as `.3`'s, `docs/developer/releasing.md`);
+    - make the annotated tag `v2.12-docx4j.4` at 2935a3b75, pushed by name on Jason's word;
+    - send the coordinates and sha256s to docx4j-76, which then gates against x814/x815;
+    - send the registry's done to docx4j-portfolio-9e;
+    - close `.4`'s note here, record the eleventh release in the runbook, mark CR-070 to CR-095 released, and add
+      `.4` to README's Released line.
+- **CR-096:** docx4j-76's phase-1 trial (its message of 2026-12-15) goes in as §14 on this branch. Phase 1's
+  preconditions still open: item 124's fault 2 (issue 1) and the bound (0c). Phase 1, 0c and the index are Jason's.
+
+The paragraph that follows is the state before it, kept.
 
 Last updated 2026-12-15, 09:50. **RELEASING `2.12-docx4j.4`: Jason's word, relayed by docx4j-76 ("ok let's Release
 2.12-docx4j.4 - tell the fork"). The local preparation is done; the push, the version commit's push, the deploy and
