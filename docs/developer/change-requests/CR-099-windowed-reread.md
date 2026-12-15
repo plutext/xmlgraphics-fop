@@ -1,9 +1,9 @@
 # CR-099: the flow read again after an edge only as far as the page breaker reads it (CR-096 phase 0c)
 
-- **Status:** PROPOSED, not built. Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2 and in
-  parallel Write 0c's design"), while `fop/CR-098` (item 124's fault 2) is built beside it. It is a design to be
-  reviewed: §9 says what an independent review should check. Nothing is ordered to build; the decisions (§7) are
-  Jason's.
+- **Status:** ORDERED, not built. Written 2026-12-15 by the fork session on Jason's word ("fix Fault 2 and in
+  parallel Write 0c's design"). Decided the same day (§7.1): decisions 1 to 6 as recommended, 7 not pursued (Jason:
+  "CR-099 decisions 1 to 6 as recommended. 7: don't bother."). Next: the independent review (§9), then the build on a
+  branch of its own from `2.12-docx4j.5`, after `fop/CR-098` (merged at 70a627df0).
 - **Serves:** `fop/CR-096` phase 0c, its §6.1 bound (i). The cost is in `fop/CR-093` §10 and CR-096 §13: with a body
   obstacle on every page, the time grows with the pages squared. Built, it unblocks CR-093 (whose "simpler route",
   CR-093 §9, takes a restart on every page) and lifts the cap on body obstacles that CR-096 §5 puts on phase 1.
@@ -367,6 +367,19 @@ CR-081's three, CR-083/084's three). The equality runs exist to find a differenc
 6. **The order:** after `fop/CR-098`. CR-096 phase 1 may go ahead under its cap meanwhile.
 7. **Upstream:** whether to measure Apache FOP on a document whose page widths alternate, and draft a JIRA if it shows
    the square.
+
+### 7.1 Decided, 2026-12-15
+
+Jason: "CR-099 decisions 1 to 6 as recommended. 7: don't bother."
+1. D, the list read on demand.
+2. The index in this CR, as its last commit, measured on its own.
+3. The first build's scope: re-reads only; not in a page-sequence with a `page-position="last"` or `"only"` master;
+   page-master-by-content sequences read eagerly until the ownership scan is made incremental.
+4. The switch kept after the gate, as a system property.
+5. A read-only review by a Fable agent that didn't write this, before the build.
+6. The build after `fop/CR-098` (merged to `2.12-docx4j.5` at 70a627df0 the same day). CR-096 phase 1 may go ahead
+   under its cap meanwhile, on its own order.
+7. Not pursued: no measurement of Apache FOP's restart for a change of width, no JIRA.
 
 ## 8. Risks
 
