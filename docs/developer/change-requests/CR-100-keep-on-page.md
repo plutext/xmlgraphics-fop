@@ -165,7 +165,33 @@ merged head's. The worktree `../fop-cr100-wt` is removed; the branch is kept, lo
   cn, balloons, docx4j CR-100's probes), events equal in both halves, no timeouts. With the merged head's core equal
   to r157's, the merged `.5` is clean against x822/x823. **x824/x825 on r157 are the fork's baselines**, and the
   candidate's.
-- **The candidate:** docx4j's side of phase 1 (the marker by mode under `obstacle-keep-on-page`, `wideBoxAsObstacle`
-  on by default where the capability is, P2's fix in the trial's wide text-box branch, the trial's three docx4j
-  items), being built in docx4j-76's worktree on Jason's word there; measured against round phase1, the trial probes
-  and the three bench documents on r157, then gated on r7910.
+- **The candidate: PASS on its second round.** docx4j's side of phase 1 (the marker by mode under
+  `obstacle-keep-on-page`, `wideBoxAsObstacle` on where the capability is, P2's fix in the trial's wide text-box
+  branch, the trial's three docx4j items), built in docx4j-76's worktree on Jason's word there.
+  - Round 1, x826/x827 (docx4j cdd164c10) against x824/x825: FAIL, nine downs. docx4j marked every paragraph-placed
+    band, made narrow square text boxes obstacles and kept wide boxes on the page; each down traced by docx4j-76 to a
+    limit of r157's or a knife edge, F1 to F5 below. On Central `.4` the same classes (x828/x829) changed nothing.
+  - Round 2, x830/x831 (docx4j 3296c0c7d) against x824/x825: PASS, no down anywhere, events equal. docx4j writes
+    `docx4j:keep-on-page` only on a band that clears the column (top and bottom, or square with under 18pt beside it
+    on both sides); a wide text box is the marked obstacle only where it is its paragraph's one positioned box; a box
+    with room beside it is written as before 17.3.9 unless
+    `docx4j.convert.out.fo.floats.narrowBoxAsObstacle=true`, which gives round 1's FOs. Up: ndb 2b479f55f8 (0.9457
+    to 0.9894) and 63db0bebfc (0.9476 to 0.9714, Word's 7 pages, both sets); real2 10747 to Word's 2 pages from 3;
+    dy only, 13232 and 854e54d0d4. Round phase1 2308 of 2531 (2208 without docx4j's change, 2348 with the narrow
+    property); the trial probes 1278 of 1349.
+  - **x830/x831 on r157 are the fork's baselines.** docx4j's five commits are unpushed, on Jason's word there.
+- **The renderer's limits round 1 found** (docx4j-76's reading; FOs, cuts and Word's numbers in
+  `~/claude-scratch-archive/docx4j/cr096-phase1-build-20261215/fork/README.txt`). docx4j's default form reaches none
+  of them now; each is what keeps it from marking a box with room beside it:
+  - **F1:** a narrow moved band whose anchor's own line lies in it: Word takes the paragraph and box to the next page,
+    r157 moves the box up and keeps the anchor beside it (float-foot-crossing cases 4 and 6; 11741 the knife edge).
+    The deferral of §3.2 is only where the band clears the column.
+  - **F2:** a band armed where its holder first lay, the holder then ending a page or a line away, nothing wrapping
+    where the box is drawn (561, 7923, 559dcf675c, 2823). Not CR-100's alone: 561 does it with no marker and with no
+    `anchored-band`.
+  - **F3:** an empty holder's line set in the gap between side-by-side bands, its paragraph's unwrapped boxes going
+    with it (11783 drawn 581pt right; 6614).
+  - **F4:** lines laid over an empty paragraph's four stacked bands (49fe5bd42a, 3 pages for Word's 5).
+  - **F5:** not established: 5123's VML box moved up 2.56pt to r157's measured foot, where Word leaves it. Word's foot
+    there is lower, or Word doesn't move a VML box; no probe has one.
+  - Being reproduced here (§7, to come).
