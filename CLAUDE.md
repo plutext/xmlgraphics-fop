@@ -227,10 +227,10 @@ the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked
 - **F2 to F4 reproduced, not traced or built** (CR-100 §7.2): a band armed where its holder first lay (561; not
   CR-100's alone), an empty holder's line between side-by-side bands (11783), lines over stacked bands
   (49fe5bd42a). F5 wants docx4j-76's Word probe.
-- **r158 GATED PASS** (CR-100 §7.1, 66cb99988 on the branch): control x832/x833 against x830/x831 0 changed; the
-  narrow candidate x834/x835 against x826/x827 no down, float-foot-crossing, 11741 and 561 up. **The merge of
-  `CR-100-anchor-in-narrow-band` is Jason's**; x832/x833 on r158 its baselines. At the merge: the `.5` note's CR-100
-  entry and gate line, the registry's note (CR-100 stays done), remove `../fop-cr100b-wt`.
+- **F1 MERGED** to `.5` at a32a51fc8 on Jason's word ("merge"): r158 gated pass (x832/x833 0 changed; the narrow
+  candidate x834/x835 no down). Merged head CI 4537/0, core jar r158's. **x832/x833 on r158 are the fork's
+  baselines.** Worktree removed, branch kept.
+- **NEXT, ORDERED by Jason here: "now fix F2 to F5"** (CR-100 §7.2), as `fop/CR-101`.
 - **`2.12-docx4j.5-SNAPSHOT` is in ~/.m2** (Jason's install at c4dae2ff5; its core r157's classes, the manifest only
   differing; sha256 eb168930...). docx4j then reverted its move to the snapshot on Jason's word there ("revert it and
   stay on .4", 7f07579a6), so nothing depends on it; no re-install is owed after r158 merges.

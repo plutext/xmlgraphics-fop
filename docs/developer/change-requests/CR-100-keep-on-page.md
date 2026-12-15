@@ -245,7 +245,10 @@ them. F1 is fixed on branch `CR-100-anchor-in-narrow-band`, cut from `2.12-docx4
   - With the property on, against docx4j's default form (x830), six documents are still down: 11783 (F3), 7923 and
     559dcf675c (F2), 5123 (F5), 49fe5bd42a (F4), and badc3ff7cc (docx4j's own box size). docx4j keeps the property
     off.
-  - **x832/x833 on r158 are the branch's baselines.** The merge is Jason's.
+  - **x832/x833 on r158 are the fork's baselines.**
+- **Merged** to `2.12-docx4j.5` at a32a51fc8 on 2026-12-15 (a merge commit), on Jason's word here ("merge"). The
+  merged head: CI's command on r7910 4537 tests, 0 failures, checkstyle 0, spotbugs 0; its core jar r158's in all 2849
+  entries. The worktree `../fop-cr100b-wt` is removed; the branch is kept, local.
 
 ### 7.2 F2 to F5 (reproduced, not built)
 
