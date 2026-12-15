@@ -239,8 +239,12 @@ local past it.
 - **Fixes:** 11783 (the only down with `narrowBoxAsObstacle` on) and 2823. F4's plain-XSL test is added.
   559dcf675c's title is docx4j's (fixed there, gating).
 - **The pre-check on r7910:** default form 555/556 the same (11875 by time); narrow 553, plus 11783, 2823 and 11875.
-- **docx4j-76's gates:** control fs115 default against x840/x841; candidate fs115 narrow against x842/x843. **The
-  merge is Jason's.**
+- **GATED PASS by docx4j-76** (CR-102 §3.1, e024ba7c4):
+  - control x856/x857 on r162: 0 changed, events equal;
+  - candidate x858/x859: no down, 11783 to 0.7455 (the default form's), 2823 to Word's 11 pages;
+  - narrow on against off on r162: no down anywhere.
+  **x856/x857 and x858/x859 on r162 are the branch's baselines. The merge is Jason's**: a merge commit of
+  `CR-102-keep-below-first-line` into `.5`, which has moved on (CLAUDE.md only).
 - **At the merge:** CR-102's head block (merged, Registry done), the `.5` note's gate line and title, the registry's
   done with the doc path and a re-baseline (registered in_progress, portfolio 217c87f; `.5` depends on it).
 - **Found, not built:** 2823's pages 10 and 11 print a header Word's lack (12.2pt low, both forms;
