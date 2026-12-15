@@ -140,6 +140,24 @@ public class OnDemandRereadTestCase {
         return sb.toString();
     }
 
+    /**
+     * A band on the first page, and pages below it paragraphs holding only a leading tab docx4j measured, a fixed
+     * tab (fop/CR-024 §13.10), as fs9's 5075 ends. Read eagerly, the list read again beside the band breaks every
+     * later paragraph beside it, and the tab's leader was left as that breaking set it.
+     */
+    private static String fixedTabsBelowBand() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= 120; i++) {
+            sb.append(para("", (i == 5 ? fixedShape(100) : "") + "P" + i + TEXT, true));
+            if (i % 10 == 0) {
+                sb.append("<fo:block" + WORD + " docx4j:tab-default=\"720\" docx4j:tab-ind=\"0:0:.\""
+                        + " docx4j:tabs=\"3900:left:none\"><fo:inline><fo:leader docx4j:tab=\"fixed\""
+                        + " leader-length=\"195pt\" leader-pattern=\"space\"/></fo:inline></fo:block>");
+            }
+        }
+        return sb.toString();
+    }
+
     /** Forced page breaks between obstacles, a keep-with-next chain and a table across a band. */
     private static String breaksKeepsTable(boolean word) {
         StringBuilder sb = new StringBuilder();
@@ -233,6 +251,11 @@ public class OnDemandRereadTestCase {
     public void anchoredPicturesInConsecutiveParagraphsAreDeferredAsInTheEagerList() throws Exception {
         sameAsEager(anchoredPairs(false), false);
         sameAsEager(anchoredPairs(true), true);
+    }
+
+    @Test
+    public void aFixedTabPagesBelowABandKeepsItsLeader() throws Exception {
+        sameAsEager(fixedTabsBelowBand(), true);
     }
 
     @Test

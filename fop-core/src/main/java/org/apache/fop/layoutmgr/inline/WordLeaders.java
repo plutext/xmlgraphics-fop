@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: Word mode's leaders, moved from docx4j-export-fo's LBP (fop/CR-031, docx4j CR-071); a replaced
  * leader area keeps its adjusting info (fop/CR-058); and hook leader-grid, a leader's step on the device's dots or on
- * none (fop/CR-089). See README.md, "Changes from Apache FOP 2.11". */
+ * none (fop/CR-089); a fixed tab's leader area put back (fop/CR-099). See README.md, "Changes from Apache FOP 2.11".
+ */
 
 /* $Id$ */
 
@@ -162,6 +163,18 @@ public final class WordLeaders {
     public static void setLeafIPD(LayoutManager lm, int ipd) {
         if (lm instanceof LeafNodeLayoutManager) {
             ((LeafNodeLayoutManager) lm).setAreaInfoIPD(MinOptMax.getInstance(ipd));
+        }
+    }
+
+    /**
+     * Put back the area a leaf inline manager (an fo:leader standing in for a tab) had before a leader was set on it
+     * (fop/CR-099, for a fixed tab's breaking not beside an obstacle, fop/CR-024 §13.10).
+     * @param lm the manager
+     * @param area the area it had, or null for none to put back
+     */
+    public static void restoreLeafArea(LayoutManager lm, InlineArea area) {
+        if (area != null && lm instanceof LeafNodeLayoutManager) {
+            setCurrentArea(lm, area);
         }
     }
 

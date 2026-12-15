@@ -39,8 +39,9 @@
  * says docx4j:text-decoration-style="double" marked, whatever the mode (fop/CR-088); and hook leader-grid, its leaders
  * on the grid fo:root's docx4j:leader-grid names (fop/CR-089); and a table-of-contents entry's leader takes all of its
  * line's stretch, the entry's text keeping its width (fop/CR-091); and hook exact-advances, a justified line's
- * compression cap tested on the font's exact advances, as Word tests it (fop/CR-090). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * compression cap tested on the font's exact advances, as Word tests it (fop/CR-090); and a fixed tab's leader area
+ * put back with its length where a breaking not beside an obstacle keeps it (fop/CR-099). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1081,6 +1082,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 // obstacle, its own length everywhere else, which a pass beside the obstacle may have replaced
                 if (!fixedTabGlue.containsKey(tab)) {
                     fixedTabGlue.put(tab, glue);
+                    fixedTabArea.put(tab, WordLeaders.leafArea(tab));
                 }
                 if (measuresFixedTabs) {
                     measuredFixedTabs.add(tab);
@@ -1089,6 +1091,12 @@ public class WordLineLayoutManager extends LineLayoutManager {
                     KnuthGlue fixed = fixedTabGlue.get(tab);
                     if (glue != fixed) {
                         WordLeaders.setLeafIPD(tab, fixed.getWidth());
+                        // and its leader's area as FOP built it: the pass beside the obstacle set the stop's leader
+                        // on it, which a breaking that keeps the tab's length never sets, so the area kept that
+                        // pass's leader wherever the paragraph lay after (fop/CR-099's equality runs: a list read
+                        // again beside a band measured every later paragraph's fixed tabs, and the space leaders of
+                        // fs9's 2451, 5075, 8985 and 12851 were drawn as space characters pages below the band)
+                        WordLeaders.restoreLeafArea(tab, fixedTabArea.get(tab));
                         glue = fixed;
                         par.set(position, glue);
                     }
@@ -2278,6 +2286,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
     /** Each such tab's own glue, its leader-length, which a breaking not beside an obstacle puts back. */
     private final java.util.Map<LayoutManager, KnuthGlue> fixedTabGlue
             = new java.util.IdentityHashMap<LayoutManager, KnuthGlue>();
+    /** Each such tab's leader area as FOP built it, which a breaking not beside an obstacle puts back too
+     *  (fop/CR-099). */
+    private final java.util.Map<LayoutManager, org.apache.fop.area.inline.InlineArea> fixedTabArea
+            = new java.util.IdentityHashMap<LayoutManager, org.apache.fop.area.inline.InlineArea>();
 
     /** @return whether a tab's leader is one docx4j measured against the paragraph's start */
     private static boolean isFixedTab(LayoutManager leader) {
