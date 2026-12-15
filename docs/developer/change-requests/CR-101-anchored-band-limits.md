@@ -1,6 +1,6 @@
 # CR-101: the anchored band's limits found by CR-096 phase 1's gate (F2 to F5)
 
-- **Status:** BUILT, not gated, not merged (§3). Ordered 2026-12-15 by Jason here: "now fix F2 to F5", after `fop/CR-100`
+- **Status:** GATED by docx4j-76 on drop r161 (§3.1), not merged; the merge is Jason's. Ordered 2026-12-15 by Jason here: "now fix F2 to F5", after `fop/CR-100`
   §7's F1 merged. On branch `CR-101-anchored-band-limits`, cut from `2.12-docx4j.5` at a0bbae997.
 - **Serves:** docx4j's marking of a paragraph-placed box with room for text beside it
   (`docx4j.convert.out.fo.floats.narrowBoxAsObstacle`, off by default since docx4j 3296c0c7d), which these limits
@@ -140,3 +140,35 @@ Word's round phase1b (Q2, Mac and Windows), with docx4j-76's readings:
     page's text there is 34.4pt above Word's, from earlier pages (11 against Word's 9). F2's scan, both.
 
 **Not done:** 2823 (F2(c)); a plain-XSL test for F4; the VML offset.
+
+### 3.1 The gate, 2026-12-15
+
+docx4j-76's, on drop r161:
+- **The control,** x836/x837: docx4j's default form (fs114, 3296c0c7d) on r161 against x832/x833 on r158.
+  - Up: ndb f43f6ef305 (a compare redline), 0.9809 to 0.9973, now 100%/100%. The image-anchored probe, median dy
+    -56.77 to 0.04.
+  - 719 and 11256: scores the same, their pictures moved (§3); real3's line events 2901 to 2911.
+  - **One mixed down, ndb 559dcf675c,** 0.9593 to 0.9512 (parity 96%/86% to 95%/92%; max dy 172.99 to 61.20, median
+    18.34 to 29.80). Read here from the gate's FOs and PDFs (`~/fop-session-tools/2026-12-15-cr101/g559/`; the FOs
+    differ only in a picture's temporary path):
+    - r161 puts page 1's and page 2's headings beside their icons at Word's x (104.2, 103.0), where r158 ran them
+      through the icons (x 72);
+    - r161 sets page 1's last bullet ("To comply with the law…") on page 2, where r158 drew it with its text 2.5pt past
+      the body's foot (772.4 against 769.9). Word has it on page 1 at 754.2, because Word's page 1 lies 18pt above the
+      fork's, in r158 and r161 alike. Word sets the title "General Data Protection Regulation" on one line (94.6). The
+      fork sets it in segments beside a drawing ("General", "Data", "Protection" on one line, "Regulation" on the
+      next, 91.2 and 112.8), so every later line is a line lower.
+    - So the loss is r158's line past the foot no longer covering for the title's extra line. That title's segments
+      are an older difference, not traced.
+- **The candidate,** x838/x839: fs114 with `narrowBoxAsObstacle=true` on r161 against x834/x835 on r158. No down
+  anywhere.
+  - Up: 49fe5bd42a 0.7792 to 0.961, 11783 0.6582 to 0.7236, 5123 0.92 to 0.98, 7923 0.9455 to 0.9591, 4994 0.9478 to
+    0.9536, 559dcf675c 0.9431 to 0.9512, f43f6ef305 0.9809 to 0.9973.
+  - Events: bcov 214 to 219 (real2) and 960 to 990 (real3); line 2901 to 2911 (real3: 719, 11256).
+- **The narrow form against the default, both on r161** (x838 against x836, what turning docx4j's property on would
+  do now):
+  - up: 49fe5bd42a, 561, 4994, 7923, 6614, 7046;
+  - down: 11783 (0.7455 to 0.7236; its boxes at 21.8 for Word's 22.6, the parity still below the default's) and
+    badc3ff7cc (docx4j's box size). docx4j keeps the property off.
+- **x836/x837 on r161 are the branch's baselines.**
+
