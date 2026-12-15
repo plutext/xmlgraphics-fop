@@ -129,5 +129,14 @@ Word's round phase1b (Q2, Mac and Windows), with docx4j-76's readings:
   at 477). F4's hand-over is now for drawings placed from their paragraphs only (1edc78ce5), and 4253 is r158's again.
 - CI's command on r7910 4540 tests, 0 failures, checkstyle 0, spotbugs 0. Drop r161 (1edc78ce5;
   `~/fop-renderers/r161-CR-101-1edc78ce5/`, core sha256 4ca42d72...; events and util r153's; r7910 `~/cp/r161/`).
+- **fs9 on r7910** (docx4j d63e58438, which marks its drawings `anchored-band`):
+  - r161 against r159 (12:17:25 to 12:29:49 UTC): 553 of 556 the same, 5361's and 11875's times, and 4253 back to r158's
+    line for line.
+  - r159 against r158: besides 4253, two documents whose text is the same and pictures moved, 719 and 11256 (the same
+    in r161). In 719 two pictures go 34.5pt and 11.5pt up, to Word's places exactly (360.296 for 360.3, 670.069 for
+    670.07), and one on the next page 11.5pt up. In 11256 the same two pictures go 34.5pt and 11.5pt up, away from
+    Word's place on the page (314.3) but to Word's place from their paragraphs: 25.9 and 23.5pt below the paragraph
+    lines Word draws them 26.0 and 23.4pt below, where r158 had 60.4 (over the next paragraph's text) and 35.0. The
+    page's text there is 34.4pt above Word's, from earlier pages (11 against Word's 9). F2's scan, both.
 
 **Not done:** 2823 (F2(c)); a plain-XSL test for F4; the VML offset.
