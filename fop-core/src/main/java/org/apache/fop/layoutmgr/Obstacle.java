@@ -21,8 +21,8 @@
  * be moved with its holder (fop/CR-024 phase B); a word processor's drawing, its band settled once and kept below the
  * flow's top (hook anchored-drawing-band, fop/CR-050); the page a page-relative obstacle was taken up for
  * (fop/CR-084); the registry told when it is started or taken up again (fop/CR-099); a box kept on its page, moved up
- * to the body's or the paper's foot (hook obstacle-keep-on-page, fop/CR-100). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * to the body's or the paper's foot (hook obstacle-keep-on-page, fop/CR-100); how far its band's foot lies below the
+ * drawn box's (fop/CR-101). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -71,6 +71,7 @@ public final class Obstacle {
     private boolean allowOverlap = true;
     /** hook obstacle-keep-on-page (fop/CR-100): {@link #KEEP_NONE}, {@link #KEEP_BODY} or {@link #KEEP_PAPER} */
     private int keepOnPage = KEEP_NONE;
+    private int drawingRaise;
     /** fop/CR-100: no keep-on-page marker; the band is taken as before */
     public static final int KEEP_NONE = 0;
     /** fop/CR-100: docx4j:keep-on-page="body", a band past the body's foot moved up to end on it (Word's mode 15) */
@@ -128,6 +129,23 @@ public final class Obstacle {
     /** @return the foot of the band the lines keep out of: the rectangle's foot plus the distance after */
     public int getBandBottom() {
         return top + height + distanceAfter;
+    }
+
+    /**
+     * A drawing kept on its page: the before border and padding of its container, which is drawn that far above its
+     * rectangle (fop/CR-101, F5). docx4j's distances make up for it in the band.
+     * @param raise the container's before border and padding, in millipoints
+     */
+    public void setDrawingRaise(int raise) {
+        drawingRaise = raise;
+    }
+
+    /**
+     * @return how far the band's foot lies below the drawn box's foot: the distance after, and the before border and
+     *     padding the box is drawn above its rectangle by (fop/CR-101, F5)
+     */
+    public int getBandFootBelowDrawing() {
+        return distanceAfter + drawingRaise;
     }
 
     /** The least room beside an obstacle that counts as room for the lines: 1pt, in millipoints (§11.20). */

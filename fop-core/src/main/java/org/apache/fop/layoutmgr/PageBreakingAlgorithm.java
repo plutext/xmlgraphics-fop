@@ -1189,8 +1189,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         int placedBottom = bandBottom;
         if (keep != Obstacle.KEEP_NONE) {
             int foot = pageTopInList + (keep == Obstacle.KEEP_BODY ? pageHeight : paperFootInBody(pageStart));
-            if (bandBottom > foot) {
-                int up = bandBottom - foot;
+            // the drawing itself is moved to end on the foot, the distance the lines keep below it falling past the
+            // foot (fop/CR-101, F5: Word's round phase1b, fz221 and fz222, a box with 3.6pt above and below ending on
+            // the foot, the lines above it ending 3.6pt above its top; corpus 5123)
+            int drawingBottom = bandBottom - obstacle.getBandFootBelowDrawing();
+            if (drawingBottom > foot) {
+                int up = drawingBottom - foot;
                 bandTop -= up;
                 bandBottom -= up;
                 boxInFlowAsPlaced -= up;

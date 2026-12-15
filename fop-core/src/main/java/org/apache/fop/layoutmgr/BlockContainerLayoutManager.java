@@ -945,6 +945,12 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         } else if (keep != null) {
             log.warn("docx4j:keep-on-page=\"" + keep + "\" is neither body nor paper; the box is not kept on its page");
         }
+        if (obstacle.getKeepOnPage() != Obstacle.KEEP_NONE) {
+            // the container is drawn its before border and padding above its rectangle; moved up, the drawing ends on
+            // the foot, not the band (fop/CR-101, F5)
+            CommonBorderPaddingBackground bp = fo.getCommonBorderPaddingBackground();
+            obstacle.setDrawingRaise(bp.getBorderBeforeWidth(false) + bp.getPaddingBefore(false, this));
+        }
     }
 
     /**
