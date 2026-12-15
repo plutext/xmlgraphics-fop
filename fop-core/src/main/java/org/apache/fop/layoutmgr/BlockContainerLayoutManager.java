@@ -25,8 +25,9 @@
  * rule, drawn where its band was settled (fop/CR-050); and the footnotes cited in a container of fixed
  * block-progression-dimension carried by its box to the page (fop/CR-054); and hook page-overlays, a wrapped
  * container in a page's overlay warned of (fop/CR-082); and hook static-content-wrap, such a container in static
- * content kept for the lines after its holder, a container of no stated width as wide as its lines (fop/CR-087). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * content kept for the lines after its holder, a container of no stated width as wide as its lines (fop/CR-087); and
+ * hook obstacle-keep-on-page, docx4j:keep-on-page read onto the obstacle (fop/CR-100). See README.md, "Changes from
+ * Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -913,6 +914,16 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         // Word's allowOverlap="0": moved off an earlier drawing it would overlap (fop/CR-050 §16)
         obstacle.setAllowOverlap(!"0".equals(org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(
                 fo, org.apache.fop.layoutmgr.word.WordLayoutElementMapping.ALLOW_OVERLAP)));
+        // hook obstacle-keep-on-page (fop/CR-100): kept on its page as Word's mode 15 ("body") or 12 and 14 ("paper")
+        String keep = org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(fo,
+                org.apache.fop.layoutmgr.word.WordLayoutElementMapping.KEEP_ON_PAGE);
+        if ("body".equals(keep)) {
+            obstacle.setKeepOnPage(Obstacle.KEEP_BODY);
+        } else if ("paper".equals(keep)) {
+            obstacle.setKeepOnPage(Obstacle.KEEP_PAPER);
+        } else if (keep != null) {
+            log.warn("docx4j:keep-on-page=\"" + keep + "\" is neither body nor paper; the box is not kept on its page");
+        }
     }
 
     /**

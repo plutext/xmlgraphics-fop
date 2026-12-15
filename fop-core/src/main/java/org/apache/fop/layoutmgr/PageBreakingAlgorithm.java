@@ -64,7 +64,9 @@
  * up for taken up again there (fop/CR-084); and the page's foot read in a list beside a band, the end edge taken at
  * the last legal break whose content fits above it, and the page ended at the list's start where none does
  * (fop/CR-098); and, for a list read on demand, the footnote separator's length set while the list is walked and the
- * scan for unread anchored bands bounded by what it must collect (fop/CR-099). See README.md, "Changes from Apache
+ * scan for unread anchored bands bounded by what it must collect (fop/CR-099); hook obstacle-keep-on-page, a drawing
+ * placed from its paragraph moved up to end on the body's or the paper's foot, and sent on with its paragraph only
+ * where its paragraph's first line falls in its band at the foot (fop/CR-100). See README.md, "Changes from Apache
  * FOP 2.11". */
 
 /* $Id$ */
@@ -269,6 +271,12 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     // box that holds it past the page's foot: the page breaks before the box, and the obstacle is taken up on
     // the page the box lands on
     private Obstacle deferredObstacle;
+    /** hook obstacle-keep-on-page (fop/CR-100): the page a kept drawing's band ends, its top a foot there, or null */
+    private KnuthNode keptFootPageStart;
+    /** fop/CR-100: that band's top, in the list's heights */
+    private int keptFootTop;
+    /** fop/CR-100: the index of the drawing's holder; the page's breaks after it end above the band */
+    private int keptFootFrom;
     private int deferredBoxIndex = -1;
     private int deferredBoxWidth;
     private int deferredBandHeight;
@@ -1152,6 +1160,29 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         roomEnd += overlapShift[0];
         bandTop += overlapShift[1];
         bandBottom += overlapShift[1];
+        // hook obstacle-keep-on-page (fop/CR-100, CR-096 §15): a drawing placed from its paragraph whose foot would
+        // pass the body's foot ("body", Word's mode 15) or the paper's ("paper", modes 12 and 14) is moved up to end on
+        // it, each drawing of the paragraph on its own, one wholly past the foot too (round phase1 P1, P4)
+        int keep = obstacle.getKeepOnPage();
+        if (keep != Obstacle.KEEP_NONE && holderKeptTogether(obstacle)) {
+            // a drawing in a paragraph that keeps its lines together goes with the paragraph, placed from it on the
+            // page it lands on, not moved up on this one first (phase1 P5: fz178, fz179, both modes)
+            keep = Obstacle.KEEP_NONE;
+        }
+        int placedTop = bandTop;
+        int placedBottom = bandBottom;
+        if (keep != Obstacle.KEEP_NONE) {
+            int foot = pageTopInList + (keep == Obstacle.KEEP_BODY ? pageHeight : paperFootInBody(pageStart));
+            if (bandBottom > foot) {
+                int up = bandBottom - foot;
+                bandTop -= up;
+                bandBottom -= up;
+                boxInFlowAsPlaced -= up;
+                if (log.isDebugEnabled()) {
+                    log.debug("Drawing kept on its page, moved up " + up + ": " + obstacle);
+                }
+            }
+        }
         // the earliest point of the list the band can be honoured from: the page's top, or the list's start
         // where the list began mid-page (the lines above it are areas already), the foot's height in a list read
         // again after a foot
@@ -1203,17 +1234,24 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             // moves the picture with its paragraph to the next page, the page breaks before the box that holds it
             // and the band is taken up on the page the box lands on, where the lines beside it fit (fop/CR-024
             // phase B; docx4j-cc's float-foot-crossing probe, a 240pt picture near page 7's foot, whose lines ran to
-            // y 850 on an 841.9pt page; what a side float, CR-033's move, did)
+            // y 850 on an 841.9pt page; what a side float, CR-033's move, did). A drawing kept on its page goes with
+            // its paragraph only where its band, at the foot, clears the column and the paragraph's own first line
+            // falls in it: elsewhere Word keeps the paragraph on its page, the drawing moved up or, in modes 12 and
+            // 14, where it is (fop/CR-100; floats0 fz09, fz69, fz80, fz81 against phase1 P1 to P4)
             int boxY = totalWidth - pageTopInList;
-            int bandTopFromBox = bandTop - totalWidth;
-            int bandHeight = bandBottom - bandTop;
-            if (bandBottom - pageTopInList > pageHeight && boxY > 0
+            int bandTopFromBox = placedTop - totalWidth;
+            int bandHeight = placedBottom - placedTop;
+            boolean withParagraph = keep == Obstacle.KEEP_NONE
+                    ? bandBottom - pageTopInList > pageHeight
+                    : bandBottom - pageTopInList >= pageHeight && intrusions[0] + intrusions[1] >= columnWidth
+                            && totalWidth < bandBottom && totalWidth + nextContentBoxWidth(box) > bandTop;
+            if (withParagraph && boxY > 0
                     && Math.max(0, bandTopFromBox) + bandHeight < pageHeight) {
                 deferredObstacle = obstacle;
                 deferredBoxIndex = par.indexOf(box);
                 deferredBoxWidth = totalWidth;
                 deferredBandHeight = Math.max(0, bandTopFromBox) + bandHeight;
-                deferredBandBottomInPage = bandBottom - pageTopInList;
+                deferredBandBottomInPage = placedBottom - pageTopInList;
                 deferredIntrusions = intrusions;
                 // the band's top from the box unclamped: a drawing's clamp is taken again where it lands (fop/CR-050)
                 deferredFromBox = new int[] {obstacle.getBandTop(), bandHeight, roomStart, roomEnd,
@@ -1224,6 +1262,27 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 }
                 return;
             }
+        }
+        if (keep != Obstacle.KEEP_NONE && first && intrusions[0] + intrusions[1] >= columnWidth
+                && bandBottom - pageTopInList >= pageHeight && bandTop >= totalWidth
+                && legalBreakAfterHolderWithin(box, bandTop - totalWidth)) {
+            // a kept drawing's band that clears the column at the page's foot ends the page at its top: no line goes
+            // beside it or below it there, so the page breaks before the first line or row crossing its top and the
+            // rest begins the next page, with no edge to read again from; a table's rows that fit stay above it
+            // (fop/CR-100, phase1 P3: fz159, fz160)
+            obstacle.setStarted();
+            keptFootPageStart = pageStart;
+            keptFootTop = bandTop;
+            keptFootFrom = par.indexOf(box);
+            settleWordBand(obstacle, pageStart, boxInFlowAsPlaced, overlapShift);
+            // the page's set takes the band too, for a list read again on this page after another obstacle's edge,
+            // whose lines then end at its top as at any band clearing the column (fz146: a second drawing of the
+            // paragraph placed above it)
+            int[] row = Obstacle.row(bandTop - pageTopInList, bandBottom - pageTopInList, intrusions, true,
+                    roomStart, roomEnd, obstacle.wrapsBothSides(), columnWidth);
+            obstacle.setRow(row);
+            pslm.addPageObstacle(row);
+            return;
         }
         obstacle.setStarted();
         boolean clears = intrusions[0] + intrusions[1] >= columnWidth;
@@ -1551,6 +1610,56 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (log.isDebugEnabled()) {
             log.debug("Drawing settled at " + (box[0] + shift[0]) + "," + (box[1] + shift[1]) + ": " + obstacle);
         }
+    }
+
+    /**
+     * Hook obstacle-keep-on-page (fop/CR-100): whether the page can break after a drawing's holder, its paragraph's
+     * first line taken, before the content reaches the given height below it.
+     */
+    private boolean legalBreakAfterHolderWithin(KnuthBox holder, int room) {
+        int width = 0;
+        boolean afterBox = false;
+        boolean content = false;
+        for (int i = par.indexOf(holder) + 1; i < par.size(); i++) {
+            KnuthElement e = getElement(i);
+            if (e.isBox()) {
+                width += e.getWidth();
+                if (width > room) {
+                    return false;
+                }
+                afterBox = true;
+                content |= e.getWidth() > 0;
+            } else if (e.isGlue()) {
+                if (afterBox && content) {
+                    return true;
+                }
+                width += e.getWidth();
+                afterBox = false;
+            } else {
+                if (content && (e.isForcedBreak() || ((KnuthPenalty) e).getPenalty() < KnuthElement.INFINITE)) {
+                    return width + e.getWidth() <= room;
+                }
+                afterBox = false;
+            }
+        }
+        return false;
+    }
+
+    /** Hook obstacle-keep-on-page (fop/CR-100): whether a drawing's paragraph keeps its lines together. */
+    private static boolean holderKeptTogether(Obstacle obstacle) {
+        LayoutManager holderLM = obstacle.getLayoutManager().getParent();
+        LayoutManager paragraph = holderLM == null ? null : holderLM.getParent();
+        return paragraph instanceof BlockLayoutManager
+                && !((BlockLayoutManager) paragraph).getKeepTogether().isAuto();
+    }
+
+    /**
+     * Hook obstacle-keep-on-page (fop/CR-100): the paper's foot below the top of the body of the page a part begins,
+     * which Word's modes 12 and 14 keep a paragraph-placed drawing above.
+     */
+    private int paperFootInBody(KnuthNode pageStart) {
+        PageViewport pv = pageOf(pageStart);
+        return (int) pv.getViewArea().getHeight() - columnOf(pageStart, pv)[0];
     }
 
     /** The page a part begins, where the page breaker lays it (fop/CR-050). */
@@ -2795,6 +2904,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     protected int computeDifference(KnuthNode activeNode, KnuthElement element,
                                     int elementIndex) {
         KnuthPageNode pageNode = (KnuthPageNode) activeNode;
+        if (keptFootPageStart == activeNode && elementIndex > keptFootFrom
+                && totalWidth + (element.isPenalty() ? element.getWidth() : 0) > keptFootTop) {
+            // hook obstacle-keep-on-page (fop/CR-100): the page ends above a kept drawing's band at its foot
+            return -getLineWidth(activeNode) - 1;
+        }
         if (deferredObstacle != null && elementIndex > deferredBoxIndex
                 && deferredBoxWidth - pageNode.totalWidth + deferredBandHeight >= getLineWidth(activeNode)) {
             // a page that cannot hold a deferred obstacle's box below the band is too long from the box on, so
