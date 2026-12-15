@@ -17,7 +17,9 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook measured-region-extents, static content laid out into a block whenever given one, not only
- * for the footnote separator (fop/CR-018). See README.md, "Changes from Apache FOP 2.11". */
+ * for the footnote separator (fop/CR-018); and in Word mode, the region's wrap context, made where its static content
+ * holds a positioned container with fox:wrap marked docx4j:anchored-band="word" (fop/CR-103). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -48,6 +50,9 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
     private int contentAreaIPD;
     private int contentAreaBPD = -1;
 
+    /** fop/CR-103 §4.2: the region's wrap context, or null where none is made */
+    private final WrapContext wrapContext;
+
     /**
      * Creates a new StaticContentLayoutManager.
      * @param pslm PageSequenceLayoutManager this layout manager belongs to
@@ -60,6 +65,7 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
         setParent(pslm);
         regionFO = reg;
         targetRegion = getCurrentPV().getRegionReference(regionFO.getNameId());
+        wrapContext = makeWrapContext(node);
     }
 
     /**
@@ -73,6 +79,25 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
         super(node);
         setParent(pslm);
         targetBlock = block;
+        wrapContext = makeWrapContext(node);
+    }
+
+    /**
+     * fop/CR-103 §4.2, §4.13: a wrap context for the region, made in Word mode only, and only where the static content
+     * holds a marked container (StaticContent.holdsAnchoredBand), so that a document without the marker takes no new
+     * path. Each manager makes its own: the measuring layout's (fop/CR-018) and the page's.
+     */
+    private WrapContext makeWrapContext(StaticContent node) {
+        return node.holdsAnchoredBand() && node.getUserAgent().getWordLayout() != null ? new WrapContext(this) : null;
+    }
+
+    /**
+     * fop/CR-103 §4.2: the region's wrap context, with which a marked container in this static content registers
+     * where the walk up the layout managers meets no table cell or text box first.
+     * @return the context, or null where none is made
+     */
+    WrapContext getWrapContext() {
+        return wrapContext;
     }
 
     /** {@inheritDoc} */

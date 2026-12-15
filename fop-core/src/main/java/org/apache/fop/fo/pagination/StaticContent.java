@@ -15,6 +15,11 @@
  * limitations under the License.
  */
 
+/* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
+ * Apache FOP 2.12: whether the static content holds a positioned container with fox:wrap marked
+ * docx4j:anchored-band="word", for its region's wrap context (fop/CR-103). See README.md, "Changes from Apache FOP
+ * 2.11". */
+
 /* $Id$ */
 
 package org.apache.fop.fo.pagination;
@@ -31,6 +36,9 @@ import org.apache.fop.fo.ValidationException;
  * <code>fo:static-content</code></a> object.
  */
 public class StaticContent extends Flow {
+
+    /** fop/CR-103: whether a marked container noted itself here */
+    private boolean anchoredBand;
 
     /**
      * @param parent FONode that is the parent of this object
@@ -83,5 +91,22 @@ public class StaticContent extends Flow {
      */
     public int getNameId() {
         return FO_STATIC_CONTENT;
+    }
+
+    /**
+     * fop/CR-103 §4.2: an absolute container with fox:wrap marked {@code docx4j:anchored-band="word"} is held in this
+     * static content, outside any cell or text box, so that in Word mode its layout manager makes the region a wrap
+     * context.
+     */
+    public void noteAnchoredBand() {
+        anchoredBand = true;
+    }
+
+    /**
+     * fop/CR-103 §4.2.
+     * @return whether a marked container noted itself on this static content ({@link #noteAnchoredBand()})
+     */
+    public boolean holdsAnchoredBand() {
+        return anchoredBand;
     }
 }

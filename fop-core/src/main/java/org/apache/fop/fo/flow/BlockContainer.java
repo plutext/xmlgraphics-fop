@@ -22,7 +22,9 @@
  * fop/CR-024); and fox:x-reference and fox:top-space, read on one to say what its left and top are measured from
  * (hooks box-x-from-column and box-top-space, fop/CR-038); and in fo:static-content, fox:wrap marks no obstacle in
  * the body's lines, its band moving the body's edge instead where the region is measured (hook region-wrapped-shapes,
- * fop/CR-048). See README.md, "Changes from Apache FOP 2.11". */
+ * fop/CR-048); and in a table cell, fox:wrap marks no obstacle in the page's lines, and docx4j:anchored-band="word" is
+ * read on such a container and noted on its nearest table cell or static content, where its wrap context is made
+ * (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -76,6 +78,7 @@ public class BlockContainer extends FObj implements BreakPropertySet, WritingMod
     private String wrapDistances;
     private String xReference; // fop/CR-038
     private Length topSpace;
+    private boolean anchoredBand; // fop/CR-103
     private WritingModeTraits writingModeTraits;
     // Unused but valid items, commented out for performance:
     //     private int intrusionDisplace;
@@ -127,9 +130,10 @@ public class BlockContainer extends FObj implements BreakPropertySet, WritingMod
                 || commonAbsolutePosition.absolutePosition == EN_FIXED)) {
             // the page-sequence's line managers then emit the break elements an obstacle's edge may need; not for a
             // container in a header or footer, whose band moves the body's edge (hook region-wrapped-shapes,
-            // fop/CR-048)
+            // fop/CR-048), nor for one in a table cell, which no page's lines wrap around (fop/CR-103 §4.2)
             for (FONode node = getParent(); node != null; node = node.getParent()) {
-                if (node instanceof org.apache.fop.fo.pagination.StaticContent) {
+                if (node instanceof org.apache.fop.fo.pagination.StaticContent
+                        || node instanceof org.apache.fop.fo.flow.table.TableCell) {
                     break;
                 }
                 if (node instanceof org.apache.fop.fo.pagination.PageSequence) {
@@ -137,7 +141,70 @@ public class BlockContainer extends FObj implements BreakPropertySet, WritingMod
                     break;
                 }
             }
+            anchoredBand = "word".equals(foreignAttribute(
+                    org.apache.fop.layoutmgr.word.WordLayoutElementMapping.ANCHORED_BAND));
+            if (anchoredBand && commonAbsolutePosition.absolutePosition == EN_ABSOLUTE) {
+                noteAnchoredBand();
+            }
         }
+    }
+
+    /**
+     * fop/CR-103 §4.2: a marked absolute container notes itself on the nearest fo:table-cell or fo:static-content,
+     * whose layout manager makes a wrap context only where one is noted, so that a document without the marker takes
+     * no new path. The walk is the registration's (BlockContainerLayoutManager): it passes the container's holder, a
+     * block-container not absolutely positioned, and stops at any other block-container, a text box's, which is its
+     * own reference area, and at the flow. A fixed container finds no context, and notes none.
+     */
+    private void noteAnchoredBand() {
+        FONode node = getParent();
+        if (node instanceof BlockContainer && !((BlockContainer) node).isAbsoluteOrFixed()) {
+            node = node.getParent();
+        }
+        for (; node != null; node = node.getParent()) {
+            if (node instanceof org.apache.fop.fo.flow.table.TableCell) {
+                ((org.apache.fop.fo.flow.table.TableCell) node).noteAnchoredBand();
+                return;
+            }
+            if (node instanceof org.apache.fop.fo.pagination.StaticContent) {
+                ((org.apache.fop.fo.pagination.StaticContent) node).noteAnchoredBand();
+                return;
+            }
+            if (node instanceof BlockContainer || node instanceof org.apache.fop.fo.pagination.Flow) {
+                return;
+            }
+        }
+    }
+
+    private boolean isAbsoluteOrFixed() {
+        return commonAbsolutePosition.absolutePosition == EN_ABSOLUTE
+                || commonAbsolutePosition.absolutePosition == EN_FIXED;
+    }
+
+    /** a foreign attribute in Word mode's docx4j: namespace, trimmed, or null where it isn't written */
+    private String foreignAttribute(String localName) {
+        java.util.Map<?, ?> attributes = getForeignAttributes();
+        if (attributes == null) {
+            return null;
+        }
+        for (java.util.Map.Entry<?, ?> e : attributes.entrySet()) {
+            org.apache.xmlgraphics.util.QName name = (org.apache.xmlgraphics.util.QName) e.getKey();
+            if (org.apache.fop.layoutmgr.word.WordLayoutElementMapping.URI.equals(name.getNamespaceURI())
+                    && localName.equals(name.getLocalName())) {
+                return String.valueOf(e.getValue()).trim();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * fop/CR-103: whether this container, positioned and with fox:wrap, is marked {@code docx4j:anchored-band="word"},
+     * a word processor's wrapped drawing (hook anchored-drawing-band, fop/CR-050), which registers with the wrap
+     * context of the static content holding it.
+     * @return true where the marker is written on a positioned container with fox:wrap
+     */
+    public boolean isAnchoredBand() {
+        return anchoredBand;
     }
 
     /**
