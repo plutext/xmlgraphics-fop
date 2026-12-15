@@ -217,6 +217,24 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 06:01. **On Jason's word ("merge"): `fop/CR-101` (F2 to F5, the anchored band's limits from
+CR-100's gate) is MERGED to `2.12-docx4j.5` at e30cb7802 (a merge commit); record commit after it. `.5` holds CR-098 to
+CR-101, 54 capabilities (CR-101 adds none); local past origin's 14645b9ab, the push Jason's.**
+- **The merged head:** CI's command on r7910 4540/0, checkstyle 0, spotbugs 0; its core jar r161's in all 2849 entries.
+  **x836/x837 on r161 are the fork's baselines** (CR-101 §3.1, §3.2). The worktree `../fop-cr101-wt` is removed; the
+  branch is kept, local.
+- **Recorded:** CR-101's head block (merged, Registry done), §3.2; the `.5` note's CR-101 gate lines. The registry's
+  done with a re-baseline goes to docx4j-portfolio-9e. No Enterprise §6.6 line yet: most of the gate's gains are in
+  docx4j's narrow-box form, which docx4j keeps off; a line under items 8 and 10 waits on docx4j-76's agreement.
+- **Open, not ordered (Jason's):** 2823 (F2's case none of the fixes reaches); 11783's line match with narrow
+  marking; 559dcf675c's title set in segments beside its drawing; a plain-XSL test of F4; Word's VML offset (not
+  taken); item 126's fix; CR-096 phases 2 to 6; the push and release of `.5`.
+- `2.12-docx4j.5-SNAPSHOT` in ~/.m2 is still Jason's install at c4dae2ff5 (r157's classes); docx4j stays on `.4`, so no
+  re-install is owed.
+- r7910 keeps fs9 r159 and r161.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 21:45. **CR-100's gates are in: the control PASSED (x824/x825), and docx4j's phase-1 side PASSED
 on its second round (x830/x831, docx4j 3296c0c7d, marking only bands that clear the column). x830/x831 on r157 are
 the fork's baselines (CR-100 §6, 8dca7c17b).** Round 1 (x826, every band marked) found five renderer limits, F1 to F5.

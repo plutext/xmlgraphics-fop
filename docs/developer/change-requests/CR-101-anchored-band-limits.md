@@ -1,7 +1,8 @@
 # CR-101: the anchored band's limits found by CR-096 phase 1's gate (F2 to F5)
 
-- **Status:** GATED by docx4j-76 on drop r161 (§3.1), not merged; the merge is Jason's. Ordered 2026-12-15 by Jason here: "now fix F2 to F5", after `fop/CR-100`
-  §7's F1 merged. On branch `CR-101-anchored-band-limits`, cut from `2.12-docx4j.5` at a0bbae997.
+- **Status:** MERGED to `2.12-docx4j.5` at e30cb7802 on 2026-12-16 (a merge commit), on Jason's word here ("merge"),
+  after docx4j-76's gate on drop r161 (§3.1). Unreleased. Ordered 2026-12-15 by Jason here: "now fix F2 to F5", after
+  `fop/CR-100` §7's F1 merged. Built on branch `CR-101-anchored-band-limits`, cut from `2.12-docx4j.5` at a0bbae997.
 - **Serves:** docx4j's marking of a paragraph-placed box with room for text beside it
   (`docx4j.convert.out.fo.floats.narrowBoxAsObstacle`, off by default since docx4j 3296c0c7d), which these limits
   hold back: round 1 of CR-100's gate (x826) lost nine documents, and with F1 fixed six are still down against
@@ -9,7 +10,7 @@
   126 is checked against F2.
 - **Capability:** none. Each fault is the fork's own, in its obstacles (`fop/CR-024`, `fop/CR-050`, `fop/CR-100`).
 - **Upstream:** none. Apache FOP has no obstacles.
-- **Registry:** `fop/CR-101`, in_progress.
+- **Registry:** `fop/CR-101`, done.
 
 ## 1. The faults
 
@@ -172,3 +173,13 @@ docx4j-76's, on drop r161:
     badc3ff7cc (docx4j's box size). docx4j keeps the property off.
 - **x836/x837 on r161 are the branch's baselines.**
 
+### 3.2 The merge, 2026-12-16
+
+Merged to `2.12-docx4j.5` at e30cb7802 (a merge commit) on Jason's word here ("merge"); `.5` had moved on since the
+branch's cut only in `CLAUDE.md`. The merged head: CI's command on r7910 4540 tests, 0 failures, checkstyle 0,
+spotbugs 0; its core jar equal to r161's in all 2849 entries, so docx4j-76's gate on r161 is the head's. **x836/x837
+on r161 are the fork's baselines.** The worktree `../fop-cr101-wt` is removed; the branch is kept, local.
+
+Open, not ordered: 2823 (F2's case none of the fixes reaches); 11783's line match with narrow marking; 559dcf675c's
+title set in segments beside its drawing; a plain-XSL test of F4's hand-over; Word's VML offset at the foot (0.5 to
+1.1pt short), not taken.
