@@ -552,5 +552,22 @@ between runs). Without the index narrow-300 was 0.54s. The same at every size li
 the layout throw ("Don't know how to restart at positionnull"), in `.2` to `.4`, three in a row from `.4`. Enterprise
 CR-001 §6.6 item 126; docx4j's marked drawings don't reach it. `OnDemandRereadTestCase`'s pair shape keeps to one pair.
 
-**Drop r155** (62bb6ef5c; `~/fop-renderers/r155-CR-099-62bb6ef5c/`, core sha256 fdfb2ffa...; events and util r153's;
-r7910 `~/cp/r155/`): CI's command 4526 tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9: running.
+**Drop r155** (62bb6ef5c; `~/fop-renderers/r155-CR-099-62bb6ef5c/`, core sha256 fdfb2ffa...): CI's command 4526
+tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9 on r7910 run twice on the one jar, D on with the check mode
+and D off (`-Dorg.apache.fop.layoutmgr.rereadOnDemand=false`):
+- against r153: the fixed tab's leaders, in the four documents and in 2823, 4253 and 4102 too, the dates;
+- D on against D off: 2823 alone. A space leader was 5pt high eagerly, 1pt on demand: `WordLeaders.setLeaderPattern`
+  built a tab's leader from the area the paragraph's last breaking left, so a stop an eager pass reached beside the
+  band (a dot leader, 5pt high) left its height when a later breaking blanked it. 026bc8825 sets every breaking's
+  leader from the area FOP built.
+
+**Drop r156** (026bc8825; `~/fop-renderers/r156-CR-099-026bc8825/`, core sha256 27675c10...; events and util r153's;
+r7910 `~/cp/r156/`): CI's command 4526 tests, 0 failures, checkstyle 0, spotbugs 0 (r7910). fs9 on r7910, D on with
+the check mode and D off (04:14 to 04:27 UTC):
+- **D on against D off: all 556 the same** but 11875's times.
+- **Against r153:** 545 the same; 5361 and 11875 dates; nine renders of seven documents (2451 and 5075 in two corpora
+  each, 2823, 4102, 4253, 8985, 12851) differ by tabs' leader areas alone, a space character where a space leader was
+  written as one, or a space leader's height, nothing moved on the page: the two fixes above.
+- The check mode found nothing in either run.
+
+Handed to docx4j-76's control gate against x820/x821, with the timing runs of §5.
