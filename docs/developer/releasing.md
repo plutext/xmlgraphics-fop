@@ -369,6 +369,8 @@ numbered staging repositories like `orgdocx4j-1095`.
   `d773ef33b5220e4e...`, util `55e33e8b37af4a18...`.
 - **Tagged after the deployment was confirmed:** `v2.12-docx4j.4`, annotated, at `2935a3b75`, made by the fork session
   once the files were verified, and pushed by name on Jason's word ("push the tag").
+- **docx4j's read of the Central jars** passed the same day (x818/x819 against x816/x817 on r153, every set unchanged,
+  events equal), with docx4j's held `.4` edits committed at 1a8121e94 on `VERSION_17_3_9`.
 - The release note was closed on the next branch, as before.
 
 ## Two things that look wrong and are not
