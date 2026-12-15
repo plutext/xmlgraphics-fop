@@ -217,6 +217,21 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-15, 16:05. **`fop/CR-099` is GATED PASS by docx4j-76 on drop r156 (x822/x823 against x820/x821:
+every scoreboard the same; events fewer in five documents, overflow warnings from breakings the eager re-read threw
+away; the timing acceptance met, the narrow a1 300 pages 27.3s to 4.1s, 1.19 times plain; CR-099 §12.1 at 6ef3d44ba).
+Not merged: the merge of `CR-099-reread-on-demand` into `2.12-docx4j.5` is Jason's. **x822/x823 on r156 are the
+baselines** for CR-100's control gate; docx4j's own stays x820/x821 until a release carries CR-099.**
+- **`fop/CR-100`** (CR-096 phase 1): rebased on CR-099's head (293cf45b4; code fe05e8532), CI 4535/0 on r7910, drop
+  r157 (`~/fop-renderers/r157-CR-100-7ac7c3a1e/`, core sha256 7e20ffb9...; the code the same after the rebase).
+  fs9 r157 against r156 running; then the control gate against x822/x823. The candidate gate needs docx4j writing
+  `docx4j:keep-on-page` with `wideBoxAsObstacle`, CR-096 phase 1's docx4j side, which docx4j-76 puts to Jason.
+- At the merges (Jason's; CR-099 first, then CR-100, each a merge commit or fast-forward): the head blocks (merged,
+  Registry done), the `.5` release note's lines, the registry's done with re-baselines (CR-099's and CR-100's docs on
+  `.5` change), CR-096's Status (phases 0c and 1 done).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-15, 15:20. **Under Jason's standing order ("ok push .5 now then let CR-099 run through its review
 and build, with phase 1 after it. don't stop to ask me anything unless absolutely necessary"; memory
 `standing-order-cr099-phase1`): `fop/CR-099` and `fop/CR-100` are BUILT, each on its own branch, neither gated nor
