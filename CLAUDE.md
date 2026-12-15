@@ -224,8 +224,12 @@ CR-101, 54 capabilities (CR-101 adds none); local past origin's 14645b9ab, the p
   **x836/x837 on r161 are the fork's baselines** (CR-101 §3.1, §3.2). The worktree `../fop-cr101-wt` is removed; the
   branch is kept, local.
 - **Recorded:** CR-101's head block (merged, Registry done), §3.2; the `.5` note's CR-101 gate lines. The registry's
-  done with a re-baseline goes to docx4j-portfolio-9e. No Enterprise §6.6 line yet: most of the gate's gains are in
-  docx4j's narrow-box form, which docx4j keeps off; a line under items 8 and 10 waits on docx4j-76's agreement.
+  done with a re-baseline goes to docx4j-portfolio-9e (applied, portfolio 81fbd79). **Enterprise §6.6 item 8's line is
+  in, written by docx4j-76 (Enterprise ae74992):** CR-099 to CR-101 as CR-096 phase 1, and docx4j's workaround
+  `narrowBoxAsObstacle` (off by default). With docx4j df790af05 (relative size, autofit boxes shrunk to their text, a
+  wrapped box past the paper moved onto it; unpushed there), the gates x850 on Central `.4` and x840/x842 on r161 passed.
+  Turning the property on now loses only 11783 (x842 against x840), so laying 11783 out as Word does is what lets docx4j
+  turn it on by default.
 - **Open, not ordered (Jason's):** 2823 (F2's case none of the fixes reaches); 11783's line match with narrow
   marking; 559dcf675c's title set in segments beside its drawing; a plain-XSL test of F4; Word's VML offset (not
   taken); item 126's fix; CR-096 phases 2 to 6; the push and release of `.5`.
@@ -237,7 +241,8 @@ CR-101, 54 capabilities (CR-101 adds none); local past origin's 14645b9ab, the p
   `/data/fidelity/fork/`, linked from their old `~/fork/` paths. fs9 r159's FOs and PDFs are deleted, its logs kept.
   From now on, fs9 runs write to `/data/fidelity/fork/fs9/rNNN`, and `~/fork/fs9/clean-run.sh` deletes the older run's
   FOs and PDFs after each comparison. `rci.sh` copies the jars to `~/fork/ci/jars`, so take a drop from there, and
-  then removes every `target/`. Memory `r7910-offload-machine`.
+  then removes every `target/`. The fork's old drops in `~/cp` (all but r161) are under `/data/fidelity/fork/cp`, linked
+  from `~/cp/rNNN` (docx4j-76: its class sets name only r161 and v4). Memory `r7910-offload-machine`.
 
 The paragraph that follows is the state before it, kept.
 
