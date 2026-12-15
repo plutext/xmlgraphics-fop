@@ -45,8 +45,9 @@
  * page's set where its obstacle is taken up again on a later page (fop/CR-084); and a band's foot taken no lower than
  * the body's, so that nothing is beside the lines at the page's foot (fop/CR-094); and an end edge at the start of a
  * list beside a band that fits nothing above the page's foot, the list read again on the next page (fop/CR-098); and
- * a list read again after an edge read on demand, only as far as the page breaker reads it (fop/CR-099). See README.md,
- * "Changes from Apache FOP 2.11". */
+ * a list read again after an edge read on demand, only as far as the page breaker reads it (fop/CR-099); and the
+ * obstacles armed in a list that ends at a band's foot kept in the page's set (fop/CR-101). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1665,7 +1666,7 @@ public class PageBreaker extends AbstractBreaker {
         obstacleFloat = true;
         int edgeY = pslm.getCurrentPV().getCurrentFlow().getBPD();
         for (int[] o : alg.takeArmedObstacles()) {
-            pageObstacles.add(o);
+            addPageObstacleOnce(o);
         }
         // the obstacles beside the lines from this edge: those whose band begins at or above the top the edge was
         // taken for and ends below the edge (§11.8); the lines are narrowed by all of them until the next event,
@@ -1991,6 +1992,13 @@ public class PageBreaker extends AbstractBreaker {
 
     void addPageObstacle(int[] o) {
         pageObstacles.add(o);
+    }
+
+    /** A row added to the page's set unless it is there already, as a capped band's row may be (fop/CR-101). */
+    private void addPageObstacleOnce(int[] o) {
+        if (!pageObstacles.contains(o)) {
+            pageObstacles.add(o);
+        }
     }
 
     /** A fresh element list begins a new page or column: the page's obstacles are dropped (§11.8). */
@@ -2342,11 +2350,19 @@ public class PageBreaker extends AbstractBreaker {
                 // item's side float, gate b434). The page's set keeps them, and the list after the foot finds the
                 // next top there, the band moved with its holder (moveAnchoredBands).
                 for (int[] o : alg.takeArmedObstacles()) {
-                    pageObstacles.add(o);
+                    addPageObstacleOnce(o);
                 }
             }
             if (alg.handlingEndOfFloat()) {
                 PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) getTopLevelLM();
+                // obstacles armed in this list whose top lies past the foot reached first: taken up and on no list,
+                // they were lost at the foot, and the lines after it ran over them (fop/CR-101, F4: bench 49fe5bd42a,
+                // an empty paragraph's four stacked bands read beside a header's narrow box, its foot met before
+                // their top). The page's set keeps them, as for a float's edge above, and the list after the foot
+                // finds the next top there
+                for (int[] o : alg.takeArmedObstacles()) {
+                    addPageObstacleOnce(o);
+                }
                 pslm.setEndIntrusionAdjustment(0);
                 pslm.setStartIntrusionAdjustment(0);
                 // so too an edge before content that crosses the foot by the next legal break (fop/CR-098)

@@ -21,7 +21,7 @@
  * read again after another band's foot (fop/CR-024 phase B); a drawing's obstacle found by its container, to draw it
  * where its band was settled (fop/CR-050); the obstacles listed for a list read on demand, and indexed by their
  * managers and the managers' ancestors, with a count of those pending, in place of scans of the whole registry
- * (fop/CR-099, CR-096 §6.1 (ii)).
+ * (fop/CR-099, CR-096 §6.1 (ii)); where a paragraph lay on its page when its first drawing was settled (fop/CR-101).
  * See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
@@ -106,6 +106,42 @@ public final class ObstacleRegistry {
             }
         }
         return settled;
+    }
+
+    // fop/CR-101 (F3): where a paragraph holding a word processor's drawing lay on its page when its first drawing
+    // was settled there: the page, the column's start and the holder's top in the page, the start intrusion then
+    private final Map<LayoutManager, Object[]> paragraphOrigins = new IdentityHashMap<LayoutManager, Object[]>();
+
+    /**
+     * Records where a paragraph lies on a page as its first drawing there is settled (fop/CR-101, F3), as Word places
+     * the paragraph's other boxes from it: before the bands its own drawings make move its lines across or down. The
+     * first record on a page stands, as the drawing's own settling is done once.
+     * @param paragraph the paragraph's layout manager
+     * @param page the page
+     * @param x the column's start edge in the page
+     * @param y the top of the paragraph's holders in the page
+     * @param startIntrusion the start intrusion then in force, an earlier band's or float's
+     */
+    public void settleParagraph(LayoutManager paragraph, org.apache.fop.area.PageViewport page, int x, int y,
+            int startIntrusion) {
+        Object[] known = paragraphOrigins.get(paragraph);
+        if (known == null || known[0] != page) {
+            paragraphOrigins.put(paragraph, new Object[] {page, x, y, startIntrusion});
+        }
+    }
+
+    /**
+     * @param paragraph a paragraph's layout manager
+     * @param page the page being filled
+     * @return the column's start, the holders' top and the start intrusion where the paragraph's first drawing was
+     *     settled on this page, or null (fop/CR-101, F3)
+     */
+    public int[] paragraphOrigin(LayoutManager paragraph, org.apache.fop.area.PageViewport page) {
+        Object[] known = paragraphOrigins.get(paragraph);
+        if (known == null || known[0] != page) {
+            return null;
+        }
+        return new int[] {(Integer) known[1], (Integer) known[2], (Integer) known[3]};
     }
 
     /** @return the obstacles registered, in order (fop/CR-099), not to be changed */

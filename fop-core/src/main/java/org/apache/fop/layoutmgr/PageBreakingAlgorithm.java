@@ -67,8 +67,9 @@
  * scan for unread anchored bands bounded by what it must collect (fop/CR-099); hook obstacle-keep-on-page, a drawing
  * placed from its paragraph moved up to end on the body's or the paper's foot, and sent on with its paragraph only
  * where its paragraph's first line falls in its band at the foot, moved up there or clearing the column (fop/CR-100,
- * §7). See README.md, "Changes from Apache
- * FOP 2.11". */
+ * §7); and a drawing placed from its paragraph not placed by the first page's scan from a holder past a band's foot,
+ * taken up again on the page its holder lands on, its paragraph's origin recorded where it is settled, and a capped
+ * band's row kept in the armed set (fop/CR-101). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -1071,6 +1072,15 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         if (obstacle == null) {
             return;
         }
+        if (scanningPage && floatHeight > 0 && totalWidth >= floatHeight && obstacle.isWordBand()
+                && !obstacle.isPageRelative()) {
+            // a word processor's drawing is placed once, from where its paragraph lies (fop/CR-050), and stays: not
+            // from the first page's scan of a list read beside a band, at a holder past that band's foot. The lines
+            // there are broken at the band's width, and are read again at the column's after the foot's edge, so the
+            // holder lies elsewhere; the drawing is placed when the list after the foot meets it (fop/CR-101, F2:
+            // corpus 7923, its box a line low, the lines run through it; 559dcf675c's icons beside their headings)
+            return;
+        }
         if (obstacle == deferredObstacle) {
             // read again after the page broke before the box: taken up for the page it lands on now
             deferredObstacle = null;
@@ -1146,6 +1156,11 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             bandBottom = totalWidth - above + obstacle.getBandBottom() + clamp;
             roomStart = obstacle.getRoomStart();
             roomEnd = obstacle.getRoomEnd();
+            if (obstacle.isWordBand() && pageProvider != null) {
+                // the page the drawing is placed on, for its holder landing on a later page (takeUpOnLaterPage)
+                armedPage = pageProvider.getPage(false, pageProvider.pageIndexOfPart(pageStart.line),
+                        PageProvider.RELTO_CURRENT_ELEMENT_LIST).getPageViewport().getPageNumber();
+            }
             // the column's own width, as the page's set measures every row (PageBreaker.continueBesideObstacles): a
             // list read again beside an earlier obstacle's band has the column less that band's intrusions, and the
             // second of two obstacles anchored in one paragraph, met there on a page after the list's first, was
@@ -1288,14 +1303,20 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                     roomStart, roomEnd, obstacle.wrapsBothSides(), columnWidth);
             obstacle.setRow(row);
             pslm.addPageObstacle(row);
+            // and the armed set, handed to the page's set at this list's edge: added straight to the set while the
+            // list was walked, it was dropped where the list's parts reached a new page before the edge, the set then
+            // cleared for it (fop/CR-101, F4: bench 49fe5bd42a's page 3, a paragraph's lowest drawing moved up to the
+            // foot and the next paragraph laid over it)
+            armedObstacles.add(row);
             return;
         }
         obstacle.setStarted();
         boolean clears = intrusions[0] + intrusions[1] >= columnWidth;
-        // a band that clears the column is not taken up again on a later page: its own clearance pushes its holder,
-        // which CR-024 §11.5's deferral deals with, and taken up again there it pushed the holder on to the next page,
-        // and the next (gate x722: ndb e1047ee31c's five full-width boxes, 6 pages to 16)
-        obstacle.setArmedPage(clears ? -1 : armedPage);
+        // a page-relative band that clears the column is not taken up again on a later page: its own clearance pushes
+        // its holder, which CR-024 §11.5's deferral deals with, and taken up again there it pushed the holder on to the
+        // next page, and the next (gate x722: ndb e1047ee31c's five full-width boxes, 6 pages to 16). A drawing placed
+        // from its paragraph is taken up on the page its holder lands on, once (fop/CR-101, F4)
+        obstacle.setArmedPage(clears && obstacle.isPageRelative() ? -1 : armedPage);
         // the row carries the obstacle's room too, so that a band with text on both sides is laid in the free
         // segments beside it (fop/CR-024 phase B)
         int[] inFlow = Obstacle.row(bandTop - pageTopInList, bandBottom - pageTopInList, intrusions, clears,
@@ -1425,7 +1446,7 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
      */
     private void takeUpOnLaterPage(KnuthBox box, PageSequenceLayoutManager pslm) {
         Obstacle o = pslm.getObstacleRegistry().startedHolderOf(box.getPosition());
-        if (o == null || !o.isPageRelative() || o.getArmedPage() < 0 || o.isTakenUpOnLaterPage()
+        if (o == null || (!o.isPageRelative() && !o.isWordBand()) || o.getArmedPage() < 0 || o.isTakenUpOnLaterPage()
                 || pageProvider == null) {
             return;
         }
@@ -1613,6 +1634,16 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
         PageViewport pv = pageOf(pageStart);
         int[] box = boxInPage(obstacle, pageStart, pv, boxInFlow);
         obstacle.settle(pv, box[0] + shift[0], box[1] + shift[1]);
+        LayoutManager holder = obstacle.getLayoutManager().getParent();
+        if (!obstacle.isPageRelative() && holder != null && holder.getParent() instanceof BlockLayoutManager
+                && topLevelLM instanceof PageSequenceLayoutManager) {
+            // fop/CR-101 (F3): the paragraph's other boxes are placed from where it lies now, before its own bands
+            // move its lines (11783's boxes drawn 581pt right in the widest segment, 6614's below two clearing bands)
+            PageSequenceLayoutManager pslm = (PageSequenceLayoutManager) topLevelLM;
+            int[] g = columnOf(pageStart, pv);
+            pslm.getObstacleRegistry().settleParagraph(holder.getParent(), pv, g[1],
+                    g[0] + totalWidth - pageTopInList(pageStart), pslm.getStartIntrusionAdjustment());
+        }
         if (log.isDebugEnabled()) {
             log.debug("Drawing settled at " + (box[0] + shift[0]) + "," + (box[1] + shift[1]) + ": " + obstacle);
         }
