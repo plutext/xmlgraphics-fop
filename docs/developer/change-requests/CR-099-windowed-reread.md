@@ -418,3 +418,65 @@ Jason: "CR-099 decisions 1 to 6 as recommended. 7: don't bother."
 - docx4j's `LayoutMasterSetBuilder` (3d13f85f0);
 - CR-096 §4.1, §5, §6.1, §6.7, §13 and §14; CR-093 §9 and §10; CR-024 §10;
 - the 0b reproducer and recordings (`~/fop-session-tools/2026-12-15-cr096-0b/`).
+
+## 11. The independent review, 2026-12-15
+
+Decision 5's review, by a Fable 5.1 agent that didn't write this CR: read-only, the code at aae32303f, nothing run. Its
+text is `CR-099-review-fable.md`, beside this file. **Its verdict: build with changes.** D holds, the same elements in
+the same order, once four gaps are closed; none argues for A or B. Each High finding was checked against the code here
+before it was taken.
+
+**High, all four taken:**
+- **H1, the footnote separator.** Confirmed: `createPageBreakingAlgorithm` hands the breaker's
+  `footnoteSeparatorLength` to the algorithm when it is made (`AbstractBreaker` 516-521); `handleFootnoteSeparator`
+  sets it only after `containsFootnotes` has read the list (`PageBreaker` 593-596). Change: when a pull first meets a
+  box citing a note, the separator is made and set on the running algorithm before that box is exposed. A test: body
+  obstacles on pages 1 to 4, the flow's first footnote on page 5, D on and off.
+- **H2, the passes look ahead.** Confirmed: `moveLeadingBehindBreaks` drops a `LeadingGlue` with nothing after it as
+  the flow's last line (`WordFlowLayoutManager` 493-497); `resolveElementList` resolves a trailing group with `last`
+  (`SpaceResolver` 657-689); `boundKeepChains` judges a trailing chain without the break's width and lowers penalties
+  in place (`bound`, 377-379). §4.3 is replaced by **the settled frontier, as built here:**
+  - the pass's raw elements (as collected, before the three passes) are kept; each pull re-runs space resolution, the
+    leading pass and the chain pass, in today's order, over all of them, after setting back any penalty the chain
+    pass lowered last time;
+  - the frontier is the last penalty that is finite before the chain pass and has a content box after it. Every
+    group before it is resolved with what follows, every leading glue before it finds its target at or before it, and
+    every chain before it is closed by it, so nothing up to it depends on where the raw elements end;
+  - only the elements up to the frontier are exposed, and only appended: those exposed before are never replaced;
+  - a note's elements are added to its box once, when the box is collected, not at each re-run;
+  - at the list's end (the flow's end or a forced break) the list is completed in place, as `endBlockSequence` does
+    it on a copy today, and the rest exposed.
+  - A check mode (a system property, for the tests and the equality runs) re-runs the passes over the whole list read
+    eagerly and compares every exposed element.
+- **H3, §4.6's bound.** The counter-example (a holder pushed down a page by the lines narrowed beside a band) is
+  reasoning, not run, but it stands: the bound inferred in §4.6 is withdrawn. Under D a scan to the list's end is
+  correct, since a read past the frontier pulls, but it reads the rest of the flow. Change: `deferUnreadAnchoredBands`
+  reads the collected elements, and an obstacle whose holder isn't among them is put off the page when its holder lies
+  after the collected elements in the document (the holder's flow child against the last collected one). With the
+  check mode the unbounded scan runs beside it. The two-paragraph shape becomes a test.
+- **H4, the observer.** Confirmed: `LayoutEngineTestCase` adds an `ElementListCollector` to every test (140-141). Change:
+  under an observer the list is read eagerly, as today, unless a system property forces D; the layout suite runs twice,
+  the second time with D forced and the element-list checks left out.
+
+**Medium, all seven taken:**
+- **M1, the span signal:** page-sequences whose flow has a `span="all"` child are read eagerly in the first build.
+- **M2, the list's end:** `nextSequenceStartsOn` and the end's break class come from the list's completion record,
+  read by `doLayout` when the list completes.
+- **M3, the list's surface:** the lazy list keeps its elements in a field of its own, the `ArrayList` storage empty,
+  so a missed access path reads an empty list and fails at once. `get`, `getElement` (which asks `size()` first),
+  `size`, the iterators, `indexOf`, `add(int, ...)` (CR-063's insertion at the head) and the rest are overridden;
+  `size()` pulls until an element lies beyond the highest index read.
+- **M4, a cell's container registered at every re-read:** page-sequences with a `fox:wrap` container in a table cell
+  are read eagerly in the first build (docx4j writes none yet, item 114).
+- **M5 and M6, the estimate and the size:** about 1.4 to 1.6 times the plain run, not 1.35, the collected-elements
+  counter read on the first drop; 12 to 18 days, two drops likely, not 9 to 13.
+- **M7, the scope:** page-sequences with columns of unequal width (`fox:column-widths`) are read eagerly; `RestartAtLM`
+  and the side-float edges (CR-023, CR-033, CR-034) are among the readers and get tests.
+
+**Low:** L1 (line numbers moved with CR-098; re-cited as built), L2 (§2.1's mechanism, the conclusion right), L6 (a
+table beside a band is pulled whole) and L7 (the digest to hash the settled prefix and the registry's state) are
+taken. L3, L4, L5 and L8 confirm §4.7, §4.4, §3.1 and the finish flags.
+
+**The first build's scope, revised:** D for re-reads only, and not in a page-sequence with a `last` or `only` page
+master, page-master-by-content parts, unequal columns, a `span="all"` flow child, or a `fox:wrap` container in a cell;
+not under an element-list observer unless forced.
