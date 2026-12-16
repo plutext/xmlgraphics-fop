@@ -399,6 +399,18 @@ its position's space-before and line-height as it sets them: its foot test is th
 below Word's; its pitch question, open in its register. Test case 10 pins the rule (a band the fourth line crosses
 by its leading only, full width; the eleventh beside the container by its box).
 
+*Corrected 2026-12-16 (`fop/CR-104`, Enterprise CR-001 §6.6 item 127):* the sentence above on docx4j's line manager
+has the sign wrong for Word mode as the fork has it. Since `fop/CR-031` moved Word mode into the fork and
+`fop/CR-041` moved its leading behind the break, a Word-mode line's box is Word's line box: its `spaceBefore` the
+font's line gap above the text, inside the box, and its `spaceAfter` the auto multiple's extra, which the box leaves
+out and the line manager emits after the break as a `LeadingGlue`. The box begins at the line's top as Word draws it,
+so the foot test, still taking `-getSpaceAfter()` above the box, read every Word-mode line spaced by a multiple above
+1 one leading *above* Word's, not below: a line whose top lay within that leading below the foot was set beside the
+float or band, narrowed (ndb d94268aa8a, 0354a8143c, 3cb3ce78a0, 1.897pt at Arial 11 x 1.15). `fop/CR-104` marks such
+a line's position (`LineLayoutManager.LineBreakPosition.isLeadingOutOfBox()`) and reads its top at its box's top.
+FOP's own lines keep their leading inside the box and the rule as built, and test case 10, FOP's own lines, still
+pins it; single-spaced Word-mode lines have no space-after and are unchanged.
+
 **11.4 Two defects from the docx4j session's r31 run of the probes (2026-10-15), fixed.** It rendered the probes
 through docx4j with `fox:wrap` written (its CR-032 phase 5 candidate) and read them against Word's lines
 (`~/fidelity-cr030/readings/2026-10-15-picture-page-square-r31-cand.txt`; reproducers under
