@@ -70,8 +70,9 @@
  * §7); and a drawing placed from its paragraph not placed by the first page's scan from a holder past a band's foot,
  * taken up again on the page its holder lands on, its paragraph's origin recorded where it is settled, and a capped
  * band's row kept in the armed set (fop/CR-101); a kept drawing moved up no further than its anchor's first line,
- * and not moved onto a page its anchor's first line lies past (fop/CR-102). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * and not moved onto a page its anchor's first line lies past (fop/CR-102); and a Word-mode line whose box leaves its
+ * leading out read at a float's or a band's foot from the box's top, not a space-after above it (fop/CR-104). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -2392,7 +2393,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
             int edgeWidth = widthUpToNextBox(elementIdx);
             // A line lies below the foot when its line box does, which a word processor draws with the line's
             // leading above its text: the box begins a half-leading above FOP's, whose leading is split around
-            // the text (CR-024 §11.3, Word's readings of 2026-10-15)
+            // the text (CR-024 §11.3, Word's readings of 2026-10-15). A Word-mode line's box is already that line
+            // box, its auto multiple's extra after it as leading glue, so it begins at the box's top (fop/CR-104)
             int textOffset = lineBoxTopOffsetOfNextBox(elementIdx);
             // A block-level FO whose clear names the float's side must not sit beside it: the break before its
             // first box is the float's edge too, and deactivateNode keeps the float's foot as the height the
@@ -4385,14 +4387,22 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
     /**
      * Where the line box of the first box after this break begins, relative to the box's top, as a word processor
      * draws the line: its leading above its text, so a half-leading above FOP's box, which splits the leading
-     * around the text (the box's space-after, negated); 0 for a box that is no line (CR-024 §11.3).
+     * around the text (the box's space-after, negated); 0 for a box that is no line (CR-024 §11.3). And 0 for a
+     * Word-mode line whose box leaves its leading out (fop/CR-104): that box is already Word's line box, the font's
+     * line gap above the text inside it, and the auto multiple's extra, its space-after, which Word puts below the
+     * text, follows the break after it as leading glue. Read a space-after above the box, such a line was taken that
+     * far high, and set beside a float or a band whose foot its top lies below (ndb d94268aa8a, 0354a8143c,
+     * 3cb3ce78a0; Enterprise CR-001 §6.6 item 127).
      */
     private int lineBoxTopOffsetOfNextBox(int elementIdx) {
         for (int i = elementIdx; i < par.size(); i++) {
             KnuthElement e = getElement(i);
             if (e.isBox() && e.getWidth() > 0) {
                 LineLayoutManager.LineBreakPosition line = lineOf(e.getPosition());
-                return line == null ? 0 : -line.getSpaceAfter();
+                if (line == null || line.isLeadingOutOfBox()) {
+                    return 0;
+                }
+                return -line.getSpaceAfter();
             }
         }
         return 0;
@@ -4448,7 +4458,8 @@ class PageBreakingAlgorithm extends BreakingAlgorithm {
                 floatHeight = Math.min(floatHeight, edge);
             } else if (edge + floatEdgeTextOffset >= floatHeight) {
                 // the next line's box, as a word processor draws it, lies below the foot: it stays where it is,
-                // and the content after the edge starts at its top (CR-024 §11.3)
+                // and the content after the edge starts at its top (CR-024 §11.3); a Word-mode line's box is that
+                // box already, its leading below the text out of it (fop/CR-104)
                 floatClearance = 0;
                 floatHeight = edge;
             } else {
