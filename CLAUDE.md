@@ -217,6 +217,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 16:30 (AEDT). **On Jason's word ("merge CR-103 phase 2"): `fop/CR-103` phase 2 is MERGED to
+`2.12-docx4j.5` at f6f72e5cd (a merge commit), record 042e73fe1. `.5` holds CR-098 to CR-103, 55 capabilities
+(`region-lines-wrap` the 55th); local past origin's dd3c3c2a6, the push Jason's.**
+- **The merged head:** CI 4611/0 on r7910; its core jar r166's in all 2857 entries. **x888 to x891 on r166 are the
+  fork's baselines.** The worktree `../fop-cr103-wt` is removed; the branch is kept, local.
+- **Registry:** done, with a re-baseline at 042e73fe1, and `.5` retitled "CR-098 to CR-103"; sent to
+  docx4j-portfolio-9e.
+- **`fop/CR-104`** (item 127) is GATED PASS on r167: fs122 in four pairs, up only, d94268aa8a, 0354a8143c, 3cb3ce78a0,
+  2189 and 8371; both Words agree with the rule. Branch `CR-104-word-line-top-at-foot`, worktree `../fop-cr104-wt`,
+  head 563b06783.
+  - **Its merge is Jason's.** It is a merge commit onto `.5`, which now holds CR-103. Expect conflicts in
+    `PageBreakingAlgorithm`'s change notice, the README rows and the `.5` note; resolve them, then run CI and a combined
+    drop's pre-check before recording.
+- **Open, Jason's:**
+  - CR-103 phase 3 (cell wrap: 5936, item 114, fz316, fz336) for `.5` or not;
+  - the push of `.5`;
+  - then `.5`'s release (plan step 4), and docx4j's move to `.5` with `narrowBoxAsObstacle` on (step 5).
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 15:20 (AEDT). **Two fork CRs are built and on their branches; their merges are Jason's.**
 - **`fop/CR-103` phase 2** (header and footer lines wrap round marked drawings; capability `region-lines-wrap`, the
   55th) is **GATED PASS** by docx4j-76 on drop r166:
