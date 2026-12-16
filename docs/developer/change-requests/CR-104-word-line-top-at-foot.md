@@ -1,7 +1,8 @@
 # CR-104: a Word-mode line's top at a float's or band's foot
 
-- **Status:** PROPOSED, nothing built. Written on Jason's word here on 2026-12-16: "The d94268aa8a trio: please write
-  fop/CR-104". The build, its branch and the release line are his decisions (§8).
+- **Status:** IN PROGRESS: ORDERED by Jason here on 2026-12-16, "CR-104 decisions as recommended" (§8.1): built on
+  `2.12-docx4j.5` beside `fop/CR-103`, a Word-mode flag on the line's position, docx4j-76's Word probe in parallel.
+  Written on his word the same day ("The d94268aa8a trio: please write fop/CR-104").
 - **Serves:** Enterprise CR-001 §6.6 item 127, recorded by docx4j-76 at Enterprise ad86bec with this session's
   wording. ndb d94268aa8a, 0354a8143c and 3cb3ce78a0, one template; docx4j-76's plan-step-2 list (CR-096 §8's "the
   obstacle form in place of the float spacer", 65 points between them), which docx4j-76 handed here as a renderer
@@ -9,7 +10,7 @@
 - **Capability:** none. It corrects the fork's own foot test (`fop/CR-024` §11.3) for Word mode's lines. docx4j writes
   nothing new and has nothing to change.
 - **Upstream:** none. The rule is the fork's, and the line box it misreads is Word mode's.
-- **Registry:** `fop/CR-104`, proposed.
+- **Registry:** `fop/CR-104`, in_progress.
 
 ## 1. The case
 
@@ -156,3 +157,13 @@ of either wants the other rebased only in `PageBreakingAlgorithm`'s change notic
    built anyway.
 4. **The Word-mode marker:** an explicit flag on `LineBreakPosition`, not the overlay's width test (§3). Recommended:
    the flag.
+
+### 8.1 Decided, 2026-12-16
+
+Jason, here: "CR-104 decisions as recommended".
+1. **Build it.**
+2. **docx4j-76's Word probe, in parallel:** lines spaced 1.15, 1.5 and 2, with tops 0.5, 1, 2 and 3pt below a float's
+   foot and below a band's foot, on both Words. If it disagrees, the change is revised before the merge.
+3. **On `2.12-docx4j.5`,** beside `fop/CR-103`.
+4. **An explicit flag on `LineBreakPosition`,** set where Word mode moves the line's leading out of its box, read by
+   the foot test.
