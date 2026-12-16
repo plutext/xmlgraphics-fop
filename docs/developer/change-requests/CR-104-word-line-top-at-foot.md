@@ -198,8 +198,15 @@ The five Word-mode multiple cases fail on the branch's base code. CR-024's test 
 CI's command: 4551/0, checkstyle 0, spotbugs 0 (r7910, cr104-full).
 
 **Drop r167** (core sha256 cec6f3c0...; events and util as `.4`'s). Against r162's core, only `PageBreakingAlgorithm`
-and `LineLayoutManager` (and their inner classes) differ. Its corpus pre-check and docx4j-76's gate follow
-docx4j-76's gates on `fop/CR-103`'s r166.
+and `LineLayoutManager` (and their inner classes) differ. Its pre-check, fs115 on r162 against r167, the four
+corpora (04:07 to 04:35 UTC), moved three documents besides 11875's time field, the same in both forms. Each moved to
+Word's lines:
+- real3 4253: "RNC 112-10143-6" from x 240.8 to 85.0, Word's 85.0;
+- real2 2189: page 3's URL line breaks where Word's does (lines at Word's place 23 to 25);
+- real3 8371: page 49's caption full width at 316.9 (Word 317.1), and the pages after it follow (lines at Word's place
+  1507 to 1797, of Word's 2018).
+
+docx4j-76's gate follows on fs122 (x892 to x899).
 
 **Word's rounds wordtop1 and wordtop2** (docx4j-76, Word for Mac; Windows on the bridge): §8.1's probe.
 - Lines spaced 1.15, 1.5 and 2, the third line's box top placed 0.5pt above and 0.5, 1, 2 and 3pt below the foot:
