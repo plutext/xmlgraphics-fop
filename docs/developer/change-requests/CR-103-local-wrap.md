@@ -205,7 +205,8 @@ From the docx (DrawingML `wp:anchor`, VML `w10:wrap`, `w:tblpPr`) and Word for M
     needs only docx4j's two steps (VML wrap read as a wrap; the picture marked). **Inferred, not run.**
 - **689964b1d8** (CR-096 §5: its share of 62 points). 24 outer cells hold nested floating tables, each followed only
   by an empty paragraph. One cell holds two tables 197.25pt wide, the second with `tblpXSpec="right"` and
-  `tblpYSpec="center"`. `settings.xml` states no compatibility mode. No text is set beside any of them.
+  `tblpYSpec="center"`. `settings.xml` states no compatibility mode (corrected by docx4j-76's celltable2: the original and the re-save are
+  mode 15). No text is set beside any of them.
   - **Needs:** the pair side by side (docx4j's placement), the row grown to the lower table's foot, and the empty
     paragraph placed by the 18pt rule.
   - docx4j's positioned containers with its own `growRowToContain` might reach it with no fork work. **Inferred, not
@@ -1072,3 +1073,73 @@ in a nested table, now in decision 4. On 6 and 9 it asks for finding 3's wording
 decisions: fixed shapes, fs118 under `cell-wrap`, and the cap's page height. They are decisions 12, 13 and 14.
 
 **Disputed:** nothing. One finding is taken in part (14, the arithmetic of its total).
+
+## 12. As built, phase 2 (in progress)
+
+On branch `CR-103-local-wrap`, cut from `2.12-docx4j.5` at e2f9841dc. Each increment was built by an agent from this
+design and checked here (its diff read, CI's command on r7910). The drops are this session's.
+
+**Increment 2.0, `BandGeometry`** (151ccb640): `PageBreaker`'s active-bands and next-event queries, `Obstacle`'s
+free-segments combination and CR-087's band reading moved into one class, verbatim. The only rewritten line is
+`nextEvent`'s fallback, which now takes the foot passed in: the same expression `bodyFoot()` returns.
+- CI's command: 4568/0, checkstyle 0, spotbugs 0.
+- Drop r163 (core sha256 5715531a...).
+- Pre-check, fs115 on r162 against r163 over the four corpora: 555 of 556 the same in both forms, 11875 by its time.
+- **Gated by docx4j-76:** control x876/x877 against x856/x857 and candidate x878/x879 against x858/x859. Each was 0
+  changed, apart from ndb's three date-field documents by the UTC day; events equal.
+
+**Increment 2.1, the context and registration** (a98f0cf78):
+- `WrapContext`;
+- the marker noted at bind on the nearest `TableCell` or `StaticContent`;
+- the registration walk stopping at a cell and at a text box's container;
+- every `fox:wrap` container in a cell kept off the page's registry and flag, in both modes (§3.2's fault). The eight
+  `LocalWrapTestCase` cell cases fail on the old code.
+- CI 4571/0.
+
+**Increment 2.2, the running height** (669679502): frames through `BlockStackingLayoutManager`, the region's loop and
+`ListItemLayoutManager`, guarded on a field, so every document without a context takes today's path. Each junction
+is resolved by `SpaceResolver` itself on a copy of the frames' lists. A check mode
+(`-Dorg.apache.fop.layoutmgr.wrapContextCheck=true|all`) compares each predicted top with the resolved list.
+- CI 4579/0.
+- Drop r164 (core sha256 0df0fcdd...). With the check at `all` (a context for every Word-mode region), fs115 over the
+  four corpora was layout-identical to r163, apart from 5361 and 11875 by their times. No predicted top differed.
+- **The check's 191 "no predicted top" warnings** were traced to real's 1660 and 10905: every one is docx4j's soft
+  return in a header, an empty block of no height inside an inline. 2.3 exempts them.
+
+**Increment 2.3, the line driver** (724c5326c):
+- a region's lines in visual lines of one segment or more beside its bands;
+- the 18pt floor for a paragraph of white space;
+- a line with no room, or whose first word fits no segment, dropped to the band's foot, the drop in its box;
+- each visual line's foot the next one's top;
+- no emergency break beside a band;
+- soft returns continuing the visual line's set;
+- the tab origin and the segments' alignment as Word's round regionwrap1 has them.
+- `RegionLinesWrapTestCase`: 17 tests, 14 of which fail with the driver off. Every probe line within 0.5pt of Word's:
+  fz49, fz50, fz112, fz140, fz321, fz322, fz327 to fz329.
+- CI 4596/0.
+- Drop r165 (core sha256 6a27b9da...). Its pre-check against r163 is running.
+- **Limits as built:**
+  - a paragraph holding both a CR-087 container and a marked band keeps CR-087's path;
+  - room is asked with the block's line box;
+  - blocks of height inside inlines get no top;
+  - a holder with its own spacing is placed a space out;
+  - shading and borders beside a band stay whole (P2);
+  - right to left is not handled.
+
+**Word's rounds since §8** (docx4j-76; Word for Mac, then Windows on the bridge, the two agreeing within 0.3pt):
+- **regionwrap1** (fz320 to fz330):
+  - **P1:** a header's tab stops are measured from the margin, those under the picture are skipped, and a tab with no
+    stop left on its line wraps (fz320 to fz322), as fb50-leading in the body.
+  - **P9:** a page-anchored shape in a header or a footer wraps the region's text exactly as a paragraph-anchored one
+    at the same place (fz323 to fz326). Under decision 12, region-before's page-anchored shapes come in as a
+    follow-up increment; region-after's stay out.
+  - **P10:** each segment centres its own text, and a visual line fills its segments in order (fz327 to fz330).
+- **celltable2** (fz331 to fz339), for phase 3: two floating tables nested in a cell sit side by side at the anchor's
+  top, `tblpYSpec` is ignored there, the row grows to the taller, and text after them is set in the gap between.
+
+**Decision 4's trials, on released capabilities** (docx4j-76, gated):
+- 3cccdeb956's header cell lines, from x 72 to 258.40 (Word 258.82), on `static-content-wrap` (docx4j 08ceb7c88);
+- 689964b1d8's pair as one row of a layout table, its max dy 62.81 to 2.62pt (docx4j e2807baac).
+
+Phase 3's cell wrap would add text beside a float in a cell: 5936's lines beside its photo (item 114), fz316 and
+fz336.
