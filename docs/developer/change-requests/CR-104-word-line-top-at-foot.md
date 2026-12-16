@@ -206,7 +206,24 @@ Word's lines:
 - real3 8371: page 49's caption full width at 316.9 (Word 317.1), and the pages after it follow (lines at Word's place
   1507 to 1797, of Word's 2018).
 
-docx4j-76's gate follows on fs122 (x892 to x899).
+### 9.1 The gate, 2026-12-16
+
+docx4j-76 on r7910, drop r167, on today's docx4j (fs122), in four pairs:
+- **Baseline x892/x893** (fs122 on r162 against x886/x887 on r161): 0 changed in every set, so CR-102's default form
+  is inert on today's classes too.
+- **Default x894/x895** (fs122 on r167 against x892/x893): events equal. Movers, all up:
+  - real2 2189: 0.8704 to 0.9074;
+  - real3 8371: 0.9929 to 0.9951;
+  - ndb d94268aa8a: 0.8909 to 0.9636;
+  - 0354a8143c: 0.9455 to 1.0;
+  - 3cb3ce78a0: 0.9688 to 1.0.
+  Everything else is 0, the probes included. real3 4253, a mover in the fs115 pre-check, doesn't move on fs122.
+- **Narrow x896/x897 and x898/x899:**
+  - the same five up, plus real2 7046 (0.9087 to 0.913);
+  - its three existing overflowing containers are each reported once more (bcov 219 to 222), at the same positions
+    and by the same amounts: one more layout pass, not a new overflow.
+- **Nothing down. x894/x895 and x898/x899 on r167 are the branch's baselines.** Enterprise §6.6 item 127 records it
+  (docx4j-76). The merge is Jason's.
 
 **Word's rounds wordtop1 and wordtop2** (docx4j-76, Word for Mac; Windows on the bridge): §8.1's probe.
 - Lines spaced 1.15, 1.5 and 2, the third line's box top placed 0.5pt above and 0.5, 1, 2 and 3pt below the foot:
