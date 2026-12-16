@@ -1,8 +1,9 @@
 # CR-104: a Word-mode line's top at a float's or band's foot
 
-- **Status:** IN PROGRESS: ORDERED by Jason here on 2026-12-16, "CR-104 decisions as recommended" (§8.1): built on
-  `2.12-docx4j.5` beside `fop/CR-103`, a Word-mode flag on the line's position, docx4j-76's Word probe in parallel.
-  Written on his word the same day ("The d94268aa8a trio: please write fop/CR-104").
+- **Status:** MERGED to `2.12-docx4j.5` at 8f210c6cf on 2026-12-16 (a merge commit), on Jason's word here
+  ("merging CR-104"), after docx4j-76's gate on drop r167 (§9.1) and the merged head's on r168 (§9.2). Unreleased.
+  Ordered the same day ("CR-104 decisions as recommended", §8.1), after it was written on his word ("The d94268aa8a
+  trio: please write fop/CR-104"). Built on branch `CR-104-word-line-top-at-foot`, cut from `.5` at e518d2c93.
 - **Serves:** Enterprise CR-001 §6.6 item 127, recorded by docx4j-76 at Enterprise ad86bec with this session's
   wording. ndb d94268aa8a, 0354a8143c and 3cb3ce78a0, one template; docx4j-76's plan-step-2 list (CR-096 §8's "the
   obstacle form in place of the float spacer", 65 points between them), which docx4j-76 handed here as a renderer
@@ -10,7 +11,7 @@
 - **Capability:** none. It corrects the fork's own foot test (`fop/CR-024` §11.3) for Word mode's lines. docx4j writes
   nothing new and has nothing to change.
 - **Upstream:** none. The rule is the fork's, and the line box it misreads is Word mode's.
-- **Registry:** `fop/CR-104`, in_progress.
+- **Registry:** `fop/CR-104`, done.
 
 ## 1. The case
 
@@ -234,3 +235,23 @@ on every narrowed-or-full decision; docx4j fd4306a6a): §8.1's probe.
   box's top, which is the change as built.**
 - Set A (fz340 to fz354) missed the boundary: Word placed its picture 40pt above its paragraph for a −20pt offset.
   That's a side finding, unmeasured, not this CR's.
+
+### 9.2 The merge, 2026-12-16
+
+- Merged to `2.12-docx4j.5` at 8f210c6cf (a merge commit) on Jason's word here ("merging CR-104"), onto `.5` holding
+  `fop/CR-103` phase 2 since f6f72e5cd. The conflicts were the change notice of `LineLayoutManager` (both CRs'
+  sentences kept), the README's rows and the `.5` note's entries (both kept, CR-103's then CR-104's); no code
+  conflicted.
+- The merged head on r7910: CI's command 4618 tests, 0 failures, checkstyle 0, spotbugs 0 (CR-103's 4611 and this
+  CR's 7).
+- **Combined drop r168** (core sha256 693a8456...; events and util r166's). Against r166's core only
+  `PageBreakingAlgorithm` and `LineLayoutManager` differ.
+- **Pre-check,** fs115 on r166 against r168, the four corpora: in both forms exactly this CR's fs115 movers (real2 2189,
+  real3 8371, real3 4253) and 11875 by its time.
+- **docx4j-76's gate on r168:**
+  - control x900/x901 (fs122 against x888/x889 on r166): up only, 2189, 8371, d94268aa8a, 0354a8143c and 3cb3ce78a0;
+    nothing else changed; events equal.
+  - candidate x902/x903 (fs123 against x890/x891): the same five. `fop/CR-103`'s movers are unmoved; events equal.
+- So the merged head is `fop/CR-103`'s gate plus this CR's, nothing between them. **x900 to x903 on r168 are the
+  fork's baselines.**
+- The worktree `../fop-cr104-wt` is removed; the branch is kept, local.
