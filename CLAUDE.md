@@ -217,6 +217,33 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 15:20 (AEDT). **Two fork CRs are built and on their branches; their merges are Jason's.**
+- **`fop/CR-103` phase 2** (header and footer lines wrap round marked drawings; capability `region-lines-wrap`, the
+  55th) is **GATED PASS** by docx4j-76 on drop r166:
+  - control x888/x889: 0 changed;
+  - candidate x890/x891 (docx4j's writer side, docx4j 33f1cc251): nothing down, 28edf41599 to 1.0, 715d3d2b67 to
+    Word's place.
+  - Branch `CR-103-local-wrap`, worktree `../fop-cr103-wt`, head 02358da30.
+  - Increments 2.0 to 2.5 plus 2.4b (page-anchored header shapes); each was built by an agent, its diff checked here,
+    CI on r7910 (4611/0 at 2.5).
+  - CR-103 §12 records the build and §12.1 the gate. x888/x889 and x890/x891 on r166 are the branch's baselines.
+  - Phase 3 (cell wrap) is not built. Decision 4's trials put 3cccdeb956 and 689964b1d8 in docx4j's reach, which
+    leaves real3 5936 and two probe shapes. Whether `.5` takes phase 3 is Jason's.
+- **`fop/CR-104`** (Enterprise §6.6 item 127; ordered "CR-104 decisions as recommended"):
+  - a Word-mode line's top at a float's or band's foot is its box's top;
+  - branch `CR-104-word-line-top-at-foot`, worktree `../fop-cr104-wt`, code 6b3f9eda0, docs a0ea73d39;
+  - drop r167, CI 4551/0;
+  - Word's wordtop1 and wordtop2 agree (Mac).
+  - Now: my fs115 pre-check, r162 against r167, queued after docx4j-76's gates; then docx4j-76's four pairs on fs122
+    (x892 to x899).
+- **At the merges:** each CR's head block (merged, Registry done), the `.5` note's gate lines, and the registry with
+  its re-baselines and `.5`'s title.
+- **Watch the waits on r7910:** a `pgrep -f` pattern in a `bash -c` string can match its own command line. Keep the
+  pattern in a script file (`/data/fidelity/fork/cr103/after-gates.sh`) or bracket it.
+- **The stray `rm -rf /data`** (local, harmless) was reported to Jason; memory `deletion-commands-rule`.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 10:50 (AEDT). **Jason decided CR-103 here: "decision 5: .5 will include this, and possibly
 phase 3 as well. other decisions as recommended" (CR-103 §9.1, e2f9841dc).**
 - **CR-096 phase 2 is ORDERED for `.5`:**
