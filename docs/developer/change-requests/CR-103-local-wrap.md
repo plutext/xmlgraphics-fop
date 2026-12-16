@@ -1,9 +1,10 @@
 # CR-103: a wrapped shape narrows the lines of a header, a footer or a table cell (CR-096 phases 2 and 3)
 
-- **Status:** IN PROGRESS: phase 2 ORDERED on 2026-12-16 by Jason here, for `2.12-docx4j.5` ("decision 5: .5 will
-  include this, and possibly phase 3 as well. other decisions as recommended"; §9.1). Nothing built yet. The design
-  was ordered the same day ("do step 3; have phase 3 join the review") and reviewed independently before any build,
-  as CR-050, CR-081, CR-093 and CR-099 were (§11). Phase 3 is a fork CR of its own after phase 2's gate.
+- **Status:** Phase 2 MERGED to `2.12-docx4j.5` at f6f72e5cd on 2026-12-16 (a merge commit), on Jason's word here
+  ("merge CR-103 phase 2"), after docx4j-76's gate on drop r166 (§12.1). Unreleased. Ordered the same day ("decision
+  5: .5 will include this, and possibly phase 3 as well. other decisions as recommended"; §9.1), after the design
+  ("do step 3; have phase 3 join the review"), reviewed independently before any build (§11). Built on branch
+  `CR-103-local-wrap`, cut from `.5` at e2f9841dc (§12). Phase 3 is not built: a fork CR of its own if ordered.
 - **Serves:** Enterprise CR-001 §6.6:
   - item 114 (a cell's text round an object anchored in it; "neither for now", 2026-12-11; §9, decision 4);
   - item 119's remainder (`fop/CR-087` narrows the holder's own block only, sets no line below a band and lays `both`
@@ -11,10 +12,10 @@
   - item 123, through the region-shape record it shares with `fop/CR-093` (§4.15).
 
   Also CR-096 phases 2 and 3 ("the local way", CR-096 §4.1 and §4.3), and the bench points of §2.4.
-- **Capability (when built):** `region-lines-wrap` (phase 2) and `cell-wrap` (phase 3), the next numbers after
-  `.5`'s. docx4j writes the opt-in marker of §4.2 only under them.
+- **Capability:** `region-lines-wrap` (phase 2, the 55th); `cell-wrap` proposed for phase 3. docx4j writes the opt-in
+  marker of §4.2 only under them.
 - **Upstream:** none. Apache FOP has no obstacles (`fop/CR-024`), and its static content and cells know no wrap.
-- **Registry:** `fop/CR-103`, in_progress.
+- **Registry:** `fop/CR-103`, done (phase 2).
 
 **Revised 2026-12-16 after the independent review** (§11; a Fable agent that didn't write the design, read-only).
 Each finding was checked against the code before it was taken. What changed:
@@ -1178,6 +1179,21 @@ page-anchored one, a cell's, a `margin-y` one and text boxes are not.
     docx4j's glyph widths (a word more fits a segment), as does fz329's.
   - fz49 to fz51 and fz328: 1.0 before and after.
 - **x888/x889 and x890/x891 on r166 are the branch's baselines.** The merge is Jason's.
+
+### 12.2 The merge, 2026-12-16
+
+- Merged to `2.12-docx4j.5` at f6f72e5cd (a merge commit) on Jason's word here ("merge CR-103 phase 2"). The merged
+  code is the branch's byte for byte.
+- The merged head on r7910: CI's command 4611 tests, 0 failures, checkstyle 0, spotbugs 0. Its core jar is r166's in
+  all 2857 entries, so docx4j-76's gates on r166 are the head's.
+- **x888/x889 and x890/x891 on r166 are the fork's baselines.**
+- The worktree `../fop-cr103-wt` is removed; the branch is kept, local.
+- Open, not ordered:
+  - phase 3, the cell wrap (real3 5936, item 114; fz316, fz336); its case for `.5` is Jason's;
+  - P2 (fills and borders per segment);
+  - P3 (several bands above their holders);
+  - text boxes and VML in docx4j's writer side;
+  - right to left.
 
 **Word's rounds since §8** (docx4j-76; Word for Mac, then Windows on the bridge, the two agreeing within 0.3pt):
 - **regionwrap1** (fz320 to fz330):
