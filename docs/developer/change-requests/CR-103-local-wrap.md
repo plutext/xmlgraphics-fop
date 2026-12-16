@@ -1075,7 +1075,7 @@ decisions: fixed shapes, fs118 under `cell-wrap`, and the cap's page height. The
 
 **Disputed:** nothing. One finding is taken in part (14, the arithmetic of its total).
 
-## 12. As built, phase 2 (in progress)
+## 12. As built, phase 2
 
 On branch `CR-103-local-wrap`, cut from `2.12-docx4j.5` at e2f9841dc. Each increment was built by an agent from this
 design and checked here (its diff read, CI's command on r7910). The drops are this session's.
@@ -1212,3 +1212,45 @@ page-anchored one, a cell's, a `margin-y` one and text boxes are not.
 
 Phase 3's cell wrap would add text beside a float in a cell: 5936's lines beside its photo (item 114), fz316 and
 fz336.
+
+## 13. Phase 3 left out of `.5`, 2026-12-16
+
+Jason asked here, once phase 2 was merged, "what is your thinking about phase 3?". The answer recommended leaving it
+out of `2.12-docx4j.5`. He agreed: "i agree, we leave phase 3 out. add this reasoning to the CR."
+
+**What phase 3 would buy now.** Its measured value has mostly gone to docx4j, on released capabilities:
+- 1d80defeab: docx4j's fs118 rule (in-cell floating tables with under 18pt beside them, Word's round celltable1);
+- 3cccdeb956: docx4j 08ceb7c88 (`static-content-wrap` in a header's cell);
+- 689964b1d8: docx4j e2807baac (the pair as one row of a layout table).
+
+What is left:
+- real3 5936's one page: five lines Word sets beside a photo in a cell (§6.6 item 114);
+- two probe shapes that no corpus document is known to need: fz316, a narrow nested table with text beside it, and
+  fz336, text in the gap between a pair.
+
+5936 sits in a nested table's cell, the case §11's finding 2 found the fork can't size today (a cell's children get a
+stack limit of 0). So even that page depends on the hardest part of phase 3 coming out right.
+
+**What it would cost:**
+- 8.5 to 14 days of build (§5), and a gate round or two;
+- probes P3 to P8 and P11 first (§8), none of them run;
+- a wider regression surface than phase 2's: cell layout and `computeRowHeights`, which every Word-mode table goes
+  through, though only behind the marker.
+
+**What waiting would cost.** Jason's plan holds `.5`'s release (step 4) until this step, and docx4j 17.3.9 waits on
+`.5`. Everything below is gated and merged, and would wait two to three weeks for one page:
+- `fop/CR-100` to `fop/CR-102`: keep-on-page, which lets docx4j turn `narrowBoxAsObstacle` on with no down;
+- this CR's phase 2: header and footer wrap;
+- `fop/CR-104`: the foot test.
+
+**Recommended instead, and agreed:**
+1. Release `.5` once r168's gate is in and Jason has pushed (step 4). docx4j then moves to `.5` and turns
+   `narrowBoxAsObstacle` on (step 5).
+2. A census on docx4j's side, cheap and read-only. It counts the documents across the four corpora and the ndb bench
+   with a square-wrapped drawing in a table cell that has text beside it, and the points at stake. It also checks
+   whether a docx4j-only approximation, like its layout table for 689964b1d8, reaches 5936.
+3. If the census finds real reach: probes P3 to P8 and P11, then phase 3 built on `2.12-docx4j.6` from this reviewed
+   design, as a fork CR of its own (`cell-wrap`, §9 decisions 8, 13, 14). If it doesn't, item 114 stays open with the
+   census recorded.
+
+Phase 3's design (§4.4, §4.9 to §4.12, §5's rows 3.1 to 3.7) stands, reviewed (§11), for that build.
