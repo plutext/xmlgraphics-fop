@@ -29,7 +29,8 @@
  * hook obstacle-keep-on-page, docx4j:keep-on-page read onto the obstacle (fop/CR-100); and an absolute container with
  * no band of its own, in a paragraph whose drawing was settled on the page, drawn from where the paragraph lay then
  * (fop/CR-101); and a fox:wrap container in a table cell kept off the page's registry, and a marked one in static
- * content registered with its region's wrap context (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
+ * content registered with its region's wrap context, the walk stopping where a line's walk to its context stops, at an
+ * inline-container too (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -816,8 +817,8 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         BlockContainer fo = getBlockContainerFO();
         WrapContext context = fo.isAnchoredBand() ? nearestWrapContext() : null;
         if (context != null) {
-            // fop/CR-103 §4.2: CR-087's rectangle, to the context and never to CR-087's block. Until increment 2.3
-            // (§4.6) nothing reads a context's bands, so such a container narrows no line yet. docx4j writes the marker
+            // fop/CR-103 §4.2: CR-087's rectangle, to the context and never to CR-087's block: the context places its
+            // band from the holder's top and narrows every line of the region it meets (§4.6). docx4j writes the marker
             // in the body's flow only (all four of its call sites, CR-103 §4.2), so no released output moves.
             Obstacle obstacle = linesObstacle(offset, breaker);
             if (obstacle != null) {
@@ -833,9 +834,11 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
      * registers. The walk passes the container's holder, a block-container not absolutely positioned, and stops at a
      * table cell, whose context phase 3 makes, so that before it a container in a header's cell keeps CR-087's lines
      * (review finding 1: the region's context would place its band from a holder the region never sees, the table
-     * reaching the region as step boxes); at any other block-container, a text box's, its own reference area; and at
-     * the flow. A static content's manager answers with its context, which it made only in Word mode and where its
-     * static content holds a marked container.
+     * reaching the region as step boxes); at any other block-container, a text box's, its own reference area; at an
+     * inline-container, its own reference area too, where a line's walk to its context stops (WrapContext.contextOf),
+     * so that the two walks agree and a holder there, whose top the region's frames don't see, keeps CR-087's path;
+     * and at the flow. A static content's manager answers with its context, which it made only in Word mode and where
+     * its static content holds a marked container.
      * @return the region's context, or null where the walk stops first or the region has none
      */
     private WrapContext nearestWrapContext() {
@@ -848,8 +851,9 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
                 return ((StaticContentLayoutManager) lm).getWrapContext();
             }
             if (lm instanceof org.apache.fop.layoutmgr.table.TableCellLayoutManager
-                    || lm instanceof BlockContainerLayoutManager || lm instanceof FlowLayoutManager
-                    || lm instanceof PageSequenceLayoutManager) {
+                    || lm instanceof BlockContainerLayoutManager
+                    || lm instanceof org.apache.fop.layoutmgr.inline.InlineContainerLayoutManager
+                    || lm instanceof FlowLayoutManager || lm instanceof PageSequenceLayoutManager) {
                 return null;
             }
         }

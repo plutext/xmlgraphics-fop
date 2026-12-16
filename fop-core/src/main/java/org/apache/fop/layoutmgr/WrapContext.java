@@ -18,7 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: the wrap context, the bands of the word processor's drawings in a header, a footer or a table cell
  * and what they leave that context's lines, owned by its layout manager, and the running height of its collection,
- * with its check mode (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
+ * with its check mode; and the bands placed as rows from their holders' tops, for the lines (fop/CR-103). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -66,8 +67,13 @@ import org.apache.fop.layoutmgr.table.TableCellLayoutManager;
  * top is compared with the height before that manager's first element in the resolved list (in a list item's label
  * and body, from the item's top, as they are laid). Any difference, a holder met outside the frames, or a line
  * manager of the context's with no prediction (a frame missed) is logged and kept. Off, it costs nothing.</p>
- * <p>Nothing reads the bands yet: the rows stay empty until increment 2.3 places the registered rectangles, each at
- * its holder's top here plus its own, and narrows the lines (§4.6).</p>
+ * <p><b>The bands</b> (increment 2.3, §4.6). A registered rectangle is placed once, as its container registers: its
+ * band's top and foot are its holder's top in the context plus its own (CR-087's rectangle hangs from its holder), its
+ * room in the context's column, the region's content width. It is placed as a row ({@link Obstacle#row}), the side rule
+ * read as the page breaker reads it, so that a band with text on both sides leaves the lines its free segments. The
+ * line managers of the context read the rows through {@link #getGeometry}, each visual line asking for its room
+ * (WordLineLayoutManager). A band is placed from where its holder lies when it is met, and doesn't follow a holder its
+ * own wrap moves, as Word places a drawing once (I, fz139; CR-050's rule).</p>
  */
 public final class WrapContext {
 
@@ -79,12 +85,18 @@ public final class WrapContext {
      */
     public static final String CHECK_PROPERTY = "org.apache.fop.layoutmgr.wrapContextCheck";
 
+    /**
+     * fop/CR-103 §4.6: the system property that, set to {@code off}, keeps a context's bands from its lines, as before
+     * increment 2.3: the bands are placed, and no line reads them. For the tests, to show what the line driver does.
+     */
+    public static final String LINES_PROPERTY = "org.apache.fop.layoutmgr.wrapContextLines";
+
     private static final Log LOG = LogFactory.getLog(WrapContext.class);
 
     /** the layout manager that owns the context: a static content's (or, in phase 3, a table cell's) */
     private final LayoutManager owner;
 
-    /** the bands' rows, in the context's coordinates; empty until increment 2.3 places them */
+    /** the bands' rows, in the context's coordinates: those of {@link #placed} that are placed, in the same order */
     private final List<int[]> rows = new ArrayList<int[]>();
 
     private final BandGeometry geometry = new BandGeometry(rows);
@@ -94,6 +106,12 @@ public final class WrapContext {
 
     /** each registered obstacle's holder's top in the context, by the obstacles' index; null where none was known */
     private final List<Integer> holderTops = new ArrayList<Integer>();
+
+    /**
+     * each registered obstacle's band, as a row in the context, by the obstacles' index; null where it isn't placed:
+     * its holder's top unknown, or its room outside the context's column
+     */
+    private final List<int[]> placed = new ArrayList<int[]>();
 
     /** the frames of the managers collecting now, outermost first */
     private final List<Frame> frames = new ArrayList<Frame>();
@@ -114,7 +132,8 @@ public final class WrapContext {
     private final List<String> mismatches = new ArrayList<String>();
 
     // TODO fop/CR-103 increment 2.4 (§4.8): the bands settled by pass 1, keyed by the container's FO node, which stays
-    // the same across the layout managers made again for pass 2.
+    // the same across the layout managers made again for pass 2; until then each band is placed in the one pass, as its
+    // container registers (place).
 
     /**
      * @param owner the layout manager that owns the context
@@ -153,16 +172,67 @@ public final class WrapContext {
      */
     public void register(Obstacle obstacle) {
         Integer holderTop = holderMet(obstacle.getLayoutManager().getParent());
+        int[] row = holderTop == null ? null : place(obstacle, holderTop.intValue());
         FONode node = obstacle.getLayoutManager().getFObj();
+        boolean replaced = false;
         for (int i = 0; i < obstacles.size(); i++) {
             if (obstacles.get(i).getLayoutManager().getFObj() == node) {
                 obstacles.set(i, obstacle);
                 holderTops.set(i, holderTop);
-                return;
+                placed.set(i, row);
+                replaced = true;
+                break;
             }
         }
-        obstacles.add(obstacle);
-        holderTops.add(holderTop);
+        if (!replaced) {
+            obstacles.add(obstacle);
+            holderTops.add(holderTop);
+            placed.add(row);
+        }
+        rows.clear();
+        for (int[] r : placed) {
+            if (r != null) {
+                rows.add(r);
+            }
+        }
+    }
+
+    /**
+     * fop/CR-103 §4.6: an obstacle's band as a row in the context, placed from its holder's top. Its top and foot are
+     * the holder's top plus the rectangle's band ({@link Obstacle#getBandTop}, {@link Obstacle#getBandBottom}); its
+     * room is in the context's column, the owner's content width, from the column's start, where CR-087's rectangle
+     * is (the holder's reference area's start plus its start-indent); its side rule as the page breaker takes it
+     * ({@link Obstacle#intrusionsIn}), a band leaving no room on the side its rule names clearing the column, so that
+     * the lines go below it (R4, fz50), and a square band on both sides leaving the free segments beside it (J, fz140).
+     * <p>The band is placed once, here, where the holder lies when it is met. A band reaching above its holder (a
+     * negative top, or a distance before greater than its top) narrows only the lines broken after it is placed: those
+     * after its holder.</p>
+     * @param obstacle the registered obstacle
+     * @param holderTop its holder's top in the context
+     * @return the row, or null where the room lies outside the column
+     */
+    private int[] place(Obstacle obstacle, int holderTop) {
+        // TODO fop/CR-103 increment 2.4 (§4.8): a band whose top is above its holder's (obstacle.getBandTop() < 0)
+        // reaches lines broken before its holder was met, which one pass leaves as they are (fz51: the lines before a
+        // holder 20pt below the band's top are beside it in Word). 2.4 places such a band in a first pass, a muted
+        // collection on managers made again, and the real collection reads it settled from the start.
+        int width = owner.getContentAreaIPD();
+        int[] intrusions = obstacle.intrusionsIn(obstacle.getRoomStart(), obstacle.getRoomEnd(), width);
+        if (width <= 0 || intrusions == null) {
+            return null;
+        }
+        return Obstacle.row(holderTop + obstacle.getBandTop(), holderTop + obstacle.getBandBottom(), intrusions,
+                intrusions[0] + intrusions[1] >= width, obstacle.getRoomStart(), obstacle.getRoomEnd(),
+                obstacle.wrapsBothSides(), width);
+    }
+
+    /**
+     * @return whether a band is placed in the context: its line managers then read their lines' room from it
+     *     (fop/CR-103 §4.6); none, as in a context the check mode's {@code all} made without a marker, lays them out as
+     *     without a context. Always false where {@link #LINES_PROPERTY} is {@code off}
+     */
+    public boolean hasBands() {
+        return !rows.isEmpty() && !"off".equals(System.getProperty(LINES_PROPERTY));
     }
 
     /** @return the obstacles registered with the context, in the order their containers were met */
@@ -200,7 +270,7 @@ public final class WrapContext {
     // ---- the running height (§4.5) ----
 
     /**
-     * The owner's collection begins: no frame is open, and the tops of any collection before are forgotten.
+     * The owner's collection begins: no frame is open, and the tops and bands of any collection before are forgotten.
      */
     void begin() {
         frames.clear();
@@ -208,6 +278,11 @@ public final class WrapContext {
         topOrder.clear();
         checked = 0;
         mismatches.clear();
+        // and the bands of any collection before: each is placed again as its container registers in this one
+        obstacles.clear();
+        holderTops.clear();
+        placed.clear();
+        rows.clear();
     }
 
     /**
@@ -433,7 +508,8 @@ public final class WrapContext {
                     continue;
                 }
                 laid.put(lm, height);
-                if (lm instanceof LineLayoutManager && !tops.containsKey(lm) && contextOf(lm) == this) {
+                if (lm instanceof LineLayoutManager && !tops.containsKey(lm) && contextOf(lm) == this
+                        && !isSoftReturnBlock(lm)) {
                     unpredicted.add(lm);
                 }
                 if (lm instanceof ListItemLayoutManager) {
@@ -446,6 +522,36 @@ public final class WrapContext {
                 height += ((KnuthElement) el).getWidth();
             }
         }
+    }
+
+    /**
+     * fop/CR-103 §4.5: whether a line manager is the lines of a block inside an inline with no content or no line
+     * height: docx4j's soft return (a {@code w:br}), an empty block of 0pt line-height preserving linefeeds inside the
+     * run's {@code fo:inline} (its form in a header: corpus real 15_de-DE_tbl_1660 and 14_pl-PL_tbl_10905, 2.2's
+     * corpus check). No frame reaches a block inside an inline, so its line manager has no predicted top, and the check
+     * doesn't report it as a frame missed: it lays nothing of height, and the paragraph's lines after it are its parent
+     * line manager's, the next sequences of its lines, whose tops go on from the lines before the break (§4.6). A block
+     * inside an inline that holds content of height is still reported (2.2's limit: its lines have no predicted top).
+     * @param lm a line manager
+     * @return whether it is such a block's
+     */
+    private static boolean isSoftReturnBlock(LayoutManager lm) {
+        FObj fo = lm.getFObj();
+        if (!(fo instanceof org.apache.fop.fo.flow.Block)) {
+            return false;
+        }
+        boolean inInline = false;
+        for (FONode n = fo.getParent(); n != null && !(n instanceof org.apache.fop.fo.flow.Block); n = n.getParent()) {
+            if (n instanceof org.apache.fop.fo.flow.InlineLevel) {
+                inInline = true;
+                break;
+            }
+        }
+        if (!inInline) {
+            return false;
+        }
+        org.apache.fop.fo.flow.Block block = (org.apache.fop.fo.flow.Block) fo;
+        return !block.hasChildren() || block.getLineHeight().getOptimum(lm).getLength().getValue(lm) == 0;
     }
 
     private void mismatch(String what) {
@@ -466,11 +572,12 @@ public final class WrapContext {
 
     /**
      * The context a line manager's lines are in, by the walk up the managers: a static content's, where no table
-     * cell, block-container or inline-container, each its own reference area, and no flow comes first.
+     * cell, block-container or inline-container, each its own reference area, and no flow comes first. A marked
+     * container's registration walks up the managers by the same stops (BlockContainerLayoutManager).
      * @param lm a line manager
      * @return its context, or null
      */
-    static WrapContext contextOf(LayoutManager lm) {
+    public static WrapContext contextOf(LayoutManager lm) {
         for (LayoutManager p = lm.getParent(); p != null; p = p.getParent()) {
             if (p instanceof StaticContentLayoutManager) {
                 return ((StaticContentLayoutManager) p).getWrapContext();
