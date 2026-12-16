@@ -38,7 +38,8 @@
  * no overflow reported within the squeeze (fop/CR-071). And hook anchor-lines, a block's docx4j:change-mark on its last
  * line (fop/CR-088). And Word mode's seam for a line whose stretch a table-of-contents leader takes alone, its text
  * kept at its width (fop/CR-091). And, in a page-sequence with obstacles, the lines of a paragraph laid before a
- * restart counted toward its orphans (fop/CR-098). See README.md, "Changes from Apache FOP 2.11". */
+ * restart counted toward its orphans (fop/CR-098). And a line placed in a segment with the band intrusions its area
+ * keeps given, a wrap context's being none (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -351,8 +352,27 @@ public class LineLayoutManager extends InlineStackingLayoutManager
      * @return the line placed in its segment
      */
     LineBreakPosition placedInSegment(LineBreakPosition l, int offset, int width, int dropIndent) {
+        return placedInSegment(l, offset, width, dropIndent, getPSLM().getStartIntrusionAdjustment(),
+                getPSLM().getEndIntrusionAdjustment());
+    }
+
+    /**
+     * A line broken in one of a band's free segments, placed there, with the band's intrusions its area keeps
+     * (fop/CR-103 §4.6): the page's in the body, where the block was narrowed to the widest segment; none in a wrap
+     * context, where the block isn't narrowed and the page's intrusions, read while a region is laid out at the
+     * page's end, are no band of the context's.
+     * @param l the line as broken
+     * @param offset the segment's start, from the content start
+     * @param width the segment's width
+     * @param dropIndent the first-line indent to take back off its start, or 0
+     * @param bandStartIntrusion the start intrusion the block was narrowed by
+     * @param bandEndIntrusion the end intrusion the block was narrowed by
+     * @return the line placed in its segment
+     */
+    LineBreakPosition placedInSegment(LineBreakPosition l, int offset, int width, int dropIndent,
+            int bandStartIntrusion, int bandEndIntrusion) {
         LineBreakPosition p = new PlacedLineBreakPosition(this, l, l.startIndent + offset - dropIndent, width, offset,
-                getPSLM().getStartIntrusionAdjustment(), getPSLM().getEndIntrusionAdjustment());
+                bandStartIntrusion, bandEndIntrusion);
         p.setOverflowsBesideFloat(l.overflowsBesideFloat);
         p.overflowToReport = l.overflowToReport;
         p.overflowLine = l.overflowLine;

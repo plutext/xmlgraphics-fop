@@ -539,6 +539,25 @@ public final class Docx4jFop {
      */
     public static final String OBSTACLE_KEEP_ON_PAGE = "obstacle-keep-on-page";
 
+    /**
+     * Word mode: in a header's or footer's static content, a square-wrapped picture or shape marked
+     * {@code docx4j:anchored-band="word"} narrows the lines of every paragraph of its region whose text crosses its
+     * band, not only its holder's, in one segment or two, as Word lays a header's or footer's text round a wrapped
+     * drawing. A line with no room beside the band, or whose first word fits no segment, is set below it; each segment
+     * aligns its own text; tab stops are measured from the margin, those under the band skipped; a band above its
+     * holder narrows the lines before the holder too, and stays where it was placed, from where its holder lay without
+     * it; and the region's measured extent grows with the wrapped lines. Under this capability docx4j may write the
+     * marker on an absolute {@code fo:block-container} with {@code fox:wrap="square"}, {@code fox:wrap-sides} and
+     * {@code fox:wrap-distances}, in its zero-height holder at its paragraph's start, as {@code static-content-wrap}'s
+     * frames are written; or on a page-anchored ({@code absolute-position="fixed"}) one in a header, not a footer, its
+     * {@code top}, {@code left}, {@code width} and {@code height} stated in absolute lengths. A marked container in a
+     * table cell of the header or footer keeps {@code static-content-wrap}'s lines. Nothing else gates it: the marker
+     * is the opt-in, and released docx4j writes none in static content. A renderer without this capability lays a
+     * marked absolute container as {@code static-content-wrap}'s, its holder's own lines alone narrowed, and runs the
+     * lines under a fixed one. FOP's own mode is unchanged (fop/CR-103, CR-096 phase 2).
+     */
+    public static final String REGION_LINES_WRAP = "region-lines-wrap";
+
     private static final Set<String> CAPABILITIES;
 
     static {
@@ -597,6 +616,7 @@ public final class Docx4jFop {
         caps.add(LEADER_GRID);
         caps.add(EXACT_ADVANCES);
         caps.add(OBSTACLE_KEEP_ON_PAGE);
+        caps.add(REGION_LINES_WRAP);
         CAPABILITIES = Collections.unmodifiableSet(caps);
     }
 

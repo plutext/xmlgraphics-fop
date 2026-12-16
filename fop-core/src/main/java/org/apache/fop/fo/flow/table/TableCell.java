@@ -16,8 +16,9 @@
  */
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.11: hook continuation-display-align, the cell's fox:continuation-display-align (fop/CR-013). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.11: hook continuation-display-align, the cell's fox:continuation-display-align (fop/CR-013); and
+ * whether the cell holds a positioned container with fox:wrap marked docx4j:anchored-band="word", for its wrap
+ * context (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -68,6 +69,9 @@ public class TableCell extends TableFObj implements CommonAccessibilityHolder {
     private boolean blockItemFound;
 
     private boolean hasRetrieveTableMarker;
+
+    /** fop/CR-103: whether a marked container noted itself here */
+    private boolean anchoredBand;
 
     /**
      * Create a TableCell instance with the given {@link FONode}
@@ -273,5 +277,22 @@ public class TableCell extends TableFObj implements CommonAccessibilityHolder {
 
     public boolean hasRetrieveTableMarker() {
         return hasRetrieveTableMarker;
+    }
+
+    /**
+     * fop/CR-103 §4.2: an absolute container with fox:wrap marked {@code docx4j:anchored-band="word"} is held in this
+     * cell, nearer than any other cell or text box, so that in Word mode the cell's layout manager makes it a wrap
+     * context (phase 3; none is made before it).
+     */
+    public void noteAnchoredBand() {
+        anchoredBand = true;
+    }
+
+    /**
+     * fop/CR-103 §4.2.
+     * @return whether a marked container noted itself on this cell ({@link #noteAnchoredBand()})
+     */
+    public boolean holdsAnchoredBand() {
+        return anchoredBand;
     }
 }

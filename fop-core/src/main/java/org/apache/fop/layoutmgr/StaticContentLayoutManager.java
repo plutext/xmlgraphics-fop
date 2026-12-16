@@ -17,21 +17,34 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook measured-region-extents, static content laid out into a block whenever given one, not only
- * for the footnote separator (fop/CR-018). See README.md, "Changes from Apache FOP 2.11". */
+ * for the footnote separator (fop/CR-018); and in Word mode, the region's wrap context, made where its static content
+ * holds a positioned container with fox:wrap marked docx4j:anchored-band="word", the region's collection framed for
+ * the context's running height and checked against its resolved list in the check mode, and collected twice, the first
+ * muted, where such a container's band reaches above its holder, its children made again for the second; and in
+ * region-before, the region's origin in the page, from which its marked fixed containers' bands are read into the
+ * context, none in region-after (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
 
+import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 
+import org.apache.fop.apps.FOUserAgent;
 import org.apache.fop.area.Area;
 import org.apache.fop.area.Block;
 import org.apache.fop.area.RegionReference;
+import org.apache.fop.area.RegionViewport;
 import org.apache.fop.fo.Constants;
 import org.apache.fop.fo.pagination.PageSequence;
+import org.apache.fop.fo.pagination.Region;
 import org.apache.fop.fo.pagination.SideRegion;
+import org.apache.fop.fo.pagination.SimplePageMaster;
 import org.apache.fop.fo.pagination.StaticContent;
+import org.apache.fop.layoutmgr.inline.TextLayoutManager;
 
 /**
  * LayoutManager for an fo:flow object.
@@ -48,6 +61,15 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
     private int contentAreaIPD;
     private int contentAreaBPD = -1;
 
+    /** fop/CR-103 §4.2: the region's wrap context, or null where none is made */
+    private final WrapContext wrapContext;
+
+    /**
+     * fop/CR-103 §1.2, decision 12: the origin in the page of region-before's stacked content, from which its marked
+     * fixed containers' bands are read into the context; null where none is taken
+     */
+    private final int[] fixedOrigin;
+
     /**
      * Creates a new StaticContentLayoutManager.
      * @param pslm PageSequenceLayoutManager this layout manager belongs to
@@ -60,6 +82,8 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
         setParent(pslm);
         regionFO = reg;
         targetRegion = getCurrentPV().getRegionReference(regionFO.getNameId());
+        fixedOrigin = regionBeforeOrigin(node);
+        wrapContext = makeWrapContext(node);
     }
 
     /**
@@ -73,11 +97,117 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
         super(node);
         setParent(pslm);
         targetBlock = block;
+        fixedOrigin = regionBeforeOrigin(node);
+        wrapContext = makeWrapContext(node);
+    }
+
+    /**
+     * fop/CR-103 §4.2, §4.13: a wrap context for the region, made in Word mode only, and only where the static content
+     * holds a marked container (StaticContent.holdsAnchoredBand), so that a document without the marker takes no new
+     * path. Each manager makes its own: the measuring layout's (fop/CR-018) and the page's. In the check mode's
+     * {@code all} (§4.5, WrapContext.CHECK_PROPERTY), one is made for every static content in Word mode, so that a
+     * corpus run checks the running height where no document carries the marker; a context changes no layout until
+     * increment 2.3. Where the static content holds a marked fixed container, one is made only where it is laid into
+     * region-before ({@link #regionBeforeOrigin}): a footer's fixed container, alone, makes none.
+     */
+    private WrapContext makeWrapContext(StaticContent node) {
+        if (node.getUserAgent().getWordLayout() == null) {
+            return null;
+        }
+        return node.holdsAnchoredBand() || fixedOrigin != null || WrapContext.checksEveryRegion()
+                ? new WrapContext(this) : null;
+    }
+
+    /**
+     * fop/CR-103 §1.2, decision 12 (round regionwrap1, P9): where this static content, holding a marked fixed container
+     * (StaticContent.holdsFixedRegionBand), is laid into region-before, in Word mode, the origin in the page of the
+     * region's stacked content: its viewport's corner, past the region's border and padding before and at the start.
+     * Region-before's top is the page's margin-top, which its measured extent (fop/CR-018) doesn't move, so the origin
+     * is the same on the measuring page, made with the master's stated extents, and on the page itself, and a fixed
+     * container's page place, less it, is its place in the region in both layouts.
+     * <p>None for region-after: its place is up from the page's foot by its measured extent, which the lines its fixed
+     * container would narrow change, a circle (decision 12). A marked fixed container in a footer keeps today's
+     * behaviour: its lines run under it, as CR-087's path, which refuses a fixed container, has always laid them. None
+     * either for region-start and region-end, a page's overlay (fop/CR-082, its flow named for no region), a page or
+     * region that is rotated or not left to right, or a region whose display-align puts its content anywhere but at its
+     * top, where the content's origin isn't the region's. Not where {@link WrapContext#FIXED_PROPERTY} is off.</p>
+     * @param node the static content
+     * @return the origin, left and top in millipoints, or null
+     */
+    private int[] regionBeforeOrigin(StaticContent node) {
+        if (!node.holdsFixedRegionBand() || node.getUserAgent().getWordLayout() == null
+                || !WrapContext.takesFixedShapes()) {
+            return null;
+        }
+        Page page = getPSLM().getCurrentPage();
+        if (page == null || page.getPageViewport().getPage() == null) {
+            return null;
+        }
+        SimplePageMaster spm = page.getSimplePageMaster();
+        Region region = spm.getRegion(Constants.FO_REGION_BEFORE);
+        if (region == null || laidRegion(spm, node) != Constants.FO_REGION_BEFORE
+                || spm.getReferenceOrientation() != 0 || region.getReferenceOrientation() != 0
+                || spm.getWritingMode().getEnumValue() != Constants.EN_LR_TB
+                || (region.getDisplayAlign() != Constants.EN_BEFORE && region.getDisplayAlign() != Constants.EN_AUTO)) {
+            return null;
+        }
+        RegionViewport viewport = page.getPageViewport().getPage().getRegionViewport(Constants.FO_REGION_BEFORE);
+        RegionReference reference = page.getPageViewport().getRegionReference(Constants.FO_REGION_BEFORE);
+        if (viewport == null || reference == null) {
+            return null;
+        }
+        Rectangle2D area = viewport.getViewArea();
+        return new int[] {(int) Math.round(area.getX()) + reference.getBorderAndPaddingWidthStart(),
+            (int) Math.round(area.getY()) + reference.getBorderAndPaddingWidthBefore()};
+    }
+
+    /**
+     * fop/CR-103 decision 12: the region this static content is laid into: the page's region given, or, for the
+     * measuring layout (fop/CR-018), which is given a block, the region of the page's master its flow is named for,
+     * region-before or region-after; -1 where neither, or both, are.
+     */
+    private int laidRegion(SimplePageMaster spm, StaticContent node) {
+        if (regionFO != null) {
+            return regionFO.getNameId();
+        }
+        String flow = node.getFlowName();
+        Region before = spm.getRegion(Constants.FO_REGION_BEFORE);
+        Region after = spm.getRegion(Constants.FO_REGION_AFTER);
+        boolean isBefore = before != null && flow.equals(before.getRegionName());
+        boolean isAfter = after != null && flow.equals(after.getRegionName());
+        if (isBefore == isAfter) {
+            return -1;
+        }
+        return isBefore ? Constants.FO_REGION_BEFORE : Constants.FO_REGION_AFTER;
+    }
+
+    /**
+     * fop/CR-103 §4.2: the region's wrap context, with which a marked container in this static content registers
+     * where the walk up the layout managers meets no table cell or text box first.
+     * @return the context, or null where none is made
+     */
+    WrapContext getWrapContext() {
+        return wrapContext;
     }
 
     /** {@inheritDoc} */
     public List<ListElement> getNextKnuthElements(LayoutContext context, int alignment) {
         throw new IllegalStateException();
+    }
+
+    /**
+     * fop/CR-103 §4.8: this manager's children made again for a second collection, as a manager made afresh makes them:
+     * none until asked, each then from the maker, its own children made as they are asked for. Not
+     * {@link #recreateChildrenLMs()}, whose recursion asks every descendant for its FO's children: a line manager's FO
+     * is its block, whose children it doesn't own (its inline managers are given to it), so a block holding a
+     * docx4j holder and text would have a line manager of a block-container.
+     */
+    private void remakeChildLMs() {
+        childLMs = new ArrayList<LayoutManager>();
+        fobjIter = fobj.getChildNodes();
+        childLMiter = new LMiter(this);
+        curChildLM = null;
+        setFinished(false);
     }
 
     /**
@@ -171,6 +301,75 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
 
         public StaticContentBreaker(StaticContentLayoutManager lm, int ipd, int displayAlign) {
             super(lm, ipd, displayAlign);
+        }
+
+        /**
+         * fop/CR-103 §4.3, §4.5: where the region is a wrap context, its collection is LocalBreaker's, each child asked
+         * inside the context's frame, the region's list so far, so that the context knows each line's and each
+         * holder's top as it is met; in the check mode those tops are then compared with the resolved list. Without a
+         * context, LocalBreaker's own, unchanged.
+         * <p>§4.8: where a marked container's band reaches above its holder (WrapContext.needsTwoPasses, read from the
+         * FO), the region is collected twice. The first collection, its events muted as CR-018's measuring mutes them,
+         * places the bands as the one collection would, and the context settles them; it adds no area, so no id,
+         * marker or region shape is recorded (review finding 5). The children are then made again, and the second
+         * collection, the one returned, lays every line beside the settled bands, those before a holder too.</p>
+         * {@inheritDoc}
+         */
+        @Override
+        protected List<ListElement> getNextKnuthElements(LayoutContext context, int alignment) {
+            if (wrapContext == null) {
+                return super.getNextKnuthElements(context, alignment);
+            }
+            List<ListElement> returnList;
+            if (wrapContext.needsTwoPasses(getStaticContentFO())) {
+                FOUserAgent userAgent = getStaticContentFO().getUserAgent();
+                boolean muted = userAgent.setEventsMuted(true);
+                try {
+                    wrapContext.begin(fixedOrigin);
+                    collect(context, alignment);
+                } finally {
+                    userAgent.setEventsMuted(muted);
+                }
+                wrapContext.settle();
+                remakeChildLMs();
+                wrapContext.beginSettled();
+                returnList = collect(context, alignment);
+            } else {
+                wrapContext.begin(fixedOrigin);
+                returnList = collect(context, alignment);
+            }
+            SpaceResolver.resolveElementList(returnList);
+            if (wrapContext.isChecking()) {
+                wrapContext.check(returnList);
+            }
+            lm.setFinished(true);
+            return returnList;
+        }
+
+        /** fop/CR-103 §4.5: the region's children's elements, each child asked inside the context's frame. */
+        private List<ListElement> collect(LayoutContext context, int alignment) {
+            LayoutManager curLM; // currently active LM
+            List<ListElement> returnList = new LinkedList<ListElement>();
+
+            while ((curLM = lm.getChildLM()) != null) {
+                LayoutContext childLC = LayoutContext.newInstance();
+                childLC.setStackLimitBP(context.getStackLimitBP());
+                childLC.setRefIPD(context.getRefIPD());
+                childLC.setWritingMode(context.getWritingMode());
+
+                List<ListElement> returnedList = null;
+                // as LocalBreaker: leading and trailing white space ignored
+                boolean ignore = curLM instanceof TextLayoutManager;
+                if (!curLM.isFinished()) {
+                    wrapContext.enter(StaticContentLayoutManager.this, returnList, null, curLM);
+                    returnedList = curLM.getNextKnuthElements(childLC, alignment);
+                    wrapContext.leave(StaticContentLayoutManager.this);
+                }
+                if (returnedList != null && !ignore) {
+                    lm.wrapPositionElements(returnedList, returnList);
+                }
+            }
+            return returnList;
         }
 
         /** {@inheritDoc} */

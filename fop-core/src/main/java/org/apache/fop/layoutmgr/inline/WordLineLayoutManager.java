@@ -40,8 +40,10 @@
  * on the grid fo:root's docx4j:leader-grid names (fop/CR-089); and a table-of-contents entry's leader takes all of its
  * line's stretch, the entry's text keeping its width (fop/CR-091); and hook exact-advances, a justified line's
  * compression cap tested on the font's exact advances, as Word tests it (fop/CR-090); and a fixed tab's leader area
- * put back with its length where a breaking not beside an obstacle keeps it (fop/CR-099). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * put back with its length where a breaking not beside an obstacle keeps it (fop/CR-099); and the band geometry
+ * taken into BandGeometry, and in a wrap context the lines of every paragraph laid in visual lines of one segment or
+ * more beside its bands, a line with no room set below a band, an empty line asking 18pt, the tab stops from the
+ * margin and each segment aligning its own text (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -133,8 +135,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
         @Override
         int lineTextAlign(KnuthNode node, KnuthSequence par, int textAlign) {
             int from = node.line > 1 ? node.previous.position + 1 : 0;
-            return lineHasTab(par, from, node.position) ? alignmentForTabLine(textAlign, par, from, node.position)
+            int align = localBands != null && lineSegment.containsKey(node.line) ? localSegmentAlign(textAlign)
                     : textAlign;
+            return lineHasTab(par, from, node.position) ? alignmentForTabLine(align, par, from, node.position)
+                    : align;
         }
 
         /** the width the line is aligned by: computeDifference adds the tab overhang, so a line running on to a
@@ -257,9 +261,22 @@ public class WordLineLayoutManager extends LineLayoutManager {
             int[] in = positionNode == null ? null : bandIntrusions(positionNode.previous);
             int width = in == null ? ipd : ipd - in[0] - in[1];
             int start = in == null ? startIndent : startIndent + in[0];
+            // fop/CR-103 §4.6: a visual line moved below a band carries the move in its first line's space before, so
+            // that it is in the line's box and its area, and the heights after it follow (placed in its segment later)
+            int drop = positionNode == null ? 0 : localDrop(positionNode.line);
             return new LineBreakPosition(thisLLM, knuthParagraphs.indexOf(par), firstElementIndex,
                     lastElementIndex, availableShrink, availableStretch, difference, ratio, 0, start,
-                    endIndent, line[0], width, 0, line[1], line[2]);
+                    endIndent, line[0], width, drop, line[1], line[2]);
+        }
+
+        /** @return the drop a committed line carries: its visual line's, where it is that line's first, else 0 */
+        private int localDrop(int line) {
+            if (localBands == null) {
+                return 0;
+            }
+            int[] sv = lineSegment.get(line);
+            LocalLine l = sv == null ? null : localLine(sv[1]);
+            return l != null && l.firstLine == line ? l.top - l.naturalTop : 0;
         }
 
         // ---- WordPerfect justification (hook wp-justification, fop/CR-071) -------
@@ -353,9 +370,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
         }
 
         // ---- a line beside a container in static content (hook static-content-wrap, fop/CR-087) ----
-        /** The bands of the containers these lines wrap around, each {top, foot, start intrusion, end intrusion},
-         *  the top and foot from where the lines begin; or null. */
-        private java.util.List<int[]> linesBands;
+        /** The bands of the containers these lines wrap around, as a geometry over their rows, the top and foot
+         *  from where the lines begin, the inline positions in the lines' column (fop/CR-103); or null. */
+        private org.apache.fop.layoutmgr.BandGeometry linesBands;
+        /** The width of the lines' column the bands' rows were made for. */
+        private int linesWidth;
         /** Where this paragraph's first line's top lies, from where the lines begin. */
         private int linesTop;
         /** The foot of each committed line, from where the lines begin, by its node, with the node's position. */
@@ -366,10 +385,12 @@ public class WordLineLayoutManager extends LineLayoutManager {
 
         /**
          * @param bands the bands these lines wrap around, or null
+         * @param width the width of the lines' column the bands' rows were made for
          * @param top where this paragraph's first line's top lies, from where the lines begin
          */
-        void setLinesBands(java.util.List<int[]> bands, int top) {
+        void setLinesBands(org.apache.fop.layoutmgr.BandGeometry bands, int width, int top) {
             linesBands = bands;
+            linesWidth = width;
             linesTop = top;
             lineFoot.clear();
         }
@@ -407,7 +428,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
 
         /**
          * The intrusions of the bands the line after a node is beside: Word's rule, the line's text crossing the
-         * band, not its leading alone (fop/CR-024 §11.3), its text the block's line box until it is broken.
+         * band, not its leading alone (fop/CR-024 §11.3), its text the block's line box until it is broken. The
+         * geometry's room for the line in the lines' column, read in one piece, each side the largest of the bands'
+         * intrusions, whatever room they leave (fop/CR-103).
          * @param previous the node the line starts after
          * @return {start, end} intrusion, or null where the line is beside no band
          */
@@ -416,15 +439,225 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 return null;
             }
             int top = lineFootOf(previous);
-            int[] in = null;
-            for (int[] band : linesBands) {
-                if (top < band[1] && top + wordLineBox > band[0]) {
-                    in = in == null ? new int[2] : in;
-                    in[0] = Math.max(in[0], band[2]);
-                    in[1] = Math.max(in[1], band[3]);
+            org.apache.fop.layoutmgr.BandGeometry.Room room = linesBands.room(top, wordLineBox, 0, linesWidth, 0);
+            return room.isBeside() ? new int[] {room.getStartIntrusion(), room.getEndIntrusion()} : null;
+        }
+
+        // ---- the lines of a wrap context (fop/CR-103 §4.6, §4.7) ----
+        /** The bands of the wrap context these lines are in, in the context's coordinates; or null where the lines
+         *  are in none, or another path takes them. */
+        private org.apache.fop.layoutmgr.BandGeometry localBands;
+        /** The lines' range in the context: the block's start-indent, and that plus the lines' width. */
+        private int localFrom;
+        private int localTo;
+        /** The height a line is taken as while its room is asked: Word's line box, as CR-087's lines take it. */
+        private int localBox;
+        /** Where this paragraph's first visual line's top lies in the context. */
+        private int localTop;
+        /** The least room this paragraph's lines ask for: {@link #EMPTY_LINE_FLOOR} for a line of white space only. */
+        private int localFloor;
+        /** The visual line a soft return continues, from the sequence before; or null. */
+        private LocalLine localContinued;
+        /** This paragraph's visual lines, by number, the last the one being built. */
+        private final List<LocalLine> localLines = new ArrayList<LocalLine>();
+        /** The visual line being built. */
+        private LocalLine localLine;
+
+        /**
+         * @param bands the context's bands
+         * @param from the lines' range's start edge in the context
+         * @param to its end edge
+         * @param box the height a line is taken as while its room is asked
+         * @param top where the paragraph's first visual line's top lies in the context
+         * @param continued the visual line a soft return continues (its start segment set apart), or null
+         */
+        void setLocal(org.apache.fop.layoutmgr.BandGeometry bands, int from, int to, int box, int top,
+                LocalLine continued) {
+            localBands = bands;
+            localFrom = from;
+            localTo = to;
+            localBox = box;
+            localTop = top;
+            localContinued = continued;
+        }
+
+        /** @return whether these lines are laid in a wrap context's bands */
+        boolean isLocal() {
+            return localBands != null;
+        }
+
+        /** @return the visual line of a number, from 0 */
+        LocalLine localLine(int visualLine) {
+            return visualLine < localLines.size() ? localLines.get(visualLine) : null;
+        }
+
+        /** @return the visual line the paragraph's last line is in, which a soft return may continue; or null */
+        LocalLine lastLocalLine() {
+            int[] last = active == null ? null : lineSegment.get(active.line);
+            return last == null ? null : localLine(last[1]);
+        }
+
+        /**
+         * The paragraph's lines begin: the least room its lines ask for, and its first visual line, the one a soft
+         * return continues or a new one at the paragraph's top.
+         */
+        private void startLocal() {
+            localFloor = holdsMoreThanWhiteSpace(par, 0, par.size() - 1) ? 0 : EMPTY_LINE_FLOOR;
+            localLines.clear();
+            if (localContinued != null) {
+                localLine = localContinued.copy();
+                localLines.add(localLine);
+                applyLocalLine();
+            } else {
+                segment = 0;
+                visualLineUsed = false;
+                beginLocalLine(localTop);
+            }
+            visualLine = 0;
+        }
+
+        /**
+         * A visual line begins at a height, the foot of the one before (fop/CR-103 §4.6): its room is asked of the
+         * context's bands, with the line taken as Word's line box. Where the bands leave it none, its top moves down
+         * to the answer's next event, the lowest foot among the bands it crosses, its distance included, until it has
+         * room (R4, fz50); the move is the line's drop, carried in its space before.
+         * @param naturalTop the visual line's top before any drop: the foot of the visual line before
+         */
+        private void beginLocalLine(int naturalTop) {
+            LocalLine l = new LocalLine(naturalTop);
+            localLines.add(l);
+            localLine = l;
+            settleLocalLine(l, naturalTop);
+            segment = 0;
+            visualLineUsed = false;
+        }
+
+        /** The room of a visual line at a top, or below it where there is none there; the line's set made of it. */
+        private void settleLocalLine(LocalLine l, int from) {
+            int top = from;
+            org.apache.fop.layoutmgr.BandGeometry.Room room = localBands.room(top, localBox, localFrom, localTo,
+                    localFloor);
+            while (room.isBeside() && room.isNone() && room.getNext() > top) {
+                top = room.getNext();
+                room = localBands.room(top, localBox, localFrom, localTo, localFloor);
+            }
+            l.top = top;
+            l.set = null;
+            l.beside = false;
+            if (room.isBeside() && !room.isNone()) {
+                int[] free = room.getSegments();
+                if (free.length != 2 || free[0] != localFrom || free[1] != localTo) {
+                    // the segments in phase B's form: each one's start from the lines' range's start, its width, and 1
+                    // where it starts at a band rather than at the range's own start
+                    l.set = new int[3 * (free.length / 2)];
+                    for (int i = 0; i < free.length; i += 2) {
+                        l.set[3 * (i / 2)] = free[i] - localFrom;
+                        l.set[3 * (i / 2) + 1] = free[i + 1] - free[i];
+                        l.set[3 * (i / 2) + 2] = free[i] > localFrom ? 1 : 0;
+                    }
+                    l.beside = true;
                 }
             }
-            return in;
+            applyLocalLine();
+        }
+
+        /** The visual line being built's room, to phase B's state the breaker reads: its segments, or none where it
+         *  is beside no band and has the lines' whole range; and a fixed tab measured again beside a band. */
+        private void applyLocalLine() {
+            segments = localLine.set;
+            measuresFixedTabs = localLine.beside;
+        }
+
+        /** @return the number of segments of the visual line being built: 1 where it has the whole range */
+        private int localSegmentCount() {
+            return segments == null ? 1 : segments.length / 3;
+        }
+
+        /**
+         * The visual line being built is done: the next begins at its foot (fop/CR-103 §4.6). The foot is the line's
+         * top plus its merged height, the lowest baseline of its segments plus their deepest descent, as
+         * mergeSegmentLines makes it, and then the leading below; so a drop is in it, and the next visual line starts
+         * below the band it was dropped past (review finding 11).
+         */
+        private void nextLocalLine() {
+            beginLocalLine(localLine.foot());
+            visualLine++;
+        }
+
+        /**
+         * No segment of the visual line holds its first word, or it has no room: it moves down to the next event of
+         * the bands it crosses, the lowest foot among them, and is laid there (R5, fz112; Word sets a word wider than
+         * the room below the band). The scan restarts from the line's start.
+         * @return whether the line moved: false where it crosses no band, or nothing changes below
+         */
+        private boolean dropLocalLine() {
+            LocalLine l = localLine;
+            if (!l.beside || l.used) {
+                return false;
+            }
+            int next = localBands.room(l.top, localBox, localFrom, localTo, localFloor).getNext();
+            if (next <= l.top) {
+                return false;
+            }
+            settleLocalLine(l, next);
+            segment = 0;
+            return true;
+        }
+
+        /** A committed line goes into the visual line being built: its height, by {@link #wordLine}, into the
+         *  visual line's merged height. */
+        private void foldLocalLine(KnuthNode node) {
+            int from = node.line > 1 ? node.previous.position + 1 : 0;
+            localLine.fold(node.line, wordLine(par, from, node.position));
+        }
+
+        /** @return the foot of this paragraph's lines in the context: the last visual line's, where it holds a line,
+         *  else its top before any drop, the foot of the one before */
+        int localFoot() {
+            return localLine == null ? localTop : localLine.used ? localLine.foot() : localLine.naturalTop;
+        }
+
+        /**
+         * fop/CR-103 §4.6, the tab origin: where the line being built starts, from the margin, which Word measures a
+         * header line's tab stops from beside a band. Word's rule is the body's (fb50-leading, CR-024 §13.10): the
+         * stops are measured from the margin, the line starting past the band, so that the stops under the band are
+         * skipped and a tab with no stop left on its line wraps (noStopReachable). Round regionwrap1, P1, Word for
+         * Mac (Windows to follow), 2026-12-16: fz321, a picture from the margin to 172 (the lines from 181), its
+         * "Centre" and "R" tabs on fz320's centre and right stops as with no picture; fz322, the centre stop under a
+         * picture to 332 (the lines from 341), the first tab skipping it to the right stop, the second wrapping to the
+         * next line beside the picture and on to the right stop there, and below the picture the centre stop reached
+         * from the margin again. The origin is the paragraph's left indent and its segment's start in its range;
+         * a line beside no band has none, and its origin is as without a context.
+         * @return the origin of the line's x, from the margin, in millipoints
+         */
+        private int localTabOrigin() {
+            // fop/CR-103: probe P1, read in round regionwrap1 (fz320 to fz322)
+            if (segments == null) {
+                return tabLeftMpt;
+            }
+            int origin = tabLeftMpt + segments[3 * segment];
+            if (segments[3 * segment + 2] == 1 && firstLineIndentInEffect() < 0
+                    && (active == null || active.line == 0)) {
+                origin -= firstLineIndentInEffect();
+            }
+            return origin;
+        }
+
+        /**
+         * fop/CR-103 §4.6, the alignment of a line in a visual line of segments: each segment aligns its own text
+         * in its own width, the visual line filling its segments in order, as phase B's lines do in the body
+         * (CR-024 §13.2). Round regionwrap1, P10, Word for Mac (Windows to follow), 2026-12-16: a centred paragraph
+         * round a picture mid-column, its segments 72 to 213 and 382.3 to 523.3, centres each segment's text on its
+         * segment's centre (fz327, 78.76 to 206.24 and 394.59 to 511.01); a short line goes in the first segment
+         * alone, centred there, the second left empty (fz328, 108.27 to 176.73); a paragraph's words fill the first
+         * segment and then the second, each centred (fz329, 89.51 to 195.46 and 434.52 to 471.08). Below the picture,
+         * a line centres on the column.
+         * @param textAlign the paragraph's alignment for the line
+         * @return the alignment of the line in its segment
+         */
+        private int localSegmentAlign(int textAlign) {
+            // fop/CR-103: probe P10, read in round regionwrap1 (fz327 to fz329)
+            return textAlign;
         }
 
         /** A band laid as an intrusion (one segment, or one side): its start intrusion, the line's start from the
@@ -498,6 +731,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * @return the origin of the line's x, in millipoints
          */
         private int lineOrigin() {
+            if (localBands != null) {
+                return localTabOrigin();
+            }
             if (segments == null) {
                 return tabLeftMpt + intrusionOrigin;
             }
@@ -525,14 +761,21 @@ public class WordLineLayoutManager extends LineLayoutManager {
          * @return whether the scan restarts from the last break in the next segment
          */
         private boolean skipSegment() {
-            int n = segments.length / 3;
+            int n = localBands != null ? localSegmentCount() : segments.length / 3;
             if (segment + 1 < n) {
                 segment++;
             } else if (visualLineUsed) {
-                segment = 0;
-                visualLine++;
-                visualLineUsed = false;
-            } else {
+                if (localBands != null) {
+                    // fop/CR-103 §4.6: the next visual line, at this one's foot, with its own room
+                    nextLocalLine();
+                } else {
+                    segment = 0;
+                    visualLine++;
+                    visualLineUsed = false;
+                }
+            } else if (localBands == null || !dropLocalLine()) {
+                // in a wrap context, a visual line with no segment for its first word moves below the band; one
+                // beside none, or with nothing below, is left to the overfull line
                 return false;
             }
             removeNode(active.line, active);
@@ -615,6 +858,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
             visualLine = 0;
             visualLineUsed = startSegment > 0;
             lineSegment.clear();
+            if (localBands != null) {
+                // fop/CR-103 §4.6: the first visual line's room, from the paragraph's top in its wrap context
+                startLocal();
+                segment = startSegment;
+            }
             if (WordLineLayoutManager.log.isTraceEnabled()) {
                 StringBuilder sb = new StringBuilder("greedy paragraph, " + par.size() + " elements, lineWidth="
                         + getLineWidth() + ":");
@@ -692,7 +940,12 @@ public class WordLineLayoutManager extends LineLayoutManager {
             // a break inside an over-long word is Word's last resort, and only once the
             // word has a line to itself; it must still be measured, though, or the line
             // holding it would never be found too long (see emergencyUsable)
-            boolean usable = emergencyUsable(element, elementIdx);
+            boolean usable = emergencyUsable(element, elementIdx)
+                    && !(localLine != null && localBands != null && localLine.beside
+                        && emergencyElement.containsKey(element));
+            // fop/CR-103 §4.6: beside a band in a wrap context, a word too long for any line is not broken in the room
+            // the band leaves: it goes below the band, as any word that fits no segment does, and is broken there at
+            // the lines' width, Word's rule beside a float (fop/CR-031 §10)
             if (!fits && commitLastFitting()) {
                 // too long now (whether or not this is the paragraph's own forced break):
                 // break at the last break that fitted - hyphenating the word that did not
@@ -701,7 +954,7 @@ public class WordLineLayoutManager extends LineLayoutManager {
                 return;
             }
             if (element.isForcedBreak()) {
-                if (!fits && segments != null && skipSegment()) {
+                if (!fits && (segments != null || localBands != null) && skipSegment()) {
                     return;
                 }
                 commit(elementIdx, difference, r, availableShrink, availableStretch,
@@ -746,8 +999,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (!usable) {
                 return;
             }
-            if (segments != null && skipSegment()) {
-                // a band laid in segments: the word goes to the next one (fop/CR-024 phase B)
+            if ((segments != null || localBands != null) && skipSegment()) {
+                // a band laid in segments: the word goes to the next one (fop/CR-024 phase B); in a wrap context, or
+                // below the band where no segment of its visual line holds it (fop/CR-103 §4.6)
                 return;
             }
             // nothing fitted since the last break: an overlong word; break here, overfull
@@ -1482,7 +1736,17 @@ public class WordLineLayoutManager extends LineLayoutManager {
             }
             removeNode(active.line, active);
             active = node;
-            if (segments != null) {
+            if (localBands != null) {
+                // fop/CR-103 §4.6: the line's segment and visual line, its height into the visual line's, and the next
+                // line's: the next segment, or the next visual line's first, at this one's foot, with its own room
+                lineSegment.put(node.line, new int[] {segment, visualLine});
+                foldLocalLine(node);
+                visualLineUsed = true;
+                segment++;
+                if (segment >= localSegmentCount()) {
+                    nextLocalLine();
+                }
+            } else if (segments != null) {
                 // the line's segment, and the next line's: the next segment, or the next visual line's first
                 lineSegment.put(node.line, new int[] {segment, visualLine});
                 visualLineUsed = true;
@@ -4642,9 +4906,25 @@ public class WordLineLayoutManager extends LineLayoutManager {
         int intrusion = segments == null ? obstacleStartIntrusion() : -1;
         walg.setObstacleTabs(Math.max(0, intrusion), segments != null || intrusion >= 0);
         int index = knuthParagraphs.indexOf(currPar);
-        walg.setStartSegment(segments == null ? 0 : continuedSegment(index, segments.length / 3));
+        // fop/CR-103 §4.6: lines in a wrap context whose bands are placed, CR-087's own bands for these lines aside
+        org.apache.fop.layoutmgr.WrapContext context = segments == null ? localContext() : null;
+        int startSegment = segments == null ? 0 : continuedSegment(index, segments.length / 3);
+        if (context != null) {
+            LocalLine continued = null;
+            LocalLine before = localLineBefore(index);
+            if (before != null && before.set != null) {
+                startSegment = continuedSegment(index, before.set.length / 3);
+                continued = startSegment > 0 ? before : null;
+            }
+            int from = fobj.getCommonMarginBlock().startIndent.getValue(this);
+            int top = localTopNext != Integer.MIN_VALUE ? localTopNext : context.topOf(this).intValue();
+            walg.setLocal(context.getGeometry(), from, from + ipd,
+                    wordLineBox > 0 ? wordLineBox : lineHeight.getValue(this), top, continued);
+            segmentLineRange = ipd;
+        }
+        walg.setStartSegment(startSegment);
         // hook static-content-wrap (fop/CR-087): the bands of the containers these lines wrap around
-        walg.setLinesBands(segments == null ? linesBands() : null, linesTopNext);
+        walg.setLinesBands(segments == null && context == null ? linesBands() : null, ipd, linesTopNext);
         alg.findBreakingPoints(currPar, 1, true, allowedBreaks);
         if (walg.hasLinesBands()) {
             linesTopNext = walg.linesFoot();
@@ -4653,7 +4933,147 @@ public class WordLineLayoutManager extends LineLayoutManager {
             placeInSegments(walg, segments);
             sequenceEndSegment.put(index, walg.lastSegment());
         }
+        if (context != null) {
+            localTopNext = walg.localFoot();
+            placeLocally(walg);
+            sequenceEndSegment.put(index, walg.lastSegment());
+            localSequenceEnd.put(index, walg.lastLocalLine());
+        }
         return lineLayouts;
+    }
+
+    /**
+     * fop/CR-103 §4.6: the least room a line of white space only asks for beside a band, whatever its size: an empty
+     * paragraph needs 18pt, as a word does in the body's segments (D: fz106 to fz109, both Words, in the body). Taken
+     * as the body's in a region, where it is unmeasured (CR-103 decision 10).
+     */
+    static final int EMPTY_LINE_FLOOR = org.apache.fop.layoutmgr.Obstacle.MIN_SEGMENT;
+
+    /** fop/CR-103 §4.6: where the next sequence's first line's top lies in the wrap context; MIN_VALUE before the
+     *  first, which starts at this manager's top as the context predicted it. */
+    private int localTopNext = Integer.MIN_VALUE;
+
+    /** fop/CR-103 §4.6: the visual line each sequence's lines ended in, by the sequence's index. */
+    private final java.util.Map<Integer, LocalLine> localSequenceEnd = new java.util.HashMap<Integer, LocalLine>();
+
+    /**
+     * fop/CR-103 §4.6: the wrap context whose bands these lines are laid in: the one they are in
+     * ({@link org.apache.fop.layoutmgr.WrapContext#contextOf}), where it has placed a band and predicted this manager's
+     * top. None where the lines are in no context; where no band is placed yet, as in a context the check mode's
+     * {@code all} makes without a marker, or for the lines before a context's first holder, so that they are laid
+     * out as without one; and where the block's child before these lines holds a container of CR-087's, whose lines
+     * keep CR-087's path, the context's bands not read for them (a limit: an unmarked frame's paragraph that a marked
+     * band also crosses).
+     * @return the context, or null
+     */
+    private org.apache.fop.layoutmgr.WrapContext localContext() {
+        org.apache.fop.layoutmgr.WrapContext context = org.apache.fop.layoutmgr.WrapContext.contextOf(this);
+        if (context == null || !context.hasBands() || context.topOf(this) == null) {
+            return null;
+        }
+        if (getParent() instanceof org.apache.fop.layoutmgr.BlockLayoutManager
+                && !((org.apache.fop.layoutmgr.BlockLayoutManager) getParent()).getLinesObstacles(this).isEmpty()) {
+            return null;
+        }
+        return context;
+    }
+
+    /** fop/CR-103 §4.6: the visual line the nearest inline sequence before this one ended in, in a wrap context. */
+    private LocalLine localLineBefore(int index) {
+        for (int j = index - 1; j >= 0; j--) {
+            if (knuthParagraphs.get(j).isInlineSequence()) {
+                return localSequenceEnd.get(j);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * fop/CR-103 §4.6: places the lines broken in a wrap context. A line beside a band is placed in its segment, from
+     * its visual line's set, with no band intrusion of the page's (its block isn't narrowed); a visual line's segments'
+     * lines merged into one position, as phase B merges them (CR-024 §13.2). A line beside none, its visual line
+     * having the lines' whole range, is left as it was broken, its drop, if any, in its space before.
+     */
+    private void placeLocally(WordLineBreakingAlgorithm alg) {
+        int n = lineLayouts.getChosenLineCount();
+        List<LineBreakPosition> lines = new ArrayList<LineBreakPosition>(n);
+        int[] visualLines = new int[n];
+        for (int i = 0; i < n; i++) {
+            LineBreakPosition l = lineLayouts.getChosenPosition(i);
+            int[] sv = alg.segmentOfLine(i + 1);
+            LocalLine v = sv == null ? null : alg.localLine(sv[1]);
+            if (v == null) {
+                return; // not broken in the context after all: leave the lines as they are
+            }
+            visualLines[i] = sv[1];
+            if (v.set == null) {
+                lines.add(l);
+                continue;
+            }
+            int k = sv[0];
+            int drop = i == 0 && v.set[3 * k + 2] == 1 && alg.firstLineIndentInEffect() < 0
+                    ? alg.firstLineIndentInEffect() : 0;
+            lines.add(placedInSegment(l, v.set[3 * k], v.set[3 * k + 1], drop, 0, 0));
+        }
+        lineLayouts.replaceChosenPositions(mergeSegmentLines(lines, visualLines));
+    }
+
+    /**
+     * fop/CR-103 §4.6: a visual line of a wrap context's lines: its top before and after any drop below a band, its
+     * room as segments in phase B's form, and the height its committed lines merge into.
+     */
+    static final class LocalLine {
+        /** its top before any drop: the foot of the visual line before */
+        private final int naturalTop;
+        /** its top, below a band where it was dropped */
+        private int top;
+        /** whether it crosses a band that narrows it */
+        private boolean beside;
+        /** its segments in threes (start from the lines' range's start, width, 1 where it starts at a band); null
+         *  where it has the range's whole width */
+        private int[] set;
+        /** the number of its first committed line, or -1 */
+        private int firstLine = -1;
+        /** whether a line is committed in it */
+        private boolean used;
+        /** its lines merged: the lowest baseline, the deepest below it, the most leading */
+        private int baseline;
+        private int below;
+        private int leading;
+
+        LocalLine(int naturalTop) {
+            this.naturalTop = naturalTop;
+            this.top = naturalTop;
+        }
+
+        /** A committed line's height into the visual line's: {box, leading below, baseline}, as wordLine makes it. */
+        void fold(int line, int[] wordLine) {
+            if (firstLine < 0) {
+                firstLine = line;
+            }
+            used = true;
+            baseline = Math.max(baseline, wordLine[2]);
+            below = Math.max(below, wordLine[0] - wordLine[2]);
+            leading = Math.max(leading, wordLine[1]);
+        }
+
+        /** @return its foot: its top, its merged height and its leading below */
+        int foot() {
+            return top + baseline + below + leading;
+        }
+
+        /** @return a copy for the sequence a soft return continues it in, whose lines are none of its first */
+        LocalLine copy() {
+            LocalLine c = new LocalLine(naturalTop);
+            c.top = top;
+            c.beside = beside;
+            c.set = set;
+            c.used = used;
+            c.baseline = baseline;
+            c.below = below;
+            c.leading = leading;
+            return c;
+        }
     }
 
     /** Where the lines' content starts in the column, from which the segments' offsets are measured; the tab
@@ -4695,6 +5115,9 @@ public class WordLineLayoutManager extends LineLayoutManager {
         sequenceEndSegment.clear();
         continuesFrom.clear();
         linesTopNext = 0;
+        // fop/CR-103 §4.6: the wrap context's lines start again at this manager's top
+        localTopNext = Integer.MIN_VALUE;
+        localSequenceEnd.clear();
     }
 
     /** Hook static-content-wrap (fop/CR-087): where the next paragraph's first line's top lies, from where these
@@ -4709,9 +5132,11 @@ public class WordLineLayoutManager extends LineLayoutManager {
      * side rule's in these lines' column, {@code both} as {@code largest} ({@code Obstacle.intrusionsIn}). A band
      * outside the column, or leaving no room on the side its rule names, is left out, and the lines run under it as
      * before: Word's lines would go below it, which is not done here.
-     * @return the bands, each {top, foot, start intrusion, end intrusion}; or null where there are none
+     * <p>The bands are rows ({@code Obstacle.row}) in the lines' column, one-sided, none clearing, under a geometry
+     * that combines them (fop/CR-103).</p>
+     * @return the bands' geometry; or null where there are none
      */
-    private java.util.List<int[]> linesBands() {
+    private org.apache.fop.layoutmgr.BandGeometry linesBands() {
         if (wordLineBox <= 0 || !(getParent() instanceof org.apache.fop.layoutmgr.BlockLayoutManager)) {
             return null;
         }
@@ -4727,9 +5152,10 @@ public class WordLineLayoutManager extends LineLayoutManager {
             if (in == null || in[0] + in[1] >= ipd) {
                 continue;
             }
-            bands.add(new int[] {o.getBandTop(), o.getBandBottom(), in[0], in[1]});
+            bands.add(org.apache.fop.layoutmgr.Obstacle.row(o.getBandTop(), o.getBandBottom(), in, false,
+                    o.getRoomStart() - start, o.getRoomEnd() - start, false, ipd));
         }
-        return bands.isEmpty() ? null : bands;
+        return bands.isEmpty() ? null : new org.apache.fop.layoutmgr.BandGeometry(bands);
     }
 
     /** The segment each sequence's last line lies in, by the sequence's index (fop/CR-024 phase B). */

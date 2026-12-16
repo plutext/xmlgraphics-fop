@@ -28,7 +28,11 @@
  * content kept for the lines after its holder, a container of no stated width as wide as its lines (fop/CR-087); and
  * hook obstacle-keep-on-page, docx4j:keep-on-page read onto the obstacle (fop/CR-100); and an absolute container with
  * no band of its own, in a paragraph whose drawing was settled on the page, drawn from where the paragraph lay then
- * (fop/CR-101). See README.md, "Changes from Apache FOP 2.11". */
+ * (fop/CR-101); and a fox:wrap container in a table cell kept off the page's registry, and a marked one in static
+ * content registered with its region's wrap context, the walk stopping where a line's walk to its context stops, at an
+ * inline-container too, and drawn where its band was settled, its holder's move since taken off its absolute offset;
+ * a marked fixed one registering nothing, its band read from its FO by region-before's context (fop/CR-103). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -769,16 +773,28 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
      */
     private void registerObstacle(Point offset, BlockContainerBreaker breaker) {
         BlockContainer fo = getBlockContainerFO();
-        if (fo.getWrap() == EN_NONE || fo.isInStaticContent()) {
+        if (fo.getWrap() == EN_NONE) {
+            return;
+        }
+        if (fo.isInStaticContent()) {
             // hook region-wrapped-shapes (fop/CR-048): no body box holds a header's container, which would stay
             // pending, one more on every page; its band moves the body's edge instead
-            if (fo.getWrap() != EN_NONE && getPSLM() != null && getPSLM().isLayingOutOverlay()) {
+            if (getPSLM() != null && getPSLM().isLayingOutOverlay()) {
                 // hook page-overlays (fop/CR-082): in a page's overlay it moves nothing
                 BlockLevelEventProducer.Provider.get(fo.getUserAgent().getEventBroadcaster())
                         .overlayWrapIgnored(this, fo.getLocator());
-            } else if (fo.getWrap() == EN_SQUARE && fo.isInStaticContent()) {
-                registerLinesObstacle(offset, breaker);
+            } else {
+                registerInStaticContent(offset, breaker);
             }
+            return;
+        }
+        if (fo.isInTableCell()) {
+            // fop/CR-103 §4.2: a container in a table cell, marked or not, in either mode, is kept off the page's
+            // registry, as its FO kept the page-sequence unflagged at bind. On the page it was armed at the table's
+            // first step box, whose innermost manager is the table's, its band placed from that box's top and its
+            // room from the column's start, and a reading of the row group made again registered it again
+            // (CR-103 §3.2). In Word mode, phase 3 makes the cell a wrap context of its own; until then, and in FOP's
+            // own mode, such a container narrows nothing.
             return;
         }
         int width = getContentAreaIPD() + getIPIndents();
@@ -793,23 +809,119 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
     }
 
     /**
+     * A container with fox:wrap in static content, outside a page's overlay: a marked one whose walk up the layout
+     * managers finds its region's wrap context registers there (fop/CR-103 §4.2); any other, a marked one whose walk
+     * stops at a table cell or a text box's container included, keeps CR-087's path, which takes square wrap only.
+     * <p>A fixed container registers nothing either way: {@link #linesObstacle} refuses it. A marked fixed one in
+     * region-before has its band in the region's context already, read from its FO before the region's lines were
+     * collected (fop/CR-103 decision 12, WrapContext.begin), and it is drawn where it is fixed; in region-after, whose
+     * place its wrapped lines would move, its lines run under it, as they always have.</p>
+     * @param offset the container's offset, from getAbsOffset
+     * @param breaker the breaker that laid out its content
+     */
+    private void registerInStaticContent(Point offset, BlockContainerBreaker breaker) {
+        BlockContainer fo = getBlockContainerFO();
+        WrapContext context = fo.isAnchoredBand() ? nearestWrapContext() : null;
+        if (context != null) {
+            // fop/CR-103 §4.2: CR-087's rectangle, to the context and never to CR-087's block: the context places its
+            // band from the holder's top and narrows every line of the region it meets (§4.6). docx4j writes the marker
+            // in the body's flow only (all four of its call sites, CR-103 §4.2), so no released output moves.
+            Obstacle obstacle = linesObstacle(offset, breaker);
+            if (obstacle != null) {
+                context.register(obstacle);
+            }
+        } else if (fo.getWrap() == EN_SQUARE) {
+            registerLinesObstacle(offset, breaker);
+        }
+    }
+
+    /**
+     * fop/CR-103 §4.2: the wrap context nearest this container up the layout managers, with which a marked container
+     * registers. The walk passes the container's holder, a block-container not absolutely positioned, and stops at a
+     * table cell, whose context phase 3 makes, so that before it a container in a header's cell keeps CR-087's lines
+     * (review finding 1: the region's context would place its band from a holder the region never sees, the table
+     * reaching the region as step boxes); at any other block-container, a text box's, its own reference area; at an
+     * inline-container, its own reference area too, where a line's walk to its context stops (WrapContext.contextOf),
+     * so that the two walks agree and a holder there, whose top the region's frames don't see, keeps CR-087's path;
+     * and at the flow. A static content's manager answers with its context, which it made only in Word mode and where
+     * its static content holds a marked container.
+     * @return the region's context, or null where the walk stops first or the region has none
+     */
+    private WrapContext nearestWrapContext() {
+        LayoutManager lm = getParent();
+        if (lm instanceof BlockContainerLayoutManager && !((BlockContainerLayoutManager) lm).isAbsoluteOrFixed()) {
+            lm = lm.getParent();
+        }
+        for (; lm != null; lm = lm.getParent()) {
+            if (lm instanceof StaticContentLayoutManager) {
+                return ((StaticContentLayoutManager) lm).getWrapContext();
+            }
+            if (lm instanceof org.apache.fop.layoutmgr.table.TableCellLayoutManager
+                    || lm instanceof BlockContainerLayoutManager
+                    || lm instanceof org.apache.fop.layoutmgr.inline.InlineContainerLayoutManager
+                    || lm instanceof FlowLayoutManager || lm instanceof PageSequenceLayoutManager) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * fop/CR-103 §4.8, §4.15: how far this container's holder moved down after its band was settled, where the band
+     * reaches above its holder and its region was collected twice: the lines before the holder, narrowed by the band in
+     * the second collection, moved the holder down, and the band stayed where the first collection placed it, as Word
+     * places a drawing once (I, fz139). The container is drawn there, the shift taken off its absolute offset from its
+     * holder. It stays absolute, not fixed in the page as {@link #settledDrawing()}'s drawing is: CR-048's
+     * {@code addBands} reads an absolute shape in the region's coordinates and a fixed one in the page's, and
+     * region-after's block is placed up from the page's foot by its measured extent, so a fixed viewport would be read
+     * wrong by both, where the absolute offset is read right by the measuring page's walk and drawn right on the page.
+     * @return the shift, in millipoints down; 0 for any container but a marked absolute one in static content
+     *     registered with a context that settled its band
+     */
+    private int wrapContextShift() {
+        BlockContainer fo = getBlockContainerFO();
+        if (abProps.absolutePosition != EN_ABSOLUTE || !fo.isAnchoredBand() || !fo.isInStaticContent()) {
+            return 0;
+        }
+        WrapContext context = nearestWrapContext();
+        return context == null ? 0 : context.shiftOf(this);
+    }
+
+    /**
      * Hook static-content-wrap (fop/CR-087): a container marked {@code fox:wrap="square"} in static content, held in a
      * block-container that is a child of an {@code fo:block}: the block's lines directly after that holder wrap around
      * it, as Word lays a footer's paragraph beside a wrap-around frame (docx4j CR-099 phase 6, fs06; docx4j writes a
-     * frame so, its holder of no height the paragraph's first child). The rectangle's top is the container's, from
-     * the holder's top, which is where those lines begin; its left is from the reference area's start edge, the
-     * holder's start-indent added. A container that states no width is as wide, for the wrap, as its laid-out lines:
-     * Word sizes a frame of no stated width to its text (fs06: 101.2pt of a region's 451.3).
+     * frame so, its holder of no height the paragraph's first child). The rectangle is {@link #linesObstacle}'s.
      * @param offset the container's offset, from getAbsOffset
      * @param breaker the breaker that laid out its content
      */
     private void registerLinesObstacle(Point offset, BlockContainerBreaker breaker) {
+        Obstacle obstacle = linesObstacle(offset, breaker);
+        if (obstacle != null) {
+            BlockContainerLayoutManager holder = (BlockContainerLayoutManager) getParent();
+            ((BlockLayoutManager) holder.getParent()).addLinesObstacle(holder, obstacle);
+        }
+    }
+
+    /**
+     * Hook static-content-wrap (fop/CR-087): the rectangle of a container in static content, in the shape CR-087
+     * reads: absolute, not fixed, held in a block-container that isn't positioned and is a child of a block. The
+     * rectangle's top is the container's, from the holder's top, which is where the lines after the holder begin; its
+     * left is from the reference area's start edge, the holder's start-indent added. A container that states no width
+     * is as wide, for the wrap, as its laid-out lines: Word sizes a frame of no stated width to its text (fs06: 101.2pt
+     * of a region's 451.3). It is also the rectangle a marked container registers with a wrap context (fop/CR-103
+     * §4.2).
+     * @param offset the container's offset, from getAbsOffset
+     * @param breaker the breaker that laid out its content
+     * @return the rectangle as an obstacle, or null where the container isn't in that shape or has no extent
+     */
+    private Obstacle linesObstacle(Point offset, BlockContainerBreaker breaker) {
         if (!isAbsoluteOrFixed() || isFixed() || !(getParent() instanceof BlockContainerLayoutManager)) {
-            return;
+            return null;
         }
         BlockContainerLayoutManager holder = (BlockContainerLayoutManager) getParent();
         if (holder.isAbsoluteOrFixed() || !(holder.getParent() instanceof BlockLayoutManager)) {
-            return;
+            return null;
         }
         int left = offset.x;
         int width = getContentAreaIPD() + getIPIndents();
@@ -823,12 +935,12 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
         }
         int height = vpContentBPD + getBPIndents();
         if (width <= 0 || height <= 0) {
-            return;
+            return null;
         }
         left += holder.getBlockContainerFO().getCommonMarginBlock().startIndent.getValue(holder);
         BlockContainer fo = getBlockContainerFO();
-        ((BlockLayoutManager) holder.getParent()).addLinesObstacle(holder, new Obstacle(this, false, offset.y, left,
-                width, height, fo.getWrap(), fo.getWrapSides(), parseWrapDistances(fo.getWrapDistances())));
+        return new Obstacle(this, false, offset.y, left, width, height, fo.getWrap(), fo.getWrapSides(),
+                parseWrapDistances(fo.getWrapDistances()));
     }
 
     /**
@@ -1239,7 +1351,7 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
                     || abProps.absolutePosition == EN_FIXED) {
                 Point offset = getAbsOffset();
                 viewportBlockArea.setXOffset(offset.x - intrusionLeftOut());
-                viewportBlockArea.setYOffset(offset.y + topSpaceGivenBack());
+                viewportBlockArea.setYOffset(offset.y + topSpaceGivenBack() - wrapContextShift());
             } else {
                 //nop
             }

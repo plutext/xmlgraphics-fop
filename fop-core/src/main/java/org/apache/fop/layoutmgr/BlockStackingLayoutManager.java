@@ -17,7 +17,8 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: a block read again after a side float's edge keeps its resolved space-before
- * and emits none (fop/CR-020). See README.md, "Changes from Apache FOP 2.11". */
+ * and emits none (fop/CR-020); and in a wrap context, each child's collection framed for the context's running
+ * height (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -93,6 +94,12 @@ public abstract class BlockStackingLayoutManager extends AbstractLayoutManager
 
     private int contentAreaIPD;
     private boolean isRestartAtLM;
+
+    /**
+     * fop/CR-103 §4.5: the wrap context this manager collects in, set by the context as its parent's collection
+     * reaches it; null outside a context, where the child loop is Apache's.
+     */
+    private WrapContext frameContext;
 
     /**
      * @param node the fo this LM deals with
@@ -288,6 +295,11 @@ public abstract class BlockStackingLayoutManager extends AbstractLayoutManager
 
             childLC = makeChildLayoutContext(context);
 
+            if (frameContext != null) {
+                // fop/CR-103 §4.5: this manager's lists so far are a frame of the context's running height while
+                // the child is asked
+                frameContext.enter(this, elements, contentList, currentChildLM);
+            }
             if (!isRestart || emptyStack) {
                 if (isRestart) {
                     currentChildLM.reset(); // TODO won't work with forced breaks
@@ -301,6 +313,9 @@ public abstract class BlockStackingLayoutManager extends AbstractLayoutManager
                         lmStack, restartPosition, restartAtLM);
                 // once encountered, irrelevant for following child LMs
                 emptyStack = true;
+            }
+            if (frameContext != null) {
+                frameContext.leave(this);
             }
 
             if (contentList.isEmpty()) {
@@ -383,6 +398,24 @@ public abstract class BlockStackingLayoutManager extends AbstractLayoutManager
         context.updateKeepWithNextPending(getKeepWithNext());
         setFinished(true);
         return elements;
+    }
+
+    /**
+     * fop/CR-103 §4.5: this manager takes part in a wrap context's running height, its child loop adding frames.
+     * Set by the context only, as the collection of this manager's parent reaches it.
+     * @param context the context
+     */
+    void setFrameContext(WrapContext context) {
+        this.frameContext = context;
+    }
+
+    /**
+     * fop/CR-103 §4.5: the wrap context this manager collects in, for a subclass that collects its children itself
+     * (ListItemLayoutManager).
+     * @return the context, or null outside one
+     */
+    protected WrapContext getFrameContext() {
+        return frameContext;
     }
 
     /**
