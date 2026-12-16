@@ -167,3 +167,70 @@ Jason, here: "CR-104 decisions as recommended".
 3. **On `2.12-docx4j.5`,** beside `fop/CR-103`.
 4. **An explicit flag on `LineBreakPosition`,** set where Word mode moves the line's leading out of its box, read by
    the foot test.
+
+## 9. As built, 2026-12-16
+
+On branch `CR-104-word-line-top-at-foot`, cut from `2.12-docx4j.5` at e518d2c93. Built by an agent from this CR; its
+diff read and checked here.
+
+**The code** (6b3f9eda0):
+- `LineLayoutManager.LineBreakPosition` gains a flag, `isLeadingOutOfBox()`. It is set in `postProcessLineBreaks`, the
+  only place where a box leaves its leading out: when the line manager keeps its leading below its lines (Word mode
+  with `docx4j:line-box`), and the line's `spaceAfter` is above 0, just before that `spaceAfter` becomes the
+  `LeadingGlue`.
+- `PageBreakingAlgorithm.lineBoxTopOffsetOfNextBox` returns 0 for a flagged line, and `-spaceAfter` as before for
+  every other.
+- The three sites read the offset through that method: `handlePenaltyAt`, `considerLegalBreak` (and its copy into
+  `floatEdgeTextOffset`) and `deactivateNode`. They changed nothing else.
+- The comments at the foot test are corrected.
+
+**CR-024 §11.3** gains a dated correction note (a12ef412d); its old sentence is kept.
+
+**Tests** (`WordLineTopAtFootTestCase`, 7). Word mode at 1.15 (a 12pt box with 1.8pt of leading glue):
+- a line 0.5pt below a float's foot, full width and in place, against 0.5pt above, narrowed: between paragraphs and
+  inside one;
+- the same at an obstacle's band;
+- a widows-kept last line below a band's foot (the class-line penalty path);
+- single-spaced Word lines and FOP's own lines unchanged.
+The five Word-mode multiple cases fail on the branch's base code. CR-024's test case 10
+(`block-container_fox-wrap.xml`) is FOP's own mode, which the change can't reach, and passes.
+
+CI's command: 4551/0, checkstyle 0, spotbugs 0 (r7910, cr104-full).
+
+**Drop r167** (core sha256 cec6f3c0...; events and util as `.4`'s). Against r162's core, only `PageBreakingAlgorithm`
+and `LineLayoutManager` (and their inner classes) differ. Its pre-check, fs115 on r162 against r167, the four
+corpora (04:07 to 04:35 UTC), moved three documents besides 11875's time field, the same in both forms. Each moved to
+Word's lines:
+- real3 4253: "RNC 112-10143-6" from x 240.8 to 85.0, Word's 85.0;
+- real2 2189: page 3's URL line breaks where Word's does (lines at Word's place 23 to 25);
+- real3 8371: page 49's caption full width at 316.9 (Word 317.1), and the pages after it follow (lines at Word's place
+  1507 to 1797, of Word's 2018).
+
+### 9.1 The gate, 2026-12-16
+
+docx4j-76 on r7910, drop r167, on today's docx4j (fs122), in four pairs:
+- **Baseline x892/x893** (fs122 on r162 against x886/x887 on r161): 0 changed in every set, so CR-102's default form
+  is inert on today's classes too.
+- **Default x894/x895** (fs122 on r167 against x892/x893): events equal. Movers, all up:
+  - real2 2189: 0.8704 to 0.9074;
+  - real3 8371: 0.9929 to 0.9951;
+  - ndb d94268aa8a: 0.8909 to 0.9636;
+  - 0354a8143c: 0.9455 to 1.0;
+  - 3cb3ce78a0: 0.9688 to 1.0.
+  Everything else is 0, the probes included. real3 4253, a mover in the fs115 pre-check, doesn't move on fs122.
+- **Narrow x896/x897 and x898/x899:**
+  - the same five up, plus real2 7046 (0.9087 to 0.913);
+  - its three existing overflowing containers are each reported once more (bcov 219 to 222), at the same positions
+    and by the same amounts: one more layout pass, not a new overflow.
+- **Nothing down. x894/x895 and x898/x899 on r167 are the branch's baselines.** Enterprise §6.6 item 127 records it
+  (docx4j-76). The merge is Jason's.
+
+**Word's rounds wordtop1 and wordtop2** (docx4j-76, Word for Mac and Word for Windows, which agree within 0.48pt and
+on every narrowed-or-full decision; docx4j fd4306a6a): §8.1's probe.
+- Lines spaced 1.15, 1.5 and 2, the third line's box top placed 0.5pt above and 0.5, 1, 2 and 3pt below the foot:
+  - of a band (wrap both sides; docx4j writes an anchored band, fz355 to fz369);
+  - of a float (wrapText left; docx4j writes `fo:float`, fz370 to fz384).
+- At every multiple and both feet, 0.5pt above is narrowed, and 0.5 to 3pt below is full width. **Word tests the line
+  box's top, which is the change as built.**
+- Set A (fz340 to fz354) missed the boundary: Word placed its picture 40pt above its paragraph for a −20pt offset.
+  That's a side finding, unmeasured, not this CR's.

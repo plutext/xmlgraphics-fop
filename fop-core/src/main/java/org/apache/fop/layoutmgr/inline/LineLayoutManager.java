@@ -39,7 +39,8 @@
  * line (fop/CR-088). And Word mode's seam for a line whose stretch a table-of-contents leader takes alone, its text
  * kept at its width (fop/CR-091). And, in a page-sequence with obstacles, the lines of a paragraph laid before a
  * restart counted toward its orphans (fop/CR-098). And a line placed in a segment with the band intrusions its area
- * keeps given, a wrap context's being none (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
+ * keeps given, a wrap context's being none (fop/CR-103). And a Word-mode line whose leading goes below its box marked
+ * so on its position, for the page breaker's foot test (fop/CR-104). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -161,6 +162,9 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         /** fop/CR-071: what the line's letters give up, beyond its spaces, where WordPerfect justification squeezes
          *  it (millipoints) */
         int letterSqueeze;
+        /** fop/CR-104: the line's box leaves its space-after out, which follows the break after it as leading glue
+         *  (Word mode), so the box begins at the line's top as a word processor draws it */
+        private boolean leadingOutOfBox;
 
         /**
          * docx4j-fo-renderer hook {@code inline-access}: public, so that a consumer's line
@@ -279,6 +283,17 @@ public class LineLayoutManager extends InlineStackingLayoutManager
         /** @param overflows whether the line's content did not fit beside a side float but would fit without it */
         public void setOverflowsBesideFloat(boolean overflows) {
             overflowsBesideFloat = overflows;
+        }
+
+        /**
+         * Whether the line's box leaves its space-after out (fop/CR-104): Word mode's line manager makes the box
+         * Word's line box, the text with the font's line gap, and emits the auto multiple's extra, the line's
+         * space-after, after the break that follows it as a {@link LeadingGlue}. Such a box begins at the line's top
+         * as a word processor draws the line. FOP's own lines keep their space-after in the box.
+         * @return whether the space-after is out of the line's box
+         */
+        public boolean isLeadingOutOfBox() {
+            return leadingOutOfBox;
         }
 
         public int getBaseline() {
@@ -1695,6 +1710,9 @@ public class LineLayoutManager extends InlineStackingLayoutManager
                     // possibility; FOP's lines keep it in the box
                     boolean leadingBelow = hasLeadingBelowLines();
                     int boxHeight = lbp.lineHeight + lbp.spaceBefore + (leadingBelow ? 0 : lbp.spaceAfter);
+                    // the box begins at the line's top where its leading is moved out of it, which the page
+                    // breaker's foot test reads (fop/CR-104)
+                    lbp.leadingOutOfBox = leadingBelow && lbp.spaceAfter > 0;
                     if (floats.isEmpty()) {
                         returnList.add(new KnuthBlockBox(boxHeight, footnoteList, lbp, false));
                     } else {
