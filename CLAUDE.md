@@ -217,6 +217,26 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 17:30 (AEDT). **`2.12-docx4j.5` holds CR-098 to CR-104 and 55 capabilities, all gated and
+merged; it is ready for Jason's push and release (his plan's step 4).**
+- **`fop/CR-104` is MERGED** on Jason's word ("merging CR-104"): merge 8f210c6cf, record 043585121.
+  - The merged head with CR-103 phase 2: CI 4618/0.
+  - Combined drop r168 (core sha256 693a8456...), gated as one by docx4j-76: control x900/x901 and candidate
+    x902/x903, with CR-104's five movers alone, up.
+  - **x900 to x903 on r168 are the fork's baselines.** The worktrees are removed; the branches are kept, local.
+- **`fop/CR-103` phase 2 is MERGED** at f6f72e5cd (record 042e73fe1). **Phase 3 is left out of `.5`** (Jason: "i
+  agree, we leave phase 3 out"; CR-103 §13). A census on docx4j's side comes first; phase 3 goes on `.6` if it finds
+  reach.
+- **The registry:** CR-104 done with a re-baseline at 043585121, and `.5` retitled "CR-098 to CR-104"; sent to
+  docx4j-portfolio-9e.
+- **Next, Jason's:**
+  1. the push of `.5` (local past origin's dd3c3c2a6);
+  2. its release (`docs/developer/releasing.md`): the version commit, the deploy, verifying from Central, the tag;
+  3. then docx4j's move to `.5` with `narrowBoxAsObstacle` on (step 5) and 17.3.9 (step 6).
+  - Before the release, the `.5` note's header and its "Draft" line want closing, as `.4`'s were.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 16:30 (AEDT). **On Jason's word ("merge CR-103 phase 2"): `fop/CR-103` phase 2 is MERGED to
 `2.12-docx4j.5` at f6f72e5cd (a merge commit), record 042e73fe1. `.5` holds CR-098 to CR-103, 55 capabilities
 (`region-lines-wrap` the 55th); local past origin's dd3c3c2a6, the push Jason's.**
