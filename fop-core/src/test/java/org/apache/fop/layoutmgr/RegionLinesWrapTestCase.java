@@ -16,8 +16,9 @@
  */
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
- * Apache FOP 2.12: tests of a header's lines laid in its wrap context's bands, against Word's (fop/CR-103). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * Apache FOP 2.12: tests of a header's lines laid in its wrap context's bands, against Word's, and of a band reaching
+ * above its holder, settled by a first collection and drawn where it was settled (fop/CR-103). See README.md, "Changes
+ * from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -72,6 +73,13 @@ import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
  * <p>The check mode of the running height is on in every test and finds nothing. Each test but the guards fails with
  * the line driver off ({@link WrapContext#LINES_PROPERTY}), where the bands are placed and narrow nothing, as in
  * 2.2.</p>
+ *
+ * <p>Increment 2.4 (§4.8, §4.15): a band reaching above its holder, its top less its distance before above the holder's
+ * top, narrows the lines before the holder too, as Word's (floats0's fz51, floats1's fz139), the region collected
+ * twice; it stays where the first collection placed it though its own wrap moves its holder down (I), and the container
+ * is drawn there, the header's measured extent and CR-048's bands reading that place. Each 2.4 test but its guards
+ * fails with one collection ({@link WrapContext#PASSES_PROPERTY} {@code one}), as in 2.3; every 2.3 test lays out in
+ * one collection either way.</p>
  */
 public class RegionLinesWrapTestCase {
 
@@ -160,10 +168,16 @@ public class RegionLinesWrapTestCase {
 
     /** Word's page: A4, margins of 72pt, the header 35.4pt from the top and measured, the body from 72pt or below it */
     private static String page(String header) {
+        return page(header, "");
+    }
+
+    /** Word's page, the region-body given further properties: margins narrowing it, for CR-048's bands */
+    private static String page(String header, String body) {
         return "<fo:root " + NS + "><fo:layout-master-set><fo:simple-page-master master-name=\"m\""
                 + " page-width=\"595.3pt\" page-height=\"841.9pt\" margin-top=\"35.4pt\" margin-bottom=\"35.4pt\""
                 + " margin-left=\"72pt\" margin-right=\"72pt\"><fo:region-body margin-top=\"36.6pt\""
-                + " margin-bottom=\"36.6pt\"/><fo:region-before extent=\"10pt\" fox:extent=\"measured\"/>"
+                + " margin-bottom=\"36.6pt\"" + (body.length() > 0 ? " " + body : "") + "/>"
+                + "<fo:region-before extent=\"10pt\" fox:extent=\"measured\"/>"
                 + "</fo:simple-page-master></fo:layout-master-set><fo:page-sequence master-reference=\"m\">"
                 + "<fo:static-content flow-name=\"xsl-region-before\">" + header + "</fo:static-content>"
                 + "<fo:flow flow-name=\"xsl-region-body\"><fo:block " + WORD + ">Body.</fo:block>"
@@ -496,6 +510,279 @@ public class RegionLinesWrapTestCase {
         }
         assertEquals("a full visual line first", 2, lines.get(0).runs.size());
         assertEquals("the last word in the first segment alone", 1, lines.get(lines.size() - 1).runs.size());
+    }
+
+    // ---- increment 2.4: a band above its holder (§4.8, §4.15) ----
+
+    /**
+     * fz51 (floats0): a shape 100 by 40 at the column's start, held by the third of four centred one-line paragraphs
+     * and 20pt above its top, 9pt from the text at either side. Word sets all four lines beside it, each centred in the
+     * room right of 181, those before the holder's paragraph too, and draws the shape at 44.70, the third paragraph's
+     * top less 20 (Mac; Windows within 0.1pt).
+     */
+    @Test
+    public void fz51TheBandReachesTheLinesBeforeItsHolder() throws Exception {
+        String header = para("center", "Header line 1") + para("center", "Header line 2")
+                + para("center", holder(-20, 0, 100, 40, "0pt 0pt 9pt 9pt", "both", true) + "Header line 3")
+                + para("center", "Header line 4");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        double[] wordBaselines = {46.56, 61.44, 76.08, 90.72};
+        assertEquals(4, lines.size());
+        for (int i = 0; i < 4; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", wordBaselines[i], lines.get(i).baseline);
+            assertEquals(1, lines.get(i).runs.size());
+            assertNear("line " + (i + 1) + " centred beside the shape as Word's", 352.15,
+                    lines.get(i).runs.get(0).centre());
+        }
+        assertNear("the shape drawn where Word draws it", 44.70, drawnTops(made.doc).get(0));
+        assertPasses(made, 2);
+    }
+
+    /**
+     * fz139 (floats1): a picture 60 by 60 at the column's start, held by the third paragraph, H3, and 40pt above its
+     * top, 9pt from the text at either side. Word places it from where H3 lies before the picture's own wrap moves it,
+     * its top at 39.35 (H3's top then, 79.35, less 40), and sets every line its band meets beside it, from 141: H1,
+     * H2's three lines, where two at the full width would have held it, and H3's line, which those moved down to 94.2,
+     * still beside the picture's foot at 99.35; H4 below it at the margin. The picture doesn't follow H3 (I). Here H2
+     * is shorter, so that in Courier it takes two lines at the full width and three beside the picture, as Word's does
+     * in Aptos.
+     */
+    @Test
+    public void fz139TheBandStaysWhereItWasPlacedThoughItsOwnWrapMovesItsHolder() throws Exception {
+        String header = para("start", "H1 short.")
+                + para("start", "H2 The quick brown fox jumps over the lazy dog, and the lazy dog lets it, so that"
+                        + " this paragraph runs on past the end.")
+                + para("start", holder(-40, 0, 60, 60, "0pt 0pt 9pt 9pt", "both", true)
+                        + "H3 The quick brown fox jumps over the lazy dog.")
+                + para("start", "H4 The quick brown fox jumps over the lazy dog.");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        double[] wordBaselines = {46.56, 61.44, 76.08, 90.72, 105.36, 120.00};
+        double[] wordStarts = {141.00, 141.00, 141.00, 141.00, 141.00, 72.00};
+        assertEquals(6, lines.size());
+        for (int i = 0; i < 6; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", wordBaselines[i], lines.get(i).baseline);
+            assertEquals(1, lines.get(i).runs.size());
+            assertNear("line " + (i + 1) + "'s start", wordStarts[i], lines.get(i).runs.get(0).start);
+        }
+        assertTrue("H3 moved down by H2's third line", lines.get(4).runs.get(0).text.startsWith("H3"));
+        assertNear("the picture drawn where Word draws it, not 40 above H3 as laid (53.96)", 39.35,
+                drawnTops(made.doc).get(0));
+        assertPasses(made, 2);
+    }
+
+    /**
+     * A container 5pt below its holder's top with a distance before of 12pt: its band's top is 7pt above the holder's,
+     * which a test on the container's top alone would miss (CR-103 §4.8). The paragraph before the holder's, whose
+     * line's box reaches the holder's top, is set beside the band, as the holder's own line and the next are; the
+     * fourth paragraph is below it. The container is drawn at its holder's top plus 5. (Not measured in Word: the
+     * trigger's case.)
+     */
+    @Test
+    public void aBandFiveBelowItsHolderWithTwelveBeforeReachesTheLineAbove() throws Exception {
+        String header = para("start", "Header line 1")
+                + para("start", holder(5, 0, 100, 20, "12pt 0pt 9pt 9pt", "both", true) + "Header line 2")
+                + para("start", "Header line 3") + para("start", "Header line 4");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        double[] starts = {181, 181, 181, LEFT};
+        assertEquals(4, lines.size());
+        for (int i = 0; i < 4; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", 46.56 + i * 14.64, lines.get(i).baseline);
+            assertNear("line " + (i + 1) + "'s start: beside the band from 7pt above the holder", starts[i],
+                    lines.get(i).runs.get(0).start);
+        }
+        assertNear("the container 5pt below its holder", TOP + 14.64 + 5, drawnTops(made.doc).get(0));
+        assertPasses(made, 2);
+    }
+
+    /**
+     * A band reaching four paragraphs above its holder: a shape 50pt above the fifth paragraph, 40pt high, sets the
+     * four paragraphs before its holder's beside it, none of whose lines is broken until the holder is met, and the
+     * holder's own line and the sixth paragraph at the margin, below the band's foot. (Not measured in Word: fz51's
+     * rule further up.)
+     */
+    @Test
+    public void aNegativeTopReachesSeveralParagraphsBeforeItsHolder() throws Exception {
+        String header = "";
+        for (int i = 1; i <= 6; i++) {
+            header += para("start", (i == 5 ? holder(-50, 0, 100, 40, "0pt 0pt 9pt 9pt", "both", true) : "")
+                    + "Header line " + i);
+        }
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        assertEquals(6, lines.size());
+        for (int i = 0; i < 6; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", 46.56 + i * 14.64, lines.get(i).baseline);
+            assertNear("line " + (i + 1) + "'s start", i < 4 ? 181 : LEFT, lines.get(i).runs.get(0).start);
+        }
+        assertNear("the shape 50 above its holder", TOP + 4 * 14.64 - 50, drawnTops(made.doc).get(0));
+        assertPasses(made, 2);
+    }
+
+    /**
+     * A band whose own wrap moves its holder stays (I): a shape 300 wide, 14pt above the second paragraph and 50 high,
+     * leaves the first paragraph, one line at the full width, 142.3pt beside it, where it takes three lines; the holder
+     * goes down two lines with them, and its own line is beside the band's foot. The band stays where the first
+     * collection placed it, from the holder's top there: the third paragraph, at 58.56 in the region, is below its foot
+     * (50.64) and at the margin, where a band that followed its holder (from 29.92 to 79.92) would narrow it; and the
+     * shape is drawn at 36.04 on the page, not 14 above the holder as laid (65.32).
+     */
+    @Test
+    public void aBandWhoseOwnWrapMovesItsHolderStays() throws Exception {
+        String header = para("start", "The quick brown fox jumps over the lazy dog, and the lazy")
+                + para("start", holder(-14, 0, 300, 50, "0pt 0pt 9pt 9pt", "both", true) + "Header line 2")
+                + para("start", "Header line 3");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        assertEquals(5, lines.size());
+        double[] starts = {381, 381, 381, 381, LEFT};
+        for (int i = 0; i < 5; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", 46.56 + i * 14.64, lines.get(i).baseline);
+            assertNear("line " + (i + 1) + "'s start", starts[i], lines.get(i).runs.get(0).start);
+        }
+        assertTrue(lines.get(3).runs.get(0).text.startsWith("Header line 2"));
+        assertNear("the shape drawn where its band stayed", TOP + 14.64 - 14, drawnTops(made.doc).get(0));
+        assertPasses(made, 2);
+    }
+
+    /**
+     * The measured header's extent and CR-048's record of its shapes read the place the shape is drawn, not its
+     * holder's (CR-103 §4.15): a shape 200 by 80 at the column's start, 30pt above the third paragraph, beside which
+     * the first paragraph takes two lines; the body is 201.3 wide, so the shape leaves it no room beside it and its
+     * band moves the body's edge (hook region-wrapped-shapes). The band stays from where the holder lay before the
+     * first paragraph took its second line, its foot at 114.68 on the page, and the body begins there, below the
+     * header's four lines (93.96); a shape drawn from its holder as laid would end at 129.32. (Not measured in Word:
+     * the model's own check.)
+     */
+    @Test
+    public void theMeasuredExtentAndRegionShapesReadTheDrawnPlace() throws Exception {
+        String header = para("start", "The quick brown fox jumps over the lazy dog.") + para("start", "Header line 2")
+                + para("start", holder(-30, 0, 200, 80, "0pt 0pt 9pt 9pt", "both", true) + "Header line 3");
+        Made made = layOut(page(header, "margin-right=\"250pt\""), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        assertEquals(4, lines.size());
+        for (int i = 0; i < 4; i++) {
+            assertNear("line " + (i + 1) + " beside the shape", 281, lines.get(i).runs.get(0).start);
+        }
+        assertNear("the header's extent its four lines", 4 * 14.64, regionRect(made.doc, "regionBefore")[3]);
+        assertNear("the body from the band's foot as drawn", TOP - 0.72 + 80, regionRect(made.doc, "regionBody")[1]);
+        assertNear("the shape drawn where its band stayed", TOP - 0.72, drawnTops(made.doc).get(0));
+        assertPasses(made, 2);
+    }
+
+    /**
+     * 28edf41599's shape: a holder that opens the region, its paragraph's first child in the region's first paragraph,
+     * has no line before it, so its band, 20pt above it, takes one collection: its lines and the next paragraph's,
+     * which its band meets, beside it, the third at the margin. (A guard: it holds with one collection or two.)
+     */
+    @Test
+    public void aHolderOpeningTheRegionTakesOneCollection() throws Exception {
+        String header = para("start", holder(-20, 0, 100, 40, "0pt 0pt 9pt 9pt", "both", true) + "Header line 1")
+                + para("start", "Header line 2") + para("start", "Header line 3");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        double[] starts = {181, 181, LEFT};
+        for (int i = 0; i < 3; i++) {
+            assertNear("line " + (i + 1) + "'s start", starts[i], lines.get(i).runs.get(0).start);
+        }
+        assertNear("the shape 20 above the region's top", TOP - 20, drawnTops(made.doc).get(0));
+        assertPasses(made, 1);
+    }
+
+    /**
+     * A band whose top is at or below its holder's, fz49's, takes one collection: no line before its holder can cross
+     * it. (A guard.)
+     */
+    @Test
+    public void aBandBelowItsHoldersTopTakesOneCollection() throws Exception {
+        String header = para("start", "Header line 1") + para("start", shape(0, 100) + "Header line 2");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        assertNear("the line before the holder at the margin", LEFT, lines.get(0).runs.get(0).start);
+        assertNear("the holder's line beside the shape", 181, lines.get(1).runs.get(0).start);
+        assertPasses(made, 1);
+    }
+
+    /**
+     * A marked container in a retrieved marker is placed as in one collection, from its holder's top in the second: the
+     * marker's FO nodes are cloned again each time it is retrieved, so no band settled in the first collection could be
+     * found again by its node. Here a shape 20pt above the second paragraph narrows the first to two lines, which move
+     * the second paragraph and the retrieved paragraph after it down a line; the retrieved paragraph's shape, 300 wide
+     * from its holder's top, is placed there, beside its own line alone, and none is left where the first collection
+     * put it: the second paragraph's line, where it lay in the first collection, is beside the first shape only, from
+     * 181. (Not measured in Word: docx4j writes no marker in a header.)
+     */
+    @Test
+    public void aBandInARetrievedMarkerIsPlacedFromItsHolderInTheSecondCollection() throws Exception {
+        String header = para("start", "The quick brown fox jumps over the lazy dog, and the lazy")
+                + para("start", holder(-20, 0, 100, 40, "0pt 0pt 9pt 9pt", "both", true) + "Header line 2")
+                + "<fo:retrieve-marker retrieve-class-name=\"h\"/>";
+        String marker = para("start", holder(0, 0, 300, 20, "0pt 0pt 9pt 9pt", "both", true) + "Marker line");
+        String fo = page(header).replace("<fo:block " + WORD + ">Body.</fo:block>", "<fo:block " + WORD + ">"
+                + "<fo:marker marker-class-name=\"h\">" + marker + "</fo:marker>Body.</fo:block>");
+        Made made = layOut(fo, true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        assertEquals(4, lines.size());
+        double[] starts = {181, 181, 181, 381};
+        for (int i = 0; i < 4; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", 46.56 + i * 14.64, lines.get(i).baseline);
+            assertNear("line " + (i + 1) + "'s start", starts[i], lines.get(i).runs.get(0).start);
+        }
+        assertTrue(lines.get(3).runs.get(0).text.startsWith("Marker"));
+        List<Double> drawn = drawnTops(made.doc);
+        assertNear("the first shape where its band was settled", TOP + 14.64 - 20, drawn.get(0));
+        assertNear("the retrieved shape from its holder as laid", TOP + 3 * 14.64, drawn.get(1));
+        assertPasses(made, 2);
+    }
+
+    /** every context the layout made, the measuring layout's and the page's, collected that many times */
+    private static void assertPasses(Made made, int passes) {
+        int contexts = 0;
+        for (StaticContentLayoutManager sclm : made.statics) {
+            if (sclm.getWrapContext() != null) {
+                contexts++;
+                int expected = "one".equals(System.getProperty(WrapContext.PASSES_PROPERTY)) ? 1 : passes;
+                assertEquals("the region's collections", expected, sclm.getWrapContext().getPasses());
+            }
+        }
+        assertTrue("a context made", contexts > 0);
+    }
+
+    /**
+     * The tops of region-before's absolute viewports on the first page, each from the top of the content of the
+     * viewport or reference area it is in (its holder's), as the renderer places them (IFRenderer.renderBlockViewport).
+     */
+    private static List<Double> drawnTops(Document doc) {
+        Element r = (Element) doc.getElementsByTagNameNS("*", "regionBefore").item(0);
+        List<Double> out = new ArrayList<Double>();
+        drawnIn(r, 0, 0, regionRect(doc, "regionBefore")[1], out);
+        return out;
+    }
+
+    private static void drawnIn(Element parent, int top, int origin, double y0, List<Double> out) {
+        int y = top;
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element)) {
+                continue;
+            }
+            Element e = (Element) n;
+            if ("lineArea".equals(e.getLocalName())) {
+                y += intAttr(e, "space-before") + intAttr(e, "bpd") + intAttr(e, "space-after");
+            } else if ("block".equals(e.getLocalName())) {
+                String positioning = e.getAttribute("positioning");
+                if ("absolute".equals(positioning)) {
+                    out.add(y0 + (origin + intAttr(e, "top-position")) / 1000.0);
+                    continue;
+                }
+                int inner = y + intAttr(e, "space-before") + bap(e)[2];
+                drawnIn(e, inner, "true".equals(e.getAttribute("is-viewport-area")) ? inner : origin, y0, out);
+                if (!"fixed".equals(positioning)) {
+                    y += alloc(e);
+                }
+            }
+        }
     }
 
     // ---- the guards ----

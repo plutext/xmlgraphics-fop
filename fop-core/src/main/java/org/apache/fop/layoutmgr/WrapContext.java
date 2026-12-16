@@ -18,8 +18,9 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: the wrap context, the bands of the word processor's drawings in a header, a footer or a table cell
  * and what they leave that context's lines, owned by its layout manager, and the running height of its collection,
- * with its check mode; and the bands placed as rows from their holders' tops, for the lines (fop/CR-103). See
- * README.md, "Changes from Apache FOP 2.11". */
+ * with its check mode; and the bands placed as rows from their holders' tops, for the lines; and a band reaching above
+ * its holder settled by a first collection, keyed by its container's FO node, the shift its holder then moves by kept
+ * for its drawing (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -35,8 +36,16 @@ import java.util.Map;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import org.apache.fop.fo.Constants;
 import org.apache.fop.fo.FONode;
+import org.apache.fop.fo.FOText;
 import org.apache.fop.fo.FObj;
+import org.apache.fop.fo.flow.AbstractRetrieveMarker;
+import org.apache.fop.fo.flow.BlockContainer;
+import org.apache.fop.fo.flow.InlineContainer;
+import org.apache.fop.fo.flow.table.TableCell;
+import org.apache.fop.fo.pagination.Flow;
+import org.apache.fop.fo.properties.CommonAbsolutePosition;
 import org.apache.fop.layoutmgr.inline.InlineContainerLayoutManager;
 import org.apache.fop.layoutmgr.inline.LineLayoutManager;
 import org.apache.fop.layoutmgr.list.ListBlockLayoutManager;
@@ -74,6 +83,15 @@ import org.apache.fop.layoutmgr.table.TableCellLayoutManager;
  * line managers of the context read the rows through {@link #getGeometry}, each visual line asking for its room
  * (WordLineLayoutManager). A band is placed from where its holder lies when it is met, and doesn't follow a holder its
  * own wrap moves, as Word places a drawing once (I, fz139; CR-050's rule).</p>
+ * <p><b>A band above its holder</b> (increment 2.4, §4.8). A line before a holder is broken before the holder is met,
+ * so a band reaching above its holder needs a second collection. Where the owner's FO holds such a band
+ * ({@link #needsTwoPasses}), the owner collects twice: the first collection, muted, places each band as the one pass
+ * would and {@link #settle}s it, keyed by its container's FO node, which the managers made again for the second
+ * collection share; the second ({@link #beginSettled}) has every settled band in its rows from the start, so the lines
+ * before a holder are laid beside its band, and a holder met again doesn't place its band again: the band stays where
+ * the first collection put it though the lines before its holder, narrowed by it, move the holder down (I, fz139).
+ * The container is then drawn there, its holder's move ({@link #shiftOf}) taken off its absolute offset
+ * (BlockContainerLayoutManager; §4.15).</p>
  */
 public final class WrapContext {
 
@@ -90,6 +108,13 @@ public final class WrapContext {
      * increment 2.3: the bands are placed, and no line reads them. For the tests, to show what the line driver does.
      */
     public static final String LINES_PROPERTY = "org.apache.fop.layoutmgr.wrapContextLines";
+
+    /**
+     * fop/CR-103 §4.8: the system property that, set to {@code one}, keeps every context to one collection, as before
+     * increment 2.4: a band reaching above its holder narrows only the lines after its holder. For the tests, to show
+     * what the second collection does.
+     */
+    public static final String PASSES_PROPERTY = "org.apache.fop.layoutmgr.wrapContextPasses";
 
     private static final Log LOG = LogFactory.getLog(WrapContext.class);
 
@@ -131,9 +156,15 @@ public final class WrapContext {
     /** the check mode's differences */
     private final List<String> mismatches = new ArrayList<String>();
 
-    // TODO fop/CR-103 increment 2.4 (§4.8): the bands settled by pass 1, keyed by the container's FO node, which stays
-    // the same across the layout managers made again for pass 2; until then each band is placed in the one pass, as its
-    // container registers (place).
+    /**
+     * fop/CR-103 §4.8: the bands settled by the first of two collections, in the order their containers were met there,
+     * each keyed by its container's FO node, which the layout managers made again for the second collection share.
+     * Empty in a context collected once.
+     */
+    private final List<Settled> settled = new ArrayList<Settled>();
+
+    /** the collections the owner's current layout has made: 1, or 2 where a band reaches above its holder (§4.8) */
+    private int passes;
 
     /**
      * @param owner the layout manager that owns the context
@@ -168,12 +199,21 @@ public final class WrapContext {
      * its top in the context is the running height now (§4.5), kept for increment 2.3 to place the band
      * ({@link #holderTop}). A container met again, on layout managers made again for the same FO node, replaces its
      * earlier registration rather than adding another, which the page's registry would (CR-096 §6.7).
+     * <p>In the second of two collections (§4.8) a container whose band the first settled is not placed again: its
+     * band is the settled one, whatever its holder's top now, and the holder's top now is kept, the shift its holder
+     * moved by ({@link #shiftOf}).</p>
      * @param obstacle the container's rectangle, its layout manager the container's
      */
     public void register(Obstacle obstacle) {
         Integer holderTop = holderMet(obstacle.getLayoutManager().getParent());
-        int[] row = holderTop == null ? null : place(obstacle, holderTop.intValue());
         FONode node = obstacle.getLayoutManager().getFObj();
+        Settled settledBand = settledOf(node);
+        int[] row;
+        if (settledBand != null) {
+            row = settledBand.row;
+        } else {
+            row = holderTop == null ? null : place(obstacle, holderTop.intValue());
+        }
         boolean replaced = false;
         for (int i = 0; i < obstacles.size(); i++) {
             if (obstacles.get(i).getLayoutManager().getFObj() == node) {
@@ -189,12 +229,55 @@ public final class WrapContext {
             holderTops.add(holderTop);
             placed.add(row);
         }
+        rebuildRows();
+    }
+
+    /**
+     * The rows the lines read: every settled band (§4.8), in the order the first collection met them, then the bands
+     * placed in this collection that none settled, in the order their containers were met. In a context collected
+     * once, those placed alone, as in increment 2.3.
+     */
+    private void rebuildRows() {
         rows.clear();
-        for (int[] r : placed) {
-            if (r != null) {
+        for (Settled s : settled) {
+            rows.add(s.row);
+        }
+        for (int i = 0; i < placed.size(); i++) {
+            int[] r = placed.get(i);
+            if (r != null && settledOf(obstacles.get(i).getLayoutManager().getFObj()) == null) {
                 rows.add(r);
             }
         }
+    }
+
+    /** @return the band the first collection settled for a container's FO node, or null */
+    private Settled settledOf(FONode node) {
+        for (Settled s : settled) {
+            if (s.node == node) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * fop/CR-103 §4.8, §4.15: how far a container's holder lies below where it lay when its band was settled: the
+     * holder's top in this collection less its top in the first, which the lines before it, narrowed by the band in
+     * this one, moved it down by. The container is drawn that much higher from its holder, so that it is drawn where
+     * its band is, as Word places a drawing once (I, fz139). 0 for a container whose band wasn't settled, as in a
+     * context collected once, and for one not registered here.
+     * @param container a marked container's layout manager
+     * @return the shift, in millipoints down the context
+     */
+    public int shiftOf(LayoutManager container) {
+        for (int i = 0; i < obstacles.size(); i++) {
+            if (obstacles.get(i).getLayoutManager() == container) {
+                Settled s = settledOf(container.getFObj());
+                Integer laid = holderTops.get(i);
+                return s == null || laid == null ? 0 : laid.intValue() - s.holderTop;
+            }
+        }
+        return 0;
     }
 
     /**
@@ -206,16 +289,13 @@ public final class WrapContext {
      * the lines go below it (R4, fz50), and a square band on both sides leaving the free segments beside it (J, fz140).
      * <p>The band is placed once, here, where the holder lies when it is met. A band reaching above its holder (a
      * negative top, or a distance before greater than its top) narrows only the lines broken after it is placed: those
-     * after its holder.</p>
+     * after its holder. Where the owner's FO holds such a band, the owner collects twice (§4.8): this is the first
+     * collection's place, settled for the second, whose lines before the holder it then narrows too.</p>
      * @param obstacle the registered obstacle
      * @param holderTop its holder's top in the context
      * @return the row, or null where the room lies outside the column
      */
     private int[] place(Obstacle obstacle, int holderTop) {
-        // TODO fop/CR-103 increment 2.4 (§4.8): a band whose top is above its holder's (obstacle.getBandTop() < 0)
-        // reaches lines broken before its holder was met, which one pass leaves as they are (fz51: the lines before a
-        // holder 20pt below the band's top are beside it in Word). 2.4 places such a band in a first pass, a muted
-        // collection on managers made again, and the real collection reads it settled from the start.
         int width = owner.getContentAreaIPD();
         int[] intrusions = obstacle.intrusionsIn(obstacle.getRoomStart(), obstacle.getRoomEnd(), width);
         if (width <= 0 || intrusions == null) {
@@ -267,12 +347,167 @@ public final class WrapContext {
         return Collections.unmodifiableList(topOrder);
     }
 
+    // ---- a band above its holder: two collections (§4.8) ----
+
+    /**
+     * fop/CR-103 §4.8: whether the owner collects twice, read from its FO before it collects (review finding 6), so
+     * that the first collection can be muted without losing an event the second would not repeat. Twice where some
+     * marked container that registers with this context has its band's top, its top less its distance before, above
+     * its holder's top, and its holder doesn't open the context. Without such a container, no band can reach a line
+     * before its holder: each band is placed when its holder is met, and the bands before then apply and its own
+     * doesn't, which is Word's in-turn rule (CR-050) and I's. A holder opening the context has no line before it
+     * (28edf41599: its -35.85pt band meets no earlier line). Where the band's top can't be read from the FO (a top
+     * that is auto with a bottom, or a relative length), twice: the second collection then lays out as the first.
+     * Never twice where {@link #PASSES_PROPERTY} is {@code one}.
+     * @param region the owner's FO: a static content
+     * @return whether to collect twice
+     */
+    boolean needsTwoPasses(FONode region) {
+        return !"one".equals(System.getProperty(PASSES_PROPERTY)) && holdsBandAboveItsHolder(region, region);
+    }
+
+    private static boolean holdsBandAboveItsHolder(FONode node, FONode region) {
+        FONode.FONodeIterator children = node.getChildNodes();
+        if (children == null) {
+            return false;
+        }
+        while (children.hasNext()) {
+            FONode child = children.next();
+            if (child instanceof BlockContainer && reachesAboveItsHolder((BlockContainer) child, region)) {
+                return true;
+            }
+            if (holdsBandAboveItsHolder(child, region)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a container, read from its FO, is a marked one that registers with the region's context
+     * (BlockContainerLayoutManager: absolute, in CR-087's shape, a holder of its own that is a block-container not
+     * positioned and a block's child, and the walk up from the holder's block meeting no table cell, block-container
+     * or inline-container before the region), its band's top above its holder's, and its holder not opening the
+     * region. Not one in a retrieved marker, which is placed as in one collection (see {@link #settle}).
+     */
+    private static boolean reachesAboveItsHolder(BlockContainer container, FONode region) {
+        if (!container.isAnchoredBand()
+                || container.getCommonAbsolutePosition().absolutePosition != Constants.EN_ABSOLUTE) {
+            return false;
+        }
+        FONode holder = container.getParent();
+        if (!(holder instanceof BlockContainer) || isPositioned((BlockContainer) holder)
+                || !(holder.getParent() instanceof org.apache.fop.fo.flow.Block)) {
+            return false;
+        }
+        for (FONode n = holder.getParent(); n != region; n = n.getParent()) {
+            if (n == null || n instanceof TableCell || n instanceof BlockContainer || n instanceof InlineContainer
+                    || n instanceof Flow || n instanceof AbstractRetrieveMarker) {
+                return false;
+            }
+        }
+        CommonAbsolutePosition position = container.getCommonAbsolutePosition();
+        int top;
+        if (position.top.getEnum() == Constants.EN_AUTO) {
+            if (position.bottom.getEnum() != Constants.EN_AUTO) {
+                // placed up from its holder's foot: not read here
+                return true;
+            }
+            top = 0;
+        } else if (position.top.isAbsolute()) {
+            top = position.top.getValue();
+        } else {
+            return true;
+        }
+        int before = BlockContainerLayoutManager.parseWrapDistances(container.getWrapDistances())[0];
+        return top - before < 0 && !opensRegion(holder, region);
+    }
+
+    private static boolean isPositioned(BlockContainer container) {
+        int position = container.getCommonAbsolutePosition().absolutePosition;
+        return position == Constants.EN_ABSOLUTE || position == Constants.EN_FIXED;
+    }
+
+    /**
+     * fop/CR-103 §4.8: whether a holder opens the region: its paragraph is the region's first block-level descendant
+     * and the holder that paragraph's first child, so that no line of the region comes before it. Each node from the
+     * holder up to the region is its parent's first child; a text node emptied by white-space handling doesn't count.
+     */
+    private static boolean opensRegion(FONode holder, FONode region) {
+        for (FONode n = holder; n != region; n = n.getParent()) {
+            FONode.FONodeIterator siblings = n.getParent().getChildNodes();
+            FONode first = null;
+            while (siblings != null && siblings.hasNext()) {
+                FONode sibling = siblings.next();
+                if (!(sibling instanceof FOText && ((FOText) sibling).length() == 0)) {
+                    first = sibling;
+                    break;
+                }
+            }
+            if (first != n) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // ---- the running height (§4.5) ----
 
     /**
-     * The owner's collection begins: no frame is open, and the tops and bands of any collection before are forgotten.
+     * The owner's collection begins, its only one or the first of two (§4.8): no frame is open, and the tops and bands
+     * of any collection before, settled ones included, are forgotten.
      */
     void begin() {
+        settled.clear();
+        passes = 1;
+        clearCollection();
+    }
+
+    /**
+     * fop/CR-103 §4.8: the second of two collections begins, on the owner's layout managers made again. As
+     * {@link #begin}, but the bands the first settled are kept, and are the lines' rows from the start: a line before a
+     * holder is laid beside its band.
+     */
+    void beginSettled() {
+        passes = 2;
+        clearCollection();
+        rebuildRows();
+    }
+
+    /**
+     * fop/CR-103 §4.8: the first of two collections has ended: each band it placed is settled where it placed it, with
+     * its holder's top then, keyed by its container's FO node. Not one in a retrieved marker: its FO nodes are cloned
+     * again each time the marker is retrieved, the second collection's too, so no key would find it there; it is placed
+     * in the second collection as in one, from its holder's top there.
+     */
+    void settle() {
+        settled.clear();
+        for (int i = 0; i < obstacles.size(); i++) {
+            Integer top = holderTops.get(i);
+            int[] row = placed.get(i);
+            FONode node = obstacles.get(i).getLayoutManager().getFObj();
+            if (top != null && row != null && !inRetrievedMarker(node, null)) {
+                settled.add(new Settled(node, top.intValue(), row));
+            }
+        }
+    }
+
+    /** whether a node lies in a retrieved marker's clone, below the region (all the way up where it is null) */
+    private static boolean inRetrievedMarker(FONode node, FONode region) {
+        for (FONode n = node.getParent(); n != null && n != region; n = n.getParent()) {
+            if (n instanceof AbstractRetrieveMarker) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return the collections the owner's current layout made, 1 or 2, for the tests (§4.8) */
+    int getPasses() {
+        return passes;
+    }
+
+    private void clearCollection() {
         frames.clear();
         tops.clear();
         topOrder.clear();
@@ -600,6 +835,22 @@ public final class WrapContext {
                     + (fo.getLocator() != null ? " line " + fo.getLocator().getLineNumber() : "");
         }
         return name;
+    }
+
+    /**
+     * fop/CR-103 §4.8: a band the first of two collections placed: its container's FO node, its holder's top then, and
+     * its row.
+     */
+    private static final class Settled {
+        private final FONode node;
+        private final int holderTop;
+        private final int[] row;
+
+        private Settled(FONode node, int holderTop, int[] row) {
+            this.node = node;
+            this.holderTop = holderTop;
+            this.row = row;
+        }
     }
 
     /** A manager collecting in the context: the lists it has built so far, and the child it is asking. */

@@ -19,16 +19,19 @@
  * Apache FOP 2.11: hook measured-region-extents, static content laid out into a block whenever given one, not only
  * for the footnote separator (fop/CR-018); and in Word mode, the region's wrap context, made where its static content
  * holds a positioned container with fox:wrap marked docx4j:anchored-band="word", the region's collection framed for
- * the context's running height and checked against its resolved list in the check mode (fop/CR-103). See README.md,
- * "Changes from Apache FOP 2.11". */
+ * the context's running height and checked against its resolved list in the check mode, and collected twice, the first
+ * muted, where such a container's band reaches above its holder, its children made again for the second
+ * (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
+import org.apache.fop.apps.FOUserAgent;
 import org.apache.fop.area.Area;
 import org.apache.fop.area.Block;
 import org.apache.fop.area.RegionReference;
@@ -112,6 +115,21 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
     /** {@inheritDoc} */
     public List<ListElement> getNextKnuthElements(LayoutContext context, int alignment) {
         throw new IllegalStateException();
+    }
+
+    /**
+     * fop/CR-103 §4.8: this manager's children made again for a second collection, as a manager made afresh makes them:
+     * none until asked, each then from the maker, its own children made as they are asked for. Not
+     * {@link #recreateChildrenLMs()}, whose recursion asks every descendant for its FO's children: a line manager's FO
+     * is its block, whose children it doesn't own (its inline managers are given to it), so a block holding a
+     * docx4j holder and text would have a line manager of a block-container.
+     */
+    private void remakeChildLMs() {
+        childLMs = new ArrayList<LayoutManager>();
+        fobjIter = fobj.getChildNodes();
+        childLMiter = new LMiter(this);
+        curChildLM = null;
+        setFinished(false);
     }
 
     /**
@@ -212,6 +230,11 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
          * inside the context's frame, the region's list so far, so that the context knows each line's and each
          * holder's top as it is met; in the check mode those tops are then compared with the resolved list. Without a
          * context, LocalBreaker's own, unchanged.
+         * <p>§4.8: where a marked container's band reaches above its holder (WrapContext.needsTwoPasses, read from the
+         * FO), the region is collected twice. The first collection, its events muted as CR-018's measuring mutes them,
+         * places the bands as the one collection would, and the context settles them; it adds no area, so no id,
+         * marker or region shape is recorded (review finding 5). The children are then made again, and the second
+         * collection, the one returned, lays every line beside the settled bands, those before a holder too.</p>
          * {@inheritDoc}
          */
         @Override
@@ -219,7 +242,34 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
             if (wrapContext == null) {
                 return super.getNextKnuthElements(context, alignment);
             }
-            wrapContext.begin();
+            List<ListElement> returnList;
+            if (wrapContext.needsTwoPasses(getStaticContentFO())) {
+                FOUserAgent userAgent = getStaticContentFO().getUserAgent();
+                boolean muted = userAgent.setEventsMuted(true);
+                try {
+                    wrapContext.begin();
+                    collect(context, alignment);
+                } finally {
+                    userAgent.setEventsMuted(muted);
+                }
+                wrapContext.settle();
+                remakeChildLMs();
+                wrapContext.beginSettled();
+                returnList = collect(context, alignment);
+            } else {
+                wrapContext.begin();
+                returnList = collect(context, alignment);
+            }
+            SpaceResolver.resolveElementList(returnList);
+            if (wrapContext.isChecking()) {
+                wrapContext.check(returnList);
+            }
+            lm.setFinished(true);
+            return returnList;
+        }
+
+        /** fop/CR-103 §4.5: the region's children's elements, each child asked inside the context's frame. */
+        private List<ListElement> collect(LayoutContext context, int alignment) {
             LayoutManager curLM; // currently active LM
             List<ListElement> returnList = new LinkedList<ListElement>();
 
@@ -241,11 +291,6 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
                     lm.wrapPositionElements(returnedList, returnList);
                 }
             }
-            SpaceResolver.resolveElementList(returnList);
-            if (wrapContext.isChecking()) {
-                wrapContext.check(returnList);
-            }
-            lm.setFinished(true);
             return returnList;
         }
 

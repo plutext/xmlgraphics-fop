@@ -30,7 +30,8 @@
  * no band of its own, in a paragraph whose drawing was settled on the page, drawn from where the paragraph lay then
  * (fop/CR-101); and a fox:wrap container in a table cell kept off the page's registry, and a marked one in static
  * content registered with its region's wrap context, the walk stopping where a line's walk to its context stops, at an
- * inline-container too (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
+ * inline-container too, and drawn where its band was settled, its holder's move since taken off its absolute offset
+ * (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -861,6 +862,27 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
     }
 
     /**
+     * fop/CR-103 §4.8, §4.15: how far this container's holder moved down after its band was settled, where the band
+     * reaches above its holder and its region was collected twice: the lines before the holder, narrowed by the band in
+     * the second collection, moved the holder down, and the band stayed where the first collection placed it, as Word
+     * places a drawing once (I, fz139). The container is drawn there, the shift taken off its absolute offset from its
+     * holder. It stays absolute, not fixed in the page as {@link #settledDrawing()}'s drawing is: CR-048's
+     * {@code addBands} reads an absolute shape in the region's coordinates and a fixed one in the page's, and
+     * region-after's block is placed up from the page's foot by its measured extent, so a fixed viewport would be read
+     * wrong by both, where the absolute offset is read right by the measuring page's walk and drawn right on the page.
+     * @return the shift, in millipoints down; 0 for any container but a marked absolute one in static content
+     *     registered with a context that settled its band
+     */
+    private int wrapContextShift() {
+        BlockContainer fo = getBlockContainerFO();
+        if (abProps.absolutePosition != EN_ABSOLUTE || !fo.isAnchoredBand() || !fo.isInStaticContent()) {
+            return 0;
+        }
+        WrapContext context = nearestWrapContext();
+        return context == null ? 0 : context.shiftOf(this);
+    }
+
+    /**
      * Hook static-content-wrap (fop/CR-087): a container marked {@code fox:wrap="square"} in static content, held in a
      * block-container that is a child of an {@code fo:block}: the block's lines directly after that holder wrap around
      * it, as Word lays a footer's paragraph beside a wrap-around frame (docx4j CR-099 phase 6, fs06; docx4j writes a
@@ -1324,7 +1346,7 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
                     || abProps.absolutePosition == EN_FIXED) {
                 Point offset = getAbsOffset();
                 viewportBlockArea.setXOffset(offset.x - intrusionLeftOut());
-                viewportBlockArea.setYOffset(offset.y + topSpaceGivenBack());
+                viewportBlockArea.setYOffset(offset.y + topSpaceGivenBack() - wrapContextShift());
             } else {
                 //nop
             }
