@@ -211,7 +211,8 @@ public class LocalWrapTestCase {
     /**
      * A marked container in a footer's table cell keeps CR-087's lines, marked or not: the walk to its context stops
      * at the cell. So it does where the footer is a wrap context, made for a marked container outside the table,
-     * which alone registers with it.
+     * which alone registers with it. In FOP's own mode the footer is no context and the cell's lines are at its width,
+     * marked or not.
      */
     @Test
     public void aMarkedContainerInAFootersCellKeepsTheStaticContentLines() throws Exception {
@@ -236,6 +237,21 @@ public class LocalWrapTestCase {
             assertTrue(fo.isAnchoredBand());
         }
         assertNothingOnThePage("with a context in the footer", made);
+        for (boolean marked : new boolean[] {false, true}) {
+            // FOP's own mode: no context, nothing on the page, and the cell's lines at its width, as CR-087's path,
+            // Word mode's (StaticContentWrapTestCase.outsideWordModeNothingChanges), narrows none
+            String what = (marked ? "marked" : "unmarked") + ", FOP's mode";
+            made = layOut(footer(inCell(paragraph(marked, TEXT)) + paragraph(marked, "Outer.")), false);
+            for (int[] line : lines(made.doc, "regionAfter", TEXT_WORDS)) {
+                assertEquals(what + ": the cell's lines at its width", 200000, line[0]);
+                assertEquals(what, 0, line[1]);
+            }
+            assertFalse(made.footers().isEmpty());
+            for (StaticContentLayoutManager sclm : made.footers()) {
+                assertNull(what + ": no context in FOP's own mode", sclm.getWrapContext());
+            }
+            assertNothingOnThePage(what, made);
+        }
     }
 
     /**

@@ -91,7 +91,8 @@ public class Docx4jHooksTestCase {
         assertTrue(Docx4jFop.has(Docx4jFop.LEADER_GRID));
         assertTrue(Docx4jFop.has(Docx4jFop.EXACT_ADVANCES));
         assertTrue(Docx4jFop.has(Docx4jFop.OBSTACLE_KEEP_ON_PAGE));
-        assertEquals(54, Docx4jFop.capabilities().size());
+        assertTrue(Docx4jFop.has(Docx4jFop.REGION_LINES_WRAP));
+        assertEquals(55, Docx4jFop.capabilities().size());
     }
 
     @Test

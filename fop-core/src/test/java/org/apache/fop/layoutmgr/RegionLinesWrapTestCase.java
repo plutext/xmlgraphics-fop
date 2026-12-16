@@ -18,8 +18,8 @@
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: tests of a header's lines laid in its wrap context's bands, against Word's, and of a band reaching
  * above its holder, settled by a first collection and drawn where it was settled, and of a page-anchored shape in a
- * header, its band read from its FO and settled before the lines (fop/CR-103). See README.md, "Changes from Apache FOP
- * 2.11". */
+ * header, its band read from its FO and settled before the lines, and of FOP's own mode laying each of these as without
+ * the marker (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -87,6 +87,9 @@ import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
  * lines before its holder too, in one collection; one in a footer, and an unmarked one, leave the lines under them.
  * Each 2.4b test but its guards fails with the fixed shapes left out ({@link WrapContext#FIXED_PROPERTY}
  * {@code off}), as before 2.4b.</p>
+ *
+ * <p>Increment 2.5 (§4.13, §7's guards): in FOP's own mode no context is made, and a marked header, its band at its
+ * holder's top, above it or page-anchored, is laid out and drawn as without the marker.</p>
  */
 public class RegionLinesWrapTestCase {
 
@@ -1094,6 +1097,66 @@ public class RegionLinesWrapTestCase {
         }
         for (StaticContentLayoutManager sclm : made.statics) {
             assertEquals(null, sclm.getWrapContext());
+        }
+    }
+
+    /**
+     * In FOP's own mode, a band above its holder (fz51's header, two collections in Word mode) and a page-anchored
+     * shape in a header (fz323's, its band read from its FO in Word mode) narrow nothing either: no context is made,
+     * the region and the body are laid out as with the marker removed, every line at the full width, and
+     * each shape is drawn where it was before CR-103, the absolute one from its holder as laid, the fixed one where it
+     * is fixed. (A guard: CR-103 is Word mode's, §4.13.)
+     */
+    @Test
+    public void inFopsOwnModeABandAboveItsHolderOrAPageAnchoredShapeNarrowsNothing() throws Exception {
+        String marker = " docx4j:anchored-band=\"word\"";
+        String fz51 = para("center", "Header line 1") + para("center", "Header line 2")
+                + para("center", holder(-20, 0, 100, 40, "0pt 0pt 9pt 9pt", "both", true) + "Header line 3")
+                + para("center", "Header line 4");
+        String[] headers = {fz51, fz323Header(FZ323_SHAPE)};
+        for (int k = 0; k < headers.length; k++) {
+            String what = k == 0 ? "fz51's band above its holder" : "fz323's page-anchored shape";
+            assertTrue(what + " is marked", headers[k].contains(marker));
+            Made marked = layOut(page(headers[k]), false);
+            Made unmarked = layOut(page(headers[k].replace(marker, "")), false);
+            for (StaticContentLayoutManager sclm : marked.statics) {
+                assertEquals(what + ": no context in FOP's own mode", null, sclm.getWrapContext());
+            }
+            List<Line> lines = lines(marked.doc, "regionBefore");
+            List<Line> plain = lines(unmarked.doc, "regionBefore");
+            assertEquals(what + ": the lines", plain.size(), lines.size());
+            for (int i = 0; i < lines.size(); i++) {
+                Line line = lines.get(i);
+                String which = what + ", line " + (i + 1);
+                assertEquals(which + "'s top as unmarked", plain.get(i).top, line.top, 1e-6);
+                assertEquals(which + "'s baseline as unmarked", plain.get(i).baseline, line.baseline, 1e-6);
+                assertEquals(which + "'s runs as unmarked", plain.get(i).runs.toString(), line.runs.toString());
+                Run first = line.runs.get(0);
+                Run last = line.runs.get(line.runs.size() - 1);
+                if (k == 0) {
+                    assertNear(which + " centred on the column", COLUMN_CENTRE, (first.start + last.end) / 2);
+                } else {
+                    assertNear(which + " from the margin", LEFT, first.start);
+                }
+            }
+            if (k == 0) {
+                assertEquals(what + ": drawn from its holder as laid", drawnTops(unmarked.doc).toString(),
+                        drawnTops(marked.doc).toString());
+            } else {
+                List<Run> h1 = lines.get(0).runs;
+                assertTrue(what + ": H1's first line at the full width, under the shape",
+                        h1.get(h1.size() - 1).end > 369);
+                Element shape = positioned(marked.doc, "fixed").get(0);
+                assertEquals(what + ": drawn where it is fixed", 40000, intAttr(shape, "top-position"));
+                assertEquals(260000, intAttr(shape, "left-position"));
+            }
+            for (String region : new String[] {"regionBefore", "regionBody"}) {
+                double[] a = regionRect(marked.doc, region);
+                double[] b = regionRect(unmarked.doc, region);
+                for (int r = 0; r < 4; r++) {
+                    assertEquals(what + ": " + region + "'s rectangle as unmarked", b[r], a[r], 1e-6);
+                }
+            }
         }
     }
 
