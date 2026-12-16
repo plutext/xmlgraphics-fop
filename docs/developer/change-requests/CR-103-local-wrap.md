@@ -205,8 +205,8 @@ From the docx (DrawingML `wp:anchor`, VML `w10:wrap`, `w:tblpPr`) and Word for M
     needs only docx4j's two steps (VML wrap read as a wrap; the picture marked). **Inferred, not run.**
 - **689964b1d8** (CR-096 §5: its share of 62 points). 24 outer cells hold nested floating tables, each followed only
   by an empty paragraph. One cell holds two tables 197.25pt wide, the second with `tblpXSpec="right"` and
-  `tblpYSpec="center"`. `settings.xml` states no compatibility mode (corrected by docx4j-76's celltable2: the original and the re-save are
-  mode 15). No text is set beside any of them.
+  `tblpYSpec="center"`. `settings.xml` states no compatibility mode (corrected by docx4j-76's celltable2: the original
+  and the re-save are mode 15). No text is set beside any of them.
   - **Needs:** the pair side by side (docx4j's placement), the row grown to the lower table's foot, and the empty
     paragraph placed by the 18pt rule.
   - docx4j's positioned containers with its own `growRowToContain` might reach it with no fork work. **Inferred, not
