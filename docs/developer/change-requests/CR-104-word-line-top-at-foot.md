@@ -225,7 +225,8 @@ docx4j-76 on r7910, drop r167, on today's docx4j (fs122), in four pairs:
 - **Nothing down. x894/x895 and x898/x899 on r167 are the branch's baselines.** Enterprise §6.6 item 127 records it
   (docx4j-76). The merge is Jason's.
 
-**Word's rounds wordtop1 and wordtop2** (docx4j-76, Word for Mac; Windows on the bridge): §8.1's probe.
+**Word's rounds wordtop1 and wordtop2** (docx4j-76, Word for Mac and Word for Windows, which agree within 0.48pt and
+on every narrowed-or-full decision; docx4j fd4306a6a): §8.1's probe.
 - Lines spaced 1.15, 1.5 and 2, the third line's box top placed 0.5pt above and 0.5, 1, 2 and 3pt below the foot:
   - of a band (wrap both sides; docx4j writes an anchored band, fz355 to fz369);
   - of a float (wrapText left; docx4j writes `fo:float`, fz370 to fz384).
