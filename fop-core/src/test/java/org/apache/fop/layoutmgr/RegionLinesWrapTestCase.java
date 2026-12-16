@@ -17,8 +17,9 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: tests of a header's lines laid in its wrap context's bands, against Word's, and of a band reaching
- * above its holder, settled by a first collection and drawn where it was settled (fop/CR-103). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * above its holder, settled by a first collection and drawn where it was settled, and of a page-anchored shape in a
+ * header, its band read from its FO and settled before the lines (fop/CR-103). See README.md, "Changes from Apache FOP
+ * 2.11". */
 
 /* $Id$ */
 
@@ -80,6 +81,12 @@ import org.apache.fop.layoutmgr.word.WordLayoutTestSupport;
  * is drawn there, the header's measured extent and CR-048's bands reading that place. Each 2.4 test but its guards
  * fails with one collection ({@link WrapContext#PASSES_PROPERTY} {@code one}), as in 2.3; every 2.3 test lays out in
  * one collection either way.</p>
+ *
+ * <p>Increment 2.4b (§1.2, decision 12; round regionwrap1's P9): a page-anchored shape in a header, a marked fixed
+ * container, wraps the header's text exactly as a paragraph-anchored one at the same place (fz323 against fz324), the
+ * lines before its holder too, in one collection; one in a footer, and an unmarked one, leave the lines under them.
+ * Each 2.4b test but its guards fails with the fixed shapes left out ({@link WrapContext#FIXED_PROPERTY}
+ * {@code off}), as before 2.4b.</p>
  */
 public class RegionLinesWrapTestCase {
 
@@ -735,6 +742,241 @@ public class RegionLinesWrapTestCase {
         assertNear("the first shape where its band was settled", TOP + 14.64 - 20, drawn.get(0));
         assertNear("the retrieved shape from its holder as laid", TOP + 3 * 14.64, drawn.get(1));
         assertPasses(made, 2);
+    }
+
+    // ---- increment 2.4b: a page-anchored shape in a header (§1.2, decision 12) ----
+
+    /** fz323's four paragraphs, each of two lines at the full width in Courier, H1 holding {@code holder} */
+    private static String fz323Header(String holder) {
+        return para("start", holder + "H1 The quick brown fox jumps over the lazy dog, and the lazy dog lets it, so"
+                + " that this paragraph runs on past.")
+                + para("start", "H2 The quick brown fox jumps over the lazy dog, and the lazy dog lets it, so it"
+                        + " runs on.")
+                + para("start", "H3 The quick brown fox jumps over the lazy dog, and the lazy dog lets it, so that"
+                        + " this paragraph runs on past.")
+                + para("start", "H4 The quick brown fox jumps over the lazy dog, and the lazy dog lets it, so that"
+                        + " this paragraph runs on past.");
+    }
+
+    /**
+     * docx4j's form of a page-anchored drawing (WordLayoutFixups.positioned): a holder of no height, its paragraph's
+     * first child, holding a fixed container at its page place, square.
+     */
+    private static String fixed(double top, double left, double width, double height, String distances,
+            String sides, String more) {
+        return "<fo:block-container height=\"0pt\" start-indent=\"0pt\" end-indent=\"0pt\">"
+                + "<fo:block-container absolute-position=\"fixed\" top=\"" + top + "pt\" left=\"" + left + "pt\""
+                + " width=\"" + width + "pt\" height=\"" + height + "pt\" fox:wrap=\"square\" fox:wrap-sides=\""
+                + sides + "\" fox:wrap-distances=\"" + distances + "\"" + (more.length() > 0 ? " " + more : "")
+                + "><fo:block font-size=\"1pt\"/></fo:block-container></fo:block-container>";
+    }
+
+    /** fz323's shape: 100 by 50 at page x 260 and y 40, 9pt from the text at either side, marked */
+    private static final String FZ323_SHAPE = fixed(40, 260, 100, 50, "0pt 0pt 9pt 9pt", "both",
+            "docx4j:anchored-band=\"word\"");
+
+    /**
+     * fz323 (round regionwrap1, P9; both Words within 0.3pt): a square shape 100 wide at page x 260, anchored to the
+     * page from y 40 to 90, over a header of four paragraphs. Word sets every line whose text crosses its band in two
+     * segments, from the margin to 250.6 and from 369.0 (the shape's right plus 9), and the lines below it at the full
+     * width: H1's two lines in two segments and its end in the left segment alone, H2's first line, whose top (79.4)
+     * is above the shape's foot, in two, and from H2's second line, at the full width. In Courier the paragraphs break
+     * as Word's do in Aptos, segment for segment; each line's baseline is Word's within 0.5pt, its segments start at
+     * Word's and end within them. The shape is settled before the lines are collected, so one collection serves, and it
+     * is drawn where it is fixed.
+     */
+    @Test
+    public void fz323APageAnchoredShapeWrapsTheHeadersLines() throws Exception {
+        Made made = layOut(page(fz323Header(FZ323_SHAPE)), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        double[] wordBaselines = {46.60, 61.40, 76.10, 90.70, 105.40, 120.00, 134.60, 149.30, 163.90};
+        int[] wordSegments = {2, 2, 1, 2, 1, 1, 1, 1, 1};
+        assertEquals(9, lines.size());
+        for (int i = 0; i < 9; i++) {
+            Line line = lines.get(i);
+            String what = "line " + (i + 1);
+            assertNear(what + "'s baseline", wordBaselines[i], line.baseline);
+            assertEquals(what + "'s segments: " + line.runs, wordSegments[i], line.runs.size());
+            assertNear(what + " from the margin", LEFT, line.runs.get(0).start);
+            boolean beside = line.top < 90 - TOLERANCE;
+            if (beside) {
+                assertTrue(what + " within the left segment, to 251", line.runs.get(0).end <= 251 + TOLERANCE);
+            } else {
+                assertTrue(what + " at the full width, under where the shape is", line.runs.get(0).end > 369);
+            }
+            if (line.runs.size() == 2) {
+                assertNear(what + "'s right segment from the shape's right plus 9", 369.0, line.runs.get(1).start);
+                assertTrue(what + " within the right segment", line.runs.get(1).end <= 523.3 + TOLERANCE);
+            }
+        }
+        assertTrue("line 3 is H1's end, in the left segment", lines.get(2).runs.get(0).text.contains("past."));
+        assertTrue("line 4 is H2's first", lines.get(3).runs.get(0).text.startsWith("H2"));
+        Element shape = positioned(made.doc, "fixed").get(0);
+        assertEquals("drawn where it is fixed", 40000, intAttr(shape, "top-position"));
+        assertEquals(260000, intAttr(shape, "left-position"));
+        assertFixedBands(made, 1);
+        assertPasses(made, 1);
+    }
+
+    /**
+     * fz324, fz323's control (P9): the same shape anchored to H1, 4.6pt below its top and 188pt from the margin, at
+     * the same place on the page. Word's lines are fz323's, every one; so are these: each line's baseline, top and
+     * segments, and the header's extent and the body's place, which the measuring layout read from those lines.
+     */
+    @Test
+    public void fz323LaysOutAsFz324ItsParagraphAnchoredControl() throws Exception {
+        Made pageAnchored = layOut(page(fz323Header(FZ323_SHAPE)), true);
+        Made paragraphAnchored = layOut(page(fz323Header(holder(4.6, 188, 100, 50, "0pt 0pt 9pt 9pt", "both",
+                true))), true);
+        List<Line> fz323 = lines(pageAnchored.doc, "regionBefore");
+        List<Line> fz324 = lines(paragraphAnchored.doc, "regionBefore");
+        assertEquals(fz324.size(), fz323.size());
+        for (int i = 0; i < fz324.size(); i++) {
+            assertEquals("line " + (i + 1) + "'s top", fz324.get(i).top, fz323.get(i).top, 1e-6);
+            assertEquals("line " + (i + 1) + "'s baseline", fz324.get(i).baseline, fz323.get(i).baseline, 1e-6);
+            assertEquals("line " + (i + 1) + "'s segments", fz324.get(i).runs.toString(),
+                    fz323.get(i).runs.toString());
+        }
+        for (String region : new String[] {"regionBefore", "regionBody"}) {
+            double[] a = regionRect(pageAnchored.doc, region);
+            double[] b = regionRect(paragraphAnchored.doc, region);
+            for (int k = 0; k < 4; k++) {
+                assertEquals(region + "'s rectangle", b[k], a[k], 1e-6);
+            }
+        }
+        assertNear("the header's extent its nine lines, H1's third beside the shape", 9 * 14.64,
+                regionRect(pageAnchored.doc, "regionBefore")[3]);
+    }
+
+    /**
+     * A page-anchored shape over lines that come before its holder: a shape 100 by 20 at the column's start and the
+     * header's top, 9pt from the text at either side, held by the fourth of four one-line paragraphs. Its band is
+     * known before any line is broken, so the first two paragraphs' lines, whose text crosses it, are set beside it,
+     * from 181, though its holder comes after them, and the third and fourth at the margin; one collection serves.
+     * (Not measured in Word: fz323's rule where the holder comes later. A paragraph-anchored shape in this place would
+     * reach above its holder and take two collections.)
+     */
+    @Test
+    public void aPageAnchoredShapeNarrowsLinesBeforeItsHolderInOneCollection() throws Exception {
+        String header = para("start", "Header line 1") + para("start", "Header line 2")
+                + para("start", "Header line 3")
+                + para("start", fixed(TOP, LEFT, 100, 20, "0pt 0pt 9pt 9pt", "both", "docx4j:anchored-band=\"word\"")
+                        + "Header line 4");
+        Made made = layOut(page(header), true);
+        List<Line> lines = lines(made.doc, "regionBefore");
+        double[] starts = {181, 181, LEFT, LEFT};
+        assertEquals(4, lines.size());
+        for (int i = 0; i < 4; i++) {
+            assertNear("line " + (i + 1) + "'s baseline", 46.56 + i * 14.64, lines.get(i).baseline);
+            assertNear("line " + (i + 1) + "'s start", starts[i], lines.get(i).runs.get(0).start);
+        }
+        Element shape = positioned(made.doc, "fixed").get(0);
+        assertEquals("drawn where it is fixed", 35400, intAttr(shape, "top-position"));
+        assertEquals(72000, intAttr(shape, "left-position"));
+        assertFixedBands(made, 1);
+        assertPasses(made, 1);
+    }
+
+    /**
+     * A page-anchored shape in a footer keeps today's lines (decision 12): region-after's place is up from the page's
+     * foot by its measured extent, which the lines its shape would narrow change, so its fixed shapes stay out, and a
+     * footer whose only marked shape is fixed makes no context. fz325's shape, 100 wide at page x 260, over a footer's
+     * second to fourth lines: every line at the full width, run under it. (A guard: it holds with the fixed shapes
+     * taken or not.)
+     */
+    @Test
+    public void aPageAnchoredShapeInAFooterLeavesItsLinesUnderIt() throws Exception {
+        String line = "The quick brown fox jumps over the lazy dog, and the lazy dog lets it, so that this paragraph"
+                + " runs on past.";
+        String footer = para("start", fixed(760, 260, 100, 40, "0pt 0pt 9pt 9pt", "both",
+                "docx4j:anchored-band=\"word\"") + "F1 " + line) + para("start", "F2 " + line);
+        String fo = "<fo:root " + NS + "><fo:layout-master-set><fo:simple-page-master master-name=\"m\""
+                + " page-width=\"595.3pt\" page-height=\"841.9pt\" margin-top=\"35.4pt\" margin-bottom=\"35.4pt\""
+                + " margin-left=\"72pt\" margin-right=\"72pt\"><fo:region-body margin-top=\"36.6pt\""
+                + " margin-bottom=\"36.6pt\"/><fo:region-after extent=\"10pt\" fox:extent=\"measured\"/>"
+                + "</fo:simple-page-master></fo:layout-master-set><fo:page-sequence master-reference=\"m\">"
+                + "<fo:static-content flow-name=\"xsl-region-after\">" + footer + "</fo:static-content>"
+                + "<fo:flow flow-name=\"xsl-region-body\"><fo:block " + WORD + ">Body.</fo:block>"
+                + "</fo:flow></fo:page-sequence></fo:root>";
+        Made made = layOut(fo, true);
+        List<Line> lines = lines(made.doc, "regionAfter");
+        assertEquals(4, lines.size());
+        double regionTop = regionRect(made.doc, "regionAfter")[1];
+        assertNear("the footer's extent its four lines at the full width", 841.9 - 35.4 - 4 * 14.64, regionTop);
+        for (int i = 0; i < 4; i++) {
+            assertEquals(1, lines.get(i).runs.size());
+            assertNear("line " + (i + 1) + " from the margin", LEFT, lines.get(i).runs.get(0).start);
+            assertTrue("line " + (i + 1) + " at the full width, under the shape",
+                    lines.get(i).runs.get(0).end > 369);
+        }
+        assertTrue("the shape over lines 2 to 4", lines.get(1).top + 14.64 > 760 && lines.get(3).top < 800);
+        for (StaticContentLayoutManager sclm : made.statics) {
+            assertEquals("no context for a footer whose only marked shape is fixed", null, sclm.getWrapContext());
+        }
+        Element shape = positioned(made.doc, "fixed").get(0);
+        assertEquals("drawn where it is fixed", 760000, intAttr(shape, "top-position"));
+    }
+
+    /**
+     * fz323's shape unmarked, and marked but placed against the margin ({@code docx4j:margin-y}, whose place the
+     * header's measured extent moves): the header's lines run under it at the full width, as before 2.4b; the
+     * unmarked one makes no context, the one against the margin a context with no band. (A guard.)
+     */
+    @Test
+    public void anUnmarkedOrMarginPlacedFixedShapeLeavesTheLinesUnderIt() throws Exception {
+        String unmarked = fixed(40, 260, 100, 50, "0pt 0pt 9pt 9pt", "both", "");
+        String margin = fixed(40, 260, 100, 50, "0pt 0pt 9pt 9pt", "both", "docx4j:anchored-band=\"word\""
+                + " docx4j:margin-y=\"top\" docx4j:margin-box=\"72 806.5\"");
+        String[] shapes = {unmarked, margin};
+        for (int k = 0; k < shapes.length; k++) {
+            Made made = layOut(page(fz323Header(shapes[k])), true);
+            List<Line> lines = lines(made.doc, "regionBefore");
+            assertEquals("each paragraph two lines at the full width", 8, lines.size());
+            for (int i = 0; i < 8; i++) {
+                assertEquals(1, lines.get(i).runs.size());
+                assertNear(LEFT, lines.get(i).runs.get(0).start);
+                if (i % 2 == 0) {
+                    assertTrue("paragraph " + (i / 2 + 1) + "'s first line at the full width, under the shape",
+                            lines.get(i).runs.get(0).end > 369);
+                }
+            }
+            for (StaticContentLayoutManager sclm : made.statics) {
+                WrapContext context = sclm.getWrapContext();
+                if (k == 0) {
+                    assertEquals("no context for an unmarked shape", null, context);
+                } else if (context != null) {
+                    assertEquals("no band for a shape against the margin", 0, context.getFixedBands());
+                }
+            }
+        }
+    }
+
+    /** every region-before context the layout made, the measuring layout's and the page's, holding that many fixed
+     *  shapes' bands */
+    private static void assertFixedBands(Made made, int bands) {
+        int contexts = 0;
+        for (StaticContentLayoutManager sclm : made.statics) {
+            if (sclm.getWrapContext() != null) {
+                contexts++;
+                assertEquals("the region's fixed bands", bands, sclm.getWrapContext().getFixedBands());
+            }
+        }
+        assertTrue("a context made", contexts > 0);
+    }
+
+    /** the positioned viewports on the first page, of a positioning ("fixed" or "absolute"), in document order */
+    private static List<Element> positioned(Document doc, String positioning) {
+        Element page = (Element) doc.getElementsByTagNameNS("*", "pageViewport").item(0);
+        org.w3c.dom.NodeList all = page.getElementsByTagNameNS("*", "block");
+        List<Element> out = new ArrayList<Element>();
+        for (int i = 0; i < all.getLength(); i++) {
+            Element e = (Element) all.item(i);
+            if (positioning.equals(e.getAttribute("positioning"))) {
+                out.add(e);
+            }
+        }
+        assertTrue("a " + positioning + " viewport drawn", !out.isEmpty());
+        return out;
     }
 
     /** every context the layout made, the measuring layout's and the page's, collected that many times */

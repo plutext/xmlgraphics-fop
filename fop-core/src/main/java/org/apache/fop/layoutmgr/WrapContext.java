@@ -20,7 +20,8 @@
  * and what they leave that context's lines, owned by its layout manager, and the running height of its collection,
  * with its check mode; and the bands placed as rows from their holders' tops, for the lines; and a band reaching above
  * its holder settled by a first collection, keyed by its container's FO node, the shift its holder then moves by kept
- * for its drawing (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
+ * for its drawing; and in region-before, the bands of its fixed containers read from their FOs and settled before the
+ * lines are collected (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -36,6 +37,7 @@ import java.util.Map;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
+import org.apache.fop.datatypes.Length;
 import org.apache.fop.fo.Constants;
 import org.apache.fop.fo.FONode;
 import org.apache.fop.fo.FOText;
@@ -92,6 +94,19 @@ import org.apache.fop.layoutmgr.table.TableCellLayoutManager;
  * the first collection put it though the lines before its holder, narrowed by it, move the holder down (I, fz139).
  * The container is then drawn there, its holder's move ({@link #shiftOf}) taken off its absolute offset
  * (BlockContainerLayoutManager; §4.15).</p>
+ * <p><b>A page-anchored shape in a header</b> (increment 2.4b; §1.2, decision 12, round regionwrap1's P9: Word wraps a
+ * header's text round a page-anchored shape exactly as round a paragraph-anchored one at the same place, fz323 and
+ * fz324). A marked fixed container with square wrap in region-before's static content
+ * (BlockContainer.isFixedRegionBand) has no holder to place it from: its place is the page's. Region-before's top is
+ * the page's margin-top, which its measured extent (CR-018) doesn't move, so its place in the region is the same on
+ * the measuring page and the real one. Its band is read from its FO, its stated top, left, width and height less the
+ * region's origin in the page, and settled before the lines are collected ({@link #begin(int[])}), in either
+ * collection of two: every line of the region, those before its holder too, is laid beside it, with no second
+ * collection for it. It never moves: it is drawn where it is fixed, as before. Its container's layout manager
+ * registers nothing (CR-087's rectangle refuses a fixed container). A fixed container whose size or place isn't stated
+ * in absolute lengths, one placed against the margin ({@code docx4j:margin-y}, whose place the header's extent moves)
+ * or one rotated keeps today's lines, run under it; so does any fixed container in region-after, whose place depends
+ * on the extent its wrapped lines would change (StaticContentLayoutManager gives it no origin).</p>
  */
 public final class WrapContext {
 
@@ -115,6 +130,13 @@ public final class WrapContext {
      * what the second collection does.
      */
     public static final String PASSES_PROPERTY = "org.apache.fop.layoutmgr.wrapContextPasses";
+
+    /**
+     * fop/CR-103 §1.2, decision 12: the system property that, set to {@code off}, keeps region-before's fixed
+     * containers out of its context, as before increment 2.4b: their lines run under them. For the tests, to show
+     * what taking them in does.
+     */
+    public static final String FIXED_PROPERTY = "org.apache.fop.layoutmgr.wrapContextFixed";
 
     private static final Log LOG = LogFactory.getLog(WrapContext.class);
 
@@ -165,6 +187,13 @@ public final class WrapContext {
 
     /** the collections the owner's current layout has made: 1, or 2 where a band reaches above its holder (§4.8) */
     private int passes;
+
+    /**
+     * fop/CR-103 §1.2, decision 12: the bands of region-before's fixed containers, as rows in the context, read from
+     * their FOs before the collection, in document order; the same in each collection of two. Empty in any other
+     * context.
+     */
+    private final List<int[]> fixedRows = new ArrayList<int[]>();
 
     /**
      * @param owner the layout manager that owns the context
@@ -233,12 +262,14 @@ public final class WrapContext {
     }
 
     /**
-     * The rows the lines read: every settled band (§4.8), in the order the first collection met them, then the bands
+     * The rows the lines read: the bands of region-before's fixed containers, settled before any collection, then every
+     * band settled by the first of two collections (§4.8), in the order the first collection met them, then the bands
      * placed in this collection that none settled, in the order their containers were met. In a context collected
-     * once, those placed alone, as in increment 2.3.
+     * once with no fixed container, those placed alone, as in increment 2.3.
      */
     private void rebuildRows() {
         rows.clear();
+        rows.addAll(fixedRows);
         for (Settled s : settled) {
             rows.add(s.row);
         }
@@ -455,12 +486,94 @@ public final class WrapContext {
 
     /**
      * The owner's collection begins, its only one or the first of two (§4.8): no frame is open, and the tops and bands
-     * of any collection before, settled ones included, are forgotten.
+     * of any collection before, settled ones included, are forgotten. Region-before's fixed containers are read from
+     * the owner's FO again, and their bands are the lines' rows from the start, in this collection and in a second.
+     * @param fixedOrigin the origin in the page of the region's stacked content, its left and top in millipoints, from
+     *     which a fixed container's page place is read into the context; null where the owner is no region-before's,
+     *     or its place there can't be read so (StaticContentLayoutManager), and no fixed container is taken
      */
-    void begin() {
+    void begin(int[] fixedOrigin) {
         settled.clear();
+        fixedRows.clear();
+        if (fixedOrigin != null && takesFixedShapes()) {
+            placeFixed(owner.getFObj(), fixedOrigin);
+        }
         passes = 1;
         clearCollection();
+        rebuildRows();
+    }
+
+    /**
+     * @return whether region-before's fixed containers are taken into its context: always, but where
+     *     {@link #FIXED_PROPERTY} is {@code off} (fop/CR-103 decision 12)
+     */
+    static boolean takesFixedShapes() {
+        return !"off".equals(System.getProperty(FIXED_PROPERTY));
+    }
+
+    /**
+     * fop/CR-103 §1.2, decision 12: the bands of the fixed containers under a node, in document order, read from their
+     * FOs ({@link #fixedRow}). The note made at bind (BlockContainer.isFixedRegionBand) says which: marked, square,
+     * and reaching the static content past no cell, text box, inline-container or retrieved marker.
+     */
+    private void placeFixed(FONode node, int[] origin) {
+        FONode.FONodeIterator children = node.getChildNodes();
+        if (children == null) {
+            return;
+        }
+        while (children.hasNext()) {
+            FONode child = children.next();
+            if (child instanceof BlockContainer && ((BlockContainer) child).isFixedRegionBand()) {
+                int[] row = fixedRow((BlockContainer) child, origin);
+                if (row != null) {
+                    fixedRows.add(row);
+                }
+            }
+            placeFixed(child, origin);
+        }
+    }
+
+    /**
+     * fop/CR-103 §1.2, decision 12: a fixed container's band as a row in the context, read from its FO: CR-087's
+     * rectangle, as its layout manager would make it for an absolute container of the same stated size (its content
+     * width with its start- and end-indent, its content height with its border and padding before and after, from its
+     * left and top), its corner its page place less the region's origin, and placed as a band from a holder at the
+     * context's top ({@link #place}). So a fixed container and an absolute one at the same place on the page give the
+     * same band, as Word's do (fz323, fz324).
+     * @return the row, or null where the container's place and size aren't stated in absolute lengths, it is placed
+     *     against the margin ({@code docx4j:margin-y}: its place moves with the body, which the header's extent moves),
+     *     it is rotated, or its room lies outside the column
+     */
+    private int[] fixedRow(BlockContainer container, int[] origin) {
+        CommonAbsolutePosition position = container.getCommonAbsolutePosition();
+        Length width = container.getInlineProgressionDimension().getOptimum(null).getLength();
+        Length height = container.getBlockProgressionDimension().getOptimum(null).getLength();
+        if (!stated(position.left) || !stated(position.top) || !stated(width) || !stated(height)
+                || container.getReferenceOrientation() != 0
+                || org.apache.fop.layoutmgr.inline.WordLineLayoutManager.foreignAttribute(container,
+                        org.apache.fop.layoutmgr.word.WordLayoutElementMapping.MARGIN_Y) != null) {
+            return null;
+        }
+        int w = width.getValue() + container.getCommonMarginBlock().startIndent.getValue(owner)
+                + container.getCommonMarginBlock().endIndent.getValue(owner);
+        int h = height.getValue() + container.getCommonBorderPaddingBackground().getBPPaddingAndBorder(false, owner);
+        if (w <= 0 || h <= 0) {
+            return null;
+        }
+        Obstacle obstacle = new Obstacle(null, false, position.top.getValue() - origin[1],
+                position.left.getValue() - origin[0], w, h, container.getWrap(), container.getWrapSides(),
+                BlockContainerLayoutManager.parseWrapDistances(container.getWrapDistances()));
+        return place(obstacle, 0);
+    }
+
+    /** whether a length is stated, not auto, and absolute, so that it can be read before layout */
+    private static boolean stated(Length length) {
+        return length != null && length.getEnum() != Constants.EN_AUTO && length.isAbsolute();
+    }
+
+    /** @return the bands of region-before's fixed containers in the context, for the tests */
+    int getFixedBands() {
+        return fixedRows.size();
     }
 
     /**

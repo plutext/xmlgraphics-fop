@@ -30,8 +30,9 @@
  * no band of its own, in a paragraph whose drawing was settled on the page, drawn from where the paragraph lay then
  * (fop/CR-101); and a fox:wrap container in a table cell kept off the page's registry, and a marked one in static
  * content registered with its region's wrap context, the walk stopping where a line's walk to its context stops, at an
- * inline-container too, and drawn where its band was settled, its holder's move since taken off its absolute offset
- * (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
+ * inline-container too, and drawn where its band was settled, its holder's move since taken off its absolute offset;
+ * a marked fixed one registering nothing, its band read from its FO by region-before's context (fop/CR-103). See
+ * README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -811,6 +812,10 @@ public class BlockContainerLayoutManager extends SpacedBorderedPaddedBlockLayout
      * A container with fox:wrap in static content, outside a page's overlay: a marked one whose walk up the layout
      * managers finds its region's wrap context registers there (fop/CR-103 §4.2); any other, a marked one whose walk
      * stops at a table cell or a text box's container included, keeps CR-087's path, which takes square wrap only.
+     * <p>A fixed container registers nothing either way: {@link #linesObstacle} refuses it. A marked fixed one in
+     * region-before has its band in the region's context already, read from its FO before the region's lines were
+     * collected (fop/CR-103 decision 12, WrapContext.begin), and it is drawn where it is fixed; in region-after, whose
+     * place its wrapped lines would move, its lines run under it, as they always have.</p>
      * @param offset the container's offset, from getAbsOffset
      * @param breaker the breaker that laid out its content
      */
