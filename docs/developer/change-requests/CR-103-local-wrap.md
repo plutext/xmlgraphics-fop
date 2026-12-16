@@ -1117,7 +1117,8 @@ is resolved by `SpaceResolver` itself on a copy of the frames' lists. A check mo
 - `RegionLinesWrapTestCase`: 17 tests, 14 of which fail with the driver off. Every probe line within 0.5pt of Word's:
   fz49, fz50, fz112, fz140, fz321, fz322, fz327 to fz329.
 - CI 4596/0.
-- Drop r165 (core sha256 6a27b9da...). Its pre-check against r163 is running.
+- Drop r165 (core sha256 6a27b9da...). Pre-check, fs115 on r163 against r165 over the four corpora: 555 of 556 the same
+  in both forms, 11875 by its time.
 - **Limits as built:**
   - a paragraph holding both a CR-087 container and a marked band keeps CR-087's path;
   - room is asked with the block's line box;
@@ -1125,6 +1126,40 @@ is resolved by `SpaceResolver` itself on a copy of the frames' lists. A check mo
   - a holder with its own spacing is placed a space out;
   - shading and borders beside a band stay whole (P2);
   - right to left is not handled.
+
+**Increment 2.4, a band above its holder** (30c3c9bd9):
+- **The trigger,** read from the FO before collecting: a registering marked container whose band top lies above its
+  holder, where the holder doesn't open the region. 28edf41599's shape takes one pass.
+- **Pass 1** is muted and adds no areas, so nothing is recorded in `RegionShapes`. Its bands are settled by the
+  container's FO node, with the holder's top.
+- **Pass 2** runs on remade managers, with the settled bands in the rows from the start. The drawn shift (laid top
+  less settled top) is subtracted from the absolute offset; the viewport stays absolute.
+- **Departures from §4.8:**
+  - not `recreateChildrenLMs`, which makes a line manager read its block's children as its own and throws on docx4j's
+    holder plus text. The owner's child list and iterators are reset instead, as a fresh manager has them.
+  - §4.8's shift is the other sign.
+  - Containers in a retrieved marker are never settled: their FO nodes are cloned at each retrieval.
+- fz51 and fz139 within 0.5pt; fz139's picture at 39.32, Word's 39.35, not following its holder.
+- CI 4605/0.
+
+**Increment 2.4b, page-anchored shapes in a header** (afd40c8f7), decision 12's follow-up after P9:
+- a marked fixed container with square wrap, in region-before, is noted at bind;
+- its band is read from the FO (top, left, width and height in absolute lengths) less region-before's origin, which
+  doesn't depend on its measured extent, and settled before collection, so no second pass is needed;
+- it is drawn where it is fixed;
+- a footer's, a cell's, an unmarked one or one with `docx4j:margin-y` keeps today's lines.
+- fz323 within 0.28pt of Word's, with the right segment at Word's 369.0, and identical to the fz324 form.
+- CI 4610/0.
+
+**Increment 2.5, the capability** (250c885bd):
+- `region-lines-wrap`, the 55th;
+- the README's change and hooks rows;
+- the `.5` release note's entry;
+- FOP's-own-mode guards for a band above its holder and a page-anchored shape.
+- CI 4611/0.
+- Drop r166 (core sha256 5a305320...). Its pre-check against r163 is running. Then docx4j-76's gate:
+  - **control:** fs122 on r166 against x886/x887 (fs122 on r161), expecting 0 movers but its date-field documents;
+  - **candidate:** fs123, its writer side under the capability, against that control.
 
 **Word's rounds since §8** (docx4j-76; Word for Mac, then Windows on the bridge, the two agreeing within 0.3pt):
 - **regionwrap1** (fz320 to fz330):
