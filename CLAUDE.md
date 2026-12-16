@@ -217,6 +217,32 @@ hunks alone through a temporary index from HEAD, never the shared index.
 
 ## Start here
 
+Last updated 2026-12-16, 19:00 (AEDT). **RELEASING `2.12-docx4j.5` on Jason's word here ("push and prepare for
+release"). The local preparation is done; the version commit, its push, the deploy and the tag wait on his word.**
+- **Pushed** at 606fd3897 (from dd3c3c2a6, 41 commits: CR-098's record to CR-104). CI green on JDK 8, 11, 17, 21 and 25 (run 49748020397).
+- **The unsigned release build:**
+  - Command: `mvn -B -Prelease clean verify -DskipTests -Dgpg.skip=true -Drevision=2.12-docx4j.5`, JDK 21.0.12.1.
+  - Ran in docx4j-portfolio-9e's slot, 18:54:56 to 18:55:21, exit 0, lowest MemAvailable 7,230 MB.
+  - Each of the four modules has its main, sources and javadoc jars. Every `.flattened-pom.xml` has 0 `revision`.
+  - The core's 2857 entries are r168's byte for byte, except the manifest and the two `maven/` poms. Events (42 entries) and
+    util (29) differ only in their `maven/` poms.
+  - `Docx4jFop.version()` is 2.12-docx4j.5, with 55 capabilities; `APACHE_FOP_LINE` is 2.12.
+  - Tools: `~/fop-session-tools/2026-12-16-release-5/` (`relbuild.log`); `jarcmp.py` is `.4`'s.
+- **The `.5` note stays "Draft" at the version commit.** It's closed on the next branch, as for every release since
+  `2.11-docx4j.5` (releasing.md). My earlier word to Jason, that it was to be closed before the version commit, was
+  wrong.
+- **Next, on Jason's word:**
+  1. the version commit (the `revision` alone; the `<scm>` lines already name `.5`) and its push, CI green;
+  2. Jason's deploy (key C641C2A9AFA87A3B);
+  3. verify the files from Central, as for `.4`;
+  4. the annotated tag `v2.12-docx4j.5`, pushed by name;
+  5. the sha256s to docx4j-76 (its read and pin move, plan step 5);
+  6. the registry's done and re-baselines to docx4j-portfolio-9e;
+  7. on `2.12-docx4j.6`, cut from the version commit: the note closed, the twelfth release in the runbook, CR-098 to
+     CR-104 marked released.
+
+The paragraph that follows is the state before it, kept.
+
 Last updated 2026-12-16, 17:30 (AEDT). **`2.12-docx4j.5` holds CR-098 to CR-104 and 55 capabilities, all gated and
 merged; it is ready for Jason's push and release (his plan's step 4).**
 - **`fop/CR-104` is MERGED** on Jason's word ("merging CR-104"): merge 8f210c6cf, record 043585121.
