@@ -17,8 +17,9 @@
 
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived
  * from Apache FOP 2.11: hook inline-access, getBodyList; a restart at a break between the children of a block in the
- * label or body (fop/CR-024 phase B); a label or body the step ends is done at a restart (fop/CR-052). See README.md,
- * "Changes from Apache FOP 2.11". */
+ * label or body (fop/CR-024 phase B); a label or body the step ends is done at a restart (fop/CR-052); and in a wrap
+ * context, one frame of its running height after the item's marks for both the label and the body, and getLabelList
+ * (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -67,6 +68,7 @@ import org.apache.fop.layoutmgr.PositionIterator;
 import org.apache.fop.layoutmgr.SpaceResolver;
 import org.apache.fop.layoutmgr.SpacedBorderedPaddedBlockLayoutManager;
 import org.apache.fop.layoutmgr.TraitSetter;
+import org.apache.fop.layoutmgr.WrapContext;
 import org.apache.fop.traits.SpaceVal;
 import org.apache.fop.util.BreakUtil;
 
@@ -271,6 +273,13 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
 
         addFirstVisibleMarks(returnList, context, alignment);
 
+        WrapContext wrap = getFrameContext();
+        if (wrap != null) {
+            // fop/CR-103 §4.5: one frame of the context's running height after the item's marks, for the label and
+            // the body alike, each read from the item's top as its own list, as they are resolved below
+            wrap.enterListItem(this, returnList, label, body);
+        }
+
         // label
         childLC = makeChildLayoutContext(context);
         childLC.setFlags(LayoutContext.SUPPRESS_BREAK_BEFORE);
@@ -363,6 +372,9 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
         //(see 6.8.3, XSL 1.0, section on Constraints, last paragraph)
         SpaceResolver.resolveElementList(bodyList);
         ElementListObserver.observe(bodyList, "list-item-body", body.getPartFO().getId());
+        if (wrap != null) {
+            wrap.leave(this);
+        }
 
         context.updateKeepWithPreviousPending(childLC.getKeepWithPreviousPending());
         this.keepWithNextPendingOnBody = childLC.getKeepWithNextPending();
@@ -986,6 +998,16 @@ public class ListItemLayoutManager extends SpacedBorderedPaddedBlockLayoutManage
      */
     public List<ListElement> getBodyList() {
         return bodyList;
+    }
+
+    /**
+     * fop/CR-103 §4.5: the label's element list as last returned, its spaces resolved, the live list; the check mode
+     * of a wrap context reads the label's lines from it.
+     *
+     * @return the label's elements, or null before they are made
+     */
+    public List<ListElement> getLabelList() {
+        return labelList;
     }
 
 }

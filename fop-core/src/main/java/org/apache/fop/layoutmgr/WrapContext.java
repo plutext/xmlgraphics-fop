@@ -17,8 +17,8 @@
 
 /* Added by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.12: the wrap context, the bands of the word processor's drawings in a header, a footer or a table cell
- * and what they leave that context's lines, owned by its layout manager (fop/CR-103). See README.md, "Changes from
- * Apache FOP 2.11". */
+ * and what they leave that context's lines, owned by its layout manager, and the running height of its collection,
+ * with its check mode (fop/CR-103). See README.md, "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
@@ -26,9 +26,21 @@ package org.apache.fop.layoutmgr;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 
 import org.apache.fop.fo.FONode;
+import org.apache.fop.fo.FObj;
+import org.apache.fop.layoutmgr.inline.InlineContainerLayoutManager;
+import org.apache.fop.layoutmgr.inline.LineLayoutManager;
+import org.apache.fop.layoutmgr.list.ListBlockLayoutManager;
+import org.apache.fop.layoutmgr.list.ListItemLayoutManager;
+import org.apache.fop.layoutmgr.table.TableCellLayoutManager;
 
 /**
  * A context whose lines wrap around the word processor's drawings anchored in it, laid out locally rather than on the
@@ -40,11 +52,34 @@ import org.apache.fop.fo.FONode;
  * {@code fo:static-content} or {@code fo:table-cell} at bind. The container's layout manager registers its rectangle
  * with the nearest context up the manager tree, CR-087's rectangle: its top from its holder's top, its left from the
  * holder's reference area plus the holder's start-indent (BlockContainerLayoutManager).</p>
- * <p>Increment 2.1 builds the context and the registration only. The rows stay empty: nothing yet places a
- * registered band in the context's coordinates, nor reads the geometry to narrow a line, so a container registered
- * here narrows nothing. That is increment 2.3's (§4.6), on the running height of increment 2.2 (§4.5).</p>
+ * <p><b>The running height</b> (increment 2.2, §4.5). The context is collected once, in order, from its own top. Each
+ * manager that collects children in it publishes a frame, the partial lists it has built so far, before each child,
+ * and takes it away after: the owner's collection (a region's, StaticContentLayoutManager), the child loop of
+ * {@link BlockStackingLayoutManager}, which serves blocks and lists, and {@link ListItemLayoutManager}, whose label
+ * and body share the item's top. A line manager's top, as it begins, and a holder's, as its container registers, is
+ * the height of the frames' lists in document order, every run of spaces, borders and paddings among them resolved
+ * by {@link SpaceResolver}'s own rule ({@link SpaceResolver#resolveElementList} on a copy, closed by a box standing for
+ * what comes next). So it is the height before that manager's first element once the owner's list is resolved. A
+ * block-container, a table and anything else not framed is a box of the frame it is in: its own lines are in no
+ * context (its walk stops there, §4.2).</p>
+ * <p><b>The check mode</b>, {@link #CHECK_PROPERTY}. After the owner's list is collected and resolved, each predicted
+ * top is compared with the height before that manager's first element in the resolved list (in a list item's label
+ * and body, from the item's top, as they are laid). Any difference, a holder met outside the frames, or a line
+ * manager of the context's with no prediction (a frame missed) is logged and kept. Off, it costs nothing.</p>
+ * <p>Nothing reads the bands yet: the rows stay empty until increment 2.3 places the registered rectangles, each at
+ * its holder's top here plus its own, and narrows the lines (§4.6).</p>
  */
 public final class WrapContext {
+
+    /**
+     * fop/CR-103 §4.5: the system property for the check mode. {@code true} checks every context made; {@code all}
+     * also makes a context for every static content laid out in Word mode, marked or not, so that a corpus run, whose
+     * documents carry no marker, checks the running height on every header and footer. A context changes no layout
+     * until increment 2.3, so either value lays out as without it.
+     */
+    public static final String CHECK_PROPERTY = "org.apache.fop.layoutmgr.wrapContextCheck";
+
+    private static final Log LOG = LogFactory.getLog(WrapContext.class);
 
     /** the layout manager that owns the context: a static content's (or, in phase 3, a table cell's) */
     private final LayoutManager owner;
@@ -57,8 +92,26 @@ public final class WrapContext {
     /** the obstacles registered, in the order their containers were met, one per container's FO node */
     private final List<Obstacle> obstacles = new ArrayList<Obstacle>();
 
-    // TODO fop/CR-103 increment 2.2 (§4.5): the running height, a stack of frames, each the partial lists of a manager
-    // collecting children in this context, the junctions between them resolved as SpaceResolver resolves them.
+    /** each registered obstacle's holder's top in the context, by the obstacles' index; null where none was known */
+    private final List<Integer> holderTops = new ArrayList<Integer>();
+
+    /** the frames of the managers collecting now, outermost first */
+    private final List<Frame> frames = new ArrayList<Frame>();
+
+    /** the tops predicted, of line managers as they began and of holders as their containers registered */
+    private final Map<LayoutManager, Integer> tops = new IdentityHashMap<LayoutManager, Integer>();
+
+    /** the managers of {@link #tops}, in the order they were met */
+    private final List<LayoutManager> topOrder = new ArrayList<LayoutManager>();
+
+    /** whether the check mode is on for this context */
+    private final boolean check;
+
+    /** the check mode's count of tops compared */
+    private int checked;
+
+    /** the check mode's differences */
+    private final List<String> mismatches = new ArrayList<String>();
 
     // TODO fop/CR-103 increment 2.4 (§4.8): the bands settled by pass 1, keyed by the container's FO node, which stays
     // the same across the layout managers made again for pass 2.
@@ -68,6 +121,16 @@ public final class WrapContext {
      */
     public WrapContext(LayoutManager owner) {
         this.owner = owner;
+        String mode = System.getProperty(CHECK_PROPERTY);
+        this.check = "true".equals(mode) || "all".equals(mode);
+    }
+
+    /**
+     * @return whether a context is made for every static content in Word mode, marked or not: the check mode's
+     *         {@code all} (fop/CR-103 §4.5)
+     */
+    static boolean checksEveryRegion() {
+        return "all".equals(System.getProperty(CHECK_PROPERTY));
     }
 
     /** @return the layout manager that owns the context */
@@ -82,25 +145,379 @@ public final class WrapContext {
 
     /**
      * A marked container's rectangle registers with the context, in place of the page's registry (fop/CR-103 §4.2).
-     * Its top is from its holder's top, as CR-087 measures it; the context turns it into its own coordinates with
-     * the holder's top once the running height is known (increment 2.2). A container met again, on layout managers
-     * made again for the same FO node, replaces its earlier registration rather than adding another, which the page's
-     * registry would (CR-096 §6.7).
+     * Its top is from its holder's top, as CR-087 measures it. The holder is met here, during its own collection, so
+     * its top in the context is the running height now (§4.5), kept for increment 2.3 to place the band
+     * ({@link #holderTop}). A container met again, on layout managers made again for the same FO node, replaces its
+     * earlier registration rather than adding another, which the page's registry would (CR-096 §6.7).
      * @param obstacle the container's rectangle, its layout manager the container's
      */
     public void register(Obstacle obstacle) {
+        Integer holderTop = holderMet(obstacle.getLayoutManager().getParent());
         FONode node = obstacle.getLayoutManager().getFObj();
         for (int i = 0; i < obstacles.size(); i++) {
             if (obstacles.get(i).getLayoutManager().getFObj() == node) {
                 obstacles.set(i, obstacle);
+                holderTops.set(i, holderTop);
                 return;
             }
         }
         obstacles.add(obstacle);
+        holderTops.add(holderTop);
     }
 
     /** @return the obstacles registered with the context, in the order their containers were met */
     List<Obstacle> getObstacles() {
         return Collections.unmodifiableList(obstacles);
+    }
+
+    /**
+     * fop/CR-103 §4.5: the top, in the context, of a registered obstacle's holder, which its container's rectangle
+     * hangs from: the band's top in the context is this plus the obstacle's own top.
+     * @param obstacle an obstacle registered with the context
+     * @return the holder's top, in millipoints from the context's top; null where the obstacle isn't registered here,
+     *         or its holder was met outside the frames (the check mode reports it)
+     */
+    public Integer holderTop(Obstacle obstacle) {
+        int i = obstacles.indexOf(obstacle);
+        return i < 0 ? null : holderTops.get(i);
+    }
+
+    /**
+     * fop/CR-103 §4.5: the top predicted for a manager of the context: a line manager's as its collection began, or
+     * a holder's as its container registered.
+     * @param lm the manager
+     * @return its top, in millipoints from the context's top; null where none was predicted
+     */
+    public Integer topOf(LayoutManager lm) {
+        return tops.get(lm);
+    }
+
+    /** @return the managers with a predicted top, in the order they were met, for the tests */
+    List<LayoutManager> getPredicted() {
+        return Collections.unmodifiableList(topOrder);
+    }
+
+    // ---- the running height (§4.5) ----
+
+    /**
+     * The owner's collection begins: no frame is open, and the tops of any collection before are forgotten.
+     */
+    void begin() {
+        frames.clear();
+        tops.clear();
+        topOrder.clear();
+        checked = 0;
+        mismatches.clear();
+    }
+
+    /**
+     * A manager collecting in the context is about to ask a child for its elements: its frame, the lists it has built
+     * so far, goes on the stack until {@link #leave}. The owner's collection calls it with its own list as
+     * {@code marks} and no {@code content}; {@link BlockStackingLayoutManager}'s child loop with its first visible
+     * marks and its children's elements so far, the in-between break that will follow them counted. A child line
+     * manager's top is taken now; a block or a list takes part in the context, its own loop adding frames. A manager
+     * that is neither the owner, with no frame open, nor the child the frame on top is asking is ignored, and so is
+     * its {@link #leave}: it collects outside the context's collection.
+     * @param manager the manager collecting
+     * @param marks its first visible marks (or, for the owner, its list so far)
+     * @param content its children's elements so far, followed by an in-between break where not empty; null for none
+     * @param child the child about to be asked
+     */
+    public void enter(LayoutManager manager, List<ListElement> marks, List<ListElement> content,
+            LayoutManager child) {
+        if (!admits(manager)) {
+            return;
+        }
+        frames.add(new Frame(manager, marks, content, child, null, false));
+        if (child instanceof LineLayoutManager) {
+            predict(child, runningTop());
+        } else if (takesPart(child)) {
+            ((BlockStackingLayoutManager) child).setFrameContext(this);
+        }
+    }
+
+    /**
+     * A list item in the context, its first visible marks made, is about to ask its label and its body for their
+     * elements: one frame for both, so that each starts at the item's top and the label's height is never the body's.
+     * The label's and the body's lists are each resolved on their own, as if in a new reference area
+     * ({@link ListItemLayoutManager}; XSL 1.0 §6.8.3), so the frames after this one are resolved apart from those
+     * before it.
+     * @param item the list item's manager
+     * @param marks its first visible marks
+     * @param label the label's manager
+     * @param body the body's manager
+     */
+    public void enterListItem(LayoutManager item, List<ListElement> marks, BlockStackingLayoutManager label,
+            BlockStackingLayoutManager body) {
+        if (!admits(item)) {
+            return;
+        }
+        frames.add(new Frame(item, marks, null, label, body, true));
+        label.setFrameContext(this);
+        body.setFrameContext(this);
+    }
+
+    /**
+     * The manager's child has given its elements: its frame comes off the stack. A manager whose frame isn't on top
+     * changes nothing (its {@link #enter} was ignored).
+     * @param manager the manager whose child has finished
+     */
+    public void leave(LayoutManager manager) {
+        if (!frames.isEmpty() && frames.get(frames.size() - 1).manager == manager) {
+            frames.remove(frames.size() - 1);
+        }
+    }
+
+    /** @return whether a manager's frame may go on the stack now */
+    private boolean admits(LayoutManager manager) {
+        return frames.isEmpty() ? manager == owner : frames.get(frames.size() - 1).asks(manager);
+    }
+
+    /**
+     * @return whether a child takes part in the context, its own child loop adding frames: a block, a list block or
+     *         a list item. A block-container is its own reference area, and a table's cells are contexts of their
+     *         own (§4.5): each is one box of the frame it is in, its lines in no context.
+     */
+    private static boolean takesPart(LayoutManager child) {
+        return child instanceof BlockLayoutManager || child instanceof ListBlockLayoutManager
+                || child instanceof ListItemLayoutManager;
+    }
+
+    /**
+     * A holder is met as its container registers, during the holder's collection: its top is the running height,
+     * where the frame on top is its parent's, asking it. Its own space-before, border and padding are not in it,
+     * since a block-container adds no frame: docx4j's holder has none, and the check mode reports one that has.
+     * @return the holder's top, or null where it is met outside the frames
+     */
+    private Integer holderMet(LayoutManager holder) {
+        if (holder == null || frames.isEmpty() || !frames.get(frames.size() - 1).asks(holder)) {
+            return null;
+        }
+        int top = runningTop();
+        predict(holder, top);
+        return top;
+    }
+
+    private void predict(LayoutManager lm, int top) {
+        if (tops.put(lm, top) == null) {
+            topOrder.add(lm);
+        }
+    }
+
+    /**
+     * The running height: the frames' lists in document order, each frame's marks, then its content and the
+     * in-between break that will follow it, every run resolved as {@link SpaceResolver} will resolve it, before a box
+     * standing for the first element of the child being asked. A list item's frame closes the lists before it: its
+     * label's and body's frames are resolved as lists of their own, from the item's top.
+     * @return the height, in millipoints from the context's top
+     */
+    private int runningTop() {
+        int top = 0;
+        List<ListElement> run = new LinkedList<ListElement>();
+        for (Frame frame : frames) {
+            run.addAll(frame.marks);
+            if (frame.content != null && !frame.content.isEmpty()) {
+                run.addAll(frame.content);
+                // the break the manager adds between its children, before the child's elements
+                // (BlockStackingLayoutManager.addInBetweenBreak): no height unbroken, but a run of spaces is
+                // resolved around it as it will be
+                run.add(new BreakElement(new Position(null), 0, LayoutContext.newInstance()));
+            }
+            if (frame.newArea) {
+                top += resolvedHeight(run);
+                run.clear();
+            }
+        }
+        return top + resolvedHeight(run);
+    }
+
+    /**
+     * The height of a list as laid unbroken, its runs resolved by the space resolver's own rule, before a box that
+     * stands for what follows the list: the boxes' and glues' widths. The list is copied, so the frames' lists and
+     * their elements are untouched (the resolver replaces elements in the list it is given, and changes none).
+     */
+    private static int resolvedHeight(List<ListElement> list) {
+        if (list.isEmpty()) {
+            return 0;
+        }
+        List<ListElement> copy = new LinkedList<ListElement>(list);
+        KnuthBox next = new KnuthBox(0, null, true);
+        copy.add(next);
+        SpaceResolver.resolveElementList(copy);
+        int height = 0;
+        for (ListElement el : copy) {
+            if (el == next) {
+                break;
+            }
+            if (el.isBox() || el.isGlue()) {
+                height += ((KnuthElement) el).getWidth();
+            }
+        }
+        return height;
+    }
+
+    // ---- the check mode (§4.5) ----
+
+    /** @return whether the check mode is on for this context */
+    boolean isChecking() {
+        return check;
+    }
+
+    /**
+     * The check mode, once the owner's list is collected and resolved: each predicted top against the height before
+     * the manager's first element in that list, a list item's label and body read from the item's top as they are
+     * laid; a holder met outside the frames; and a line manager of this context in the list with no prediction, a
+     * frame missed. Each difference is logged and kept ({@link #getMismatches}).
+     * @param resolved the owner's list, its spaces resolved
+     */
+    void check(List<ListElement> resolved) {
+        if (!check) {
+            return;
+        }
+        Map<LayoutManager, Integer> laid = new IdentityHashMap<LayoutManager, Integer>();
+        List<LayoutManager> unpredicted = new ArrayList<LayoutManager>();
+        lay(resolved, 0, laid, unpredicted);
+        for (LayoutManager lm : topOrder) {
+            Integer at = laid.get(lm);
+            if (at == null) {
+                // a manager that gave no element, as a line manager of white space only: nothing of it is laid
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("fop/CR-103 wrap context check: " + describe(lm) + " laid nothing");
+                }
+                continue;
+            }
+            checked++;
+            int predicted = tops.get(lm).intValue();
+            if (predicted != at.intValue()) {
+                mismatch(describe(lm) + " predicted at " + predicted + " mpt, laid at " + at + " mpt");
+            }
+        }
+        for (int i = 0; i < obstacles.size(); i++) {
+            if (holderTops.get(i) == null) {
+                mismatch("the holder of " + describe(obstacles.get(i).getLayoutManager())
+                        + " met outside the running height");
+            }
+        }
+        for (LayoutManager lm : unpredicted) {
+            mismatch(describe(lm) + " has no predicted top (a frame missed)");
+        }
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("fop/CR-103 wrap context check: " + describe(owner) + ", " + checked + " tops, "
+                    + mismatches.size() + " mismatches");
+        }
+    }
+
+    /**
+     * Walks a resolved list, noting the height before the first element whose position names each manager; a list
+     * item's label and body lists are walked from the item's first element, its top below its own marks.
+     */
+    private void lay(List<ListElement> list, int base, Map<LayoutManager, Integer> laid,
+            List<LayoutManager> unpredicted) {
+        if (list == null) {
+            return;
+        }
+        int height = base;
+        for (ListElement el : list) {
+            Position next;
+            for (Position pos = el.getPosition(); pos != null; pos = next) {
+                if (pos instanceof SpaceResolver.SpaceHandlingPosition
+                        || pos instanceof SpaceResolver.SpaceHandlingBreakPosition) {
+                    // the resolver's own elements, which name the break's manager, not its content
+                    break;
+                }
+                // a table's step names itself as its position (TableContentPosition): its cells' content is no line
+                // of this context's
+                next = pos.getPosition() == pos ? null : pos.getPosition();
+                LayoutManager lm = pos.getLM();
+                if (lm == null || laid.containsKey(lm)) {
+                    continue;
+                }
+                laid.put(lm, height);
+                if (lm instanceof LineLayoutManager && !tops.containsKey(lm) && contextOf(lm) == this) {
+                    unpredicted.add(lm);
+                }
+                if (lm instanceof ListItemLayoutManager) {
+                    ListItemLayoutManager item = (ListItemLayoutManager) lm;
+                    lay(item.getLabelList(), height, laid, unpredicted);
+                    lay(item.getBodyList(), height, laid, unpredicted);
+                }
+            }
+            if (el.isBox() || el.isGlue()) {
+                height += ((KnuthElement) el).getWidth();
+            }
+        }
+    }
+
+    private void mismatch(String what) {
+        String message = "fop/CR-103 wrap context check, " + describe(owner) + ": " + what;
+        mismatches.add(message);
+        LOG.warn(message);
+    }
+
+    /** @return the check mode's differences, for the tests */
+    List<String> getMismatches() {
+        return Collections.unmodifiableList(mismatches);
+    }
+
+    /** @return the number of predicted tops the check mode compared, for the tests */
+    int getChecked() {
+        return checked;
+    }
+
+    /**
+     * The context a line manager's lines are in, by the walk up the managers: a static content's, where no table
+     * cell, block-container or inline-container, each its own reference area, and no flow comes first.
+     * @param lm a line manager
+     * @return its context, or null
+     */
+    static WrapContext contextOf(LayoutManager lm) {
+        for (LayoutManager p = lm.getParent(); p != null; p = p.getParent()) {
+            if (p instanceof StaticContentLayoutManager) {
+                return ((StaticContentLayoutManager) p).getWrapContext();
+            }
+            if (p instanceof TableCellLayoutManager || p instanceof BlockContainerLayoutManager
+                    || p instanceof InlineContainerLayoutManager || p instanceof FlowLayoutManager
+                    || p instanceof PageSequenceLayoutManager) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static String describe(LayoutManager lm) {
+        String name = lm.getClass().getSimpleName();
+        FObj fo = lm.getFObj();
+        if (fo != null) {
+            String id = fo.getId();
+            name += " of " + fo.getName() + (id != null && id.length() > 0 ? " id=" + id : "")
+                    + (fo.getLocator() != null ? " line " + fo.getLocator().getLineNumber() : "");
+        }
+        return name;
+    }
+
+    /** A manager collecting in the context: the lists it has built so far, and the child it is asking. */
+    private static final class Frame {
+        private final LayoutManager manager;
+        private final List<ListElement> marks;
+        private final List<ListElement> content;
+        private final LayoutManager child;
+        private final LayoutManager otherChild;
+        /** whether the lists after this frame are resolved apart, as a list item's label's and body's are */
+        private final boolean newArea;
+
+        private Frame(LayoutManager manager, List<ListElement> marks, List<ListElement> content, LayoutManager child,
+                LayoutManager otherChild, boolean newArea) {
+            this.manager = manager;
+            this.marks = marks;
+            this.content = content;
+            this.child = child;
+            this.otherChild = otherChild;
+            this.newArea = newArea;
+        }
+
+        /** @return whether the manager is the child this frame's manager is asking */
+        private boolean asks(LayoutManager lm) {
+            return lm != null && (lm == child || lm == otherChild);
+        }
     }
 }

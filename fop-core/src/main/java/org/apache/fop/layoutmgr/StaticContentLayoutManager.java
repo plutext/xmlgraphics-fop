@@ -18,13 +18,15 @@
 /* Modified by Plutext Pty Ltd for the docx4j FO renderer (docx4j-fo-renderer), a modified distribution derived from
  * Apache FOP 2.11: hook measured-region-extents, static content laid out into a block whenever given one, not only
  * for the footnote separator (fop/CR-018); and in Word mode, the region's wrap context, made where its static content
- * holds a positioned container with fox:wrap marked docx4j:anchored-band="word" (fop/CR-103). See README.md, "Changes
- * from Apache FOP 2.11". */
+ * holds a positioned container with fox:wrap marked docx4j:anchored-band="word", the region's collection framed for
+ * the context's running height and checked against its resolved list in the check mode (fop/CR-103). See README.md,
+ * "Changes from Apache FOP 2.11". */
 
 /* $Id$ */
 
 package org.apache.fop.layoutmgr;
 
+import java.util.LinkedList;
 import java.util.List;
 
 import org.apache.fop.area.Area;
@@ -34,6 +36,7 @@ import org.apache.fop.fo.Constants;
 import org.apache.fop.fo.pagination.PageSequence;
 import org.apache.fop.fo.pagination.SideRegion;
 import org.apache.fop.fo.pagination.StaticContent;
+import org.apache.fop.layoutmgr.inline.TextLayoutManager;
 
 /**
  * LayoutManager for an fo:flow object.
@@ -85,10 +88,16 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
     /**
      * fop/CR-103 §4.2, §4.13: a wrap context for the region, made in Word mode only, and only where the static content
      * holds a marked container (StaticContent.holdsAnchoredBand), so that a document without the marker takes no new
-     * path. Each manager makes its own: the measuring layout's (fop/CR-018) and the page's.
+     * path. Each manager makes its own: the measuring layout's (fop/CR-018) and the page's. In the check mode's
+     * {@code all} (§4.5, WrapContext.CHECK_PROPERTY), one is made for every static content in Word mode, so that a
+     * corpus run checks the running height where no document carries the marker; a context changes no layout until
+     * increment 2.3.
      */
     private WrapContext makeWrapContext(StaticContent node) {
-        return node.holdsAnchoredBand() && node.getUserAgent().getWordLayout() != null ? new WrapContext(this) : null;
+        if (node.getUserAgent().getWordLayout() == null) {
+            return null;
+        }
+        return node.holdsAnchoredBand() || WrapContext.checksEveryRegion() ? new WrapContext(this) : null;
     }
 
     /**
@@ -196,6 +205,48 @@ public class StaticContentLayoutManager extends BlockStackingLayoutManager {
 
         public StaticContentBreaker(StaticContentLayoutManager lm, int ipd, int displayAlign) {
             super(lm, ipd, displayAlign);
+        }
+
+        /**
+         * fop/CR-103 §4.3, §4.5: where the region is a wrap context, its collection is LocalBreaker's, each child asked
+         * inside the context's frame, the region's list so far, so that the context knows each line's and each
+         * holder's top as it is met; in the check mode those tops are then compared with the resolved list. Without a
+         * context, LocalBreaker's own, unchanged.
+         * {@inheritDoc}
+         */
+        @Override
+        protected List<ListElement> getNextKnuthElements(LayoutContext context, int alignment) {
+            if (wrapContext == null) {
+                return super.getNextKnuthElements(context, alignment);
+            }
+            wrapContext.begin();
+            LayoutManager curLM; // currently active LM
+            List<ListElement> returnList = new LinkedList<ListElement>();
+
+            while ((curLM = lm.getChildLM()) != null) {
+                LayoutContext childLC = LayoutContext.newInstance();
+                childLC.setStackLimitBP(context.getStackLimitBP());
+                childLC.setRefIPD(context.getRefIPD());
+                childLC.setWritingMode(context.getWritingMode());
+
+                List<ListElement> returnedList = null;
+                // as LocalBreaker: leading and trailing white space ignored
+                boolean ignore = curLM instanceof TextLayoutManager;
+                if (!curLM.isFinished()) {
+                    wrapContext.enter(StaticContentLayoutManager.this, returnList, null, curLM);
+                    returnedList = curLM.getNextKnuthElements(childLC, alignment);
+                    wrapContext.leave(StaticContentLayoutManager.this);
+                }
+                if (returnedList != null && !ignore) {
+                    lm.wrapPositionElements(returnedList, returnList);
+                }
+            }
+            SpaceResolver.resolveElementList(returnList);
+            if (wrapContext.isChecking()) {
+                wrapContext.check(returnList);
+            }
+            lm.setFinished(true);
+            return returnList;
         }
 
         /** {@inheritDoc} */
