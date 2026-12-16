@@ -1157,9 +1157,27 @@ is resolved by `SpaceResolver` itself on a copy of the frames' lists. A check mo
 - the `.5` release note's entry;
 - FOP's-own-mode guards for a band above its holder and a page-anchored shape.
 - CI 4611/0.
-- Drop r166 (core sha256 5a305320...). Its pre-check against r163 is running. Then docx4j-76's gate:
-  - **control:** fs122 on r166 against x886/x887 (fs122 on r161), expecting 0 movers but its date-field documents;
-  - **candidate:** fs123, its writer side under the capability, against that control.
+- Drop r166 (core sha256 5a305320...). Pre-check, fs115 on r163 against r166 over the four corpora: 555 of 556 the
+  same in both forms, 11875 by its time.
+
+### 12.1 The gate, 2026-12-16
+
+docx4j-76 on r7910, drop r166. The writer side is fs123 (docx4j 33f1cc251, committed after the gate, unpushed): under
+`region-lines-wrap`, from mode 15, a header's or footer's narrow square DrawingML picture or shape is marked; a footer's
+page-anchored one, a cell's, a `margin-y` one and text boxes are not.
+- **Control** x888/x889 (fs122 on r166 against x886/x887 on r161): 0 changed in every set; events equal.
+- **Candidate** x890/x891 (fs123 on r166 against x888/x889): nothing down, events equal.
+  - 28edf41599: 0.9412 to 1.0, median dy -17.27 to -0.18.
+  - 715d3d2b67: median dy -45.63 to -1.11, max 45.92 to 1.40 (line parity 1.0 both).
+  - 0800162a66: 0.93 to 0.96, page parity 0.58 to 0.90, 3 pages to Word's 4.
+  - d9321981c0: its pitch alone.
+- **Probes** (locally on r166 with the writer side):
+  - fz139: 0.75 to 1.0;
+  - fz323 and fz324: 0.667 to 0.867, dy -14.63 to -0.07;
+  - fz140 and fz327: each segment centred on its own as Word's (142.5, 452.8). Their line parity stays 0.5 by
+    docx4j's glyph widths (a word more fits a segment), as does fz329's.
+  - fz49 to fz51 and fz328: 1.0 before and after.
+- **x888/x889 and x890/x891 on r166 are the branch's baselines.** The merge is Jason's.
 
 **Word's rounds since §8** (docx4j-76; Word for Mac, then Windows on the bridge, the two agreeing within 0.3pt):
 - **regionwrap1** (fz320 to fz330):
